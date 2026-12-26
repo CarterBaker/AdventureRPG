@@ -49,4 +49,4 @@ The settled design (the owner agreed it on 2026-12-25). The code is in `RankPipe
 
 ## Not here yet
 
-The blacksmith's profession waits for crafting to be decided. A crown brings no castle and no subjects of one's own.
+A crown brings no castle and no subjects of one's own.

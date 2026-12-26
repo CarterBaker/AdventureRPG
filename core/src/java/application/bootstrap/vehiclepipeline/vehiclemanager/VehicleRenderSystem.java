@@ -20,6 +20,7 @@ import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCargoInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
+import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -63,6 +64,7 @@ public class VehicleRenderSystem extends SystemPackage {
     private int vehicleMaterialID;
     private int equipmentMaterialID;
     private int cableTile;
+    private int[] glowTiles;
 
     // Rig
     private VAOHandle rigVAOHandle;
@@ -130,6 +132,10 @@ public class VehicleRenderSystem extends SystemPackage {
         this.equipmentMaterialID = materialManager.getMaterialIDFromMaterialName(
                 ItemSetting.EQUIPMENT_ITEM_MATERIAL);
         this.cableTile = subVoxelManager.resolveTile(VehicleSetting.VEHICLE_CABLE_TEXTURE);
+        this.glowTiles = new int[VehicleSetting.GLOW_TEXTURES.length];
+
+        for (int i = 0; i < glowTiles.length; i++)
+            glowTiles[i] = subVoxelManager.resolveTile(VehicleSetting.GLOW_TEXTURES[i]);
 
         // Rig
         this.rigVAOHandle = vaoManager.getVAOHandleFromVAOName(GeometrySetting.SUB_VOXEL_VAO);
@@ -214,7 +220,9 @@ public class VehicleRenderSystem extends SystemPackage {
 
             VehiclePartStruct vehiclePartStruct = vehicleHandle.getPart(partIndex);
 
-            if (vehiclePartStruct.getRole().isStatic() || vehiclePartStruct.getRole().isCloth())
+            if (vehiclePartStruct.getRole().isStatic() || vehiclePartStruct.getRole().isCloth()
+                    || vehiclePartStruct.getRole() == VehiclePartRole.BUBBLE
+                            && !vehicleInstance.getFlight().isShielded())
                 continue;
 
             VehicleSpaceUtility.composePartMatrix(vehicleInstance, vehiclePartStruct, turnScratch, turnMatrix,
@@ -240,6 +248,7 @@ public class VehicleRenderSystem extends SystemPackage {
 
         vehicleMeshBranch.writeRig(vehicleInstance, cableTile, rigVertices, rigIndices, paintedVertices,
                 paintedIndices);
+        vehicleMeshBranch.writeGlows(vehicleManager.gatherGlows(vehicleInstance), glowTiles, rigVertices, rigIndices);
 
         if (!rigIndices.isEmpty())
             pushMesh(nextMesh(rigMeshes, rigCursor++, rigVAOHandle, rigVertices, rigIndices), vehicleMaterialID,

@@ -26,6 +26,7 @@ import application.bootstrap.weatherpipeline.snow.SnowHandle;
 import application.bootstrap.weatherpipeline.snowmanager.SnowManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
+import application.bootstrap.worldpipeline.particlemanager.PuffManager;
 import application.bootstrap.worldpipeline.tree.TreeCastStruct;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
@@ -75,6 +76,7 @@ class ProjectileFlightBranch extends BranchPackage {
     private DamageTypeManager damageTypeManager;
     private SoundCueManager soundCueManager;
     private SnowManager snowManager;
+    private PuffManager puffManager;
 
     // Cues
     private int bounceCueID;
@@ -124,6 +126,7 @@ class ProjectileFlightBranch extends BranchPackage {
         this.damageTypeManager = get(DamageTypeManager.class);
         this.soundCueManager = get(SoundCueManager.class);
         this.snowManager = get(SnowManager.class);
+        this.puffManager = get(PuffManager.class);
     }
 
     @Override
@@ -282,8 +285,9 @@ class ProjectileFlightBranch extends BranchPackage {
         Vector3 position = worldPositionStruct.getPosition();
 
         position.add(direction.x * reach, direction.y * reach, direction.z * reach);
-        snowManager.puff(
-                projectileInstance.getWorldHandle(), snowHandle, worldPositionStruct.getChunkCoordinate(),
+        puffManager.puff(
+                projectileInstance.getWorldHandle(), snowHandle.getPuffStyle(),
+                worldPositionStruct.getChunkCoordinate(),
                 position.x, position.y, position.z,
                 CombatSetting.PROJECTILE_SHATTER_FLAKES, CombatSetting.PROJECTILE_SHATTER_FLAKE_SPEED);
         soundCueManager.playCueAt(

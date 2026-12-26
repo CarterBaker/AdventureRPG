@@ -21,27 +21,31 @@ public class WorldData extends DataPackage {
      * Immutable definition of a planet's world loaded from a PNG map and its
      * companion ARPG. Holds identity, pixel map, scale, gravity, rotation,
      * tilt, the planetary offset used to phase the day/night gradient across
-     * the world's Y axis, and the generation seed. The blocks a map pixel
-     * spans follow from the planet's own size and the map's, so any planet can
-     * be painted at any resolution. tickTime says whether its days pass at
-     * all; a world without it stands at noon. The orbit says how it circles
-     * its star, the moons and rings what circles it, the atmosphere what its
-     * air is mixed from and how it presses, and the seasons when each of its
-     * climates comes in the calendar's year. The world file is the image the
-     * pixel map was read from, for tools that edit and save it, and the height
-     * layer the grey image beside it that raises and lowers the ground the
-     * biomes shape, read from its own file or neutral everywhere until one is
-     * painted. The placements are the settlements and constructs picked by
-     * hand for this world as it was loaded, and naturalSettlements whether
-     * settlements also grow on their own wherever its biomes allow.
-     * warpedBorders lets the borders between its biomes wander off the map's
-     * pixel edges, as a real world's do; a world without it keeps every border
-     * straight along those edges. The shape says how its ground joins up, as a
-     * wrapping torus or a globe; a globe's cube rotation, in degrees about X,
-     * Y and Z, turns its block grid's cube inside the globe its images paint,
-     * held also as the matrix taking a direction on the cube into the globe's
-     * own frame. awayLifeName names the away life a player who stays away from
-     * the game lives wherever a biome names none of its own.
+     * the world's Y axis, the generation seed, and the history seed the lives
+     * of its people are drawn from. The blocks a map pixel spans follow from
+     * the planet's own size and the map's, so any planet can be painted at any
+     * resolution. tickTime says whether its days pass at all; a world without
+     * it stands at noon. The orbit says how it circles its star, or, for a
+     * moon with a ground of its own, how the planet it circles does, the
+     * parent and the moon of the parent's it is saying which; the moons and
+     * rings are what circles it, or for a moon the parent alone, as it stands
+     * in the moon's sky, the atmosphere what its air is mixed from and how it
+     * presses, and the seasons when each of its climates comes in the
+     * calendar's year. The world file is the image the pixel map was read
+     * from, for tools that edit and save it, and the height layer the grey
+     * image beside it that raises and lowers the ground the biomes shape, read
+     * from its own file or neutral everywhere until one is painted. The
+     * placements are the settlements and constructs picked by hand for this
+     * world as it was loaded, and naturalSettlements whether settlements also
+     * grow on their own wherever its biomes allow. warpedBorders lets the
+     * borders between its biomes wander off the map's pixel edges, as a real
+     * world's do; a world without it keeps every border straight along those
+     * edges. The shape says how its ground joins up, as a wrapping torus or a
+     * globe; a globe's cube rotation, in degrees about X, Y and Z, turns its
+     * block grid's cube inside the globe its images paint, held also as the
+     * matrix taking a direction on the cube into the globe's own frame.
+     * awayLifeName names the away life a player who stays away from the game
+     * lives wherever a biome names none of its own.
      */
 
     // Identity
@@ -80,6 +84,8 @@ public class WorldData extends DataPackage {
     private final float planetaryOffset;
 
     // Orbit
+    private final WorldHandle parentWorldHandle;
+    private final int parentMoonIndex;
     private final PlanetOrbitStruct planetOrbitStruct;
     private final PlanetMoonStruct[] planetMoonStructs;
     private final PlanetRingStruct[] planetRingStructs;
@@ -91,6 +97,7 @@ public class WorldData extends DataPackage {
 
     // Generation
     private final long seed;
+    private final long historySeed;
 
     // Placement
     private final ObjectArrayList<WorldPlacementStruct> placements;
@@ -119,6 +126,8 @@ public class WorldData extends DataPackage {
             float rotationSpeed,
             float axialTilt,
             float planetaryOffset,
+            WorldHandle parentWorldHandle,
+            int parentMoonIndex,
             PlanetOrbitStruct planetOrbitStruct,
             PlanetMoonStruct[] planetMoonStructs,
             PlanetRingStruct[] planetRingStructs,
@@ -126,6 +135,7 @@ public class WorldData extends DataPackage {
             PlanetAtmosphereStruct planetAtmosphereStruct,
             ObjectArrayList<SeasonRangeStruct> seasons,
             long seed,
+            long historySeed,
             ObjectArrayList<WorldPlacementStruct> placements,
             boolean naturalSettlements,
             boolean warpedBorders) {
@@ -166,6 +176,8 @@ public class WorldData extends DataPackage {
         this.planetaryOffset = planetaryOffset;
 
         // Orbit
+        this.parentWorldHandle = parentWorldHandle;
+        this.parentMoonIndex = parentMoonIndex;
         this.planetOrbitStruct = planetOrbitStruct;
         this.planetMoonStructs = planetMoonStructs;
         this.planetRingStructs = planetRingStructs;
@@ -177,6 +189,7 @@ public class WorldData extends DataPackage {
 
         // Generation
         this.seed = seed;
+        this.historySeed = historySeed;
 
         // Placement
         this.placements = placements;
@@ -268,6 +281,14 @@ public class WorldData extends DataPackage {
         return planetaryOffset;
     }
 
+    public WorldHandle getParent() {
+        return parentWorldHandle;
+    }
+
+    public int getParentMoonIndex() {
+        return parentMoonIndex;
+    }
+
     public PlanetOrbitStruct getOrbit() {
         return planetOrbitStruct;
     }
@@ -290,6 +311,10 @@ public class WorldData extends DataPackage {
 
     public long getSeed() {
         return seed;
+    }
+
+    public long getHistorySeed() {
+        return historySeed;
     }
 
     public ObjectArrayList<WorldPlacementStruct> getPlacements() {

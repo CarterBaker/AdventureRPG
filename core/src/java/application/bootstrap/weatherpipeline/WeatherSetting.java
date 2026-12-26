@@ -292,6 +292,7 @@ public class WeatherSetting {
     public static final float PRECIPITATION_WIND_DRIFT_SCALE = 1.0f;
     public static final String UNIFORM_PRECIPITATION_COLUMNS = "u_precipitationColumns";
     public static final String UNIFORM_PRECIPITATION_STATE = "u_precipitationState";
+    public static final String UNIFORM_PRECIPITATION_SHELTER = "u_precipitationShelter";
     public static final String UNIFORM_PRECIPITATION_WINDOW = "u_precipitationWindow";
 
     // Temperature
@@ -302,6 +303,7 @@ public class WeatherSetting {
     public static final float TEMPERATURE_KELVIN_OFFSET = 273.15f;
     public static final float TEMPERATURE_PRECIPITATION_COOLING = 4.0f;
 
+    public static final float TEMPERATURE_LAPSE_TOP_SCALE_HEIGHTS = 1.4f;
     public static final float TEMPERATURE_LAPSE_PER_SCALE_HEIGHT = 55f;
     public static final float TEMPERATURE_PLACE_EASE_RATE = 0.12f;
 
@@ -375,34 +377,7 @@ public class WeatherSetting {
     public static final int SNOW_TRAIL_FALL_MASK = 0xFF;
     public static final float SNOW_TRAIL_FALL_METERS = 1f / 128f;
     public static final double SNOW_TRAIL_FALL_SPAN_METERS = 1.5;
-    public static final int SNOW_PUFF_RING = 1 << 8;
-    public static final int SNOW_PUFF_RING_MASK = SNOW_PUFF_RING - 1;
-    public static final String SNOW_PUFF_MATERIAL = "particles/SnowPuffMaterial";
-    public static final long SNOW_PUFF_RANDOM_SEED = 0x534E4F57L;
-    public static final int SNOW_PUFF_CAPACITY = 1024;
-    public static final float SNOW_PUFF_REACH = 48f;
     public static final float SNOW_PUFF_GRAVITY = 7f;
-    public static final float SNOW_PUFF_DRAG = 1.8f;
-    public static final float SNOW_PUFF_SIZE_MIN = 1f / 32f;
-    public static final float SNOW_PUFF_SIZE_MAX = 1f / 14f;
-    public static final float SNOW_PUFF_LIFE_MIN = 0.35f;
-    public static final float SNOW_PUFF_LIFE_MAX = 0.95f;
-    public static final float SNOW_PUFF_FADE_SECONDS = 0.2f;
-    public static final float SNOW_PUFF_SPREAD = 0.6f;
-    public static final float SNOW_PUFF_UP_MIN = 0.35f;
-    public static final int SNOW_PUFF_AGE = 0;
-    public static final int SNOW_PUFF_LIFE = 1;
-    public static final int SNOW_PUFF_SIZE = 2;
-    public static final int SNOW_PUFF_FLOOR = 3;
-    public static final int SNOW_PUFF_VELOCITY_X = 4;
-    public static final int SNOW_PUFF_VELOCITY_Y = 5;
-    public static final int SNOW_PUFF_VELOCITY_Z = 6;
-    public static final int SNOW_PUFF_RED = 7;
-    public static final int SNOW_PUFF_GREEN = 8;
-    public static final int SNOW_PUFF_BLUE = 9;
-    public static final int SNOW_PUFF_FLOATS = 10;
-    public static final int[] SNOW_PUFF_INSTANCE_ATTR_SIZES = { 4, 4 };
-    public static final int SNOW_PUFF_INSTANCE_FLOATS = 8;
 
     // Season
     public static final float DEFAULT_SEASON_BASE_WIND_SPEED = 3.0f;

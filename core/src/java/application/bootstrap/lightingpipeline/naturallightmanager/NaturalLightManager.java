@@ -32,8 +32,9 @@ public class NaturalLightManager extends ManagerPackage {
      * for the whole star system and seen from where the grid stands in it, the
      * pole the planet turns about, the sun's place and apparent size, each
      * moon's place, size and color, how much the air flattens each disc near
-     * the horizon, and the comets and meteors crossing its sky go into the
-     * grid's CelestialData UBO that the sky draws from.
+     * the horizon, given below zero for a moon with a ground of its own, whose
+     * globe the sky draws in space, and the comets and meteors crossing its
+     * sky go into the grid's CelestialData UBO that the sky draws from.
      */
 
     // Internal
@@ -174,7 +175,10 @@ public class NaturalLightManager extends ManagerPackage {
                     clockInstance.isMoonNear(i) ? -clockInstance.getMoonScale(i) : clockInstance.getMoonScale(i),
                     moonPlaces[i]);
             PlanetUniformUtility.packVector(
-                    planetMoonStructs[i].getColor(), clockInstance.getMoonSquash(i), moonLooks[i]);
+                    planetMoonStructs[i].getColor(),
+                    spaceManager.hasMoonBody(gridInstance.getWorldHandle(), i) ? -clockInstance.getMoonSquash(i)
+                    : clockInstance.getMoonSquash(i),
+                    moonLooks[i]);
         }
 
         PlanetUniformUtility.packVector(clockInstance.getSunDirection(), clockInstance.getSunScale(), sunPlace);
@@ -186,7 +190,8 @@ public class NaturalLightManager extends ManagerPackage {
         uboInstance.updateUniform(LightingSetting.UNIFORM_MOON_PLACES, moonPlaces);
         uboInstance.updateUniform(LightingSetting.UNIFORM_MOON_LOOKS, moonLooks);
         uboInstance.updateUniform(LightingSetting.UNIFORM_SUN_SQUASH, clockInstance.getSunSquash());
-        uboInstance.updateUniform(LightingSetting.UNIFORM_MOON_COUNT, planetMoonStructs.length);
+        uboInstance.updateUniform(LightingSetting.UNIFORM_MOON_COUNT,
+                gridInstance.getWorldHandle().isMoon() ? 0 : planetMoonStructs.length);
         uboInstance.updateUniform(LightingSetting.UNIFORM_COMET_HEADS, cometSystem.getHeads());
         uboInstance.updateUniform(LightingSetting.UNIFORM_COMET_TAILS, cometSystem.getTails());
         uboInstance.updateUniform(LightingSetting.UNIFORM_COMET_COLORS, cometSystem.getColors());

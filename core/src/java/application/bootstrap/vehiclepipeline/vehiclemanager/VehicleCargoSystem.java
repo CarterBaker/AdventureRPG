@@ -176,6 +176,7 @@ public class VehicleCargoSystem extends SystemPackage {
             return false;
 
         vehicleCastStruct.getVehicleInstance().getCargo().remove(vehicleCargoInstance);
+        vehicleCastStruct.getVehicleInstance().getFlight().setAirStale(true);
         soundCueManager.playCueAt(pickUpCueID, entityInstance.getWorldHandle(),
                 entityInstance.getWorldPositionStruct());
 
@@ -323,6 +324,7 @@ public class VehicleCargoSystem extends SystemPackage {
         resolveBounds(vehicleCargoInstance);
 
         vehicleInstance.getCargo().add(vehicleCargoInstance);
+        vehicleInstance.getFlight().setAirStale(true);
 
         return vehicleCargoInstance;
     }
@@ -339,7 +341,7 @@ public class VehicleCargoSystem extends SystemPackage {
         cornerScratch[EngineSetting.AXIS_Z] = vehicleCargoInstance.getCornerZ();
 
         if (!fits(vehicleInstance, replacementItemDefinitionHandle.getShape(), vehicleCargoInstance.getOrientation(),
-                vehicleCargoInstance))
+                vehicleCargoInstance) || !vehicleManager.mayUnseal(vehicleInstance, vehicleCargoInstance))
             return null;
 
         vehicleInstance.getCargo().remove(vehicleCargoInstance);

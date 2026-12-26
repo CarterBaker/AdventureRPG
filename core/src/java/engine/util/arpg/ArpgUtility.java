@@ -163,6 +163,10 @@ public class ArpgUtility extends EngineUtility {
         return requireField(object, key, "").getAsBoolean();
     }
 
+    public static long validateLong(ArpgObjectStruct object, String key) {
+        return requireField(object, key, "").getAsLong();
+    }
+
     public static float validateFloat(ArpgObjectStruct object, String key) {
         return requireField(object, key, "").getAsFloat();
     }

@@ -7,6 +7,8 @@ import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.entitypipeline.remains.RemainsInstance;
+import application.bootstrap.entitypipeline.remainsmanager.RemainsManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.tooltype.MaterialSource;
@@ -18,6 +20,7 @@ import application.bootstrap.rankpipeline.holding.HoldingRecordStruct;
 import application.bootstrap.savepipeline.SaveSetting;
 import application.bootstrap.savepipeline.library.SaveLibrary;
 import application.bootstrap.savepipeline.worldmemory.BeingMemoryStruct;
+import application.bootstrap.savepipeline.worldmemory.RemainsRecordStruct;
 import application.bootstrap.savepipeline.worldmemory.WorldMemoryInstance;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordInstance;
 import application.bootstrap.worldpipeline.awaylifemanager.AwayLifeManager;
@@ -78,12 +81,14 @@ public class SaveManager extends ManagerPackage {
     private PlacementSaveBranch placementSaveBranch;
     private LibrarySaveBranch librarySaveBranch;
     private WorldMemoryBranch worldMemoryBranch;
+    private RemainsArpgBranch remainsArpgBranch;
     private UniverseSaveBranch universeSaveBranch;
     private WorldItemBranch worldItemBranch;
     private WorldStreamManager worldStreamManager;
     private ClockManager clockManager;
     private WorldManager worldManager;
     private NpcManager npcManager;
+    private RemainsManager remainsManager;
     private AwayLifeManager awayLifeManager;
 
     // Directory
@@ -113,6 +118,7 @@ public class SaveManager extends ManagerPackage {
         this.placementSaveBranch = create(PlacementSaveBranch.class);
         this.librarySaveBranch = create(LibrarySaveBranch.class);
         this.worldMemoryBranch = create(WorldMemoryBranch.class);
+        this.remainsArpgBranch = create(RemainsArpgBranch.class);
         this.universeSaveBranch = create(UniverseSaveBranch.class);
         this.worldItemBranch = create(WorldItemBranch.class);
 
@@ -144,6 +150,7 @@ public class SaveManager extends ManagerPackage {
         this.clockManager = get(ClockManager.class);
         this.worldManager = get(WorldManager.class);
         this.npcManager = get(NpcManager.class);
+        this.remainsManager = get(RemainsManager.class);
         this.awayLifeManager = get(AwayLifeManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
     }
@@ -169,6 +176,7 @@ public class SaveManager extends ManagerPackage {
 
     public void closeCharacter(WindowInstance windowInstance) {
 
+        npcManager.partWitnesses(playerManager.getPlayerForWindow(windowInstance.getWindowID()));
         saveCharacter(windowInstance);
 
         if (!isSaveWindow(windowInstance))
@@ -207,6 +215,7 @@ public class SaveManager extends ManagerPackage {
             return false;
         }
 
+        npcManager.partWitnesses(playerManager.getPlayerForWindow(windowInstance.getWindowID()));
         saveCharacter(windowInstance);
 
         if (!restore(windowInstance, characterFile))
@@ -490,6 +499,11 @@ public class SaveManager extends ManagerPackage {
 
         worldMemoryInstance.getGivenDays().values().removeIf(givenDay -> givenDay < givenBefore);
 
+        worldMemoryInstance.getRemains().values().removeIf(remains -> {
+            remains.removeIf(remainsRecordStruct -> remainsRecordStruct.getClearDay() <= day);
+            return remains.isEmpty();
+        });
+
         ObjectIterator<Long2ObjectMap.Entry<BeingMemoryStruct>> beings =
                 worldMemoryInstance.getBeings().long2ObjectEntrySet().iterator();
 
@@ -563,11 +577,44 @@ public class SaveManager extends ManagerPackage {
         return worldMemoryBranch.resolve(worldHandle).getTally(settlement, source);
     }
 
+    public void keepRemains(RemainsInstance remainsInstance, ChunkInstance chunkInstance) {
+        worldMemoryBranch.resolve(chunkInstance.getWorldHandle()).addRemains(
+                remainsArpgBranch.build(remainsInstance, chunkInstance));
+    }
+
+    public void noteRemains(RemainsInstance remainsInstance, ChunkInstance chunkInstance) {
+        worldMemoryBranch.resolve(chunkInstance.getWorldHandle()).getNearRemains().add(
+                remainsArpgBranch.build(remainsInstance, chunkInstance));
+    }
+
+    public void restoreRemains(ChunkInstance chunkInstance, ObjectArrayList<RemainsInstance> out) {
+
+        ObjectArrayList<RemainsRecordStruct> records = worldMemoryBranch.resolve(chunkInstance.getWorldHandle())
+                .takeRemains(remainsArpgBranch.resolveChunk(chunkInstance));
+
+        if (records == null)
+            return;
+
+        for (int i = 0; i < records.size(); i++) {
+
+            RemainsInstance remainsInstance = clockManager.getCalendarDay() < records.get(i).getClearDay()
+                    ? remainsArpgBranch.restore(records.get(i), chunkInstance)
+                    : null;
+
+            if (remainsInstance != null)
+                out.add(remainsInstance);
+        }
+    }
+
     private void keepWorld(WorldHandle worldHandle) {
 
         WorldMemoryInstance worldMemoryInstance = worldMemoryBranch.resolve(worldHandle);
 
         npcManager.keepResidents();
+        worldMemoryInstance.getNearRemains().clear();
+        remainsManager.keepRemains(worldHandle);
+        worldMemoryInstance.getUntoldCrimes().clear();
+        npcManager.keepWitnesses(worldHandle, worldMemoryInstance.getUntoldCrimes());
         forgetFaded(worldMemoryInstance, clockManager.getCalendarDay());
         worldMemoryBranch.write(worldHandle);
         universeSaveBranch.writeEpoch(clockManager.getClockHandle().getEpochStart());

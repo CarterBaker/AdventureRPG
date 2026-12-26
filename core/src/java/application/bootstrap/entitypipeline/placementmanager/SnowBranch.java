@@ -15,6 +15,7 @@ import application.bootstrap.weatherpipeline.snow.SnowPressStruct;
 import application.bootstrap.weatherpipeline.snowmanager.SnowManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
+import application.bootstrap.worldpipeline.particlemanager.PuffManager;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
@@ -33,6 +34,7 @@ class SnowBranch extends BranchPackage {
 
     // Internal
     private SnowManager snowManager;
+    private PuffManager puffManager;
     private BlockManager blockManager;
     private ItemManager itemManager;
     private ItemDefinitionManager itemDefinitionManager;
@@ -65,6 +67,7 @@ class SnowBranch extends BranchPackage {
 
         // Internal
         this.snowManager = get(SnowManager.class);
+        this.puffManager = get(PuffManager.class);
         this.blockManager = get(BlockManager.class);
         this.itemManager = get(ItemManager.class);
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
@@ -196,8 +199,8 @@ class SnowBranch extends BranchPackage {
     private void press(WorldHandle worldHandle, BlockCastStruct blockCastStruct, int flakeCount, float flakeSpeed) {
 
         snowManager.press(worldHandle, blockCastStruct.getChunkCoordinate(), snowPressStruct);
-        snowManager.puff(
-                worldHandle, snowHandle, blockCastStruct.getChunkCoordinate(),
+        puffManager.puff(
+                worldHandle, snowHandle.getPuffStyle(), blockCastStruct.getChunkCoordinate(),
                 snowPressStruct.getPlace().x, snowPressStruct.getPlace().y + standing, snowPressStruct.getPlace().z,
                 flakeCount, flakeSpeed);
     }

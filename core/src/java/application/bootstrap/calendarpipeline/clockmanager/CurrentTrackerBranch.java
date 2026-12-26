@@ -10,17 +10,16 @@ import engine.root.EngineSetting;
 class CurrentTrackerBranch extends BranchPackage {
 
     /*
-     * Advances the sub-day clock every frame from the real system clock.
-     * The world's epoch is the real instant its calendar's start date and
-     * start time were reached, so the start time is folded into the elapsed
-     * value once and totalDaysElapsed, dayProgress, hour, and minute all fall
-     * out of that single number, alongside the elapsed
-     * game seconds, which run daysPerDay times faster than real ones. The date
-     * rolls over at exactly the instant dayProgress wraps to midnight, and
-     * any gap since the epoch resolves in one step. Moving the clock to a day
-     * and minute shifts the epoch, so time keeps running from there; the
-     * minute is resolved in whole milliseconds so a move lands on exactly the
-     * minute asked for.
+     * Advances the sub-day clock every frame from the real system clock. The
+     * world's epoch is the real instant its calendar's start date and start
+     * time were reached, so the start time is folded into the elapsed value
+     * once and totalDaysElapsed, dayProgress, hour, and minute all fall out of
+     * that single number, alongside the elapsed game seconds, which run
+     * daysPerDay times faster than real ones. The date rolls over at exactly
+     * the instant dayProgress wraps to midnight, and any gap since the epoch
+     * resolves in one step. Moving the clock to a day and minute shifts the
+     * epoch, so time keeps running from there; the minute is resolved in whole
+     * milliseconds so a move lands on exactly the minute asked for.
      * computeLocalTimeOfDay() localizes the shared solar time per grid, and
      * computeVisualTimeOfDay() bends it so sunrise and sunset land where the
      * sunrise equation puts them for the grid's latitude and the sun's
@@ -122,8 +121,8 @@ class CurrentTrackerBranch extends BranchPackage {
 
     // Location Time \\
 
-    double computeLocalTimeOfDay(double locationOffset) {
-        return wrapFraction(clockHandle.getRawTimeOfDay() + locationOffset);
+    double computeLocalTimeOfDay(double turnOfDay, double locationOffset) {
+        return wrapFraction(turnOfDay + locationOffset);
     }
 
     double computeVisualTimeOfDay(double localTimeOfDay, double latitudeFactor) {
@@ -137,7 +136,11 @@ class CurrentTrackerBranch extends BranchPackage {
 
     // Calculations \\
 
-    double calculateRawTimeOfDay(double dayProgress) {
+    double resolveRawTimeOfDay() {
+        return calculateRawTimeOfDay(clockHandle.getDayProgress());
+    }
+
+    private double calculateRawTimeOfDay(double dayProgress) {
         return wrapFraction(dayProgress - calendarHandle.getMiddayOffset() + CalendarSetting.CLOCK_NOON);
     }
 

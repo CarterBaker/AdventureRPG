@@ -284,6 +284,8 @@ public class ItemDefinitionManager extends ManagerPackage {
 
         if (ItemRegistryUtility.isContentPieceName(itemName)) {
 
+            contentManager.request(ItemRegistryUtility.toContentName(itemName));
+
             if (!requestContentPiece(itemName))
                 throwException("Content piece '" + itemName + "' names no content that breaks into pieces.");
 

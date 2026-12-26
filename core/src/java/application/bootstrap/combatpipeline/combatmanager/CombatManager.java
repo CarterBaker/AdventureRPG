@@ -13,6 +13,8 @@ import application.bootstrap.entitypipeline.entity.EntityInputHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.placementmanager.PlacementManager;
+import application.bootstrap.entitypipeline.remains.RemainsCastStruct;
+import application.bootstrap.entitypipeline.remainsmanager.RemainsManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
@@ -30,34 +32,24 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class CombatManager extends ManagerPackage {
 
     /*
-     * Entity-agnostic combat. Every spawned entity is a combatant, and each
-     * frame CombatManager advances every combatant's action — none while the
-     * game is paused — and resolves it the moment its effect lands: AttackBranch lands a weapon's attack
-     * through StrikeBranch, and ThrowBranch lets one held item fly. Everything
-     * fights as a weapon: a held item by the weapon it names, or the default
-     * item weapon when it names none, and empty hands by the entity's own;
-     * a held weapon not made for the entity's rig falls back to the entity's
-     * own as well, and resolveWeapon() is the one place that decides which.
-     * control() reads an entity's input each frame it is driven, starting the
-     * attack its weapon makes from the side the input asks for and raising a
-     * guard toward the side it holds it, which GuardBranch swings from side
-     * to side for as long as it stays up; a side the weapon lacks plays the
-     * one it falls back to. A guard catches only a blow from the side it is
-     * held toward — the attack's mirror — and turns the attacker back into
-     * recoil. Every attack is quickened by the entity's attack speed; any
-     * item can be thrown from a raised aim. gesture() and control() are the
-     * only ways an action begins, and only while the hands are free. Every
-     * blow, swung or thrown, is a BlowStruct its deliverer fills and lands
-     * through land() on whatever it met first — an entity through
-     * DamageBranch, a tree through TreeManager, a block through
-     * PlacementManager — so mining and felling are blows like any other,
-     * telling only for the right tool; damage() is the path for anything
-     * that hurts without a blow. resolveDriveSpeed() is the one rule for how
-     * fast an arm drives a mass, the swing and the throw alike.
-     * findTarget() is the one place that decides which entity a ray meets,
-     * and getAttackReach() the one measure of how far a blow reaches. The
-     * player passes mouse input and an NPC the input its mind writes; the
-     * code path is the same.
+     * Entity-agnostic combat. Every spawned entity is a combatant, and each frame CombatManager advances every
+     * combatant's action — none while the game is paused — and resolves it the moment its effect lands: AttackBranch
+     * lands a weapon's attack through StrikeBranch, and ThrowBranch lets one held item fly. Everything fights as a
+     * weapon: a held item by the weapon it names, or the default item weapon when it names none, and empty hands by the
+     * entity's own; a held weapon not made for the entity's rig falls back to the entity's own as well, and
+     * resolveWeapon() is the one place that decides which. control() reads an entity's input each frame it is driven,
+     * starting the attack its weapon makes from the side the input asks for and raising a guard toward the side it
+     * holds it, which GuardBranch swings from side to side for as long as it stays up; a side the weapon lacks plays
+     * the one it falls back to. A guard catches only a blow from the side it is held toward — the attack's mirror — and
+     * turns the attacker back into recoil. Every attack is quickened by the entity's attack speed; any item can be
+     * thrown from a raised aim. gesture() and control() are the only ways an action begins, and only while the hands
+     * are free. Every blow, swung or thrown, is a BlowStruct its deliverer fills and lands through land() on whatever
+     * it met first — an entity through DamageBranch, one of the dead through RemainsManager, a tree through
+     * TreeManager, a block through PlacementManager — so mining and felling are blows like any other, telling only for
+     * the right tool; damage() is the path for anything that hurts without a blow. resolveDriveSpeed() is the one rule
+     * for how fast an arm drives a mass, the swing and the throw alike. findTarget() is the one place that decides
+     * which entity a ray meets, and getAttackReach() the one measure of how far a blow reaches. The player passes mouse
+     * input and an NPC the input its mind writes; the code path is the same.
      */
 
     // Internal
@@ -66,6 +58,7 @@ public class CombatManager extends ManagerPackage {
     private StatManager statManager;
     private PlacementManager placementManager;
     private TreeManager treeManager;
+    private RemainsManager remainsManager;
 
     // Branches
     private AttackBranch attackBranch;
@@ -112,6 +105,7 @@ public class CombatManager extends ManagerPackage {
         this.statManager = get(StatManager.class);
         this.placementManager = get(PlacementManager.class);
         this.treeManager = get(TreeManager.class);
+        this.remainsManager = get(RemainsManager.class);
     }
 
     @Override
@@ -402,6 +396,10 @@ public class CombatManager extends ManagerPackage {
                 blowStruct.getDamageTypeID(),
                 blowStruct.getDirection(),
                 blowStruct.getSide());
+    }
+
+    public void land(BlowStruct blowStruct, RemainsCastStruct remainsCastStruct) {
+        remainsManager.strike(blowStruct, remainsCastStruct);
     }
 
     public BlowOutcome land(BlowStruct blowStruct, TreeCastStruct treeCastStruct) {

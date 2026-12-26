@@ -7,7 +7,9 @@ import application.bootstrap.itempipeline.container.ContainerSlotStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemcategory.ItemCategoryHandle;
 import application.bootstrap.itempipeline.itemcategorymanager.ItemCategoryManager;
+import application.bootstrap.itempipeline.itemdefinition.ContainerSpaceStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.itempipeline.itemdefinition.ItemStation;
 import application.bootstrap.itempipeline.util.InventoryViewUtility;
 import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
@@ -43,7 +45,10 @@ public class InventoryContainerBranch extends BranchPackage {
      * inside its own model is ever shown there, never a pocket. Every frame
      * each open view is framed anew, and lists rebuild only when their
      * container changes. Gear in a list is named in its tier's colour.
-     * Pressing an item in any panel picks it up.
+     * Pressing an item in any panel picks it up. A workshop station shows its
+     * open top in the middle, in a panel of its own without a list, saying
+     * what comes next, and is never hidden where it stands; the piece worked
+     * on lies fast on it.
      */
 
     // Internal
@@ -54,6 +59,7 @@ public class InventoryContainerBranch extends BranchPackage {
     private VehicleCargoSystem vehicleCargoSystem;
     private InventoryBranch inventoryBranch;
     private InventoryDragBranch inventoryDragBranch;
+    private InventoryWorkBranch inventoryWorkBranch;
     private ProgressionDisplayBranch progressionDisplayBranch;
 
     // State
@@ -88,6 +94,7 @@ public class InventoryContainerBranch extends BranchPackage {
         this.vehicleCargoSystem = get(VehicleCargoSystem.class);
         this.inventoryBranch = get(InventoryBranch.class);
         this.inventoryDragBranch = get(InventoryDragBranch.class);
+        this.inventoryWorkBranch = get(InventoryWorkBranch.class);
         this.progressionDisplayBranch = get(ProgressionDisplayBranch.class);
     }
 
@@ -135,6 +142,9 @@ public class InventoryContainerBranch extends BranchPackage {
         if (!inventorySessionInstance.hasChest())
             return null;
 
+        if (inventorySessionInstance.getChestRemains() != null)
+            return inventorySessionInstance.getChestRemains().getVessel();
+
         return inventorySessionInstance.isChestAboard()
                 ? inventorySessionInstance.getChestCargo().getItemInstance()
                 : worldItemPlacementSystem.resolveItemInstance(inventorySessionInstance.getChestWorldItem());
@@ -151,25 +161,39 @@ public class InventoryContainerBranch extends BranchPackage {
         VehicleCargoInstance vehicleCargoInstance = chest ? inventorySessionInstance.getChestCargo() : null;
         VehicleInstance vehicleInstance = chest ? inventorySessionInstance.getChestVehicle() : null;
         MenuInstance panelMenuInstance =
-                menuManager.openMenu(inventoryContainer.getPanelMenuName(), inventorySessionInstance.getWindow());
+                menuManager.openMenu(resolvePanelMenuName(inventoryContainer, containerItemInstance),
+                        inventorySessionInstance.getWindow());
 
         inventoryViewStruct.open(
                 containerItemInstance, worldItemInstance, vehicleCargoInstance, vehicleInstance, panelMenuInstance);
 
         panelMenuInstance.getEntryPoint(MenuSetting.ENTRY_CONTAINER_TITLE)
                 .setFontText(containerItemInstance.getItemDefinitionHandle().getDisplayName());
+        panelMenuInstance.getEntryPoint(
+                MenuSetting.ENTRY_CONTAINER_HINT).setFontText(resolveHint(inventoryViewStruct));
+
+        if (inventoryViewStruct.isStation())
+            return;
+
         panelMenuInstance.getEntryPoint(MenuSetting.ENTRY_CONTAINER_TOGGLE_LABEL)
                 .setFontText(MenuSetting.INVENTORY_TEXT_SHOW_LIST);
-        panelMenuInstance.getEntryPoint(
-                MenuSetting.ENTRY_CONTAINER_HINT).setFontText(resolveHint(inventoryContainer));
 
         if (inventoryViewStruct.isInWorld())
             setOpenWhereItLies(inventoryViewStruct, true);
     }
 
-    private String resolveHint(InventoryContainer inventoryContainer) {
+    private String resolvePanelMenuName(InventoryContainer inventoryContainer, ItemInstance containerItemInstance) {
+        return containerItemInstance.getItemDefinitionHandle().getStation() == ItemStation.WORKSHOP
+                ? MenuSetting.MENU_INVENTORY_STATION
+                : inventoryContainer.getPanelMenuName();
+    }
 
-        if (inventoryContainer == InventoryContainer.BACKPACK)
+    private String resolveHint(InventoryViewStruct inventoryViewStruct) {
+
+        if (inventoryViewStruct.isStation())
+            return MenuSetting.WORKSHOP_TEXT_HINT;
+
+        if (inventoryViewStruct.getInventoryContainer() == InventoryContainer.BACKPACK)
             return String.format(
                     MenuSetting.INVENTORY_FORMAT_VIEW_HINT, InputNameUtility.getName(KeyBindings.ROTATE_ITEM));
 
@@ -188,7 +212,7 @@ public class InventoryContainerBranch extends BranchPackage {
         closeList(inventoryViewStruct);
         menuManager.closeMenu(inventoryViewStruct.getPanelMenu());
 
-        if (inventoryViewStruct.isInWorld())
+        if (inventoryViewStruct.isInWorld() && !inventoryViewStruct.isStation())
             setOpenWhereItLies(inventoryViewStruct, false);
 
         inventoryViewStruct.close();
@@ -223,14 +247,19 @@ public class InventoryContainerBranch extends BranchPackage {
         if (!inventoryViewStruct.isShown())
             return;
 
+        ContainerSpaceStruct containerSpaceStruct =
+                inventoryViewStruct.getContainerItem().getItemDefinitionHandle().getContainerSpace();
+
         InventoryViewUtility.composeContainerMatrix(
-                inventoryViewStruct.getYaw(), inventoryViewStruct.getContainerInstance(),
+                inventoryViewStruct.getYaw(), containerSpaceStruct,
                 inventoryViewStruct.getContainerMatrix());
         InventoryViewUtility.composePanelViewProjection(
                 areaElementInstance,
-                inventoryViewStruct.getContainerInstance(),
+                containerSpaceStruct,
                 inventoryViewStruct.getPitch(),
-                inventoryViewStruct.getZoom(),
+                inventoryViewStruct.getZoom() * Math.min(1f, containerSpaceStruct.getFrameReach()
+                        / Math.max(1f, inventoryViewStruct.getContainerInstance().resolveReach(
+                        containerSpaceStruct.getFrameCenter()))),
                 windowInstance.getWidth(),
                 windowInstance.getHeight(),
                 inventoryViewStruct.getViewProjection());
@@ -275,7 +304,8 @@ public class InventoryContainerBranch extends BranchPackage {
 
     private void syncList(InventorySessionInstance inventorySessionInstance, InventoryViewStruct inventoryViewStruct) {
 
-        boolean listShown = container2ListShown[inventoryViewStruct.getInventoryContainer().ordinal()];
+        boolean listShown = container2ListShown[inventoryViewStruct.getInventoryContainer().ordinal()]
+                && !inventoryViewStruct.isStation();
 
         if (listShown && !inventoryViewStruct.hasList())
             inventoryViewStruct.setListMenu(openList(inventorySessionInstance, inventoryViewStruct));
@@ -474,6 +504,11 @@ public class InventoryContainerBranch extends BranchPackage {
 
             if (containerSlotStruct == null)
                 continue;
+
+            if (inventoryWorkBranch.isPiece(inventoryViewStruct, containerSlotStruct.getItemInstance())) {
+                inventorySessionInstance.setDragMode(InventoryDragMode.WORK);
+                return true;
+            }
 
             inventoryDragBranch.pickUpFromView(
                     inventorySessionInstance, inventoryViewStruct, containerSlotStruct, x, y);

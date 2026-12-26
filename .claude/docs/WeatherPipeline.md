@@ -27,10 +27,10 @@ round each grid), `PrecipitationManager` and `SkyManager` (reads all of them).
 | `wind/`, `windmanager/` | `WindData`, `WindHandle`, `WindInstance`; `WindManager`, `GlobalWindBranch`, `LocalWindBranch` |
 | `precipitation/`, `precipitationmanager/` | `PrecipitationInstance`; manager, `PrecipitationBufferSystem`, `PrecipitationOcclusionBranch` |
 | `temperature/` | `TemperatureInstance` |
-| `snow/` | `SnowData`, `SnowHandle` (a kind of snow), `SnowInstance` (one grid's window of depths), `SnowPackStruct` (one working-out, handed to a worker and back), `SnowTrailStruct`, `SnowTileStruct` (what has been pressed), `SnowPressStruct`, `SnowPuffRingStruct` |
+| `snow/` | `SnowData`, `SnowHandle` (a kind of snow), `SnowInstance` (one grid's window of depths), `SnowPackStruct` (one working-out, handed to a worker and back), `SnowTrailStruct`, `SnowTileStruct` (what has been pressed), `SnowPressStruct` |
 | `snowmanager/` | `SnowManager`, `SnowLoader`, `SnowBuilder`, `SnowPackBranch` (how deep it lies), `SnowTrailBranch` (presses), `SnowBufferSystem` (SnowData UBO), `SnowTrailBufferSystem` (the trail texture) |
 | `skymanager/` | `SkyManager`, `SkyPaletteBranch`, `SkyColorSystem` (the single source of sky and cloud colour) |
-| Per window (`RuntimeContext` creates them) | `skymanager/SkySystem` (the sky pass with sun, moon and stars) and `SquintSystem` (glare), `cloudmanager/WeatherSystem` (the raymarched clouds), `precipitationmanager/PrecipitationSystem`, `snowmanager/SnowPuffSystem` (flakes knocked up), `windmanager/WindLineSystem` and `FallingLeafSystem` |
+| Per window (`RuntimeContext` creates them) | `skymanager/SkySystem` (the sky pass with sun, moon and stars) and `SquintSystem` (glare), `cloudmanager/WeatherSystem` (the raymarched clouds), `precipitationmanager/PrecipitationSystem`, `windmanager/WindLineSystem` and `FallingLeafSystem` |
 | `util/` | `ClimateUtility` (where a place stands on its planet, how air cools with height), `WindBeltUtility` (belts, their winds and rising air), `StormUtility` (lays storms out and reads the air among them), `SnowUtility` (one degree-day step), `CloudNoiseUtility`, `SkyColorUtility`, `SkyNoiseUtility` (the sky's baked gradient noise), `WeatherNoiseUtility` (local weather), `WeatherScaleUtility` |
 
 ## Who owns each operation
@@ -88,11 +88,17 @@ The sky Structs are immutable parts of `SeasonData`; `WeatherWindowStruct` is pe
 - A weather may name a `gas`: colors, thickness and a churn, drawn over the sky, the ground and the clouds by
   `SkyGas.glsl` (the giants stand inside theirs). Clouds, precipitation and wind are a weather's own as before.
 - Seasons' temperatures are written as if at Earth's distance; the star's light at the planet scales them.
+- Air cools with height by its scale height (`ClimateUtility.resolveLapse`), only up to
+  `TEMPERATURE_LAPSE_TOP_SCALE_HEIGHTS` as real air does; past it a climb would fall below absolute zero. A world
+  without air does not cool with height at all.
 - On the climb to space `SkyColorSystem` thins the air, then `u_skySpace` fades the ground, the water, the clouds and
   the fog away for the planet's globe (`UniversePipeline.md`).
 
 ## Traps
 
+- Rain and snow start beyond `u_precipitationShelter`, how far the walls or the shield round the camera's rider reach
+  (`VehicleRiderSystem.resolveShelterReach`), so nothing falls inside a sealed cabin; a new precipitation shader must
+  too.
 - A snow's file fixes its look in full light; `LightingShader.fsh` and `SNOW_SCATTER` keep it bright under a low sun.
 - The snow a planet's climate gives is worked with the star's scaling applied, exactly as its air is; sample the
   climate through `TemperatureSystem.sampleClimate`, never from a season.

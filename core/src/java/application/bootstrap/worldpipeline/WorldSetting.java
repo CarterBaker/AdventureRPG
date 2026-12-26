@@ -2449,6 +2449,37 @@ public class WorldSetting {
     public static final float PARTICLE_GUST_FULL = 9f;
     public static final float PARTICLE_FULL_TURN = (float) (Math.PI * 2.0);
 
+    // Puff System
+    public static final int PUFF_RING = 1 << 8;
+    public static final int PUFF_RING_MASK = PUFF_RING - 1;
+    public static final String PUFF_MATERIAL = "particles/PuffMaterial";
+    public static final long PUFF_RANDOM_SEED = 0x534E4F57L;
+    public static final int PUFF_CAPACITY = 1024;
+    public static final float PUFF_REACH = 48f;
+    public static final float PUFF_DRAG = 1.8f;
+    public static final float PUFF_SIZE_MIN = 1f / 32f;
+    public static final float PUFF_SIZE_MAX = 1f / 14f;
+    public static final float PUFF_LIFE_MIN = 0.35f;
+    public static final float PUFF_LIFE_MAX = 0.95f;
+    public static final float PUFF_FADE_SECONDS = 0.2f;
+    public static final float PUFF_SPREAD = 0.6f;
+    public static final float PUFF_UP_MIN = 0.35f;
+    public static final int PUFF_AGE = 0;
+    public static final int PUFF_LIFE = 1;
+    public static final int PUFF_SIZE = 2;
+    public static final int PUFF_FLOOR = 3;
+    public static final int PUFF_VELOCITY_X = 4;
+    public static final int PUFF_VELOCITY_Y = 5;
+    public static final int PUFF_VELOCITY_Z = 6;
+    public static final int PUFF_RED = 7;
+    public static final int PUFF_GREEN = 8;
+    public static final int PUFF_BLUE = 9;
+    public static final int PUFF_GRAVITY = 10;
+    public static final int PUFF_GLOW = 11;
+    public static final int PUFF_FLOATS = 12;
+    public static final int[] PUFF_INSTANCE_ATTR_SIZES = { 4, 4 };
+    public static final int PUFF_INSTANCE_FLOATS = 8;
+
     // Waterfall Spray System
     public static final String SPRAY_MATERIAL = "particles/WaterfallSprayMaterial";
     public static final long SPRAY_RANDOM_SEED = 0x53505241L;

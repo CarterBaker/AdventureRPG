@@ -97,8 +97,9 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
   of `NpcManager.update`; `NpcPerceptionBranch.findPlayer` finds the player a resident greets or catches listening.
 - **In game:** `menupipeline/menueventsmanager/menus/dialogue/DialogueBranch` (the board, listening in, breaking in, the
   quick reply columns and their flip), `menus/settings/SettingsQuickReplyBranch` (the Talk tab, which hands itself to
-  `SettingsMenuBranch` as it wakes), `entitypipeline/npcmanager/SpeechBubbleSystem` (bubbles),
-  `menupipeline/util/SpeechLineUtility` (the one line wrapper both use) and `assets/menus/Dialogue.arpg` (`Talk`, `Bubble`); sprites under `sprites/menus/dialogue/`.
+  `SettingsMenuBranch` as it wakes), `menupipeline/textentry/TextEntryInstance` (the line being typed and its caret, in
+  both), `entitypipeline/npcmanager/SpeechBubbleSystem` (bubbles) and `assets/menus/Dialogue.arpg` (`Talk`, `Bubble`;
+  their words are labels of three lines, `MenuPipeline.md`); sprites under `sprites/menus/dialogue/`.
 - **Trainer:** `engine/root/TrainerEngine`, `application/runtime/trainer/TrainerContext` (creates the talk system and
   forwards it the console), `dialoguemanager/TrainerTalkSystem`, `lwjgl3/Lwjgl3LauncherTrainer`, the `trainer` task in
   `lwjgl3/build.gradle`.
@@ -126,7 +127,7 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | A reply's action carried out | `NpcManager.act(resident, other, action)` (true when the talk ends) |
 | A chat broken off | `NpcManager.endChat(chat)`; a resident leaving the world ends its own |
 | A line over a being's head | `NpcSpeechBranch.say`; read through `NpcManager.getSpeeches()` |
-| Words laid over a menu's lines | `SpeechLineUtility.showLines` |
+| A line typed with a caret | `TextEntryInstance.type` / `edit`, shown with `ElementInstance.setCaret` |
 | A talk's exchange | `DialogueManager.createExchange()`, then `exchange.begin(seed)` per talk |
 | A verdict | `DialogueManager.judge(...)`; undo `forgetLesson()`; persist `saveLessons()`; rebuild `retrain()` |
 | The last turn answered again | `DialogueManager.answerAgain(exchange, listener, speaker)`; bar a reply `exchange.barReply` |
@@ -138,12 +139,13 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | A home's tenure, a being's stay | `NpcHouseholdBranch.resolveTenure` / `resolveDescribedTenure`, `NpcStayBranch.resolveStay` (from the day alone) |
 | The tenure of a line a day falls in | `NpcLifeBranch.resolveTenure` (start `resolveTenureStart`) |
 | Where one from elsewhere was born | `NpcHouseholdBranch.readBackstory` (once, as it is first gathered) |
-| What a resident's day has it do in any window | `NpcRoutineBranch.resolveStation` (from `NpcJourneyBranch.enter` only) |
+| What a resident's day has it do in any window | `NpcRoutineBranch.resolveStation` (from `NpcJourneyBranch.enter` and `NpcSpotBranch`'s sharing out only) |
+| Where at a place a resident stands, rests or wanders | `NpcSpotBranch.settle` (from `NpcJourneyBranch.settle` only), kept in an `NpcSpotStruct` to a place and slot |
 | A calm resident moved along its day | `NpcJourneyBranch.keep` (from `NpcManager.rest`, and `step` before it is placed) |
 | A resident taken off its day by a player's doing | `NpcRoutineBranch.release`; it walks back through `NpcJourneyBranch.keep`, or is stood back by `resync` (from `NpcManager.resync`) |
 | A door an NPC goes through | `NpcDoorBranch.open`, shut by `advance` (from `NpcManager.update`) |
 | Whether a player sees a resident or a point | `NpcPerceptionBranch.isWatched` / `isWatchedAt` (every coming, going and re-sync) |
-| The ground a resident may stand on about a place | `PathfindingManager.collectGround` (from `NpcJourneyBranch.collect` only) |
+| The ground a resident may stand on about a place | `PathfindingManager.collectGround` (from `NpcSpotBranch`; from `NpcJourneyBranch.settle` for who is kept at no place) |
 | A draw within a window of game time | `NpcLifeBranch.resolveWindow` and `drawAt` |
 | What a home's household keeps | `NpcPossessionBranch.stand` (from `NpcManager.spawnPlace`, `renewPlace` and `standWaiting`), `leave` (from `despawnResidents`) |
 | The thing an activity uses | `NpcPossessionBranch.findUsed`, `resolveUse`, `takeUp`; set down only through `putDown` (from `NpcRoutineBranch.release` and `NpcManager.leave` / `fall`) |
@@ -210,6 +212,10 @@ model tables the learn branch owns (`DialogueWeightStruct`), the profile a turn 
   loaded or how long it has been in the world; put it in the station (`NpcRoutineBranch`) as a draw by identity and
   window. A leg depends only on the ground and the furniture, so read neither before they are in: `collectGround` and
   `findWay` answer whether they were, and a leg that came too soon is asked for again, never guessed.
+- **A spot belongs to the place, not to the being.** Never pick a column for one resident alone: two would pick the
+  same. `NpcSpotBranch` shares a place out to everybody at once, so it waits until everybody who could be there is in
+  the world (`NpcManager.isAwaited`); shared out sooner, because nobody was near enough to see, it is marked not whole
+  and put right by `NpcJourneyBranch.resync`. Replanned places forget their spots (`NpcSpotBranch.forget`).
 - **Nothing is walked from the world's start (owner, 216).** Every answer about a being, a home or a stay is worked
   out from the day asked about: the tenure grid gives the tenure at once, a tenure's facts depend only on its own index
   and the couple of the tenure before (for an heir), and a stay's on the being and its stay's number. Never add a
@@ -223,7 +229,7 @@ model tables the learn branch owns (`DialogueWeightStruct`), the profile a turn 
   every point), or a wave that is not whole around the world's wrap (`fitWave`). Land only ever thins roamers
   (`isHabitable`); it never moves them, or the way would stop being invertible.
 - **A household is derived, never simulated or stored.** Every member, its mate, children, comings and goings, and
-  every stay of one who left, fall out of the place's and the being's identities, the world's seed and the day.
+  every stay of one who left, fall out of the place's and the being's identities, the world's history seed and the day.
   Tenures are kept only as a bounded cache of what the formulas gave, let go when the world, its settlement plans or a
   fall change (`NpcHouseholdBranch.forget`). A link between two homes is one look into the other's tenures on that day
   (a backstory's parents, a lodger's home), never a chain through a third: keep it so, or derivation cascades. Never
@@ -243,15 +249,15 @@ model tables the learn branch owns (`DialogueWeightStruct`), the profile a turn 
 - **The resident table is swept in place.** `NpcTableStruct.remove` swaps the last live slot into the place removed,
   so loops that remove walk the live slots from the end down, as `NpcManager.update` does.
 - **Traces take the world, not its seed.** `NpcLifeBranch.prepare(worldHandle)` (through `trace` and
-  `NpcHouseholdBranch.prepare`) salts the timeline with the world's seed and ends every life on the day the world's
-  saves say the being fell (`SaveManager.getFallenDay`). Only `NpcManager.forget` records a fall; only `keepBeing` /
-  `recallBeing` keep and lay back a being's regard and called names, and they keep only what concerns the characters of
-  the world, with the day kept: what is remembered on return is worked out from the time passed, never faded on a tick.
-  Never keep anything beings do among themselves: it is derived.
-- **A life is worked out, never stored.** Never save a resident's age, tenure, looks or traits: every one falls out
-  of the tenure grid from the spot's or home's identity, the world's seed and the calendar day. A new draw keeps the
-  split: the timeline (ages, lifespans, handing on) through `draw` (world-seeded), the being itself (gender, looks)
-  through `drawBeing`. A spot's holder of tenure 0 is known by the spot's identity.
+  `NpcHouseholdBranch.prepare`) salts the timeline with the world's history seed and ends every life on the day the
+  world's saves say the being fell (`SaveManager.getFallenDay`). Only `NpcManager.forget` records a fall; only
+  `keepBeing` / `recallBeing` keep and lay back a being's regard and called names, and they keep only what concerns
+  the characters of the world, with the day kept: what is remembered on return is worked out from the time passed,
+  never faded on a tick. Never keep anything beings do among themselves: it is derived.
+- **A life is worked out, never stored.** Never save a resident's age, tenure, looks or traits: every one falls out of
+  the tenure grid from the spot's or home's identity, the world's history seed and the calendar day. A new draw keeps
+  the split: the timeline (ages, lifespans, handing on) through `draw` (seeded by the world's history), the being
+  itself (gender, looks) through `drawBeing`. A spot's holder of tenure 0 is known by the spot's identity.
 - **`<player>` is what the being calls the speaker,** resolved in `read` before every turn and offer; the speaker's
   own name is only the last fallback. The `nickname` phrase draws by a seed of the two identities, never
   `exchange.roll()`, so naming the speaker never moves a talk's rolls.
@@ -310,7 +316,7 @@ model tables the learn branch owns (`DialogueWeightStruct`), the profile a turn 
   (and on `LessonStruct`, by name), a salt in `DialogueSetting`, one `raise` in `DialogueRespondBranch.raiseFeatures`,
   filled in `DialogueBeingBranch.read`.
 - **New matter.** `DialogueMatter`, the `matters` enums of the Phrases, Replies, Topics, QuickReplies and Words
-  schemas, and whoever knows of it adding it in `NpcKeeperBranch.brief` or `NpcWardenBranch.brief` (or its like). A value it is said with goes in
+  schemas, and whoever knows of it adding it in `NpcKeeperBranch.brief`, `NpcWardenBranch.brief` or `NpcWitnessBranch.brief` (or its like). A value it is said with goes in
   `DialogueValue` and is written with `beginWords`. The dialogue pipeline never asks what a matter means.
 - **Number words** carry a `"number"` in `assets/words/`; only money reads it (`ShopPurseBranch.readMoney`).
 - **What saying a thing trains.** An intent's `deed` names the deed performed the first time it is meant in a talk

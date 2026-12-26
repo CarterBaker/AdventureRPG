@@ -1,6 +1,8 @@
 package application.bootstrap.weatherpipeline.snow;
 
 import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
+import application.bootstrap.weatherpipeline.WeatherSetting;
+import application.bootstrap.worldpipeline.particle.PuffStyleStruct;
 import engine.graphics.color.Color;
 import engine.root.HandlePackage;
 
@@ -8,16 +10,25 @@ public class SnowHandle extends HandlePackage {
 
     /*
      * Wrapper over a kind of snow's data. Registered and owned by SnowManager
-     * for the engine lifetime.
+     * for the engine lifetime, with the look of the flakes knocked up from it.
      */
 
     // Internal
     private SnowData snowData;
 
+    // Puff
+    private PuffStyleStruct puffStyleStruct;
+
     // Constructor \\
 
     public void constructor(SnowData snowData) {
+
+        // Internal
         this.snowData = snowData;
+
+        // Puff
+        this.puffStyleStruct = new PuffStyleStruct(
+                snowData.getColor(), 0f, WeatherSetting.SNOW_PUFF_GRAVITY, 1f);
     }
 
     // Accessible \\
@@ -32,6 +43,10 @@ public class SnowHandle extends HandlePackage {
 
     public Color getColor() {
         return snowData.getColor();
+    }
+
+    public PuffStyleStruct getPuffStyle() {
+        return puffStyleStruct;
     }
 
     public float getFreezingTemperature() {

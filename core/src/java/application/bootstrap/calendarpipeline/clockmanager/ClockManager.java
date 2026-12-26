@@ -47,17 +47,19 @@ public class ClockManager extends ManagerPackage {
      * its own horizon. Any place on the world can ask its visual time of day,
      * so a map can shade the whole world by the same shared clock every grid
      * follows; each grid reads it on its own world, and a world whose time
-     * does not tick always answers noon. Moving the clock to another day and
-     * minute is one path too: every tracker forgets what it last saw and the
-     * clock is solved again at once, so a jump of any size lands on the right
-     * date in one step. A clock can also be held at any moment, to the
-     * millisecond, by the time elapsed since its epoch — the one number every
-     * date and time falls out of — so a recording replays it smoothly. While
-     * any window holds the game paused, world time stands still: the clock
-     * keeps the moment the pause began, and every system that runs the world
-     * reads isPaused() and waits with it. Every life is measured on one count
-     * of calendar days, from the first day of the calendar's starting age,
-     * with the fraction of the day gone: getCalendarDay() is now on it,
+     * does not tick always answers noon. A planet turns once in the clock's
+     * day; a moon with a ground of its own turns with its month instead, so
+     * its days are as long as that. Moving the clock to another day and minute
+     * is one path too: every tracker forgets what it last saw and the clock is
+     * solved again at once, so a jump of any size lands on the right date in
+     * one step. A clock can also be held at any moment, to the millisecond, by
+     * the time elapsed since its epoch — the one number every date and time
+     * falls out of — so a recording replays it smoothly. While any window
+     * holds the game paused, world time stands still: the clock keeps the
+     * moment the pause began, and every system that runs the world reads
+     * isPaused() and waits with it. Every life is measured on one count of
+     * calendar days, from the first day of the calendar's starting age, with
+     * the fraction of the day gone: getCalendarDay() is now on it,
      * getStartCalendarDay() the day the world starts on, and any day of it
      * falls into its month, day of the month, year and age the way the clock's
      * own date does.
@@ -226,8 +228,16 @@ public class ClockManager extends ManagerPackage {
 
         double obliquity = Math.toRadians(worldHandle.getAxialTilt());
 
+        advancedClockHandle.setRawTimeOfDay(resolveTurnOfDay(worldHandle));
         solarTrackerBranch.advanceOrbit(worldHandle.getOrbit(), obliquity, advancedClockHandle);
         lunarTrackerBranch.advanceOrbits(obliquity, advancedClockHandle);
+    }
+
+    private double resolveTurnOfDay(WorldHandle worldHandle) {
+        return worldHandle.isMoon()
+                ? lunarTrackerBranch.resolvePhase(
+                worldHandle.getParent().getMoons()[worldHandle.getParentMoonIndex()], getCalendarDay())
+                : currentTrackerBranch.resolveRawTimeOfDay();
     }
 
     public void resolveGlobeSunDirection(WorldHandle worldHandle, Vector3 out) {
@@ -267,7 +277,6 @@ public class ClockManager extends ManagerPackage {
 
         skyClockHandle.setTotalDaysWithOffset(clockHandle.getTotalDaysWithOffset());
         skyClockHandle.setDayProgress(clockHandle.getDayProgress());
-        skyClockHandle.setRawTimeOfDay(clockHandle.getRawTimeOfDay());
         skyClockHandle.setVisualYearProgress(clockHandle.getVisualYearProgress());
         advanceSky(worldHandle, skyClockHandle);
 
@@ -315,6 +324,7 @@ public class ClockManager extends ManagerPackage {
             return CalendarSetting.CLOCK_NOON;
 
         return currentTrackerBranch.computeLocalTimeOfDay(
+                resolveTurnOfDay(worldHandle),
                 WorldWrapUtility.wrappedPlanetaryOffset(worldHandle, chunkCoordinate, locationDirection));
     }
 

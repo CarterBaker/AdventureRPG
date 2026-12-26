@@ -14,16 +14,17 @@ public class RaceData extends DataPackage {
      * one, each with the character model it requires, the first the one a new
      * being of it starts as. Every gender is on the race's one rig, so its
      * equipment boxes and their anchors, its optional appearance — sliders,
-     * colors, features and the starting look of each gender — and every clip
-     * it plays are laid out by one set of bones. The model height is the
-     * default gender's mesh's, the height every gender is scaled against. A
-     * playable race is one the game's creator offers the player. Its species
-     * is what a body of it breathes and bears. A being of the race lives about
-     * its lifespan in calendar years, a life straying as far as its spread
-     * either way, and comes of age at its adult age; a newborn stands its
-     * child scale of a grown one's height and grows to it as it comes of age,
-     * its age shape, when the race names one, weighed in full at birth and not
-     * at all once grown.
+     * colors, features and the starting look of each gender — and every clip it
+     * plays are laid out by one set of bones. The model height is the default
+     * gender's mesh's, the height every gender is scaled against. A playable
+     * race is one the game's creator offers the player. Its species is what a
+     * body of it breathes and bears. A being of the race lives about its
+     * lifespan in calendar years, a life straying as far as its spread either
+     * way, and comes of age at its adult age; a newborn stands its child scale
+     * of a grown one's height and grows to it as it comes of age, its age
+     * shape, when the race names one, weighed in full at birth and not at all
+     * once grown. Its body parts say how a body of it lies once dead and where
+     * it can be taken apart, each after the part it hangs on.
      */
 
     // Identity
@@ -46,6 +47,9 @@ public class RaceData extends DataPackage {
     // Equipment
     private final EquipmentBoxStruct[] equipmentBoxes;
 
+    // Body
+    private final BodyPartStruct[] bodyParts;
+
     // Life
     private final float lifespanYears;
     private final float lifespanSpreadYears;
@@ -63,6 +67,7 @@ public class RaceData extends DataPackage {
             RaceGenderStruct[] genders,
             AppearanceData appearanceData,
             EquipmentBoxStruct[] equipmentBoxes,
+            BodyPartStruct[] bodyParts,
             float lifespanYears,
             float lifespanSpreadYears,
             float adultYears,
@@ -88,6 +93,9 @@ public class RaceData extends DataPackage {
 
         // Equipment
         this.equipmentBoxes = equipmentBoxes;
+
+        // Body
+        this.bodyParts = bodyParts;
 
         // Life
         this.lifespanYears = lifespanYears;
@@ -167,6 +175,10 @@ public class RaceData extends DataPackage {
 
     public EquipmentBoxStruct[] getEquipmentBoxes() {
         return equipmentBoxes;
+    }
+
+    public BodyPartStruct[] getBodyParts() {
+        return bodyParts;
     }
 
     public float getLifespanYears() {

@@ -3,8 +3,8 @@ package application.bootstrap.shipwrightpipeline.util;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDesignTarget;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipFurnitureStruct;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipMachine;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipMastStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipWall;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
@@ -148,9 +148,11 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
                         ShipwrightSetting.SHIP_PLACE_FIELDS + 1)
                 || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_BOARDING_LADDERS,
                         ShipwrightSetting.SHIP_PLACE_FIELDS + 1)
-                || !areDrivesSound(deckArpg))
-            return "its waist, a wall, railing, lip, door, window, hatch, floor, gun platform, stair, ladder or drive"
-                    + " stands off its sheet";
+                || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_RAMPS,
+                        ShipwrightSetting.SHIP_PLACE_FIELDS + 1)
+                || !areMachinesSound(deckArpg))
+            return "its waist, a wall, railing, lip, door, window, hatch, floor, gun platform, stair, ladder, ramp or"
+                    + " machine stands off its sheet";
 
         if (ArpgUtility.hasArray(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_FURNITURE))
             for (ArpgElementStruct pieceArpg : deckArpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_FURNITURE))
@@ -165,10 +167,11 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         return ShipwrightSetting.SHIP_PROBLEM_NONE;
     }
 
-    private static boolean areDrivesSound(ArpgObjectStruct deckArpg) {
+    private static boolean areMachinesSound(ArpgObjectStruct deckArpg) {
 
-        for (int i = 0; i < ShipDrive.VALUES.length; i++)
-            if (!areCellsSound(deckArpg, ShipwrightSetting.SHIP_DRIVE_KEYS[i], ShipwrightSetting.SHIP_PLACE_FIELDS + 1))
+        for (int i = 0; i < ShipMachine.VALUES.length; i++)
+            if (!areCellsSound(
+                    deckArpg, ShipwrightSetting.SHIP_MACHINE_KEYS[i], ShipwrightSetting.SHIP_PLACE_FIELDS + 1))
                 return false;
 
         return true;
@@ -319,10 +322,11 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         parsePlaces(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_LADDERS, deck, shipBlueprintStruct.getLadders());
         parsePlaces(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_BOARDING_LADDERS, deck,
                 shipBlueprintStruct.getBoardingLadders());
+        parsePlaces(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_RAMPS, deck, shipBlueprintStruct.getRamps());
 
-        for (int i = 0; i < ShipDrive.VALUES.length; i++)
-            parsePlaces(deckArpg, ShipwrightSetting.SHIP_DRIVE_KEYS[i], deck,
-                    shipBlueprintStruct.getDrives(ShipDrive.VALUES[i]));
+        for (int i = 0; i < ShipMachine.VALUES.length; i++)
+            parsePlaces(deckArpg, ShipwrightSetting.SHIP_MACHINE_KEYS[i], deck,
+                    shipBlueprintStruct.getMachines(ShipMachine.VALUES[i]));
 
         if (!ArpgUtility.hasArray(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_FURNITURE))
             return;
@@ -486,10 +490,12 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
                 writePlaces(shipBlueprintStruct.getLadders(), deck, true));
         deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_BOARDING_LADDERS,
                 writePlaces(shipBlueprintStruct.getBoardingLadders(), deck, true));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_RAMPS,
+                writePlaces(shipBlueprintStruct.getRamps(), deck, true));
 
-        for (int i = 0; i < ShipDrive.VALUES.length; i++)
-            deckArpg.add(ShipwrightSetting.SHIP_DRIVE_KEYS[i],
-                    writePlaces(shipBlueprintStruct.getDrives(ShipDrive.VALUES[i]), deck,
+        for (int i = 0; i < ShipMachine.VALUES.length; i++)
+            deckArpg.add(ShipwrightSetting.SHIP_MACHINE_KEYS[i],
+                    writePlaces(shipBlueprintStruct.getMachines(ShipMachine.VALUES[i]), deck,
                     true));
 
         deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_FURNITURE, writeFurniture(shipBlueprintStruct, deck));

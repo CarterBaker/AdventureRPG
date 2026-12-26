@@ -1,5 +1,6 @@
 package application.bootstrap.craftingpipeline.recipe;
 
+import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.progressionpipeline.profession.RequirementGroupStruct;
 import engine.root.HandlePackage;
 
@@ -47,6 +48,38 @@ public class RecipeHandle extends HandlePackage {
 
     public String getUnlock(int index) {
         return recipeData.getUnlocks()[index];
+    }
+
+    public boolean hasProduct() {
+        return recipeData.getProduct() != null;
+    }
+
+    public ItemDefinitionHandle getProduct() {
+        return recipeData.getProduct();
+    }
+
+    public int getProductCount() {
+        return recipeData.getProductCount();
+    }
+
+    public RecipeMaterialStruct[] getMaterials() {
+        return recipeData.getMaterials();
+    }
+
+    public int getStepCount() {
+        return recipeData.getSteps().length;
+    }
+
+    public RecipeStepStruct getStep(int index) {
+        return recipeData.getSteps()[index];
+    }
+
+    public short getTradeID() {
+        return recipeData.getTradeID();
+    }
+
+    public int getBatchLimit() {
+        return recipeData.getBatchLimit();
     }
 
     public RequirementGroupStruct[] getRequirementGroups() {

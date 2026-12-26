@@ -15,6 +15,7 @@ import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipMachine;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipOpening;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPickStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipSurveyStruct;
@@ -22,6 +23,7 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInst
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTab;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTool;
 import application.bootstrap.shipwrightpipeline.util.ShipCellUtility;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
@@ -474,7 +476,7 @@ public class ShipwrightSystem extends SystemPackage {
                 .append(ShipwrightSetting.SHIPWRIGHT_TEXT_OF)
                 .append(shipwrightSessionInstance.getBlueprint().getDeckCount());
 
-        if (!shipLayoutStruct.isAfloat())
+        if (!shipLayoutStruct.isAfloat() || shipwrightSessionInstance.getBlueprint().getCategory().isFlying())
             return textStringBuilder.toString();
 
         boolean under = (deck * ShipwrightSetting.SHIP_DECK_HEIGHT + 1) * GeometrySetting.SUB_BLOCK_SIZE
@@ -518,6 +520,9 @@ public class ShipwrightSystem extends SystemPackage {
         }
 
         int option = shipwrightManager.getHeldOption(shipwrightSessionInstance);
+
+        if (tool == ShipwrightTool.KIND)
+            return textStringBuilder.append(VehicleCategory.VALUES[option].getTitle()).toString();
 
         if (tool == ShipwrightTool.STYLES)
             return textStringBuilder.append(shipwrightManager.getStyleName(option))
@@ -635,7 +640,9 @@ public class ShipwrightSystem extends SystemPackage {
         ShipSurveyStruct shipSurveyStruct = shipwrightSessionInstance.getSurvey();
         ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
 
-        if (shipSurveyStruct.getDraft() <= 0f) {
+        if (shipBlueprintStruct.getCategory().isFlying()) {
+            writeFlight(shipSurveyStruct, shipBlueprintStruct);
+        } else if (shipSurveyStruct.getDraft() <= 0f) {
             setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_WATER, ShipwrightSetting.SHIPWRIGHT_TEXT_NOT_AFLOAT);
             setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_BUOYANCY,
                     String.format(ShipwrightSetting.SHIPWRIGHT_FORMAT_WEIGHT,
@@ -664,6 +671,45 @@ public class ShipwrightSystem extends SystemPackage {
         setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_TRIANGLES,
                 String.format(ShipwrightSetting.SHIPWRIGHT_FORMAT_TRIANGLES,
                 shipSurveyStruct.getTriangles(), ShipwrightSetting.SHIP_TRIANGLE_LIMIT));
+    }
+
+    private void writeFlight(ShipSurveyStruct shipSurveyStruct, ShipBlueprintStruct shipBlueprintStruct) {
+
+        float lift = shipSurveyStruct.getGasLift() + shipSurveyStruct.getThrustLift();
+
+        setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_WATER, String.format(shipSurveyStruct.isLifted()
+                ? ShipwrightSetting.SHIPWRIGHT_FORMAT_LIFT
+                : ShipwrightSetting.SHIPWRIGHT_FORMAT_GROUNDED, lift, shipSurveyStruct.getMass()));
+        setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_BUOYANCY,
+                String.format(ShipwrightSetting.SHIPWRIGHT_FORMAT_LIFT_SHARES, shipSurveyStruct.getGasLift(),
+                shipSurveyStruct.getThrustLift()));
+        setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_STABILITY, resolveSpace(shipSurveyStruct, shipBlueprintStruct));
+        setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_SPEED, resolveLanding(shipBlueprintStruct));
+    }
+
+    private static String resolveSpace(ShipSurveyStruct shipSurveyStruct, ShipBlueprintStruct shipBlueprintStruct) {
+
+        if (shipSurveyStruct.getThrustLift() <= shipSurveyStruct.getMass())
+            return ShipwrightSetting.SHIPWRIGHT_TEXT_SPACE_THRUST;
+
+        if (shipSurveyStruct.isAirtight())
+            return ShipwrightSetting.SHIPWRIGHT_TEXT_SPACE_SEALED;
+
+        return shipBlueprintStruct.getMachines(ShipMachine.SHIELD).isEmpty()
+                || shipBlueprintStruct.getMachines(ShipMachine.LIFE_SUPPORT).isEmpty()
+                        ? ShipwrightSetting.SHIPWRIGHT_TEXT_SPACE_AIR
+                        : ShipwrightSetting.SHIPWRIGHT_TEXT_SPACE_SHIELDED;
+    }
+
+    private static String resolveLanding(ShipBlueprintStruct shipBlueprintStruct) {
+
+        int legs = shipBlueprintStruct.getMachines(ShipMachine.GEAR).size();
+
+        if (legs > 0)
+            return String.format(ShipwrightSetting.SHIPWRIGHT_FORMAT_LEGS, legs);
+
+        return shipBlueprintStruct.getRamps().isEmpty() ? ShipwrightSetting.SHIPWRIGHT_TEXT_NO_LEGS
+                : ShipwrightSetting.SHIPWRIGHT_TEXT_RAMP_LEGS;
     }
 
     private String resolveStability(ShipSurveyStruct shipSurveyStruct) {

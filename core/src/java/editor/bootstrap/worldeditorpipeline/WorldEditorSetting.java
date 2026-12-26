@@ -7,8 +7,8 @@ import engine.input.Buttons;
 public class WorldEditorSetting {
 
     /*
-     * Every constant the world editor pipeline owns, the window it runs in included:
-     * its manager and branches first, then its runtime context.
+     * Every constant the world editor pipeline owns, the window it runs in
+     * included: its manager and branches first, then its runtime context.
      */
 
     // World Planet
@@ -233,6 +233,8 @@ public class WorldEditorSetting {
     public static final double STAR_MAP_REACH_UNITS = 3.0;
     public static final double STAR_MAP_LEAST_BODY_PIXELS = 5.0;
     public static final double STAR_MAP_BODY_PIXELS_SPAN = 7.0;
+    public static final double STAR_MAP_LEAST_MOON_APART = 1e-9;
+    public static final double STAR_MAP_MOON_GAP_PIXELS = 8.0;
     public static final double STAR_MAP_LEAST_STAR_PIXELS = 10.0;
     public static final double STAR_MAP_HEADING_SHARE = 0.01;
     public static final float STAR_MAP_GRAB_PIXELS = 8f;

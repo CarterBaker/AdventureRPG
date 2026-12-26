@@ -6,7 +6,6 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.SpeechLineUtility;
 import application.bootstrap.questpipeline.quest.QuestRecordStruct;
 import application.bootstrap.questpipeline.questmanager.QuestManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
@@ -112,10 +111,10 @@ public class NotebookBranch extends BranchPackage {
 
         while (!closed && start < said.length()) {
 
-            int end = SpeechLineUtility.findBreak(said, start, MenuSetting.NOTEBOOK_LINE_LENGTH);
+            int end = findBreak(said, start);
 
             injectLine(MenuSetting.MENU_NOTEBOOK_LINE, said.substring(start, end));
-            start = end + 1;
+            start = end < said.length() && said.charAt(end) == ' ' ? end + 1 : end;
         }
 
         switch (questRecordStruct.getState()) {
@@ -125,6 +124,18 @@ public class NotebookBranch extends BranchPackage {
             case OPEN -> {
             }
         }
+    }
+
+    private int findBreak(String said, int start) {
+
+        int end = start + MenuSetting.NOTEBOOK_LINE_LENGTH;
+
+        if (end >= said.length())
+            return said.length();
+
+        int space = said.lastIndexOf(' ', end);
+
+        return space > start ? space : end;
     }
 
     private String describeAsker(QuestRecordStruct questRecordStruct) {

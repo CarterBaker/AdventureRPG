@@ -10,8 +10,9 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ParticleManager extends ManagerPackage {
 
     /*
-     * Owns the particle palette, the gases every atmosphere is mixed from and
-     * every body breathes or is poisoned by. IDs are assigned in registration
+     * Owns the particle palette, what every atmosphere and every substance is
+     * mixed from: the gases bodies breathe or are poisoned by, the minerals of
+     * the ground, the stuff of wood and hide. IDs are assigned in registration
      * order, and a name declared twice is rejected.
      */
 

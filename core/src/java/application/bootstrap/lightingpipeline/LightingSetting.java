@@ -47,6 +47,8 @@ public class LightingSetting {
     public static final float MOON_PHASE_MIN = 0.05f;
     public static final float MOON_PHASE_MAX = 0.95f;
     public static final float MOON_MAX_INTENSITY = 0.25f;
+    public static final float MOON_INTENSITY_CEILING = 0.18f;
+    public static final float MOON_MAX_SIZE_SHARE = 4f;
 
     // Comets
     public static final double COMET_FAINTEST_LIGHT = 0.02;

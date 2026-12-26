@@ -1,5 +1,6 @@
 package application.bootstrap.universepipeline.util;
 
+import application.bootstrap.universepipeline.UniverseSetting;
 import application.bootstrap.universepipeline.planet.PlanetOrbitStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -12,9 +13,12 @@ public final class SpaceFrameUtility extends EngineUtility {
      * The turns between the frames of a star system: a planet's equator
      * against the plane the planets circle in, its spinning ground against its
      * equator, the path it keeps round its star (which way it leans to its
-     * nearest pass and how far, and its width beside the star), and any frame against another, with the small rotations a
-     * ship's deck makes to stay level over a planet or to follow its bow. A
-     * frame is a matrix whose columns are its own axes seen from the system.
+     * nearest pass and how far, and its width beside the star), and any frame
+     * against another, with the small rotations a ship's deck makes to stay
+     * level over a planet or to follow its bow. A frame is a matrix whose
+     * columns are its own axes seen from the system. What stands far off is
+     * drawn larger than it is, by its swell, as the moon over a planet's
+     * ground has always been, and shrinks to its true size as it is neared.
      */
 
     // Planet \\
@@ -53,6 +57,16 @@ public final class SpaceFrameUtility extends EngineUtility {
                 -Math.cos(heading) * eccentricity,
                 -Math.sin(heading) * eccentricity,
                 planetOrbitStruct.getDistance() * astronomicalUnit * (1.0 - eccentricity * eccentricity));
+    }
+
+    // Swell \\
+
+    public static double resolveSwell(double distanceRadii) {
+        return Math.pow(
+                Math.clamp(
+                        distanceRadii / UniverseSetting.SPACE_SWELL_FIRST_RADII,
+                        1.0, UniverseSetting.SPACE_SWELL_REACH),
+                UniverseSetting.SPACE_SWELL_EXPONENT);
     }
 
     // Turn \\

@@ -42,8 +42,13 @@ public class WorldMemoryInstance extends InstancePackage {
     private Long2IntOpenHashMap identity2TillChange;
     private Long2DoubleOpenHashMap identity2TillDay;
 
+    // Remains
+    private Long2ObjectOpenHashMap<ObjectArrayList<RemainsRecordStruct>> chunk2Remains;
+    private ObjectArrayList<RemainsRecordStruct> nearRemains;
+
     // Crimes
     private ObjectArrayList<CrimeRecordStruct> crimes;
+    private ObjectArrayList<CrimeRecordStruct> untoldCrimes;
 
     // Holdings
     private ObjectArrayList<HoldingRecordStruct> holdings;
@@ -77,8 +82,13 @@ public class WorldMemoryInstance extends InstancePackage {
         this.identity2TillChange = new Long2IntOpenHashMap();
         this.identity2TillDay = new Long2DoubleOpenHashMap();
 
+        // Remains
+        this.chunk2Remains = new Long2ObjectOpenHashMap<>();
+        this.nearRemains = new ObjectArrayList<>();
+
         // Crimes
         this.crimes = new ObjectArrayList<>();
+        this.untoldCrimes = new ObjectArrayList<>();
 
         // Holdings
         this.holdings = new ObjectArrayList<>();
@@ -188,10 +198,64 @@ public class WorldMemoryInstance extends InstancePackage {
         return identity2TillChange;
     }
 
+    // Remains \\
+
+    public void addRemains(RemainsRecordStruct remainsRecordStruct) {
+
+        ObjectArrayList<RemainsRecordStruct> remains = chunk2Remains.get(remainsRecordStruct.getChunkCoordinate());
+
+        if (remains == null) {
+            remains = new ObjectArrayList<>();
+            chunk2Remains.put(remainsRecordStruct.getChunkCoordinate(), remains);
+        }
+
+        remains.add(remainsRecordStruct);
+    }
+
+    public ObjectArrayList<RemainsRecordStruct> takeRemains(long chunkCoordinate) {
+        return chunk2Remains.remove(chunkCoordinate);
+    }
+
+    public Long2ObjectOpenHashMap<ObjectArrayList<RemainsRecordStruct>> getRemains() {
+        return chunk2Remains;
+    }
+
+    public ObjectArrayList<RemainsRecordStruct> getNearRemains() {
+        return nearRemains;
+    }
+
     // Crimes \\
+
+    public void addCrime(CrimeRecordStruct crimeRecordStruct) {
+
+        for (int i = 0; i < crimes.size(); i++) {
+
+            CrimeRecordStruct knownCrimeRecordStruct = crimes.get(i);
+
+            if (!knownCrimeRecordStruct.isOf(
+                    crimeRecordStruct.getOffenderIdentity(), crimeRecordStruct.getWrongedIdentity(),
+                    crimeRecordStruct.getCrimeID()))
+                continue;
+
+            if (crimeRecordStruct.getDay() >= knownCrimeRecordStruct.getDay()) {
+                knownCrimeRecordStruct.join(crimeRecordStruct);
+                return;
+            }
+
+            crimeRecordStruct.join(knownCrimeRecordStruct);
+            crimes.set(i, crimeRecordStruct);
+            return;
+        }
+
+        crimes.add(crimeRecordStruct);
+    }
 
     public ObjectArrayList<CrimeRecordStruct> getCrimes() {
         return crimes;
+    }
+
+    public ObjectArrayList<CrimeRecordStruct> getUntoldCrimes() {
+        return untoldCrimes;
     }
 
     // Holdings \\

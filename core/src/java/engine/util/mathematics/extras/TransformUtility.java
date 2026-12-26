@@ -72,6 +72,41 @@ public class TransformUtility extends EngineUtility {
                 .multiply((float) Math.cos(halfX), (float) Math.sin(halfX), 0f, 0f);
     }
 
+    public static Quaternion toQuaternion(Matrix4 matrix, Quaternion out) {
+
+        float scaleX = resolveAxisLength(matrix.getM00(), matrix.getM10(), matrix.getM20());
+        float scaleY = resolveAxisLength(matrix.getM01(), matrix.getM11(), matrix.getM21());
+        float scaleZ = resolveAxisLength(matrix.getM02(), matrix.getM12(), matrix.getM22());
+        float m00 = matrix.getM00() / scaleX;
+        float m11 = matrix.getM11() / scaleY;
+        float m22 = matrix.getM22() / scaleZ;
+        float w = (float) Math.sqrt(Math.max(0f, 1f + m00 + m11 + m22)) * EngineSetting.HALF;
+        float x = (float) Math.sqrt(Math.max(0f, 1f + m00 - m11 - m22)) * EngineSetting.HALF;
+        float y = (float) Math.sqrt(Math.max(0f, 1f - m00 + m11 - m22)) * EngineSetting.HALF;
+        float z = (float) Math.sqrt(Math.max(0f, 1f - m00 - m11 + m22)) * EngineSetting.HALF;
+        float turnX = matrix.getM21() / scaleY - matrix.getM12() / scaleZ;
+        float turnY = matrix.getM02() / scaleZ - matrix.getM20() / scaleX;
+        float turnZ = matrix.getM10() / scaleX - matrix.getM01() / scaleY;
+        float sumXY = matrix.getM10() / scaleX + matrix.getM01() / scaleY;
+        float sumXZ = matrix.getM02() / scaleZ + matrix.getM20() / scaleX;
+        float sumYZ = matrix.getM21() / scaleY + matrix.getM12() / scaleZ;
+
+        if (w >= Math.max(x, Math.max(y, z)))
+            out.set(w, Math.copySign(x, turnX), Math.copySign(y, turnY), Math.copySign(z, turnZ));
+        else if (x >= Math.max(y, z))
+            out.set(Math.copySign(w, turnX), x, Math.copySign(y, sumXY), Math.copySign(z, sumXZ));
+        else if (y >= z)
+            out.set(Math.copySign(w, turnY), Math.copySign(x, sumXY), y, Math.copySign(z, sumYZ));
+        else
+            out.set(Math.copySign(w, turnZ), Math.copySign(x, sumXZ), Math.copySign(y, sumYZ), z);
+
+        return out.normalize();
+    }
+
+    private static float resolveAxisLength(float x, float y, float z) {
+        return Math.max(EngineSetting.DIVISION_EPSILON, (float) Math.sqrt(x * x + y * y + z * z));
+    }
+
     public static void slerp(Quaternion target, Quaternion to, float share) {
 
         float[] a = target.val;

@@ -25,11 +25,17 @@ formulas. `.claude/CLAUDE.md` still applies in full.
 
 - **A blow landing:** only `CombatManager.land`, with a `BlowStruct` filled by the deliverer (strike or projectile).
 - **Damage to an entity:** only `CombatManager.damage` → `DamageBranch` (guard, mitigation, bleeding by damage type).
+- **A blow on the dead:** `StrikeBranch` asks `RemainsManager.cast` when it meets nobody alive nearer and lands the blow
+  through `RemainsManager.strike`; a damage type's `severs` is the share of it that cuts (`Remains.md`). The blow that
+  kills tells on the body through `RemainsManager.finish`.
+- **A blow on a workshop station** that meets nobody first is a stroke of the work there (`WorkshopManager.strike`).
 - **Anything flying:** only `ProjectileManager.launch` (hand throws, cannons) and `drop` (let fall, no blow).
 - **Landing a projectile:** only `ProjectileLandingBranch`, snapped to the sub-voxel grid; a block piece becomes a
   sub-block of its block in the nearest octant that takes it.
 - **A shattering item** (`shatters_into`): `ProjectileFlightBranch` puffs its snow and marks it shattered in place of
   landing; `ProjectileManager` drops it. Its blow still lands.
+- **A vehicle's lasers** are no projectile: `VehicleLaserBranch` casts the beam and hands `CombatManager` the blow; a
+  vehicle that is hit takes it through `VehicleShieldBranch.strike`.
 - **Drawing projectiles:** `ProjectileRenderSystem`, per frame (they move, so no retained draw), one pooled item
   model each from `ItemModelManager`.
 

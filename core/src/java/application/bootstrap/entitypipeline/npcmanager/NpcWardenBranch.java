@@ -26,10 +26,11 @@ class NpcWardenBranch extends BranchPackage {
      * charged with, and wait on it: pay, talk the suspicion away, or refuse. Paying has everybody after it give up.
      * Walking off or waiting it out is refusing, and whoever refused is banished: told to leave, and driven out by
      * force when it stays. One warden at a time takes up each player. brief() writes what a resident has heard of
-     * whoever speaks to it into a talk and settle() carries out what the talk comes to. hearBlow() and hearFall()
-     * charge a player who strikes or kills somebody that meant it no harm, a killing only when somebody noticed;
-     * witness() has whoever saw a wrong, and whoever it was done to, think the less of the one who did it, and
-     * catchTaking() calls out at one with its hand on another's things.
+     * whoever speaks to it into a talk and settle() carries out what the talk comes to. hearBlow() charges a player who
+     * strikes somebody that meant it no harm, and hearFall() leaves a killing of one to whoever noticed it, through
+     * NpcWitnessBranch, and to whoever finds the body, through NpcInquestBranch; witness() has whoever saw a wrong, and
+     * whoever it was done to, think the less of the one who did it, and catchTaking() calls out at one with its hand on
+     * another's things.
      */
 
     // Internal
@@ -44,6 +45,8 @@ class NpcWardenBranch extends BranchPackage {
     private NpcRoutineBranch npcRoutineBranch;
     private NpcSteerBranch npcSteerBranch;
     private NpcSpeechBranch npcSpeechBranch;
+    private NpcWitnessBranch npcWitnessBranch;
+    private NpcInquestBranch npcInquestBranch;
 
     // Scratch
     private ObjectArrayList<EntityInstance> playerScratch;
@@ -72,6 +75,8 @@ class NpcWardenBranch extends BranchPackage {
         this.npcRoutineBranch = get(NpcRoutineBranch.class);
         this.npcSteerBranch = get(NpcSteerBranch.class);
         this.npcSpeechBranch = get(NpcSpeechBranch.class);
+        this.npcWitnessBranch = get(NpcWitnessBranch.class);
+        this.npcInquestBranch = get(NpcInquestBranch.class);
     }
 
     // Ward \\
@@ -121,6 +126,8 @@ class NpcWardenBranch extends BranchPackage {
         for (int i = 0; i < playerScratch.size(); i++) {
 
             EntityInstance playerEntityInstance = playerScratch.get(i);
+
+            npcInquestBranch.suspect(resident, playerEntityInstance);
 
             if (lawManager.isCharged(playerEntityInstance, entityInstance)
                     && isWarden(resident, playerEntityInstance) && !isTakenUp(playerEntityInstance)
@@ -279,8 +286,10 @@ class NpcWardenBranch extends BranchPackage {
 
         lawManager.drop(killerEntityInstance, identity, crimeManager.getAssaultCrimeID());
 
-        if (npcPerceptionBranch.findNoticing(killerEntityInstance) != EntitySetting.NPC_TABLE_SLOT_NONE)
-            lawManager.charge(killerEntityInstance, identity, crimeManager.getMurderCrimeID(), 0f, true);
+        npcWitnessBranch.hearCrime(
+                killerEntityInstance, identity, crimeManager.getMurderCrimeID(), true,
+                npcTableStruct.isCryDue(fallen) ? 0f : EntitySetting.NPC_WITNESS_CRY_BLOCKS);
+        npcInquestBranch.hearCry(fallen);
     }
 
     // Witness \\

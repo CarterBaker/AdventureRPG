@@ -107,6 +107,29 @@ class VehicleCastSystem extends SystemPackage {
             float maxDistance,
             boolean includeCanvas,
             VehicleCastStruct outVehicleCastStruct) {
+        cast(null, worldHandle, chunkCoordinate, origin, direction, maxDistance, includeCanvas, outVehicleCastStruct);
+    }
+
+    void castBeyond(
+            VehicleInstance ownVehicleInstance,
+            long chunkCoordinate,
+            Vector3 origin,
+            Vector3 direction,
+            float maxDistance,
+            VehicleCastStruct outVehicleCastStruct) {
+        cast(ownVehicleInstance, ownVehicleInstance.getWorldHandle(), chunkCoordinate, origin, direction, maxDistance,
+                false, outVehicleCastStruct);
+    }
+
+    private void cast(
+            VehicleInstance ownVehicleInstance,
+            WorldHandle worldHandle,
+            long chunkCoordinate,
+            Vector3 origin,
+            Vector3 direction,
+            float maxDistance,
+            boolean includeCanvas,
+            VehicleCastStruct outVehicleCastStruct) {
 
         outVehicleCastStruct.clear(maxDistance);
 
@@ -116,7 +139,7 @@ class VehicleCastSystem extends SystemPackage {
 
             VehicleInstance vehicleInstance = vehicles.get(i);
 
-            if (vehicleInstance.getWorldHandle() != worldHandle)
+            if (vehicleInstance == ownVehicleInstance || vehicleInstance.getWorldHandle() != worldHandle)
                 continue;
 
             VehicleSpaceUtility.toOffset(vehicleInstance, chunkCoordinate, origin.x, origin.y, origin.z, offsetScratch);

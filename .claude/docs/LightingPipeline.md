@@ -16,7 +16,7 @@ directional light state to the GPU.
 |---|---|
 | `naturallightmanager/NaturalLightManager` | Per grid: asks the three systems below, blends sun and moon, writes the grid's Sun and Moon UBO and `CelestialData` (the star sphere's turn, the pole, the sun, every moon, comet and meteor) |
 | `naturallightmanager/SunLightSystem` | The true sun turned onto the grid's horizon (`CelestialUtility`), with its colour and intensity |
-| `naturallightmanager/MoonLightSystem` | Every moon of the planet, summed into one light from between them, read live from the clock so it follows a change of planet |
+| `naturallightmanager/MoonLightSystem` | Every moon of the planet, summed into one light from between them, read live from the clock so it follows a change of planet. Its strength grows with its size in the sky up to `MOON_MAX_SIZE_SHARE` and never passes `MOON_INTENSITY_CEILING`, the one cap: shaders take the light as given |
 | `naturallightmanager/SunWarmthSystem` | How much the sun warms a point now (height, cloud, distance from the star, and one ray toward the sun against blocks and trees), and on average over days gone. The one answer to sun or shade for bodies, snow and anything else |
 | `naturallightmanager/CometSystem` | Every comet of the star system near enough to the sun to show, from its orbit: head, tail away from the sun, light |
 | `naturallightmanager/MeteorSystem` | Meteors in the air: the few that fall any night, and a planet's showers around their peak day, from their radiant |
@@ -24,7 +24,8 @@ directional light state to the GPU.
 
 The star's color and how bright it shines at each planet come from its radius and temperature (`StarSystemStruct`,
 `UniversePipeline.md`). The star sphere is fixed to the star system's own axes: the grid's `SpaceFrameStruct` turns it
-onto the horizon, on the ground and aboard a ship in space alike. Planets and rings are drawn by the sky from
+onto the horizon, on the ground and aboard a ship in space alike. Which stars are on it is `StarManager`'s
+(`UniversePipeline.md`, Stars). Far from any star `STAR_MIN_BRIGHTNESS` keeps a faint light on the deck. Planets and rings are drawn by the sky from
 `SpaceData`, which the universe pipeline fills.
 
 Constants: `LightingSetting` beside `LightingPipeline` (Natural Light Uniforms, Sun Light, Sun Warmth, Moon Light, Comets, Meteors). The celestial values the

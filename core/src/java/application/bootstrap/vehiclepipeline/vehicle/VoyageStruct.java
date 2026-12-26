@@ -8,10 +8,9 @@ import engine.util.mathematics.vectors.Vector3Double;
 public class VoyageStruct extends StructPackage {
 
     /*
-     * A ship's flight between planets, kept by every vehicle with a star
-     * drive: whether it is out in space, the frame of its deck among the
-     * planets, and the planet nearest it with where that stood and how far it
-     * had spun at the last step, so the ship is carried along with it.
+     * A ship's flight between planets, kept by every vehicle: whether it is out in space, the frame of its deck among
+     * the planets, and the planet nearest it with where that stood and how far it had spun at the last step, so the
+     * ship is carried along with it.
      */
 
     // Internal

@@ -4,7 +4,7 @@
  * The World Map zoomed out to the star system, as StarMapSystem places it in view units about the middle of the view:
  * the fixed stars, the path of every planet on the plane they circle in with the middle one's brighter, the star with
  * its glow, and each planet as a ball of its own ground, turned to the hour and lit from the star, its rings one band
- * around its equator.
+ * around its equator. A moon with a ground of its own is one more ball, with no path.
  */
 
 #include "includes/SpaceGlobes.glsl"
@@ -55,7 +55,7 @@ vec3 drawPaths(vec3 color, vec3 ray) {
         float line  = 1.0 - smoothstep(PATH_CORE, PATH_EDGE, abs(apart) / max(fwidth(apart), 1e-12));
         vec4  tint  = i == u_middleBody ? u_middlePathColor : u_pathColor;
 
-        color = reach > 0.0 ? mix(color, tint.rgb, line * tint.a) : color;
+        color = reach > 0.0 && u_bodyPaths[i].z > 0.0 ? mix(color, tint.rgb, line * tint.a) : color;
     }
 
     return color;

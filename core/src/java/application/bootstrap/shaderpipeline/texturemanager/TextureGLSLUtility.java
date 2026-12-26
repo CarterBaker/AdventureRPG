@@ -110,6 +110,17 @@ class TextureGLSLUtility extends EngineUtility {
         EngineContext.gl20.glBindTexture(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_HANDLE_NONE);
     }
 
+    static void updateFloatTexture2D(int handle, int width, int height, int channelCount, FloatBuffer pixels) {
+
+        pixels.position(0);
+
+        EngineContext.gl20.glBindTexture(EngineSetting.GL_TEXTURE_2D, handle);
+        EngineContext.gl20.glTexSubImage2D(
+                EngineSetting.GL_TEXTURE_2D, 0, 0, 0, width, height,
+                EngineSetting.GL_FLOAT_TEXTURE_PIXEL_FORMATS[channelCount - 1], EngineSetting.GL_FLOAT, pixels);
+        EngineContext.gl20.glBindTexture(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_HANDLE_NONE);
+    }
+
     // Tile Pools \\
 
     static int generateTexture() {

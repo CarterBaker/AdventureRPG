@@ -24,13 +24,14 @@ public class VehicleInstance extends InstancePackage {
      * about its centre of mass before VehicleMotionBranch integrates them. It
      * carries the sea it last sampled under each hull column, who stands at
      * its helm and where its rudder lies, the throttle its motors run at and
-     * how far their blades have turned, how far its envelope is inflated and
-     * toward what, how far each mast's yards are braced and each sail is set,
+     * how far their blades have turned, how far its envelope is inflated,
+     * how far each mast's yards are braced and each sail is set,
      * every point of its cloth, how far each door stands open and whether it
      * is opening or shutting, whether its anchors are let go, how much cable
      * each has out, whether each holds the bottom and where, every point of
      * each cable and how far the capstan has turned, how much water it has
-     * taken on, the cargo set down aboard, and its voyage among the planets.
+     * taken on, the cargo set down aboard, its voyage among the planets, and
+     * everything it does as it flies.
      * Cloth and cable points are model blocks, three floats each, the step
      * before kept beside them. Spawned and owned by VehicleManager.
      */
@@ -67,7 +68,6 @@ public class VehicleInstance extends InstancePackage {
     private float motorTurn;
     private float liftInput;
     private float inflation;
-    private float inflationTarget;
 
     // Rig
     private float[] braceAngles;
@@ -102,6 +102,9 @@ public class VehicleInstance extends InstancePackage {
     // Voyage
     private VoyageStruct voyageStruct;
 
+    // Flight
+    private VehicleFlightInstance vehicleFlightInstance;
+
     // Internal \\
 
     @Override
@@ -134,7 +137,8 @@ public class VehicleInstance extends InstancePackage {
             WorldHandle worldHandle,
             Vector3 position,
             long chunkCoordinate,
-            Quaternion orientation) {
+            Quaternion orientation,
+            VehicleFlightInstance vehicleFlightInstance) {
 
         // Internal
         this.vehicleHandle = vehicleHandle;
@@ -179,6 +183,9 @@ public class VehicleInstance extends InstancePackage {
         this.holdPoints = new float[anchorCount * EngineSetting.AXIS_COUNT];
         this.cablePoints = new float[cableFloats];
         this.cablePrevious = new float[cableFloats];
+
+        // Flight
+        this.vehicleFlightInstance = vehicleFlightInstance;
     }
 
     // Pose \\
@@ -252,10 +259,6 @@ public class VehicleInstance extends InstancePackage {
 
     public void setInflation(float inflation) {
         this.inflation = inflation;
-    }
-
-    public void setInflationTarget(float inflationTarget) {
-        this.inflationTarget = inflationTarget;
     }
 
     // Rig \\
@@ -395,10 +398,6 @@ public class VehicleInstance extends InstancePackage {
         return inflation;
     }
 
-    public float getInflationTarget() {
-        return inflationTarget;
-    }
-
     public float getBraceAngle(int mastIndex) {
         return braceAngles[mastIndex];
     }
@@ -482,5 +481,9 @@ public class VehicleInstance extends InstancePackage {
 
     public VoyageStruct getVoyage() {
         return voyageStruct;
+    }
+
+    public VehicleFlightInstance getFlight() {
+        return vehicleFlightInstance;
     }
 }

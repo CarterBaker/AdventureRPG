@@ -59,16 +59,17 @@ class NpcPossessionBranch extends BranchPackage {
      * whatever the day. Walking those days, each possession is needed by as many of it as the members it serves call
      * for, one serving so many; each time one more is needed than is kept, the household gets it a drawn while later,
      * or by a draw stays short of it until the household changes, keeps it for as long as it lasts and needs it again
-     * once it is worn out, and loses everything when the home passes to a newcomer or stands empty, a newcomer starting
-     * afresh. The only thing kept is what a player did: a thing taken stays gone until its household has another a
-     * drawn while later, and the taking is forgotten once it has, and a thing the household lacked that a player
-     * brought it is there from that day on. findLack() names a thing the household wants and does not have. While a
-     * home is in the world every thing kept stands as real furniture, drawn in the home's architecture, in the
+     * once it is worn out, and loses everything when the home passes to a newcomer or stands empty, a newcomer
+     * starting afresh. The only thing kept is what a player did: a thing taken stays gone until its household has
+     * another a drawn while later, and the taking is forgotten once it has, and a thing the household lacked that a
+     * player brought it is there from that day on. findLack() names a thing the household wants and does not have.
+     * While a home is in the world every thing kept stands as real furniture, drawn in the home's architecture, in the
      * construct's own places for it first and on free floor cells after, in the order they came, so they stand alike
      * every visit; what comes or goes while the home is watched waits until no player is near. Each thing serves its
-     * members in family order, as many as one serves, and an activity that asks for a thing by a tag finds here the one
-     * serving the being or one serving no one in particular, where to rest on it or stand by it, or takes it up into
-     * the resident's hand and sets it back where it stood once done.
+     * members in family order, as many as one serves, and an activity that asks for a thing by a tag finds here the
+     * one serving the being or one serving no one in particular, where to rest on it or stand by it, or takes it up
+     * into the resident's hand and sets it back where it stood once done. Those who rest on one thing together are
+     * laid side by side across it (takeSeat()).
      */
 
     // Internal
@@ -832,6 +833,31 @@ class NpcPossessionBranch extends BranchPackage {
 
         return members > 0
                 && npcHouseholdStruct.get(Math.min(members - 1, (int) (roll * members))).getIdentity() == identity;
+    }
+
+    int resolveSeats(int place, int entry) {
+        return possessionManager.getPossessionHandleFromPossessionID(
+                place2Ledger.get(place).getPossessionID(entry)).getServes();
+    }
+
+    void takeSeat(int resident, int entry, int seat, boolean lying, Vector3 stand) {
+
+        NpcLedgerStruct npcLedgerStruct = resolveHomeLedger(resident);
+        WorldItemInstance worldItemInstance = npcLedgerStruct.getStood(entry);
+
+        if (worldItemInstance == null)
+            return;
+
+        int spanX = worldItemInstance.getMaxX() - worldItemInstance.getMinX();
+        int spanZ = worldItemInstance.getMaxZ() - worldItemInstance.getMinZ();
+        int seats = possessionManager.getPossessionHandleFromPossessionID(
+                npcLedgerStruct.getPossessionID(entry)).getServes();
+        float share = ((seat + EngineSetting.HALF) / seats - EngineSetting.HALF) / EngineSetting.SUB_VOXEL_RESOLUTION;
+
+        if (spanX >= spanZ == lying)
+            stand.z += share * spanZ;
+        else
+            stand.x += share * spanX;
     }
 
     boolean resolveUse(int resident, int entry, Vector3 stand, Vector3 lie) {

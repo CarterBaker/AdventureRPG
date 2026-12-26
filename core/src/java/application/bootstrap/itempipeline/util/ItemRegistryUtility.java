@@ -27,6 +27,15 @@ public class ItemRegistryUtility extends EngineUtility {
         return itemName.substring(0, Math.max(itemName.lastIndexOf('/'), 0));
     }
 
+    public static String toDisplayName(String localName) {
+
+        String spaced = String.join(
+                ItemSetting.ITEM_NAME_WORD_SEPARATOR,
+                localName.split(ItemSetting.ITEM_NAME_WORD_BOUNDARY_PATTERN));
+
+        return Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
+    }
+
     public static String toBlockPieceName(String blockName) {
         return ItemSetting.BLOCK_PIECE_NAME_PREFIX + blockName;
     }

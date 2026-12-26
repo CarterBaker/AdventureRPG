@@ -5,11 +5,12 @@ import engine.root.DataPackage;
 public class DamageTypeData extends DataPackage {
 
     /*
-     * Immutable damage type definition loaded from ARPG. Armor turns aside
-     * part of a blow only when its type meets armor, a raised guard catches
-     * part only when its type can be guarded, and a blow whose type bleeds
-     * draws the veins over a wounded player's sight. Owned by DamageTypeHandle
-     * for the engine lifetime.
+     * Immutable damage type definition loaded from ARPG. Armor turns aside part
+     * of a blow only when its type meets armor, a raised guard catches part
+     * only when its type can be guarded, and a blow whose type bleeds draws the
+     * veins over a wounded player's sight. Severing is how much of a blow's
+     * share of health goes into parting a dead body where it lands. Owned by
+     * DamageTypeHandle for the engine lifetime.
      */
 
     // Identity
@@ -23,6 +24,7 @@ public class DamageTypeData extends DataPackage {
     private final boolean armored;
     private final boolean guardable;
     private final boolean bleeding;
+    private final float severing;
 
     // Constructor \\
 
@@ -32,7 +34,8 @@ public class DamageTypeData extends DataPackage {
             String displayName,
             boolean armored,
             boolean guardable,
-            boolean bleeding) {
+            boolean bleeding,
+            float severing) {
 
         // Identity
         this.damageTypeName = damageTypeName;
@@ -45,6 +48,7 @@ public class DamageTypeData extends DataPackage {
         this.armored = armored;
         this.guardable = guardable;
         this.bleeding = bleeding;
+        this.severing = severing;
     }
 
     // Accessible \\
@@ -71,5 +75,9 @@ public class DamageTypeData extends DataPackage {
 
     public boolean isBleeding() {
         return bleeding;
+    }
+
+    public float getSevering() {
+        return severing;
     }
 }

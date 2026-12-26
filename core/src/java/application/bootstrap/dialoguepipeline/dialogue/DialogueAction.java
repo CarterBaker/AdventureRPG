@@ -11,7 +11,8 @@ public enum DialogueAction {
      * DISMISS lets a suspicion go, and DEFY banishes a speaker that will not pay. ASK has the speaker write down what
      * it was asked for, RECEIVE takes what it brought for what was promised, RECEIVE_GIFT takes it as a gift, and MISS
      * strikes out what somebody else has seen to. RAISE raises the speaker to the rank talked of, SELL_SHOP sells it
-     * the keeper's shop, and HAND_TAKINGS hands over what its shop or its land brought in.
+     * the keeper's shop, and HAND_TAKINGS hands over what its shop or its land brought in. BRIBE pays a witness to keep
+     * quiet, and HUSH has one keep quiet out of fear.
      */
 
     NONE,
@@ -33,7 +34,9 @@ public enum DialogueAction {
     MISS,
     RAISE,
     SELL_SHOP,
-    HAND_TAKINGS;
+    HAND_TAKINGS,
+    BRIBE,
+    HUSH;
 
     // Values
     public static final DialogueAction[] VALUES = values();

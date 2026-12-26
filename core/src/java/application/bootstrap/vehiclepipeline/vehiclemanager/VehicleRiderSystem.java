@@ -9,6 +9,7 @@ import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCargoInstance;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleFlightStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleRiderInstance;
@@ -17,8 +18,10 @@ import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
+import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -27,32 +30,28 @@ import it.unimi.dsi.fastutil.objects.ObjectIterator;
 public class VehicleRiderSystem extends SystemPackage {
 
     /*
-     * Everything an entity does aboard a vehicle. A rider's feet are kept in
-     * its vehicle's model blocks, and once the vehicles have stepped each
-     * rider is carried to where its feet now stand on the deck, the turn the
-     * deck made under it gathered for its view. MovementManager asks here
-     * whether an entity holds a ladder, climbs it in place of falling, and
-     * sweeps every move against nearby vehicles in their own frames: the
-     * entity's box and move are turned into the vehicle's model axes, swept
-     * through its solid sub-voxels and the rough boxes of solid cargo one axis
-     * at a time with the same skin and stair step the world uses, and turned
-     * back. A deck that has moved into an entity's feet, as a hull heaving or
-     * rolling in a storm does between two moves, lifts it clear before the
-     * move is swept, so nothing ever sinks through a deck. A climber cresting
-     * the top of a ladder may step off it onto the deck. An entity that lands
-     * on a deck, or climbs, boards that vehicle; a rider in the air, or washed
-     * off its feet by a sea coming aboard, stays aboard while it stays over
-     * the vehicle, so a jump on a moving deck comes down where it left, and
-     * one that swims clear of the hull or leaves its reach goes ashore. Out
-     * between the planets there is nowhere to go, so one that falls off is set
-     * back where it last stood on the deck. A vehicle with a star drive holds
-     * its own air, so nobody aboard it feels the planet around them, and its
-     * riders cross to another planet with it.
+     * Everything an entity does aboard a vehicle. A rider's feet are kept in its vehicle's model blocks, and once the
+     * vehicles have stepped each rider is carried to where its feet now stand on the deck, the turn the deck made under
+     * it gathered for its view. MovementManager asks here whether an entity holds a ladder, climbs it in place of
+     * falling, and sweeps every move against nearby vehicles in their own frames: the entity's box and move are turned
+     * into the vehicle's model axes, swept through its solid sub-voxels and the rough boxes of solid cargo one axis at
+     * a time with the same skin and stair step the world uses, and turned back. A deck that has moved into an entity's
+     * feet, as a hull heaving or rolling in a storm does between two moves, lifts it clear before the move is swept, so
+     * nothing ever sinks through a deck, and feet on a deck that is not too steep hold where they stand. A climber
+     * cresting the top of a ladder may step off it onto the deck. An entity that lands on a deck, or climbs, boards
+     * that vehicle; a rider in the air, or washed off its feet by a sea coming aboard, stays aboard while it stays over
+     * the vehicle, so a jump on a moving deck comes down where it left, and one that swims clear of the hull or leaves
+     * its reach goes ashore. Out between the planets there is nowhere to go, so one that falls off is set back where it
+     * last stood on the deck. A ramp let down is walked by its treads. Aboard a vehicle that flies, whoever stands
+     * under its filled shield or where its hull is sealed does not feel the planet around them. A gravity drive gives
+     * its riders their weight while it flies; without one they float once the vehicle is out among the planets, and
+     * push off up and down. Riders cross to another planet with their vehicle.
      */
 
     // Internal
     private PlayerManager playerManager;
     private VehicleManager vehicleManager;
+    private VehicleAirBranch vehicleAirBranch;
 
     // Riders
     private Object2ObjectOpenHashMap<EntityInstance, VehicleRiderInstance> entity2VehicleRider;
@@ -117,6 +116,7 @@ public class VehicleRiderSystem extends SystemPackage {
 
         this.playerManager = get(PlayerManager.class);
         this.vehicleManager = get(VehicleManager.class);
+        this.vehicleAirBranch = get(VehicleAirBranch.class);
     }
 
     // Carry \\
@@ -294,15 +294,18 @@ public class VehicleRiderSystem extends SystemPackage {
 
         translate(EngineSetting.AXIS_Y, lift);
         gatherCargoBoxes(vehicleInstance, moveScratch);
+        gatherTreads(vehicleInstance);
 
-        float requestedX = moveScratch.x;
         float requestedY = moveScratch.y;
-        float requestedZ = moveScratch.z;
-
         float moveY = sweep(vehicleInstance, EngineSetting.AXIS_Y, requestedY);
 
         translate(EngineSetting.AXIS_Y, moveY);
 
+        if (movement.y < 0f && moveY > requestedY)
+            grip(vehicleInstance, movement.y);
+
+        float requestedX = moveScratch.x;
+        float requestedZ = moveScratch.z;
         float moveX = sweep(vehicleInstance, EngineSetting.AXIS_X, requestedX);
 
         translate(EngineSetting.AXIS_X, moveX);
@@ -327,6 +330,17 @@ public class VehicleRiderSystem extends SystemPackage {
         VehicleSpaceUtility.toWorldDirection(vehicleInstance, moveScratch.x, moveScratch.y, moveScratch.z, movement);
 
         return landed;
+    }
+
+    private void grip(VehicleInstance vehicleInstance, float fall) {
+
+        Matrix4 rotation = vehicleInstance.getRotation();
+
+        if (rotation.getM11() < VehicleSetting.VEHICLE_RIDER_GRIP_UP)
+            return;
+
+        moveScratch.x -= rotation.getM10() * fall;
+        moveScratch.z -= rotation.getM12() * fall;
     }
 
     // Unstick \\
@@ -446,6 +460,18 @@ public class VehicleRiderSystem extends SystemPackage {
             cargoBoxes.add(maxY);
             cargoBoxes.add(maxZ);
         }
+    }
+
+    private void gatherTreads(VehicleInstance vehicleInstance) {
+
+        VehicleFlightStruct vehicleFlightStruct = vehicleInstance.getVehicleHandle().getFlight();
+        IntArrayList rampDoors = vehicleFlightStruct.getRampDoors();
+        int treadFloats = VehicleSetting.VEHICLE_RAMP_TREADS * EngineSetting.BOX_INT_STRIDE;
+
+        for (int ramp = 0; ramp < rampDoors.size(); ramp++)
+            if (vehicleInstance.getDoorOpening(rampDoors.getInt(ramp)) >= 1f)
+                cargoBoxes.addElements(cargoBoxes.size(), vehicleFlightStruct.getTreads().elements(),
+                        ramp * treadFloats, treadFloats);
     }
 
     private float sweepCargo(int axis, float distance) {
@@ -662,9 +688,63 @@ public class VehicleRiderSystem extends SystemPackage {
 
     public boolean isSheltered(EntityInstance entityInstance) {
 
+        VehicleRiderInstance vehicleRiderInstance = entity2VehicleRider.get(entityInstance);
+
+        if (vehicleRiderInstance == null || !vehicleRiderInstance.getVehicleInstance().getVehicleHandle().isFlying())
+            return false;
+
+        return vehicleAirBranch.isShielded(vehicleRiderInstance.getVehicleInstance())
+                || vehicleAirBranch.isSealed(vehicleRiderInstance.getVehicleInstance(), vehicleRiderInstance.getFeet(),
+                        entityInstance.getEyeHeight());
+    }
+
+    // Weight \\
+
+    public float resolveShelterReach(EntityInstance entityInstance) {
+        return isSheltered(entityInstance)
+                ? entity2VehicleRider.get(entityInstance).getVehicleInstance().getVehicleHandle().getBoundingRadius()
+                : 0f;
+    }
+
+    public float resolveGravityMultiplier(EntityInstance entityInstance) {
+
         VehicleInstance vehicleInstance = findVehicle(entityInstance);
 
-        return vehicleInstance != null && vehicleInstance.getVehicleHandle().hasStarDrive();
+        return vehicleInstance == null || vehicleInstance.getFlight().isLanded()
+                || !vehicleInstance.getVehicleHandle().getFlight().hasGravityDrive()
+                        ? entityInstance.getWorldHandle().getGravityMultiplier()
+                        : 1f;
+    }
+
+    public boolean isWeightless(EntityInstance entityInstance) {
+
+        VehicleInstance vehicleInstance = findVehicle(entityInstance);
+
+        return vehicleInstance != null && vehicleInstance.getVoyage().isUnderway()
+                && !vehicleInstance.getVehicleHandle().getFlight().hasGravityDrive();
+    }
+
+    public void drift(Vector3 movement, EntityInstance entityInstance) {
+
+        EntityInputHandle entityInputHandle = entityInstance.getEntityInputHandle();
+        int direction = (entityInputHandle.isJump() ? 1 : 0) - (entityInputHandle.isSprint() ? 1 : 0);
+
+        entityInstance.getEntityStateHandle().getGravityVelocity().set(0f, 0f, 0f);
+        entityInstance.getEntityStateHandle().setMovementState(EntityState.IDLE);
+        movement.y += direction * VehicleSetting.VEHICLE_DRIFT_SPEED * internal.getDeltaTime();
+    }
+
+    boolean hasRider(VehicleInstance vehicleInstance) {
+
+        ObjectIterator<Object2ObjectMap.Entry<EntityInstance, VehicleRiderInstance>> iterator = entity2VehicleRider
+                .object2ObjectEntrySet()
+                .fastIterator();
+
+        while (iterator.hasNext())
+            if (iterator.next().getValue().getVehicleInstance() == vehicleInstance)
+                return true;
+
+        return false;
     }
 
     // Riders \\

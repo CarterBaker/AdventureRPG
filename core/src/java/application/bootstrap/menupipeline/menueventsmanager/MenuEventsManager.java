@@ -22,6 +22,7 @@ import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.Inve
 import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.InventoryContainerBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.InventoryDragBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.InventoryEquipmentBranch;
+import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.InventoryWorkBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.music.SongbookBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.notebook.NotebookBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.settings.SettingsBindingBranch;
@@ -33,6 +34,9 @@ import application.bootstrap.menupipeline.menueventsmanager.menus.shipwright.Shi
 import application.bootstrap.menupipeline.menueventsmanager.menus.shop.ShopBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.structurebench.StructureBenchBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.structuretable.StructureTableBranch;
+import application.bootstrap.menupipeline.menueventsmanager.menus.workshop.WorkshopBranch;
+import application.bootstrap.menupipeline.menueventsmanager.menus.workshop.WorkshopDetailBranch;
+import application.bootstrap.menupipeline.menueventsmanager.menus.workshop.WorkshopListBranch;
 import engine.root.ManagerPackage;
 
 public class MenuEventsManager extends ManagerPackage {
@@ -65,6 +69,10 @@ public class MenuEventsManager extends ManagerPackage {
         create(InventoryEquipmentBranch.class);
         create(InventoryContainerBranch.class);
         create(InventoryDragBranch.class);
+        create(InventoryWorkBranch.class);
+        create(WorkshopBranch.class);
+        create(WorkshopListBranch.class);
+        create(WorkshopDetailBranch.class);
         create(ShipwrightBranch.class);
         create(StructureTableBranch.class);
         create(StructureBenchBranch.class);

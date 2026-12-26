@@ -14,13 +14,13 @@ public class InfoRuleStruct extends StructPackage {
      * of its entry it names; inside the elements of a list it may also start
      * from a value and climb from one element to the next. An array or map
      * holds no fewer values than its minimum count and no more than its
-     * maximum, and an array of whole numbers may read as records. A field
-     * becomes required, and a list non-empty, unless the sibling it names is
-     * set — present, and true when a boolean — and becomes required when a
-     * sibling holds one of the values it lists; a field may also never be set
-     * together with the sibling it conflicts with. A string naming an entry of
-     * its own schema may be acyclic: no entry reaches itself through it, at
-     * any depth.
+     * maximum, a map of numbers may have to add up to a total, as shares do,
+     * and an array of whole numbers may read as records. A field becomes
+     * required, and a list non-empty, unless the sibling it names is set —
+     * present, and true when a boolean — and becomes required when a sibling
+     * holds one of the values it lists; a field may also never be set together
+     * with the sibling it conflicts with. A string naming an entry of its own
+     * schema may be acyclic: no entry reaches itself through it, at any depth.
      */
 
     // Bounds
@@ -39,6 +39,7 @@ public class InfoRuleStruct extends StructPackage {
     // Count
     private final int minCount;
     private final int maxCount;
+    private final float total;
     private final InfoRecordStruct infoRecordStruct;
 
     // Condition
@@ -64,6 +65,7 @@ public class InfoRuleStruct extends StructPackage {
             double ascendingFrom,
             int minCount,
             int maxCount,
+            float total,
             InfoRecordStruct infoRecordStruct,
             String requiredUnless,
             String requiredWhenKey,
@@ -87,6 +89,7 @@ public class InfoRuleStruct extends StructPackage {
         // Count
         this.minCount = minCount;
         this.maxCount = maxCount;
+        this.total = total;
         this.infoRecordStruct = infoRecordStruct;
 
         // Condition
@@ -135,6 +138,10 @@ public class InfoRuleStruct extends StructPackage {
 
     public boolean hasAscendingFrom() {
         return !Double.isNaN(ascendingFrom);
+    }
+
+    public boolean hasTotal() {
+        return !Float.isNaN(total);
     }
 
     public boolean hasRecord() {
@@ -206,6 +213,10 @@ public class InfoRuleStruct extends StructPackage {
 
     public int getMaxCount() {
         return maxCount;
+    }
+
+    public float getTotal() {
+        return total;
     }
 
     public InfoRecordStruct getRecord() {

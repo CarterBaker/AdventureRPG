@@ -13,6 +13,7 @@ import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityActionHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcHandle;
+import application.bootstrap.entitypipeline.npc.NpcJourneyStruct;
 import application.bootstrap.entitypipeline.npc.NpcPlaceKind;
 import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcStationStruct;
@@ -41,10 +42,10 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 class NpcRoutineBranch extends BranchPackage {
 
     /*
-     * The day a resident keeps, for NpcManager: what it does and where at any moment is a function of its identity, the
-     * world's seed and the clock alone, the same whenever and from wherever it is asked, so nobody's day is ever run.
-     * Its day is cut into windows, NPC_WINDOWS_PER_HOUR to a calendar hour, counted by the hour of its home's place in
-     * the world and held back by its home's own lag, so a town does not turn out on the stroke of the hour.
+     * The day a resident keeps, for NpcManager: what it does and where at any moment is a function of its identity,
+     * the world's seed and the clock alone, the same whenever and from wherever it is asked, so nobody's day is ever
+     * run. Its day is cut into windows, NPC_WINDOWS_PER_HOUR to a calendar hour, counted by the hour of its home's
+     * place in the world and held back by its home's own lag, so a town does not turn out on the stroke of the hour.
      * resolveStation() answers for any window, past or to come: the stretch of windows it lies in, bounded by the
      * activity slots and the hours of the schedule's blocks, and what is kept through it. In its last days that is the
      * schedule's deathbed; otherwise the first block that admits it at that hour, by its place in its household and
@@ -53,10 +54,11 @@ class NpcRoutineBranch extends BranchPackage {
      * carried in the hand going to one of those it serves for each slot. A young child afraid in the night keeps the
      * schedule's night fear in place of the activity it replaces, on the nights its draw says. The activity's place
      * decides where: a spot of where it lives, its bed or a parent's, a point about where it lives, or the place its
-     * identity draws among those near. An activity kept on or by a thing is kept there, one that carries a thing
-     * fetches it first, and one whose thing cannot be found standing is kept bare where its place stands. A resident
-     * whose NPC keeps no schedule idles about its spot. What a being is seen doing is held through hold() and let go
-     * through release(), which NpcJourneyBranch walks it between.
+     * identity draws among those near; the spot it makes for there is only where it would be, and NpcSpotBranch gives
+     * it one nobody else has. An activity kept on or by a thing is kept there, one that carries a thing fetches it
+     * first, and one whose thing cannot be found standing is kept bare where its place stands. A resident whose NPC
+     * keeps no schedule idles about its spot. What a being is seen doing is held through hold() and let go through
+     * release(), which NpcJourneyBranch walks it between.
      */
 
     // Internal
@@ -93,7 +95,15 @@ class NpcRoutineBranch extends BranchPackage {
 
     // Clock \\
 
-    double resolveLeadSeconds(int resident) {
+    void clock(int resident) {
+
+        NpcJourneyStruct npcJourneyStruct = npcTableStruct.getJourney(resident);
+
+        if (!npcJourneyStruct.isClocked())
+            npcJourneyStruct.setClock(npcTableStruct.isRoaming(resident) ? 0.0 : resolveLeadSeconds(resident));
+    }
+
+    private double resolveLeadSeconds(int resident) {
 
         WorldHandle worldHandle = npcTableStruct.getEntityInstance(resident).getWorldHandle();
         long homeIdentity = npcTableStruct.getHomeIdentity(resident);
@@ -120,6 +130,27 @@ class NpcRoutineBranch extends BranchPackage {
         return clockManager.getCalendarHandle().getHoursPerDay() * EntitySetting.NPC_WINDOWS_PER_HOUR;
     }
 
+    private static int resolveWindowsPerSlot() {
+        return EntitySetting.NPC_ACTIVITY_SLOT_HOURS * EntitySetting.NPC_WINDOWS_PER_HOUR;
+    }
+
+    long resolveSlot(long window) {
+        return Math.floorDiv(window, resolveWindowsPerSlot());
+    }
+
+    long resolveSlotStart(long window) {
+        return window - (window - resolveDayStart(window)) % resolveWindowsPerSlot();
+    }
+
+    long resolveSlotEnd(long window) {
+        return Math.min(resolveSlotStart(window) + resolveWindowsPerSlot(),
+                resolveDayStart(window) + resolveWindowsPerDay());
+    }
+
+    private long resolveDayStart(long window) {
+        return window - Math.floorMod(window, resolveWindowsPerDay());
+    }
+
     // Station \\
 
     boolean resolveStation(int resident, long window, NpcStationStruct npcStationStruct) {
@@ -127,13 +158,13 @@ class NpcRoutineBranch extends BranchPackage {
         if (!isHomeReady(resident))
             return false;
 
+        clock(resident);
+
         NpcHandle npcHandle = npcTableStruct.getNpcHandle(resident);
-        int windowsPerDay = resolveWindowsPerDay();
-        int windowsPerSlot = EntitySetting.NPC_ACTIVITY_SLOT_HOURS * EntitySetting.NPC_WINDOWS_PER_HOUR;
-        long dayStart = Math.floorDiv(window, windowsPerDay) * windowsPerDay;
+        long dayStart = resolveDayStart(window);
         int at = (int) (window - dayStart);
-        int start = at - at % windowsPerSlot;
-        int end = Math.min(start + windowsPerSlot, windowsPerDay);
+        int start = (int) (resolveSlotStart(window) - dayStart);
+        int end = (int) (resolveSlotEnd(window) - dayStart);
 
         if (npcHandle.hasSchedule())
             for (ScheduleBlockStruct scheduleBlockStruct : scheduleManager.getScheduleHandleFromScheduleID(
@@ -193,8 +224,7 @@ class NpcRoutineBranch extends BranchPackage {
 
         int windowsPerDay = resolveWindowsPerDay();
         float hour = (start + EngineSetting.HALF) / EntitySetting.NPC_WINDOWS_PER_HOUR;
-        long slot = Math.floorDiv(
-                dayStart + start, EntitySetting.NPC_ACTIVITY_SLOT_HOURS * EntitySetting.NPC_WINDOWS_PER_HOUR);
+        long slot = resolveSlot(dayStart + start);
         long night = Math.floorDiv(dayStart + start + (windowsPerDay >> 1), windowsPerDay);
         ScheduleBlockStruct[] blocks = scheduleHandle.getBlocks();
 
@@ -285,6 +315,7 @@ class NpcRoutineBranch extends BranchPackage {
 
         resolveHome(resident, npcStationStruct.getOrigin());
         npcStationStruct.getAim().set(npcStationStruct.getOrigin());
+        npcStationStruct.setPlace(resolveHomePlace(resident));
 
         if (activityHandle == null) {
             npcStationStruct.wander(resolveWanderBlocks(resident));
@@ -346,8 +377,7 @@ class NpcRoutineBranch extends BranchPackage {
 
                 resolvePlaceSpot(resident, place, identity, npcStationStruct.getAim());
                 npcStationStruct.getOrigin().set(npcStationStruct.getAim());
-                npcStationStruct.setSpread(
-                        npcPlaceBranch.getPlaces().getConstruct(place).getFloorCellCount() == 0);
+                npcStationStruct.setPlace(place);
             }
         }
     }
@@ -362,6 +392,26 @@ class NpcRoutineBranch extends BranchPackage {
         long parent = npcTableStruct.getParentIdentity(resident);
 
         return parent != ProgressionSetting.IDENTITY_NONE ? parent : identity;
+    }
+
+    int resolveHomePlace(int resident) {
+
+        long homeIdentity = npcTableStruct.getHomeIdentity(resident);
+
+        return homeIdentity == ProgressionSetting.IDENTITY_NONE ? EntitySetting.NPC_PLACE_TABLE_INDEX_NONE
+                : npcPlaceBranch.getPlaces().find(homeIdentity);
+    }
+
+    boolean isKeptAt(int resident, int place) {
+
+        if (resolveHomePlace(resident) == place)
+            return true;
+
+        for (ActivityPlace activityPlace : ActivityPlace.VALUES)
+            if (isAway(activityPlace) && findVisited(resident, activityPlace) == place)
+                return true;
+
+        return false;
     }
 
     private void resolveHome(int resident, Vector3 out) {
@@ -385,8 +435,18 @@ class NpcRoutineBranch extends BranchPackage {
 
     private int findVisited(int resident, ActivityPlace activityPlace) {
 
+        NpcJourneyStruct npcJourneyStruct = npcTableStruct.getJourney(resident);
+
+        if (npcJourneyStruct.getVisited(activityPlace) == EntitySetting.NPC_PLACE_TABLE_INDEX_UNRESOLVED)
+            npcJourneyStruct.setVisited(activityPlace, drawVisited(resident, activityPlace));
+
+        return npcJourneyStruct.getVisited(activityPlace);
+    }
+
+    private int drawVisited(int resident, ActivityPlace activityPlace) {
+
         NpcPlaceTableStruct npcPlaceTableStruct = npcPlaceBranch.getPlaces();
-        int home = npcPlaceTableStruct.find(npcTableStruct.getHomeIdentity(resident));
+        int home = resolveHomePlace(resident);
 
         if (home == EntitySetting.NPC_PLACE_TABLE_INDEX_NONE)
             return EntitySetting.NPC_PLACE_TABLE_INDEX_NONE;
@@ -417,7 +477,7 @@ class NpcRoutineBranch extends BranchPackage {
         return EntitySetting.NPC_PLACE_TABLE_INDEX_NONE;
     }
 
-    private static boolean isVisited(
+    private boolean isVisited(
             NpcPlaceTableStruct npcPlaceTableStruct,
             WorldHandle worldHandle,
             int home,
@@ -432,9 +492,12 @@ class NpcRoutineBranch extends BranchPackage {
             default -> false;
         };
 
-        if (!kept)
-            return false;
+        return kept && isWithinVisit(worldHandle, home, place);
+    }
 
+    boolean isWithinVisit(WorldHandle worldHandle, int home, int place) {
+
+        NpcPlaceTableStruct npcPlaceTableStruct = npcPlaceBranch.getPlaces();
         double offsetX = WorldWrapUtility.wrappedBlockDeltaX(
                 worldHandle, npcPlaceTableStruct.getAnchorX(place), npcPlaceTableStruct.getAnchorX(home));
         double offsetZ = WorldWrapUtility.wrappedBlockDeltaZ(

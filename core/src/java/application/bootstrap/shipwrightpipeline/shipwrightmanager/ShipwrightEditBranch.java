@@ -8,9 +8,9 @@ import application.bootstrap.shipwrightpipeline.shipstylemanager.ShipStyleManage
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDesignTarget;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipFurnitureStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipMachine;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipMastStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipOpening;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPickStruct;
@@ -21,6 +21,7 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTab;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTool;
 import application.bootstrap.shipwrightpipeline.util.ShipCellUtility;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -193,7 +194,7 @@ class ShipwrightEditBranch extends BranchPackage {
             case OPENINGS -> shipwrightSessionInstance.getOpening() == ShipOpening.WINDOW
                     ? paintWindow(shipwrightSessionInstance, x, z, erasing)
                     : pickOrPlace(shipwrightSessionInstance, x, z, erasing);
-            case STYLES -> false;
+            case KIND, STYLES -> false;
             default -> pickOrPlace(shipwrightSessionInstance, x, z, erasing);
         };
     }
@@ -499,10 +500,10 @@ class ShipwrightEditBranch extends BranchPackage {
 
     private void takeAwayItem(ShipBlueprintStruct shipBlueprintStruct, ShipPickStruct shipPickStruct) {
 
-        ShipDrive drive = ShipDrive.ofItem(shipPickStruct.getOption());
+        ShipMachine shipMachine = ShipMachine.ofItem(shipPickStruct.getOption());
 
-        if (drive != null)
-            shipBlueprintStruct.getDrives(drive).removeInt(shipPickStruct.getIndex());
+        if (shipMachine != null)
+            shipBlueprintStruct.getMachines(shipMachine).removeInt(shipPickStruct.getIndex());
         else if (shipPickStruct.getIndex() != EngineSetting.INDEX_NOT_FOUND)
             shipBlueprintStruct.getFurniture().remove(shipPickStruct.getIndex());
         else if (shipPickStruct.getOption() == ShipwrightSetting.SHIPWRIGHT_ITEM_HELM)
@@ -545,7 +546,7 @@ class ShipwrightEditBranch extends BranchPackage {
 
         ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
         int item = resolveHeldItem(shipwrightSessionInstance);
-        ShipDrive drive = ShipDrive.ofItem(item);
+        ShipMachine shipMachine = ShipMachine.ofItem(item);
 
         if (item == ShipwrightSetting.SHIPWRIGHT_ITEM_HELM)
             shipBlueprintStruct.setHelm(cell);
@@ -553,8 +554,8 @@ class ShipwrightEditBranch extends BranchPackage {
             shipBlueprintStruct.setCapstan(cell);
         else if (item == ShipwrightSetting.SHIPWRIGHT_ITEM_CONSOLE)
             shipBlueprintStruct.setConsole(cell);
-        else if (drive != null)
-            ShipBlueprintStruct.togglePlacement(shipBlueprintStruct.getDrives(drive), cell);
+        else if (shipMachine != null)
+            ShipBlueprintStruct.togglePlacement(shipBlueprintStruct.getMachines(shipMachine), cell);
         else
             shipBlueprintStruct.getFurniture()
                     .add(new ShipFurnitureStruct(shipwrightManager.getItemFurnishingName(item), cell));
@@ -569,7 +570,7 @@ class ShipwrightEditBranch extends BranchPackage {
             return locked;
 
         if (shipwrightSessionInstance.getTool().isPainted()
-                || shipwrightSessionInstance.getTool() == ShipwrightTool.STYLES)
+                || shipwrightSessionInstance.getTool().isChosenAtOnce())
             return ShipwrightSetting.SHIP_PROBLEM_NONE;
 
         if (!shipwrightSessionInstance.getBlueprint().isOnDeck(shipwrightSessionInstance.getDeck(), x, z))
@@ -584,8 +585,9 @@ class ShipwrightEditBranch extends BranchPackage {
                 case STAIR -> shipwrightHullBranch.findStairProblem(shipLayoutStruct, cell);
                 case LADDER -> shipwrightHullBranch.findLadderProblem(shipLayoutStruct, cell);
                 case BOARDING -> shipwrightHullBranch.findBoardingProblem(shipLayoutStruct, cell);
+                case RAMP -> findRampProblem(shipwrightSessionInstance, cell);
             };
-            case MASTS -> findMastProblem(shipwrightSessionInstance.getBlueprint(), ShipCellUtility.unpackX(cell));
+            case MASTS -> findMastProblem(shipwrightSessionInstance, ShipCellUtility.unpackX(cell));
             default -> findItemProblem(shipwrightSessionInstance, cell);
         };
     }
@@ -608,7 +610,13 @@ class ShipwrightEditBranch extends BranchPackage {
                 : ShipwrightSetting.SHIPWRIGHT_PROBLEM_OPENING_WALL;
     }
 
-    private String findMastProblem(ShipBlueprintStruct shipBlueprintStruct, int foot) {
+    private String findMastProblem(ShipwrightSessionInstance shipwrightSessionInstance, int foot) {
+
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        String unfit = findKindProblem(shipwrightSessionInstance, shipBlueprintStruct.getCategory().isSailed());
+
+        if (!unfit.isEmpty())
+            return unfit;
 
         if (!shipBlueprintStruct.canStepMast(foot)
                 || shipBlueprintStruct.findLowestDeck(foot) == ShipwrightSetting.SHIP_DECK_NONE
@@ -617,6 +625,22 @@ class ShipwrightEditBranch extends BranchPackage {
             return ShipwrightSetting.SHIPWRIGHT_PROBLEM_MAST_ROOM;
 
         return ShipwrightSetting.SHIP_PROBLEM_NONE;
+    }
+
+    private String findRampProblem(ShipwrightSessionInstance shipwrightSessionInstance, int cell) {
+
+        String unfit = findKindProblem(shipwrightSessionInstance,
+                ShipClimb.RAMP.fits(shipwrightSessionInstance.getBlueprint().getCategory()));
+
+        return !unfit.isEmpty() ? unfit
+                : shipwrightHullBranch.findRampProblem(shipwrightSessionInstance.getLayout(), cell);
+    }
+
+    private String findKindProblem(ShipwrightSessionInstance shipwrightSessionInstance, boolean fits) {
+        return fits ? ShipwrightSetting.SHIP_PROBLEM_NONE
+                : ShipwrightSetting.SHIPWRIGHT_PROBLEM_KIND_PREFIX
+                        + shipwrightSessionInstance.getBlueprint().getCategory().getKindName()
+                        + ShipwrightSetting.SHIPWRIGHT_PROBLEM_KIND_SUFFIX;
     }
 
     private String findPlatformProblem(ShipwrightSessionInstance shipwrightSessionInstance, int cell) {
@@ -646,7 +670,7 @@ class ShipwrightEditBranch extends BranchPackage {
         ShipPickStruct shipPickStruct = pickScratchShipPickStruct;
         ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
         int item = resolveHeldItem(shipwrightSessionInstance);
-        ShipDrive drive = ShipDrive.ofItem(item);
+        ShipMachine shipMachine = ShipMachine.ofItem(item);
 
         if (isCannon(item))
             return shipwrightFittingBranch.findCannonProblem(shipBlueprintStruct, cell, EngineSetting.INDEX_NOT_FOUND);
@@ -655,13 +679,21 @@ class ShipwrightEditBranch extends BranchPackage {
                 || item == ShipwrightSetting.SHIPWRIGHT_ITEM_CONSOLE && shipBlueprintStruct.hasHelm())
             return ShipwrightSetting.SHIPWRIGHT_PROBLEM_ONE_HELM;
 
+        String unfit = findKindProblem(shipwrightSessionInstance, shipMachine != null
+                ? shipMachine.fits(shipBlueprintStruct.getCategory())
+                : item != ShipwrightSetting.SHIPWRIGHT_ITEM_CAPSTAN
+                        || shipBlueprintStruct.getCategory().isOpenDecked());
+
+        if (!unfit.isEmpty())
+            return unfit;
+
         shipwrightInspectBranch.resolveFootprint(shipwrightSessionInstance, ShipwrightTool.FURNITURE, item, cell,
                 footprintShipPickStruct);
 
         for (int z = footprintShipPickStruct.getMinZ(); z < footprintShipPickStruct.getMaxZ(); z++)
             for (int x = footprintShipPickStruct.getMinX(); x < footprintShipPickStruct.getMaxX(); x++) {
 
-                if (drive == null
+                if (shipMachine == null
                         && (!shipBlueprintStruct.isOnDeck(shipwrightSessionInstance.getDeck(), x, z)
                         || !isClearFloor(shipwrightSessionInstance, x, z)))
                     return ShipwrightSetting.SHIPWRIGHT_PROBLEM_FURNITURE_FLOOR;
@@ -672,9 +704,9 @@ class ShipwrightEditBranch extends BranchPackage {
                     return ShipwrightSetting.SHIPWRIGHT_PROBLEM_OCCUPIED;
             }
 
-        if (drive != null)
-            return shipwrightDriveBranch.findDriveProblem(shipBlueprintStruct, shipwrightSessionInstance.getLayout(),
-                    drive, cell,
+        if (shipMachine != null)
+            return shipwrightDriveBranch.findMachineProblem(shipBlueprintStruct, shipwrightSessionInstance.getLayout(),
+                    shipMachine, cell,
                     EngineSetting.INDEX_NOT_FOUND);
 
         return ShipwrightSetting.SHIP_PROBLEM_NONE;
@@ -697,7 +729,7 @@ class ShipwrightEditBranch extends BranchPackage {
             case FURNITURE -> isCannon(resolveHeldItem(shipwrightSessionInstance))
                     ? resolveMountCell(shipwrightSessionInstance, x, z, ShipCellUtility.pack(deck, x, z, spin))
                     : ShipCellUtility.pack(deck, x, z,
-                            isOutboardDrive(shipwrightSessionInstance) ? resolveOutboardSpin(z) : spin);
+                            isOutboardMachine(shipwrightSessionInstance) ? resolveOutboardSpin(z) : spin);
             default -> ShipCellUtility.pack(deck, x, z, spin);
         };
     }
@@ -751,11 +783,11 @@ class ShipwrightEditBranch extends BranchPackage {
                         EngineSetting.INDEX_NOT_FOUND).isEmpty();
     }
 
-    private boolean isOutboardDrive(ShipwrightSessionInstance shipwrightSessionInstance) {
+    private boolean isOutboardMachine(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        ShipDrive drive = ShipDrive.ofItem(resolveHeldItem(shipwrightSessionInstance));
+        ShipMachine shipMachine = ShipMachine.ofItem(resolveHeldItem(shipwrightSessionInstance));
 
-        return drive != null && drive.isOutboard();
+        return shipMachine != null && shipMachine.isOutboard();
     }
 
     private boolean isCannon(int item) {
@@ -923,6 +955,7 @@ class ShipwrightEditBranch extends BranchPackage {
 
     int getHeldOption(ShipwrightSessionInstance shipwrightSessionInstance) {
         return switch (shipwrightSessionInstance.getTool()) {
+            case KIND -> shipwrightSessionInstance.getBlueprint().getCategory().ordinal();
             case DECK, WAIST, ROOF -> shipwrightSessionInstance.getSideOption();
             case WALLS -> shipwrightSessionInstance.getWall().ordinal();
             case OPENINGS -> shipwrightSessionInstance.getOpening().ordinal();
@@ -993,11 +1026,33 @@ class ShipwrightEditBranch extends BranchPackage {
                 shipwrightSessionInstance.dropDesign();
                 dress(shipwrightSessionInstance, option);
             }
-            default -> {
-            }
+            case KIND -> chooseKind(shipwrightSessionInstance, option);
         }
 
         shipwrightSessionInstance.setTabEntry(tab, getOptionIndex(shipwrightSessionInstance));
+    }
+
+    private void chooseKind(ShipwrightSessionInstance shipwrightSessionInstance, int option) {
+
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        VehicleCategory category = VehicleCategory.VALUES[option];
+
+        if (category == shipBlueprintStruct.getCategory())
+            return;
+
+        String locked = findLockProblem(shipwrightSessionInstance, ShipwrightTool.KIND, option);
+
+        if (!locked.isEmpty()) {
+            refuse(shipwrightSessionInstance, locked);
+            return;
+        }
+
+        ShipBlueprintStruct beforeShipBlueprintStruct = shipBlueprintStruct.copy();
+
+        shipBlueprintStruct.setCategory(category);
+        commit(shipwrightSessionInstance, beforeShipBlueprintStruct, false,
+                ShipwrightSetting.SHIPWRIGHT_STATUS_KIND + category.getKindName(),
+                shipwrightSessionInstance.getLayout().hasBuildProblem());
     }
 
     private void dress(ShipwrightSessionInstance shipwrightSessionInstance, int option) {
@@ -1053,6 +1108,12 @@ class ShipwrightEditBranch extends BranchPackage {
     void selectTab(ShipwrightSessionInstance shipwrightSessionInstance, ShipwrightTab tab) {
 
         shipwrightSessionInstance.setTab(tab);
+
+        if (tab.getFirstTool().isChosenAtOnce()) {
+            shipwrightSessionInstance.setTool(tab, tab.getFirstTool());
+            shipwrightSessionInstance.setTabEntry(tab, getOptionIndex(shipwrightSessionInstance));
+            return;
+        }
 
         int entry = shipwrightSessionInstance.getTabEntry(tab);
 

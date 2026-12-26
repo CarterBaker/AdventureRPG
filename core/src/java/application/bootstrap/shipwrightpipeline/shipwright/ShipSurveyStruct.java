@@ -43,6 +43,11 @@ public class ShipSurveyStruct extends StructPackage {
     // Entry
     private float entryDegrees;
 
+    // Flight
+    private float gasLift;
+    private float thrustLift;
+    private boolean airtight;
+
     // Management \\
 
     public void set(
@@ -88,6 +93,19 @@ public class ShipSurveyStruct extends StructPackage {
 
         // Bow
         this.entryDegrees = entryDegrees;
+
+        // Flight
+        this.gasLift = 0f;
+        this.thrustLift = 0f;
+        this.airtight = false;
+    }
+
+    public void setFlight(float gasLift, float thrustLift, boolean airtight) {
+
+        // Flight
+        this.gasLift = gasLift;
+        this.thrustLift = thrustLift;
+        this.airtight = airtight;
     }
 
     // Accessible \\
@@ -138,5 +156,21 @@ public class ShipSurveyStruct extends StructPackage {
 
     public int getSailCount() {
         return sailCount;
+    }
+
+    public float getGasLift() {
+        return gasLift;
+    }
+
+    public float getThrustLift() {
+        return thrustLift;
+    }
+
+    public boolean isAirtight() {
+        return airtight;
+    }
+
+    public boolean isLifted() {
+        return gasLift + thrustLift > mass;
     }
 }

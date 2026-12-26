@@ -4,6 +4,7 @@ import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.lawpipeline.LawSetting;
+import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.ManagerPackage;
 
 public class LawManager extends ManagerPackage {
@@ -74,11 +75,42 @@ public class LawManager extends ManagerPackage {
         lawNewsBranch.charge(offenderEntityInstance, wrongedIdentity, crimeID, worth, certain);
     }
 
+    public void report(
+            EntityInstance offenderEntityInstance,
+            long wrongedIdentity,
+            short crimeID,
+            double worldX,
+            double worldZ,
+            double day,
+            boolean certain) {
+        lawNewsBranch.report(offenderEntityInstance, wrongedIdentity, crimeID, worldX, worldZ, day, 0f, certain);
+    }
+
+    public void silence(EntityInstance offenderEntityInstance, long wrongedIdentity, short crimeID) {
+        lawNewsBranch.silence(offenderEntityInstance, wrongedIdentity, crimeID);
+    }
+
+    public void miss(WorldHandle worldHandle, long wrongedIdentity, short crimeID, double worldX, double worldZ) {
+        lawNewsBranch.miss(worldHandle, wrongedIdentity, crimeID, worldX, worldZ);
+    }
+
+    public void solve(WorldHandle worldHandle, long wrongedIdentity, short crimeID) {
+        lawNewsBranch.solve(worldHandle, wrongedIdentity, crimeID);
+    }
+
     public void drop(EntityInstance offenderEntityInstance, long wrongedIdentity, short crimeID) {
         lawNewsBranch.drop(offenderEntityInstance, wrongedIdentity, crimeID);
     }
 
     // Heard \\
+
+    public boolean isKnown(EntityInstance offenderEntityInstance, long wrongedIdentity, short crimeID) {
+        return lawNewsBranch.isKnown(offenderEntityInstance, wrongedIdentity, crimeID);
+    }
+
+    public boolean isUnsolved(long wrongedIdentity, short crimeID, EntityInstance observerEntityInstance) {
+        return lawNewsBranch.isUnsolved(wrongedIdentity, crimeID, observerEntityInstance);
+    }
 
     public boolean isCharged(EntityInstance offenderEntityInstance, EntityInstance observerEntityInstance) {
         return !lawNewsBranch.hear(offenderEntityInstance, observerEntityInstance).isEmpty();

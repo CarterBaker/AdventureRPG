@@ -4,12 +4,10 @@ import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.snow.SnowHandle;
 import application.bootstrap.weatherpipeline.snow.SnowInstance;
 import application.bootstrap.weatherpipeline.snow.SnowPressStruct;
-import application.bootstrap.weatherpipeline.snow.SnowPuffRingStruct;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.util.ColumnHeightUtility;
-import application.bootstrap.worldpipeline.util.ParticleUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.EngineSetting;
@@ -29,7 +27,7 @@ public class SnowManager extends ManagerPackage {
      * press() leaves a foot, a body or a blade's mark, which SnowTrailBranch
      * keeps and SnowTrailBufferSystem shows, getStandingAt() answers for what
      * still stands in one, and bare() leaves none on a column just built up or
-     * dug down. puff() throws up flakes, which every window near enough draws.
+     * dug down.
      */
 
     // Internal
@@ -46,9 +44,6 @@ public class SnowManager extends ManagerPackage {
     private SnowTrailBranch snowTrailBranch;
     private SnowTrailBufferSystem snowTrailBufferSystem;
 
-    // Puffs
-    private SnowPuffRingStruct snowPuffRingStruct;
-
     // Internal \\
 
     @Override
@@ -63,9 +58,6 @@ public class SnowManager extends ManagerPackage {
         this.snowBufferSystem = create(SnowBufferSystem.class);
         this.snowTrailBranch = create(SnowTrailBranch.class);
         this.snowTrailBufferSystem = create(SnowTrailBufferSystem.class);
-
-        // Puffs
-        this.snowPuffRingStruct = new SnowPuffRingStruct();
 
         create(SnowLoader.class);
     }
@@ -179,27 +171,6 @@ public class SnowManager extends ManagerPackage {
             snowTrailBranch.bare(chunkInstance, blockX, blockZ);
     }
 
-    // Puffs \\
-
-    public void puff(
-            WorldHandle worldHandle,
-            SnowHandle snowHandle,
-            long chunkCoordinate,
-            float x,
-            float y,
-            float z,
-            int flakeCount,
-            float speed) {
-        snowPuffRingStruct.add(
-                worldHandle,
-                snowHandle,
-                ParticleUtility.resolveOriginX(chunkCoordinate) + x,
-                y,
-                ParticleUtility.resolveOriginZ(chunkCoordinate) + z,
-                flakeCount,
-                speed);
-    }
-
     // Grid Factory \\
 
     public SnowInstance createSnowInstance() {
@@ -216,10 +187,6 @@ public class SnowManager extends ManagerPackage {
     }
 
     // Accessible \\
-
-    SnowPuffRingStruct getPuffs() {
-        return snowPuffRingStruct;
-    }
 
     public SnowHandle getSnowHandle(WorldHandle worldHandle) {
         return getSnowHandleFromSnowName(worldHandle.getSnowName());

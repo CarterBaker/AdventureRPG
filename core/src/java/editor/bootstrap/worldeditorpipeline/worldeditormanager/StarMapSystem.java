@@ -23,16 +23,18 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class StarMapSystem extends SystemPackage {
 
     /*
-     * The far end of the World Map: the star system round the planet shown,
-     * as it stands this moment. It opens when the wheel zooms out past the
+     * The far end of the World Map: the star system round the planet shown, as
+     * it stands this moment. It opens when the wheel zooms out past the
      * farthest view of the globe and gives way to the globe again when it
      * zooms back in, and it stays open while the map follows a player who has
      * flown off into space, with the player in the middle instead of the
      * planet. Distances are true, in shares of the farthest planet's orbit
-     * (view units), its ecliptic plane laid flat with north up, while a
-     * planet or the star too far to make out is held at a size that still
-     * shows, larger for a larger one. The shared view camera orbits and zooms
-     * it, and the way the globe was looked at comes back with the globe.
+     * (view units), its ecliptic plane laid flat with north up, while a planet
+     * or the star too far to make out is held at a size that still shows,
+     * larger for a larger one, and a moon with a ground of its own far enough
+     * across the view from its planet to be told apart, on the side it stands.
+     * The shared view camera orbits and zooms it, and the way the globe was
+     * looked at comes back with the globe.
      */
 
     // Internal
@@ -187,6 +189,9 @@ public class StarMapSystem extends SystemPackage {
                     + share * WorldEditorSetting.STAR_MAP_BODY_PIXELS_SPAN;
 
             placeBody(spaceBodyStruct.getPlace(), spaceBodyStruct.getRadius(), pixels, globeViewStruct, bodies[i]);
+
+            if (spaceBodyStruct.getParent() != null)
+                partMoon(getBody(spaceBodyStruct.getParent()), globeViewStruct, bodies[i]);
         }
 
         placePoint(-middle.x, -middle.y, -middle.z, star);
@@ -204,6 +209,31 @@ public class StarMapSystem extends SystemPackage {
 
         placePoint(place.x - middle.x, place.y - middle.y, place.z - middle.z, out);
         out.w = resolveRadius(out, radius, pixels, globeViewStruct);
+    }
+
+    private void partMoon(Vector4 parent, GlobeViewStruct globeViewStruct, Vector4 out) {
+
+        Vector3 eye = globeViewStruct.getPosition();
+        double distance = globeViewStruct.distanceTo(parent.x, parent.y, parent.z);
+        double rayX = (parent.x - eye.x) / distance;
+        double rayY = (parent.y - eye.y) / distance;
+        double rayZ = (parent.z - eye.z) / distance;
+        double depth = (out.x - parent.x) * rayX + (out.y - parent.y) * rayY + (out.z - parent.z) * rayZ;
+        double acrossX = out.x - parent.x - rayX * depth;
+        double acrossY = out.y - parent.y - rayY * depth;
+        double acrossZ = out.z - parent.z - rayZ * depth;
+        double apart = Math.max(
+                WorldEditorSetting.STAR_MAP_LEAST_MOON_APART,
+                Math.sqrt(acrossX * acrossX + acrossY * acrossY + acrossZ * acrossZ));
+        double least = parent.w + out.w + WorldEditorSetting.STAR_MAP_MOON_GAP_PIXELS
+                * globeViewStruct.resolveSpanPerPixel(distance, context.getWindow().getHeight());
+        double stretch = Math.max(0.0, least / apart - 1.0);
+
+        out.set(
+                (float) (out.x + acrossX * stretch),
+                (float) (out.y + acrossY * stretch),
+                (float) (out.z + acrossZ * stretch),
+                out.w);
     }
 
     private void placePoint(double x, double y, double z, Vector4 out) {

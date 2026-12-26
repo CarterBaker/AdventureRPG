@@ -37,6 +37,10 @@ public class ItemPatternOptionStruct extends StructPackage {
         return resourceName;
     }
 
+    public short getLowestTierID() {
+        return lowestTierID;
+    }
+
     public float getWeight(short tierID) {
         return tierID >= lowestTierID && tierID <= highestTierID ? weight : 0f;
     }

@@ -1,6 +1,7 @@
 package application.bootstrap.vehiclepipeline.util;
 
 import application.bootstrap.vehiclepipeline.VehicleSetting;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleFlightInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
@@ -233,6 +234,29 @@ public class VehicleSpaceUtility extends EngineUtility {
                     turnMatrix,
                     out);
 
+            case LEG -> composeTurn(
+                    vehiclePartStruct.getPivot(),
+                    vehiclePartStruct.getAxis(),
+                    vehiclePartStruct.getOpenAngle() * vehicleInstance.getFlight().getGearOpening(),
+                    turnScratch,
+                    turnMatrix,
+                    out);
+
+            case AIM -> composeAim(vehicleInstance.getFlight(), vehiclePartStruct.getPivot(), turnScratch, turnMatrix,
+                    out);
+
+            case BUBBLE -> {
+
+                Vector3 pivot = vehiclePartStruct.getPivot();
+                float raise = vehicleInstance.getFlight().getShieldRaise();
+
+                out.set(
+                        raise, 0, 0, pivot.x * (1f - raise),
+                        0, raise, 0, pivot.y * (1f - raise),
+                        0, 0, raise, pivot.z * (1f - raise),
+                        0, 0, 0, 1);
+            }
+
             default -> out.set(1f);
         }
 
@@ -254,6 +278,25 @@ public class VehicleSpaceUtility extends EngineUtility {
                 out);
     }
 
+    private static Matrix4 composeAim(
+            VehicleFlightInstance vehicleFlightInstance,
+            Vector3 pivot,
+            Quaternion turnScratch,
+            Matrix4 turnMatrix,
+            Matrix4 out) {
+
+        float halfYaw = vehicleFlightInstance.getLaserYaw() * EngineSetting.HALF;
+        float halfPitch = vehicleFlightInstance.getLaserPitch() * EngineSetting.HALF;
+        float cosYaw = (float) Math.cos(halfYaw);
+        float sinYaw = (float) Math.sin(halfYaw);
+        float cosPitch = (float) Math.cos(halfPitch);
+        float sinPitch = (float) Math.sin(halfPitch);
+
+        turnScratch.set(cosYaw * cosPitch, sinYaw * sinPitch, sinYaw * cosPitch, cosYaw * sinPitch);
+
+        return composeTurn(pivot, turnScratch, turnMatrix, out);
+    }
+
     private static Matrix4 composeTurn(
             Vector3 pivot,
             int axis,
@@ -268,6 +311,10 @@ public class VehicleSpaceUtility extends EngineUtility {
                 axis == EngineSetting.AXIS_Z ? 1f : 0f,
                 angle);
 
+        return composeTurn(pivot, turnScratch, turnMatrix, out);
+    }
+
+    private static Matrix4 composeTurn(Vector3 pivot, Quaternion turnScratch, Matrix4 turnMatrix, Matrix4 out) {
         return out.set(
                 1, 0, 0, pivot.x,
                 0, 1, 0, pivot.y,

@@ -6,6 +6,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
 import application.bootstrap.physicspipeline.PhysicsSetting;
+import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleRiderSystem;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -14,13 +15,17 @@ import engine.util.mathematics.vectors.Vector3;
 public class GravityBranch extends BranchPackage {
 
     /*
-     * Applies gravity and jump force along the world's gravity direction.
+     * Applies gravity and jump force along the world's gravity direction, as
+     * strong as the world pulls or as a vehicle's gravity drive has it.
      * jump() is the single place a jump impulse starts, with the height already
      * adjusted for water by SwimBranch. Landing settles to IDLE, and a grounded
      * entity only turns FALLING past GROUNDED_FALL_SPEED so stepping down keeps
      * its stride. land() settles an entity that a vehicle's deck caught, whose
      * fall the block grid never saw stop.
      */
+
+    // Internal
+    private VehicleRiderSystem vehicleRiderSystem;
 
     // Settings
     private float gravityForce;
@@ -40,6 +45,11 @@ public class GravityBranch extends BranchPackage {
         this.groundedFallSpeed = PhysicsSetting.GROUNDED_FALL_SPEED;
     }
 
+    @Override
+    protected void get() {
+        this.vehicleRiderSystem = get(VehicleRiderSystem.class);
+    }
+
     // Gravity \\
 
     void calculate(Vector3 movement, EntityInstance entityInstance, float jumpHeight) {
@@ -51,10 +61,10 @@ public class GravityBranch extends BranchPackage {
         Vector3 gravVel = entityStateHandle.getGravityVelocity();
         Vector3 gravDir = worldHandle.getGravityDirection();
         float delta = internal.getDeltaTime();
-        float gravMult = worldHandle.getGravityMultiplier();
+        float gravMult = vehicleRiderSystem.resolveGravityMultiplier(entityInstance);
         int verticalInput = entityInputHandle.getVertical();
         float gravLen = calculateGravityLength(gravDir);
-        float jumpImpulse = calculateJumpImpulse(worldHandle, jumpHeight);
+        float jumpImpulse = calculateJumpImpulse(entityInstance, jumpHeight);
 
         if (verticalInput == 1 && entityStateHandle.isGrounded())
             jump(entityInstance, jumpHeight, EntityState.JUMPING);
@@ -168,7 +178,7 @@ public class GravityBranch extends BranchPackage {
         Vector3 gravVel = entityStateHandle.getGravityVelocity();
         Vector3 gravDir = worldHandle.getGravityDirection();
         float gravLen = calculateGravityLength(gravDir);
-        float jumpImpulse = calculateJumpImpulse(worldHandle, jumpHeight);
+        float jumpImpulse = calculateJumpImpulse(entityInstance, jumpHeight);
 
         gravVel.x = (-gravDir.x / gravLen) * jumpImpulse;
         gravVel.y = (-gravDir.y / gravLen) * jumpImpulse;
@@ -178,9 +188,9 @@ public class GravityBranch extends BranchPackage {
         entityStateHandle.setMovementState(jumpState);
     }
 
-    private float calculateJumpImpulse(WorldHandle worldHandle, float jumpHeight) {
+    private float calculateJumpImpulse(EntityInstance entityInstance, float jumpHeight) {
         return (float) Math.sqrt(PhysicsSetting.FALL_SPEED_SQUARED_FACTOR * gravityForce
-                * worldHandle.getGravityMultiplier() * jumpHeight) * jumpScale;
+                * vehicleRiderSystem.resolveGravityMultiplier(entityInstance) * jumpHeight) * jumpScale;
     }
 
     private float calculateGravityLength(Vector3 gravDir) {

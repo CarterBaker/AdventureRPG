@@ -64,9 +64,10 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
     private final IntArrayList stairs;
     private final IntArrayList ladders;
     private final IntArrayList boardingLadders;
+    private final IntArrayList ramps;
 
-    // Drives
-    private final IntArrayList[] drives;
+    // Machines
+    private final IntArrayList[] machines;
 
     // Helm
     private int helm;
@@ -120,12 +121,13 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
         this.stairs = new IntArrayList();
         this.ladders = new IntArrayList();
         this.boardingLadders = new IntArrayList();
+        this.ramps = new IntArrayList();
 
-        // Drives
-        this.drives = new IntArrayList[ShipDrive.VALUES.length];
+        // Machines
+        this.machines = new IntArrayList[ShipMachine.VALUES.length];
 
-        for (int i = 0; i < drives.length; i++)
-            drives[i] = new IntArrayList();
+        for (int i = 0; i < machines.length; i++)
+            machines[i] = new IntArrayList();
 
         // Fittings
         this.helm = ShipwrightSetting.SHIP_CELL_NONE;
@@ -188,10 +190,11 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
         copyCells(otherShipBlueprintStruct.stairs, stairs);
         copyCells(otherShipBlueprintStruct.ladders, ladders);
         copyCells(otherShipBlueprintStruct.boardingLadders, boardingLadders);
+        copyCells(otherShipBlueprintStruct.ramps, ramps);
 
-        // Drives
-        for (int i = 0; i < drives.length; i++)
-            copyCells(otherShipBlueprintStruct.drives[i], drives[i]);
+        // Machines
+        for (int i = 0; i < machines.length; i++)
+            copyCells(otherShipBlueprintStruct.machines[i], machines[i]);
 
         // Fittings
         this.helm = otherShipBlueprintStruct.helm;
@@ -227,7 +230,22 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
     }
 
     public void setCategory(VehicleCategory category) {
+
         this.category = category;
+
+        for (int i = 0; i < machines.length; i++)
+            if (!ShipMachine.VALUES[i].fits(category))
+                machines[i].clear();
+
+        for (int i = 0; i < ShipClimb.VALUES.length; i++)
+            if (!ShipClimb.VALUES[i].fits(category))
+                getClimbs(ShipClimb.VALUES[i]).clear();
+
+        if (!category.isSailed())
+            masts.clear();
+
+        if (!category.isOpenDecked())
+            this.capstan = ShipwrightSetting.SHIP_CELL_NONE;
     }
 
     public void setStyleName(String styleName) {
@@ -359,9 +377,10 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
         removeDeckCells(stairs, deck);
         removeDeckCells(ladders, deck);
         removeDeckCells(boardingLadders, deck);
+        removeDeckCells(ramps, deck);
 
-        for (int i = 0; i < drives.length; i++)
-            removeDeckCells(drives[i], deck);
+        for (int i = 0; i < machines.length; i++)
+            removeDeckCells(machines[i], deck);
 
         this.helm = removeDeckCell(helm, deck);
         this.console = removeDeckCell(console, deck);
@@ -427,9 +446,10 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
         pruneCells(stairs);
         pruneCells(ladders);
         pruneCells(boardingLadders);
+        pruneCells(ramps);
 
-        for (int i = 0; i < drives.length; i++)
-            pruneCells(drives[i]);
+        for (int i = 0; i < machines.length; i++)
+            pruneCells(machines[i]);
 
         if (!isCellOnDeck(helm))
             this.helm = ShipwrightSetting.SHIP_CELL_NONE;
@@ -490,6 +510,23 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
             }
 
         return bounds[0] <= bounds[1];
+    }
+
+    public boolean resolveRun(int deck, int side, int[] bounds) {
+
+        int octants = 0;
+
+        bounds[0] = Integer.MAX_VALUE;
+        bounds[1] = Integer.MIN_VALUE;
+
+        for (int x = 0; x < ShipwrightSetting.SHIP_SHEET_LENGTH; x++)
+            if (getOutline(deck, x, side) > 0) {
+                bounds[0] = Math.min(bounds[0], x);
+                bounds[1] = Math.max(bounds[1], x);
+                octants++;
+            }
+
+        return octants > 0 && bounds[1] - bounds[0] + 1 == octants;
     }
 
     // Waist \\
@@ -748,6 +785,10 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
         return boardingLadders;
     }
 
+    public IntArrayList getRamps() {
+        return ramps;
+    }
+
     public int getHelm() {
         return helm;
     }
@@ -768,14 +809,14 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
         return hasHelm() || hasConsole();
     }
 
-    public IntArrayList getDrives(ShipDrive drive) {
-        return drives[drive.ordinal()];
+    public IntArrayList getMachines(ShipMachine shipMachine) {
+        return machines[shipMachine.ordinal()];
     }
 
-    public boolean hasDrives() {
+    public boolean hasMachines() {
 
-        for (int i = 0; i < drives.length; i++)
-            if (!drives[i].isEmpty())
+        for (int i = 0; i < machines.length; i++)
+            if (!machines[i].isEmpty())
                 return true;
 
         return false;
@@ -805,6 +846,7 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
             case STAIR -> stairs;
             case LADDER -> ladders;
             case BOARDING -> boardingLadders;
+            case RAMP -> ramps;
         };
     }
 

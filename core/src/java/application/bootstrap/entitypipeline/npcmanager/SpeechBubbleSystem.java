@@ -7,7 +7,6 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.menupipeline.element.PositionStepsStruct;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.SpeechLineUtility;
 import application.bootstrap.physicspipeline.raycastmanager.RaycastManager;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
@@ -22,17 +21,14 @@ import engine.util.mathematics.vectors.Vector3;
 public class SpeechBubbleSystem extends SystemPackage {
 
     /*
-     * Shows every line hanging over a being's head as a comic speech bubble in
-     * this window, as games show barks: one bubble menu to each of
-     * NpcManager's speech slots, opened hidden once and shown while its slot
-     * holds a line whose speaker stands in the player's world, within
-     * SPEECH_BUBBLE_RANGE_BLOCKS of the camera, in front of it and seen from
-     * it — a ray from the camera to the speaker's eye meeting no solid block,
-     * so no bubble shows through a wall, floor or hill. Each frame
-     * the speaker's head is placed relative to the player's chunk, the frame
-     * the camera sees from, and projected through the camera; the bubble is
-     * moved there through its PositionStepsStruct, one nested element taking
-     * the step across and one the step up, so placing it allocates nothing. A bubble's words are rewritten only when its slot's line changes.
+     * Shows every line hanging over a being's head as a comic speech bubble in this window, as games show barks: one
+     * bubble menu to each of NpcManager's speech slots, opened hidden once and shown while its slot holds a line whose
+     * speaker stands in the player's world, within SPEECH_BUBBLE_RANGE_BLOCKS of the camera, in front of it and seen
+     * from it — a ray from the camera to the speaker's eye meeting no solid block, so no bubble shows through a wall,
+     * floor or hill. Each frame the speaker's head is placed relative to the player's chunk, the frame the camera sees
+     * from, and projected through the camera; the bubble is moved there through its PositionStepsStruct, one nested
+     * element taking the step across and one the step up, so placing it allocates nothing. A bubble's words are
+     * rewritten only when its slot's line changes.
      */
 
     // Internal
@@ -144,12 +140,8 @@ public class SpeechBubbleSystem extends SystemPackage {
 
         if (npcSpeechStruct.getRevision() != bubbleRevisions[bubble]) {
             bubbleRevisions[bubble] = npcSpeechStruct.getRevision();
-            SpeechLineUtility.showLines(
-                    menuInstance,
-                    EntitySetting.ENTRY_SPEECH_BUBBLE_LINE,
-                    EntitySetting.SPEECH_BUBBLE_LINES,
-                    EntitySetting.SPEECH_BUBBLE_LINE_LENGTH,
-                    npcSpeechStruct.getText());
+            menuInstance.getEntryPoint(EntitySetting.ENTRY_SPEECH_BUBBLE_WORDS)
+                    .setFontText(npcSpeechStruct.getText().toString());
         }
 
         return true;

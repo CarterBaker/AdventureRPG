@@ -4,6 +4,8 @@ import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleFlightInstance;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHullStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
@@ -20,7 +22,8 @@ class VehicleGroundBranch extends BranchPackage {
      * each sub-step, and one buried in the ground is pushed back out along the shortest way to open air, up onto a
      * shore or back off a bank, by a stiff spring that grows with how deep it has sunk, damped while it presses in, and
      * held by friction along the ground. A hull runs aground, settles on a beach or comes to rest on the sea bed
-     * instead of passing through.
+     * instead of passing through. Landing gear let down stands on its feet the same way, holding the hull off the
+     * ground, and whether anything touched is kept for the flight to settle by.
      */
 
     // Internal
@@ -63,7 +66,93 @@ class VehicleGroundBranch extends BranchPackage {
         VehicleHullStruct vehicleHullStruct = vehicleInstance.getVehicleHandle().getHull();
         FloatArrayList points = vehicleHullStruct.getContactPoints();
         int pointCount = vehicleHullStruct.getContactPointCount();
-        float pointMass = vehicleHullStruct.getMass() / Math.max(1, pointCount);
+        VehicleFlightInstance vehicleFlightInstance = vehicleInstance.getFlight();
+
+        vehicleFlightInstance.setTouching(false);
+        press(vehicleInstance, points, pointCount);
+
+        if (vehicleFlightInstance.getGearOpening() >= 1f)
+            press(vehicleInstance, vehicleInstance.getVehicleHandle().getFlight().getFeet(),
+                    vehicleInstance.getVehicleHandle().getFlight().getFeet().size() / EngineSetting.AXIS_COUNT);
+    }
+
+    float resolveRise(VehicleInstance vehicleInstance) {
+
+        VehicleHullStruct vehicleHullStruct = vehicleInstance.getVehicleHandle().getHull();
+        FloatArrayList feet = vehicleInstance.getVehicleHandle().getFlight().getFeet();
+        float rise = resolveRise(vehicleInstance, vehicleHullStruct.getContactPoints(),
+                vehicleHullStruct.getContactPointCount(), 0f);
+
+        return resolveRise(vehicleInstance, feet, feet.size() / EngineSetting.AXIS_COUNT, rise);
+    }
+
+    private float resolveRise(VehicleInstance vehicleInstance, FloatArrayList points, int pointCount, float rise) {
+
+        long chunkCoordinate = vehicleInstance.getWorldPositionStruct().getChunkCoordinate();
+        Vector3 position = vehicleInstance.getWorldPositionStruct().getPosition();
+
+        for (int i = 0; i < pointCount; i++) {
+
+            int base = i * EngineSetting.AXIS_COUNT;
+
+            VehicleSpaceUtility.modelToOffset(
+                    vehicleInstance,
+                    points.getFloat(base),
+                    points.getFloat(base + 1),
+                    points.getFloat(base + EngineSetting.AXIS_Z),
+                    pointScratch);
+
+            int subX = SubBlockSampleUtility.toSub(position.x + pointScratch.x);
+            int subZ = SubBlockSampleUtility.toSub(position.z + pointScratch.z);
+
+            while (rise < VehicleSetting.GROUND_MAX_RISE && isSolid(chunkCoordinate, subX,
+                    SubBlockSampleUtility.toSub(position.y + pointScratch.y + rise), subZ))
+                rise += subBlockSize;
+        }
+
+        return rise;
+    }
+
+    float resolveClearance(VehicleInstance vehicleInstance, float reach) {
+
+        VehicleHandle vehicleHandle = vehicleInstance.getVehicleHandle();
+        long chunkCoordinate = vehicleInstance.getWorldPositionStruct().getChunkCoordinate();
+        Vector3 position = vehicleInstance.getWorldPositionStruct().getPosition();
+        int steps = VehicleSetting.GROUND_COLUMNS_ACROSS - 1;
+        float spacingX = (float) (vehicleHandle.getMaxX() - vehicleHandle.getMinX())
+                / (steps * EngineSetting.SUB_VOXEL_RESOLUTION);
+        float spacingZ = (float) (vehicleHandle.getMaxZ() - vehicleHandle.getMinZ())
+                / (steps * EngineSetting.SUB_VOXEL_RESOLUTION);
+        float clearance = reach;
+
+        for (int i = 0; i < VehicleSetting.GROUND_COLUMNS_ACROSS * VehicleSetting.GROUND_COLUMNS_ACROSS; i++) {
+
+            VehicleSpaceUtility.modelToOffset(
+                    vehicleInstance,
+                    (float) vehicleHandle.getMinX() / EngineSetting.SUB_VOXEL_RESOLUTION
+                            + i / VehicleSetting.GROUND_COLUMNS_ACROSS * spacingX,
+                    0f,
+                    (float) vehicleHandle.getMinZ() / EngineSetting.SUB_VOXEL_RESOLUTION
+                            + i % VehicleSetting.GROUND_COLUMNS_ACROSS * spacingZ,
+                    pointScratch);
+
+            int subX = SubBlockSampleUtility.toSub(position.x + pointScratch.x);
+            int subZ = SubBlockSampleUtility.toSub(position.z + pointScratch.z);
+            float depth = 0f;
+
+            while (depth < clearance && !isSolid(chunkCoordinate, subX,
+                    SubBlockSampleUtility.toSub(position.y + pointScratch.y - depth), subZ))
+                depth += EngineSetting.BLOCK_SIZE;
+
+            clearance = Math.min(clearance, depth);
+        }
+
+        return clearance;
+    }
+
+    private void press(VehicleInstance vehicleInstance, FloatArrayList points, int pointCount) {
+
+        float pointMass = vehicleInstance.getVehicleHandle().getHull().getMass() / Math.max(1, pointCount);
 
         for (int i = 0; i < pointCount; i++) {
 
@@ -78,8 +167,11 @@ class VehicleGroundBranch extends BranchPackage {
 
             float depth = resolvePenetration(vehicleInstance, pointScratch);
 
-            if (depth > 0f)
-                applyContact(vehicleInstance, depth, pointMass);
+            if (depth <= 0f)
+                continue;
+
+            applyContact(vehicleInstance, depth, pointMass);
+            vehicleInstance.getFlight().setTouching(true);
         }
     }
 

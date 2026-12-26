@@ -5,7 +5,6 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.SpeechLineUtility;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeHandle;
 import application.bootstrap.worldpipeline.awaylifemanager.AwayLifeManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
@@ -23,8 +22,9 @@ public class PauseMenuBranch extends BranchPackage {
      * (handOver(), the world kept paused) and takes back from it (reopen()),
      * and on Quit saves and releases the character and returns to the main
      * menu — unless the land the player stands in may kill one who stays away
-     * from the game, when the warning its away life gives is shown first, Stay
-     * (or Pause) taking it back and Leave Anyway quitting. Pause closes it
+     * from the game, when the warning its away life gives is shown first in the
+     * menu's place, Stay (or Pause) bringing the menu back and Leave Anyway
+     * quitting. Pause closes it
      * only after it has shown a full frame. While it is
      * open the game is paused through ClockManager, so the world and everything
      * in it waits behind the menu, and a window leaving with it open lets go.
@@ -136,17 +136,18 @@ public class PauseMenuBranch extends BranchPackage {
         }
 
         this.warningMenuInstance = menuManager.openMenu(MenuSetting.MENU_QUIT_WARNING, windowInstance);
-        SpeechLineUtility.showLines(
-                warningMenuInstance,
-                MenuSetting.ENTRY_QUIT_WARNING_LINE,
-                MenuSetting.QUIT_WARNING_LINES,
-                MenuSetting.QUIT_WARNING_LINE_LENGTH,
-                awayLifeHandle.getWarning());
+        warningMenuInstance.getEntryPoint(MenuSetting.ENTRY_QUIT_WARNING_WORDS)
+                .setFontText(awayLifeHandle.getWarning());
+        pauseMenuInstance.hide();
     }
 
     public void stay() {
-        if (warningMenuInstance != null)
-            this.warningMenuInstance = menuManager.closeMenu(warningMenuInstance);
+
+        if (warningMenuInstance == null)
+            return;
+
+        this.warningMenuInstance = menuManager.closeMenu(warningMenuInstance);
+        pauseMenuInstance.show();
     }
 
     public void leaveAnyway(WindowInstance windowInstance) {

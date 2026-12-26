@@ -46,4 +46,8 @@ public class DamageTypeHandle extends HandlePackage {
     public boolean isBleeding() {
         return damageTypeData.isBleeding();
     }
+
+    public float getSevering() {
+        return damageTypeData.getSevering();
+    }
 }

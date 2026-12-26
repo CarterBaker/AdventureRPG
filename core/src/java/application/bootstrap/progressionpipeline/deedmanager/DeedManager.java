@@ -28,6 +28,7 @@ public class DeedManager extends ManagerPackage {
     private short skillAdvanceDeedID;
     private short itemBoughtDeedID;
     private short itemSoldDeedID;
+    private short craftedItemSoldDeedID;
     private short haggledDeedID;
     private short questCompleteDeedID;
     private short favorEarnedDeedID;
@@ -64,6 +65,7 @@ public class DeedManager extends ManagerPackage {
         this.skillAdvanceDeedID = getDeedIDFromDeedName(ProgressionSetting.DEED_SKILL_ADVANCE);
         this.itemBoughtDeedID = getDeedIDFromDeedName(ProgressionSetting.DEED_ITEM_BOUGHT);
         this.itemSoldDeedID = getDeedIDFromDeedName(ProgressionSetting.DEED_ITEM_SOLD);
+        this.craftedItemSoldDeedID = getDeedIDFromDeedName(ProgressionSetting.DEED_CRAFTED_ITEM_SOLD);
         this.haggledDeedID = getDeedIDFromDeedName(ProgressionSetting.DEED_HAGGLED);
         this.questCompleteDeedID = getDeedIDFromDeedName(ProgressionSetting.DEED_QUEST_COMPLETE);
         this.favorEarnedDeedID = getDeedIDFromDeedName(ProgressionSetting.DEED_FAVOR_EARNED);
@@ -121,6 +123,10 @@ public class DeedManager extends ManagerPackage {
 
     public short getItemSoldDeedID() {
         return itemSoldDeedID;
+    }
+
+    public short getCraftedItemSoldDeedID() {
+        return craftedItemSoldDeedID;
     }
 
     public short getHaggledDeedID() {

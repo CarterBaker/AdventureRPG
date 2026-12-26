@@ -8,8 +8,11 @@ How vehicles are made, stored, sailed, ridden and broken, and what is still open
 
 ## 1. Principles
 
-- **A ship is a vehicle.** Cars, ships and air ships are one kind of thing: one format, one folder, one loader, one
-  runtime. A vehicle's `category` (`VehicleCategory`) says what it is; today only `ship` exists.
+- **A ship is a vehicle.** Cars, ships, airships and spaceships are one kind of thing: one format, one folder, one
+  loader, one runtime. A vehicle's `category` (`VehicleCategory`) says what it is: `ship`, `airship` or `spaceship`,
+  picked first on the table's Kind tab (section 2a).
+- **One or the other.** An airship is not a boat with a balloon on it: it carries no sail, no rudder and no screw. What
+  a kind may carry is data on `VehicleCategory` and `ShipMachine`, never a branch somewhere.
 - **No vehicle is written by hand.** Every vehicle is drawn at the drafting table and compiled into parts. The editor
   draws the game's own vehicles; the player draws theirs in the game. There is no hand-authored part list format.
 - **The editor and the game share one table.** The same session, edit, compile and menu code runs in the editor's
@@ -27,13 +30,14 @@ How vehicles are made, stored, sailed, ridden and broken, and what is still open
 | The editor | `assets/vehicles/<Name>.arpg`, through the Info Panel | `<Name>`, its path below `vehicles/` |
 | The player | `Documents/My Games/AdventureRPG/Saves/Vehicles/<Name>.arpg` | `saved/<Name>` |
 
-- The file is the `Vehicles` schema: `display_name`, `category`, `style` (the ship style it is dressed in, empty for
-  as built), `sail_design` and `flag_design` (the design laid on its sails and its flag, a design's tile name, empty
-  for plain cloth), `decks` (each `start`, `outline`, an optional
-  `port_outline` written only where the sides differ, `waists`, `roofs`, `walls`, `half_walls`, `railings`, `lips`, `doors`, `windows`, `hatches`, `grates`, `glass_floors`, `gun_platforms`,
-  `stairs`, `ladders`, `boarding_ladders`, the drives `inboard_motors`, `outboard_motors`, `fans`, `envelopes` and `star_drives`,
-  `furniture`), `helm`, `console`, `capstan`,
-  `masts` (each only its `x`; older files' `height`, `crows_nest` and `rigging` are ignored).
+- The file is the `Vehicles` schema: `display_name`, `category`, `style` (the ship style it is dressed in, empty for as
+  built), `sail_design` and `flag_design` (the design laid on its sails and its flag, a design's tile name, empty for
+  plain cloth), `decks` (each `start`, `outline`, an optional `port_outline` written only where the sides differ,
+  `waists`, `roofs`, `walls`, `half_walls`, `railings`, `lips`, `doors`, `windows`, `hatches`, `grates`, `glass_floors`,
+  `gun_platforms`, `stairs`, `ladders`, `boarding_ladders`, `ramps`, the machines `inboard_motors`, `outboard_motors`,
+  `fans`, `envelopes`, `thrusters`, `gravity_drives`, `life_supports`, `shields`, `landing_gear`, `navigation_tables`
+  and `lasers`, `furniture`), `helm`, `console`, `capstan`, `masts` (each only its `x`; older files' `height`,
+  `crows_nest` and `rigging` are ignored).
 - `assets/vehicles/` is optional; the game boots with no vehicle of its own. A saved vehicle that cannot be read or
   built is logged and skipped; one in the assets stops the game.
 - Saving a design registers it again at once, and the status line says the file it was written to. A save that
@@ -43,6 +47,32 @@ How vehicles are made, stored, sailed, ridden and broken, and what is still open
   Pause in the game, the tab's close button in the editor) go ahead at once over saved work; over unsaved work a
   dialog asks first: **Save** (and go on once saved), **Don't Save**, or **Cancel**. Closing the whole editor window
   does not ask yet.
+
+---
+
+## 2a. The three kinds
+
+| Kind | Held up by | Driven by | Never carries | Hull |
+|---|---|---|---|---|
+| Ship | The sea | Sails, inboard and outboard motors, fans | Envelope, thrusters and every space machine | Open decks, bulwarks, bowsprit, ballast |
+| Airship | An envelope of gas, thrusters, or both | Fans, thrusters | Sails, masts, rudder, screws | Open decks and bulwarks, no ballast |
+| Spaceship | Thrusters | Thrusters | Sails, masts, rudder, screws, envelope, fans | Closed all round, glazed flush, lofted round |
+
+- **Picking a kind takes down what the new kind cannot carry**, as one change that undo gives back.
+- **Lofted hulls.** Between two decks of a spaceship, each drawn in one piece and no more than `SHIP_LOFT_MAX_OCTANTS`
+  apart in length or breadth, the side follows a quarter of an ellipse from the lower outline to the upper, all the way
+  round. Round decks therefore make a saucer, and a long hull rounds its nose and stern up into its roof. A wing or a
+  fin, drawn far wider or shorter than the deck beside it, keeps straight sides. It is still built of half-block steps;
+  the engine has no smooth-skinned hull.
+- **Leaving the sky** is open to an airship and a spaceship alike. Either needs two things: thrusters that bear its
+  whole weight (gas is no help where there is no air), and air for whoever steers it: a hull that is **closed**, or a
+  **shield filled by life support**. So a wooden balloon ship with thrusters, a shield and life support reaches Mars
+  with its deck open, and a shuttle does it with neither, because its cabin is shut.
+- **Landing gear is never required.** Without it a ship sets down on its belly, and its ramp has no room to fall.
+- **Ready made** (`assets/vehicles/`): `Starships/Saucer` (a round hull, four legs, a ramp to the surface, one laser),
+  `Starships/Orbiter` (a winged shuttle whose hull is closed), `Airships/Aeronaut` (a balloon ship with
+  brass thrusters, a shield and an open deck) and the owner's `Airships/AirshipBase` (gas and a fan; it cannot leave the
+  sky).
 
 ---
 
@@ -57,12 +87,13 @@ like everything else. The **water gauge** in the sheet's aft margin shows where 
 empty when the deck stands clear of the water, full when the whole deck lies under it, and filled as far up as the
 waterline crosses it.
 
-The catalogue has five tabs; each lists the options of several tools, and every tool works as described below.
+The catalogue has six tabs; each lists the options of several tools, and every tool works as described below.
 
 | Tab | Options (by section) |
 |---|---|
+| Kind | Ship, Airship, Spaceship |
 | Hull | Deck, Porch, Waist, Side waist, Roof, Side roof |
-| Fittings | Walls: Full wall, Half wall, Railing, Lip · Doors & Windows: Door, Window · Floors: Hatch, Grate, Glass floor · Gunnery: Gun platform · Helm, Console & Capstan · Drives: Inboard motor, Outboard motor, Fan, Envelope, Star drive · Stairs & Ladders: Staircase, Ladder, Boarding ladder |
+| Fittings | Walls: Full wall, Half wall, Railing, Lip · Doors & Windows: Door, Window · Floors: Hatch, Grate, Glass floor · Gunnery: Gun platform · Helm, Console & Capstan · Drives: Inboard motor, Outboard motor, Fan, Envelope, Thruster, Landing gear · Space & Flight: Life support, Shield generator, Gravity drive, Navigation table, Laser turret · Stairs, Ladders & Ramps: Staircase, Ladder, Boarding ladder, Ramp |
 | Styles | As built, then every ship style kept (`assets/shipstyles/`) |
 | Masts | Every mast stepped (none picked steps a new one) |
 | Furniture | Every furnishing in the game, cannons included, by the folder it is kept in |
@@ -216,25 +247,40 @@ Rules the compile enforces (the change is refused with the reason shown when it 
   (section 5), not built.
 - **The helm or the console.** A ship is steered from one place: the wheel, or a powered **console** (a pedestal
   with a slanted desk, 1 × 2 octants on open floor). Setting one down while the other stands is refused. A ship
-  carrying any motor, fan, envelope or star drive must be steered from a console to be saved.
+  carrying any machine, and every airship and spaceship, must be steered from a console to be saved.
 - **Drives** (Fittings tab, Drives section), each run from the console:
-  - **Inboard motor**: an engine on the bottom deck's open floor (2 × 2) turning a screw under the stern, just aft
-    of the rudder; up to `SHIP_MAX_SCREWS`, the second and third screws either side of the first.
-  - **Outboard motor**: a small propeller hung over an open deck's outermost octant, facing outboard: its head on the
-    deck, an arm out to a shaft hanging clear of the widest the side reaches below, down to the keel.
-  - **Fan**: a great airscrew on a pylon (`SHIP_FAN_PYLON_OCTANTS` high) on 2 × 2 of open deck under the sky, for an
-    air ship.
+  - **Inboard motor** (boats): an engine on the bottom deck's open floor (2 × 2) turning a screw under the stern, just
+    aft of the rudder; up to `SHIP_MAX_SCREWS`, the second and third screws either side of the first.
+  - **Outboard motor** (boats): a small propeller hung over an open deck's outermost octant, facing outboard: its head
+    on the deck, an arm out to a shaft hanging clear of the widest the side reaches below, down to the keel.
+  - **Fan**: a great airscrew on a pylon (`SHIP_FAN_PYLON_OCTANTS` high) on 2 × 2 of open deck under the sky, for a
+    boat or an airship.
   - **Envelope** (one to a ship): set down as its mooring post on 2 × 2 of the top deck's open floor; the gas bag is
-    built over everything aboard, the tallest mast included (`SHIP_ENVELOPE_CLEARANCE`), as long and broad as shares
-    of the hull, a smooth ellipsoid of quads (`SHIP_ENVELOPE_RINGS` by `SHIP_ENVELOPE_SEGMENTS`) centred over its post, and tethered to the edge of the highest deck under it either side by at
-    least two pairs of ropes (four points), more as it is longer. It is weighed by its skin alone.
-  - **Star drive** (one to a ship): a glass core in an iron cage on 2 × 2 of any deck's open floor. It bears the whole
-    ship and flies it to other planets (section 5a). Any hull can carry one, sails and all.
+    built over everything aboard, the tallest mast included (`SHIP_ENVELOPE_CLEARANCE`), as long and broad as shares of
+    the hull, a smooth ellipsoid of quads (`SHIP_ENVELOPE_RINGS` by `SHIP_ENVELOPE_SEGMENTS`) centred over its post, and
+    tethered to the edge of the highest deck under it either side by at least two pairs of ropes (four points), more as
+    it is longer. It is weighed by its skin alone. For an airship only.
+  - **Thruster**: an engine on 2 × 2 of any deck's open floor, its duct run aft to a nozzle that flares out through the
+    stern at that height. It pushes by the area of its mouth (`FLIGHT_NOZZLE_PRESSURE`) and turns that push whichever
+    way the ship needs, up included. Two may not share a nozzle's place.
+- **Space and flight machines** (Fittings tab, Space & Flight section), for airships and spaceships, one of each to a
+  ship but for landing gear and lasers:
+  - **Landing gear**: a leg folded into the bottom deck's open floor, let down by itself near the ground.
+  - **Gravity drive**: everyone aboard weighs what they do at home wherever the ship goes. Without one they float.
+  - **Life support**: fills the shield with air. It does nothing for a closed hull, which keeps its own.
+  - **Shield generator**: a bubble round the whole ship that holds the air in and takes blows before the hull does.
+  - **Navigation table**: a round table that throws the heavens above it in light (section 5b). Set it before the
+    helm.
+  - **Laser turret**: on open floor under the sky, fired from the console (section 5c).
+- **Ramp** (Stairs, Ladders & Ramps section): a piece of the bottom deck's floor that swings down to the ground from the
+  end it faces away from, and up again flush. It opens by hand with Activate, only on the ground, and only as far as
+  there is room under the ship, so landing gear and a ramp belong together. Shut, it is part of the closed hull.
   Every screw, propeller and fan is a motor part whose blades spin while it runs.
 - **Facings.** A placement's quarter turn is the way it faces on the sheet: a cannon facing starboard points its
   muzzle to starboard, and a door or window faces across the wall it is cut through.
 - **Saving needs** a name, a buildable ship within the triangle limit, a **helm or a console** (a **console** when it
-  carries drives) and a **capstan** (it weighs the anchors).
+  carries machines) and, for a boat, a **capstan** (it weighs the anchors). An airship with a capstan carries anchors; a
+  spaceship has neither. A kind that flies must bear its own weight to be saved.
 - **The test ship** is `assets/vehicles/Galleon.arpg`: a large Spanish galleon of seven decks (hold, orlop, lower gun
   deck, main deck, quarterdeck and forecastle, poop, poop royal), four masts, thirty guns each behind its own lidded
   port, the main deck's waist cut open over the lower gun deck, hatches, forty windows, a boarding ladder over either
@@ -261,8 +307,10 @@ material is another texture a ship keeps resident; painting more materials never
 
 Styles are made and edited in the editor's Style Builder (Assets, Vehicles: the slots as layers, a material dropped
 from the Materials tab painting the slot picked, the whole entry in the Properties tab) or as any content in the
-Hierarchy; saving one dresses the ship on an open drafting table in it at once. The game ships three defaults:
-Merchantman, Man of War and Corsair.
+Hierarchy; saving one dresses the ship on an open drafting table in it at once. The game ships seven: Merchantman, Man
+of War and Corsair for boats; Aeronaut (oak and brass under a red envelope); Skyliner (bare aluminium with white plastic
+floors), Moonliner (white and orange plastic, the plastic space age) and Orbiter (white plastic over black heat tiles).
+Any style dresses any kind. On a flying ship `bottom` is the belly, and a closed hull's outer skin takes `upperworks`.
 
 ## 3b. Designs
 
@@ -328,10 +376,6 @@ All are rebindable on the Controls tab. The engine has no gamepad input yet; a c
 - **Motors** start at full ahead when the helm or console is taken, and run only while a hand is at it with the
   anchors aboard: forward and back open and close the throttle (`VEHICLE_THROTTLE_RATE`, astern to
   `VEHICLE_MOTOR_ASTERN_SHARE`); their blades spin as fast as they run. Nobody at the helm, they stop.
-- **The envelope** lifts straight up through its centre by its volume, its inflation and `DEFAULT_VEHICLE_ENVELOPE_LIFT`,
-  less as the air thins with height over the sea (`VEHICLE_AIR_SCALE_HEIGHT`), so a ship climbs until its lift meets
-  its weight and floats there; it drags through the air. At the helm, jump lets gas in and sprint lets it out
-  (`VEHICLE_INFLATION_RATE`); left alone it holds where it stands. Every vehicle launches with it empty.
 - **Unmanned, the rudder swings free** with the sea running across the hull (`VEHICLE_FREE_RUDDER_GAIN`), so a ship
   with nobody at the helm drifts with the wind and the waves.
 - **Anchors** are let go and weighed together at the capstan, which turns with the cable as it runs. Each anchor pays
@@ -346,29 +390,62 @@ All are rebindable on the Controls tab. The engine has no gamepad input yet; a c
 - **Rudder** lift needs way on the hull: it only bites while water streams past it.
 
 
-## 5a. Flying between planets
+## 5a. Flying
 
-The owner's rule: flight is how ships work, not a separate system, and nothing ever loads on a screen. Any ship with
-a star drive does it, from its console, with the inputs it already has:
+The owner's rule: flight is how ships work, not a separate system, and nothing ever loads on a screen. The same inputs
+sail, fly and voyage.
 
-- **Lifting off.** With the anchors aboard the drive holds the ship level and still, on the sea or in the air. Jump
-  climbs and sprint sinks; forward and back open and close the throttle, which stays where it is left; the wheel turns
-  the ship. It is slow near the ground and faster the higher it is. Leaving the console stops the ship where it is.
-- **Out of the sky.** The sky darkens, the stars come out by day, and the ground becomes the planet's globe below.
-  Past the top of the air the same deck is among the planets; every planet, moon and ring is where it truly is.
+- **At the console.** Jump climbs and sprint sinks; forward and back open and close the throttle, which stays where it
+  is left; the wheel turns the ship. Let go of climb and sink and it hangs where it is, level. Leaving the console stops
+  it there. A lifted anchor frees it at once; the cable is hauled in as it goes.
+- **What holds it up.** Lift is the gas in the envelope, thinning with the air, plus the thrusters. A ship lifts off
+  only when the two together bear `FLIGHT_LEAST_LIFT` times its weight; otherwise the console says it is too heavy. A
+  gas ship rises slowly and stops climbing where the air is too thin; thrusters climb faster the higher they are
+  (`FLIGHT_LOW_CLIMB` to `FLIGHT_HIGH_CLIMB`).
+- **Coming down is slow by itself.** Within `FLIGHT_APPROACH_REACH` of the ground the sink rate falls with the height
+  left, so a ship held in a full dive still lands gently. The gear comes down at `VEHICLE_GEAR_LET_DOWN_HEIGHT` and
+  the ship levels on it even on a slope. On the ground its engines rest and it costs nothing to stand there.
+- **Out of the sky.** The sky darkens, the stars come out by day, and the ground becomes the planet's globe below. Past
+  the top of the air the same deck is among the planets; every planet and ring is where it truly is. A ship that may not
+  leave (section 2a) stops under the top of the air and says which of the two things it lacks.
 - **Crossing.** The farther everything is, the faster the ship goes, so any crossing takes a minute or two at full
-  throttle and slows by itself at the end. Point the bow at a planet, a steady bright point among the stars. Far from
-  everything jump and sprint raise and lower the bow; near a planet the deck levels over its ground again and they
-  climb and sink. A ship cannot fly into the star.
-- **Coming down.** Sink toward any planet. Its map is read on the way in, and the ship enters its sky over the very
-  spot it was above, turned the way it was heading, everyone aboard with it. Let the anchor go and the drive lowers the
-  ship gently to rest.
-- **Aboard is safe.** The drive keeps the ship's own air, so nobody aboard feels the vacuum, the cold or another
-  planet's air until they step off. Falling overboard between planets puts you back on the deck.
+  throttle and slows by itself at the end. Far from everything jump and sprint raise and lower the bow; near a planet
+  the deck levels over its ground again and they climb and sink. A ship cannot fly into a star.
+- **To another star.** Point the bow at a star system's star, one of the bright ones, and open the throttle. The sun
+  shrinks to a star behind, the near stars slide past, the far ones hold still to steer by, and the new star grows into
+  a sun in about two minutes. One star system ships for now.
+- **Coming down elsewhere.** Sink toward any planet. Its map is read on the way in, and the ship enters its sky over the
+  very spot it was above, turned the way it was heading, everyone aboard with it.
+- **Air aboard.** A closed hull is found by letting the air outside run in through every opening (section 8a). Inside
+  it, or inside a filled shield, nobody feels the vacuum, the cold, the weather or another planet's air. In flight, a
+  door that would let the air out will not open while the air outside cannot be breathed; once landed it does, and a
+  closed ship without a shield then loses its air through an open ramp. The shield goes up as the ship leaves the ground
+  and stays up after landing wherever whoever steers it could not breathe.
+- **Weight aboard.** On the ground everyone weighs what that planet says; in flight a gravity drive gives them their
+  weight at home, and without one they float among the planets.
 - **Not kept yet.** Vehicles are not saved, so quitting aboard leaves the character over the planet the ship last left
   or entered.
-- **Ready made:** the Star Skiff (`assets/vehicles/Starships/StarSkiff.arpg`). The recipe is Star Ships at the
-  drafting table (seafaring 60).
+
+## 5b. The navigation table
+
+- **Two views in light over the table.** The **chart** is the whole star system laid flat, every planet on its path,
+  every moon that can be landed on drawn clear of its planet, and the ship where it is, pointing the way it heads. The
+  **compass** is the sky round the ship, everything in the very direction it lies from the bow. Distances are on a log scale, so near and far both show.
+- **Look at a planet or moon over the table** and it is named, with how far it is, how much you would weigh there and whether
+  its air can be breathed. Activate lays a course to it, or gives the course up. Activate on nothing turns from one view
+  to the other.
+- **It flies itself.** With a course laid, out of the sky and with nobody touching the controls, the ship climbs clear,
+  goes round whatever is in the way, runs for the planet and stops over its sky. Any input takes the ship back at once.
+
+## 5c. Lasers, shields and damage
+
+- **Lasers** follow the eye of whoever holds the console, within what their mounts allow (`LASER_LEAST_PITCH` to
+  `LASER_MOST_PITCH`), and all fire together with Attack, `LASER_RANGE` far, every `LASER_RELOAD_SECONDS`. A beam stops
+  at the ground, a creature or another vehicle, and never digs.
+- **A blow drains the shield first** (`SHIELD_STRENGTH`, filling again in `SHIELD_CHARGE_SECONDS`), then the hull. A
+  hurt hull lifts and drives the weaker for it, down to `FLIGHT_DAMAGE_SHARE` lost, and mends over `SHIELD_MEND_SECONDS`
+  while somebody is aboard. A vehicle is never destroyed by blows.
+- Lasers reach only what shares the ship's sky: between planets there is nothing to hit yet, and nobody else flies one.
 
 ---
 
@@ -418,6 +495,16 @@ a star drive does it, from its console, with the inputs it already has:
   its pixels through an ordered dither, so glass is see-through in the deferred pass. There is no blended
   transparency pass; true blended glass would need one.
 
+## 8a. Air
+
+- A vehicle type is cut once, as it is assembled, into cells half a metre across. A box spanning a cell in two
+  directions walls it off; doors, hatches, lids and ramps are walls while shut, and so is solid cargo such as a cabin
+  door. Air outside runs in from every side; what it cannot reach is sealed. It is worked out again only after something
+  aboard opened, shut or moved.
+- The table asks the same question of the drawing with everything shut and says whether the hull is closed. A closed
+  hull's windows are glazed a whole octant thick for this; a boat's thin panes would leak at the corners.
+- Rain and snow stay out of a cabin or a filled shield too: precipitation is drawn only from beyond it.
+
 ---
 
 ## 9. Open items
@@ -427,14 +514,17 @@ a star drive does it, from its console, with the inputs it already has:
   table's tools are its catalogue's options and it has no brush. Crafting is a data framework only
   (`.claude/docs/Crafting.md`): how the owner wants crafting to play is not designed yet, so nothing beyond the recipe
   locks is built.
-- **No motor or envelope sound** yet.
-- **Untested in play:** cloth sails and flag, anchor cables and holding, motors, fans, the envelope's lift and the
-  console were built and compiled but not yet sailed; tune `VEHICLE_CLOTH_*`, `VEHICLE_ANCHOR_*`,
-  `DEFAULT_VEHICLE_MOTOR_FORCE` and `DEFAULT_VEHICLE_ENVELOPE_LIFT` from a test ship.
+- **No sound** yet for motors, the envelope, thrusters, the shield or lasers.
+- **Untested in play:** cloth sails and flag, anchor cables and holding, and boats' motors were built and compiled but
+  not yet sailed; tune `VEHICLE_CLOTH_*`, `VEHICLE_ANCHOR_*` and `DEFAULT_VEHICLE_MOTOR_FORCE` from a test ship.
+- **Hulls are at most 16 m wide**, the breadth of the drafting table's sheet.
+- **Round hulls are stepped**, in half blocks. A smooth skin needs hull parts laid as quads, as envelopes are.
+- **The camera behind the player passes through cabin walls**, as it does through any wall; first person is the way to
+  see a cabin.
 - **Live refit:** saving a design does not change vehicles of it already afloat; they keep the old type until
   launched again. Refitting them in place needs their cargo restowed.
-- **Categories:** only `ship` exists. A car or an air ship needs its own compile step (chassis and wheels, envelope)
-  and its own propulsion and support (ground, air lift) alongside the sea's.
+- **A car** needs a kind of its own (`VehicleCategory`), with its compile step (chassis and wheels) and its support by
+  the ground.
 - **Naming:** the table and its classes are still called Shipwright; a generic name is the owner's call.
 - **Untested in play:** the lid hinge directions of the new hatch and port lids, climbing boarding ladders from the
   water, ladder climbing, climbing onto a crow's nest and up the mast's ladder, the waist's rails, anchor placement, the unstick lift, washed riders, the free rudder gain and storm

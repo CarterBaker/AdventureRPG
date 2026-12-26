@@ -88,6 +88,11 @@ public class SkinnedBoneMaskStruct extends StructPackage {
             bits[i] = (int) bits[i] | (int) sourceSkinnedBoneMaskStruct.bits[i];
     }
 
+    public void removeBones(SkinnedBoneMaskStruct sourceSkinnedBoneMaskStruct) {
+        for (int i = 0; i < bits.length; i++)
+            bits[i] = (int) bits[i] & ~(int) sourceSkinnedBoneMaskStruct.bits[i];
+    }
+
     public void set(SkinnedBoneMaskStruct sourceSkinnedBoneMaskStruct) {
 
         this.mode = sourceSkinnedBoneMaskStruct.mode;
@@ -104,6 +109,10 @@ public class SkinnedBoneMaskStruct extends StructPackage {
 
     public SkinnedMaskMode getMode() {
         return mode;
+    }
+
+    public boolean isHidden(int boneIndex) {
+        return mode != SkinnedMaskMode.NONE && (mode == SkinnedMaskMode.HIDE) == hasBone(boneIndex);
     }
 
     public boolean hasBone(int boneIndex) {

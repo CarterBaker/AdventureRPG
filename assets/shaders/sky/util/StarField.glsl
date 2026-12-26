@@ -1,34 +1,26 @@
 /*
- * The fixed stars as a catalogue, read the same by every view of the sky. Stars are dealt from a cube of cells laid
- * over the star sphere, whose +Z is the north celestial pole: a dense field of faint points and a sparse field of
- * bright ones, each with its own place, brightness and color. It reads no uniform, so the game's sky and the
- * editor's view of a globe from space show the very same stars.
+ * The stars as a catalogue, read the same by every view of the sky. Every star has its own place in the universe, and
+ * StarManager writes the ones seen from where the eye is into one picture, a cube of cells laid over the star sphere,
+ * whose +Z is the ecliptic's north: a fine grid of faint points, a cell holding one, and a coarse grid of the bright
+ * ones, a cell holding a few. A cell keeps a star's place in it, how it ranks among the stars seen, 0 the faintest and
+ * 1 the brightest, and its tone, from hot blue to cool orange. The game's sky, the editor's globes in space and its
+ * map of the star system therefore show the very same stars.
  */
 
-#include "includes/NoiseUtility.glsl"
 #include "includes/Angles.glsl"
 
-const float SKY_STAR_CELL_MARGIN        = 0.25;
-const float SKY_STAR_FIELD_CELLS        = 80.0;
-const float SKY_STAR_FIELD_DENSITY      = 0.34;
-const float SKY_STAR_FIELD_SALT         = 0.0;
-const float SKY_STAR_BRIGHT_CELLS       = 9.0;
-const float SKY_STAR_BRIGHT_DENSITY     = 0.40;
-const float SKY_STAR_BRIGHT_SALT        = 977.0;
+uniform sampler2D u_starSky;
+
 const vec3  SKY_STAR_COLOR_HOT          = vec3(0.72, 0.82, 1.00);
 const vec3  SKY_STAR_COLOR_MILD         = vec3(1.00, 0.98, 0.92);
 const vec3  SKY_STAR_COLOR_COOL         = vec3(1.00, 0.78, 0.55);
-const float SKY_STAR_TEMPERATURE_SPREAD = 3.71;
 const float SKY_STAR_MILD_REACH         = 0.35;
 const float SKY_STAR_COOL_START         = 0.65;
-const float SKY_STAR_SEED_SALT          = 41.9;
-const vec2  SKY_STAR_JITTER_SALT        = vec2(11.3, 23.7);
 
-vec3 resolveStarColor(float seed) {
-    float temperature = fract(seed * SKY_STAR_TEMPERATURE_SPREAD);
-    vec3  color       = mix(SKY_STAR_COLOR_HOT, SKY_STAR_COLOR_MILD, smoothstep(0.0, SKY_STAR_MILD_REACH, temperature));
+vec3 resolveStarColor(float tone) {
+    vec3 color = mix(SKY_STAR_COLOR_HOT, SKY_STAR_COLOR_MILD, smoothstep(0.0, SKY_STAR_MILD_REACH, tone));
 
-    return mix(color, SKY_STAR_COLOR_COOL, smoothstep(SKY_STAR_COOL_START, 1.0, temperature));
+    return mix(color, SKY_STAR_COLOR_COOL, smoothstep(SKY_STAR_COOL_START, 1.0, tone));
 }
 
 vec3 resolveStarCubeFace(vec3 sphereDir) {
@@ -58,18 +50,23 @@ vec3 resolveStarCubeDirection(vec2 place, float face) {
     return normalize(vec3(q.x, q.y, side));
 }
 
-vec4 dealStar(vec3 face, float cells, float density, float salt, out float seed) {
-    vec2  cell = floor((face.xy * 0.5 + 0.5) * cells);
-    vec3  key  = vec3(cell, face.z * cells + salt);
-    float roll = hash31(key);
+vec4 readStar(vec3 face, int cells, int firstRow, int slot, out float tone) {
+    ivec2 cell  = clamp(ivec2((face.xy * 0.5 + 0.5) * float(cells)), ivec2(0), ivec2(cells - 1));
+    ivec2 texel = ivec2((slot * ENGINE_STAR_FACE_COUNT + int(face.z)) * cells + cell.x, firstRow + cell.y);
+    vec4  star  = texelFetch(u_starSky, texel, 0);
 
-    seed = hash31(key + SKY_STAR_SEED_SALT);
+    tone = star.a;
 
-    if (roll > density)
+    if (star.b <= 0.0)
         return vec4(0.0);
 
-    vec2 jitter = vec2(hash31(key + SKY_STAR_JITTER_SALT.x), hash31(key + SKY_STAR_JITTER_SALT.y));
-    vec2 place  = (cell + SKY_STAR_CELL_MARGIN + (1.0 - 2.0 * SKY_STAR_CELL_MARGIN) * jitter) / cells * 2.0 - 1.0;
+    return vec4(resolveStarCubeDirection((vec2(cell) + star.rg) / float(cells) * 2.0 - 1.0, face.z), star.b);
+}
 
-    return vec4(resolveStarCubeDirection(place, face.z), roll / density);
+vec4 readFieldStar(vec3 face, out float tone) {
+    return readStar(face, ENGINE_STAR_FIELD_CELLS, 0, 0, tone);
+}
+
+vec4 readBrightStar(vec3 face, int slot, out float tone) {
+    return readStar(face, ENGINE_STAR_BRIGHT_CELLS, ENGINE_STAR_FIELD_CELLS, slot, tone);
 }

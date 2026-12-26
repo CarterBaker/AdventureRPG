@@ -32,7 +32,9 @@ public class InventoryDragBranch extends BranchPackage {
      * pack or a free hand, else drop at the wearer's feet. Anything that
      * cannot land goes back. A new item handed in from outside lands as if carried to the
      * cursor and let go. Also finds the item under the cursor for the
-     * details panel.
+     * details panel. A tool over a piece it works on a workshop station does
+     * not land there but works it, as InventoryWorkBranch does, and one that
+     * has worked goes back where it came from when let go.
      */
 
     // Internal
@@ -40,6 +42,7 @@ public class InventoryDragBranch extends BranchPackage {
     private InventoryContainerBranch inventoryContainerBranch;
     private SoundCueManager soundCueManager;
     private ProjectileManager projectileManager;
+    private InventoryWorkBranch inventoryWorkBranch;
 
     // Cues
     private int equipCueID;
@@ -66,6 +69,7 @@ public class InventoryDragBranch extends BranchPackage {
         this.inventoryContainerBranch = get(InventoryContainerBranch.class);
         this.soundCueManager = get(SoundCueManager.class);
         this.projectileManager = get(ProjectileManager.class);
+        this.inventoryWorkBranch = get(InventoryWorkBranch.class);
     }
 
     @Override
@@ -97,6 +101,7 @@ public class InventoryDragBranch extends BranchPackage {
 
             inventorySessionInstance.clearDrop();
             inventorySessionInstance.setDragMode(InventoryDragMode.NONE);
+            inventorySessionInstance.restRubbing(false);
         }
 
         inventorySessionInstance.setHoveredItem(resolveHoveredItem(inventorySessionInstance, x, y));
@@ -170,7 +175,8 @@ public class InventoryDragBranch extends BranchPackage {
 
         inventorySessionInstance.clearDrop();
 
-        if (!inventorySessionInstance.isHolding() || findListAt(inventorySessionInstance, x, y) != null)
+        if (!inventorySessionInstance.isHolding() || findListAt(inventorySessionInstance, x, y) != null
+                || inventoryWorkBranch.isWorking(inventorySessionInstance))
             return;
 
         for (InventoryViewStruct inventoryViewStruct : inventorySessionInstance.getViews())
@@ -226,7 +232,7 @@ public class InventoryDragBranch extends BranchPackage {
 
         inventorySessionInstance.setHeld(null);
 
-        if (!land(inventorySessionInstance, inventoryHeldStruct, x, y))
+        if (inventorySessionInstance.hasWorked() || !land(inventorySessionInstance, inventoryHeldStruct, x, y))
             returnToSource(inventorySessionInstance, inventoryHeldStruct);
     }
 

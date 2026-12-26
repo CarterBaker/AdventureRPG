@@ -8,16 +8,19 @@ import engine.util.mathematics.vectors.Vector3Double;
 public class SpaceBodyStruct extends StructPackage {
 
     /*
-     * One planet as it stands in its star system this frame: its place in
-     * metres from the star, the path it keeps round it, its radius, the turn of its equator and the turn
-     * of its ground, how far it has spun, and how high above its ground its
-     * sky ends and space begins. SpaceManager moves every body of the system
-     * round its star each frame.
+     * One planet, or one moon with a ground of its own, as it stands in its
+     * star system this frame: its place in metres from the star, the path it
+     * keeps round it, its radius, the turn of its equator and the turn of its
+     * ground, how far it has spun, and how high above its ground its sky ends
+     * and space begins. A moon has the planet it circles as its parent and no
+     * path of its own round the star; a planet has no parent. SpaceManager
+     * moves every body of the system each frame.
      */
 
     // Identity
     private final WorldHandle worldHandle;
     private final int bodyIndex;
+    private final SpaceBodyStruct parentSpaceBodyStruct;
 
     // Size
     private final double radius;
@@ -35,11 +38,17 @@ public class SpaceBodyStruct extends StructPackage {
 
     // Constructor \\
 
-    public SpaceBodyStruct(WorldHandle worldHandle, int bodyIndex, double radius, double ceiling) {
+    public SpaceBodyStruct(
+            WorldHandle worldHandle,
+            int bodyIndex,
+            SpaceBodyStruct parentSpaceBodyStruct,
+            double radius,
+            double ceiling) {
 
         // Identity
         this.worldHandle = worldHandle;
         this.bodyIndex = bodyIndex;
+        this.parentSpaceBodyStruct = parentSpaceBodyStruct;
 
         // Size
         this.radius = radius;
@@ -72,6 +81,10 @@ public class SpaceBodyStruct extends StructPackage {
 
     public int getBodyIndex() {
         return bodyIndex;
+    }
+
+    public SpaceBodyStruct getParent() {
+        return parentSpaceBodyStruct;
     }
 
     public double getRadius() {

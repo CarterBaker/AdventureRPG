@@ -12,11 +12,12 @@ public class NpcStationStruct extends StructPackage {
     /*
      * Where one resident's day has it for one stretch, as NpcRoutineBranch works it out from the clock: the windows of
      * its own day the stretch runs over, the activity it keeps there (none when it only idles about home), the point
-     * its ground is reached from and the point it makes for, all in the frame of its home's chunk, and whether it
-     * wanders about there, and how far. A thing of its household's the activity uses is known by its entry in the
-     * ledger, with where it stands, how the activity uses it and, where one rests on it, how one lies. NpcJourneyBranch
-     * settles the station on the ground once: the post it stands at, where it fetches a thing it carries, and the
-     * columns it wanders among.
+     * its ground is reached from and the point it makes for, all in the frame of its home's chunk, whether it wanders
+     * about there and how far, and the place it is kept at, where it is kept at one. A thing of its household's the
+     * activity uses is known by its entry in the ledger, with where it stands, how the activity uses it and, where one
+     * rests on it, how one lies. The station is settled on the ground once: the post it stands at, where it fetches a
+     * thing it carries, and the columns it wanders among, and whether everybody it shares the place with was in the
+     * world by then.
      */
 
     // Span
@@ -29,9 +30,9 @@ public class NpcStationStruct extends StructPackage {
     // Aim
     private final Vector3 origin;
     private final Vector3 aim;
+    private int place;
     private int wanderBlocks;
     private boolean wandering;
-    private boolean spread;
 
     // Thing
     private int thingEntry;
@@ -45,6 +46,7 @@ public class NpcStationStruct extends StructPackage {
     private final LongArrayList columns;
     private boolean settled;
     private boolean grounded;
+    private boolean whole;
 
     // Constructor \\
 
@@ -77,13 +79,14 @@ public class NpcStationStruct extends StructPackage {
         this.startWindow = startWindow;
         this.endWindow = endWindow;
         this.activityHandle = activityHandle;
+        this.place = EntitySetting.NPC_PLACE_TABLE_INDEX_NONE;
         this.wanderBlocks = 0;
         this.wandering = false;
-        this.spread = false;
         this.thingEntry = EntitySetting.NPC_LEDGER_HOLDER_NONE;
         this.use = null;
         this.settled = false;
         this.grounded = false;
+        this.whole = false;
         columns.clear();
     }
 
@@ -99,14 +102,21 @@ public class NpcStationStruct extends StructPackage {
         this.wanderBlocks = wanderBlocks;
     }
 
-    public void setSpread(boolean spread) {
-        this.spread = spread;
+    public void setPlace(int place) {
+        this.place = place;
     }
 
-    public void settle(boolean grounded) {
+    public void leaveThing() {
+
+        this.thingEntry = EntitySetting.NPC_LEDGER_HOLDER_NONE;
+        this.use = null;
+    }
+
+    public void settle(boolean grounded, boolean whole) {
 
         this.settled = true;
         this.grounded = grounded;
+        this.whole = whole;
     }
 
     // Accessible \\
@@ -143,8 +153,12 @@ public class NpcStationStruct extends StructPackage {
         return wandering;
     }
 
-    public boolean isSpread() {
-        return spread;
+    public int getPlace() {
+        return place;
+    }
+
+    public int getThingEntry() {
+        return thingEntry;
     }
 
     public boolean usesThing(ActivityUse activityUse) {
@@ -181,5 +195,9 @@ public class NpcStationStruct extends StructPackage {
 
     public boolean isGrounded() {
         return grounded;
+    }
+
+    public boolean isWhole() {
+        return whole;
     }
 }

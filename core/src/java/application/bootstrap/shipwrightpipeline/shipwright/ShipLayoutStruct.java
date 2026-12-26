@@ -17,12 +17,12 @@ public class ShipLayoutStruct extends StructPackage {
      * octant grid holds every piece laid out in model octants, the sheet standing originX octants in from the grid's
      * aft edge so a rudder fits behind it; its vehicle parts are those pieces merged into boxes and every spar, sail,
      * rope and fitting, in the order they fill the model grid; its cargo is every door and piece of furniture, each
-     * with the sub-voxel box it stands in. Every hatch, grate, glass floor, ladder, boarding ladder, gun-port lid and
-     * window pane is kept as the octant box it fills and the quarter turn it faces, laid by the hull and the openings
-     * before the grid is merged and built as a part of its own after. It knows how far its anchors drop, how tall each
-     * mast rises, how many sails it carries and whether it has a crow's nest, and where its bowsprit's tip reaches;
-     * what the ship weighs, the ballast it is trimmed with, the height of its centre of mass and the draft it floats
-     * at; how high the sea may rise before it comes aboard; and how long, how broad and how sharp it is at its
+     * with the sub-voxel box it stands in. Every hatch, ramp, grate, glass floor, ladder, boarding ladder, gun-port lid
+     * and window pane is kept as the octant box it fills and the quarter turn it faces, laid by the hull and the
+     * openings before the grid is merged and built as a part of its own after. It knows how far its anchors drop, how
+     * tall each mast rises, how many sails it carries and whether it has a crow's nest, and where its bowsprit's tip
+     * reaches; what the ship weighs, the ballast it is trimmed with, the height of its centre of mass and the draft it
+     * floats at; how high the sea may rise before it comes aboard; and how long, how broad and how sharp it is at its
      * waterline. A problem in what was built — a stair or a piece of furniture with no room — is kept apart from one in
      * the hull's shape, so a change can be refused for the first and the second only shown. Owned by whoever compiled
      * it and refilled in place each time.
@@ -45,6 +45,7 @@ public class ShipLayoutStruct extends StructPackage {
 
     // Openings
     private final IntArrayList hatchBoxes;
+    private final IntArrayList rampBoxes;
     private final IntArrayList grateBoxes;
     private final IntArrayList glassFloorBoxes;
     private final IntArrayList ladderBoxes;
@@ -105,6 +106,7 @@ public class ShipLayoutStruct extends StructPackage {
 
         // Fittings
         this.hatchBoxes = new IntArrayList();
+        this.rampBoxes = new IntArrayList();
         this.grateBoxes = new IntArrayList();
         this.glassFloorBoxes = new IntArrayList();
         this.ladderBoxes = new IntArrayList();
@@ -137,6 +139,7 @@ public class ShipLayoutStruct extends StructPackage {
         cargoSlots.clear();
         cargoBoxes.clear();
         hatchBoxes.clear();
+        rampBoxes.clear();
         grateBoxes.clear();
         glassFloorBoxes.clear();
         ladderBoxes.clear();
@@ -243,6 +246,10 @@ public class ShipLayoutStruct extends StructPackage {
 
     public void addHatch(int minX, int y, int minZ, int maxX, int maxZ, int spin) {
         addFittingBox(hatchBoxes, minX, y, minZ, maxX, y + 1, maxZ, spin);
+    }
+
+    public void addRamp(int minX, int y, int minZ, int maxX, int maxZ, int spin) {
+        addFittingBox(rampBoxes, minX, y, minZ, maxX, y + 1, maxZ, spin);
     }
 
     public void addCover(ShipOpening opening, int minX, int y, int minZ, int maxX, int maxZ, int spin) {
@@ -374,6 +381,10 @@ public class ShipLayoutStruct extends StructPackage {
         return cargoSlots;
     }
 
+    public IntArrayList getCargoBoxes() {
+        return cargoBoxes;
+    }
+
     public int getCargoCount() {
         return cargoSlots.size();
     }
@@ -400,6 +411,10 @@ public class ShipLayoutStruct extends StructPackage {
             case GLASS -> glassFloorBoxes;
             default -> hatchBoxes;
         };
+    }
+
+    public IntArrayList getRampBoxes() {
+        return rampBoxes;
     }
 
     public IntArrayList getLadderBoxes() {

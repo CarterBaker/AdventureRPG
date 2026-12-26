@@ -1,5 +1,6 @@
 package application.bootstrap.contentpipeline.content;
 
+import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
 import engine.root.HandlePackage;
 
@@ -68,5 +69,9 @@ public class ContentHandle extends HandlePackage {
 
     public boolean hasPiece() {
         return contentData.hasPiece();
+    }
+
+    public ValueMapStruct getMakeup() {
+        return contentData.getMakeup();
     }
 }

@@ -11,7 +11,7 @@ public class NameInputUtility extends EngineUtility {
      * only ever produce letters, digits, single inner spaces, hyphens and
      * apostrophes, so every name is also a valid save file name, and every key
      * pressed in a frame is taken, so fast typing never drops a letter.
-     * Backspace takes the last character back.
+     * Backspace takes the last character back, and goes on taking them while it is held.
      */
 
     // Typing \\
@@ -20,7 +20,7 @@ public class NameInputUtility extends EngineUtility {
 
         boolean changed = false;
 
-        if (rawInput.isKeyClicked(Keys.BACKSPACE) && nameStringBuilder.length() > 0) {
+        if (rawInput.isKeyRepeated(Keys.BACKSPACE) && nameStringBuilder.length() > 0) {
             nameStringBuilder.deleteCharAt(nameStringBuilder.length() - 1);
             changed = true;
         }

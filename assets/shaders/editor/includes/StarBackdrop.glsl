@@ -13,10 +13,7 @@ const float STAR_BRIGHT_RADIUS = 0.0016;
 const float STAR_FIELD_FALLOFF = 4.0;
 const float STAR_PIXEL_SHARE   = 0.6;
 
-vec3 starLight(vec3 sphereDir, float cells, float density, float salt, float radius) {
-    float seed;
-    vec4  star = dealStar(resolveStarCubeFace(sphereDir), cells, density, salt, seed);
-
+vec3 starLight(vec3 sphereDir, vec4 star, float tone, float radius) {
     if (star.w <= 0.0)
         return vec3(0.0);
 
@@ -24,11 +21,19 @@ vec3 starLight(vec3 sphereDir, float cells, float density, float salt, float rad
     float energy = radius / spread;
     float offset = length(sphereDir - star.xyz) / spread;
 
-    return resolveStarColor(seed) * pow(star.w, STAR_FIELD_FALLOFF) * energy * energy * exp(-offset * offset);
+    return resolveStarColor(tone) * pow(star.w, STAR_FIELD_FALLOFF) * energy * energy * exp(-offset * offset);
 }
 
 vec3 drawStarBackdrop(vec3 sphereDir) {
-    return (starLight(sphereDir, SKY_STAR_FIELD_CELLS, SKY_STAR_FIELD_DENSITY, SKY_STAR_FIELD_SALT, STAR_FIELD_RADIUS)
-        + starLight(sphereDir, SKY_STAR_BRIGHT_CELLS, SKY_STAR_BRIGHT_DENSITY, SKY_STAR_BRIGHT_SALT,
-        STAR_BRIGHT_RADIUS)) * u_starGain;
+    vec3  face = resolveStarCubeFace(sphereDir);
+    float tone;
+    vec4  star  = readFieldStar(face, tone);
+    vec3  light = starLight(sphereDir, star, tone, STAR_FIELD_RADIUS);
+
+    for (int slot = 0; slot < ENGINE_STAR_BRIGHT_SLOTS; slot++) {
+        star   = readBrightStar(face, slot, tone);
+        light += starLight(sphereDir, star, tone, STAR_BRIGHT_RADIUS);
+    }
+
+    return light * u_starGain;
 }

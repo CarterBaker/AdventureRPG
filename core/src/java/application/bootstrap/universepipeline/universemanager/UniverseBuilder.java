@@ -9,10 +9,12 @@ import application.bootstrap.universepipeline.universe.UniverseData;
 import application.bootstrap.universepipeline.universe.UniverseHandle;
 import application.bootstrap.universepipeline.util.PlanetArpgUtility;
 import engine.root.BuilderPackage;
+import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
+import engine.util.mathematics.vectors.Vector3Double;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -20,11 +22,12 @@ class UniverseBuilder extends BuilderPackage {
 
     /*
      * Parses a universe ARPG file into a UniverseHandle: the calendar all its
-     * planets keep time by, the scale all of its distances are shrunk to, and
-     * its star systems, each a named star with its size and temperature, the
+     * planets keep time by, the scale all of its distances are shrunk to, the
+     * seeds of its stars and ground and of its people's history, and its star
+     * systems, each a named star with its place, size and temperature, the
      * planets that circle it and its comets. A planet circles exactly one
-     * star, so one listed twice is rejected, and so is a comet whose path is
-     * no ellipse.
+     * star, so one listed twice is rejected, and so are a star system with no
+     * planet, two in the same place and a comet whose path is no ellipse.
      */
 
     // Build \\
@@ -40,16 +43,24 @@ class UniverseBuilder extends BuilderPackage {
                     + " is out of range — must be greater than 0.0");
 
         ArpgArrayStruct systemsArpg = ArpgUtility.validateArray(arpg, UniverseSetting.UNIVERSE_KEY_SYSTEMS);
+        ObjectArrayList<StarSystemStruct> starSystemStructs = new ObjectArrayList<>();
         ObjectArrayList<String> planetNames = new ObjectArrayList<>();
         Object2ObjectOpenHashMap<String, StarSystemStruct> planetName2StarSystem = new Object2ObjectOpenHashMap<>();
 
         for (ArpgElementStruct systemArpg : systemsArpg)
-            parseSystem(systemArpg.getAsObject(), universeName, planetNames, planetName2StarSystem);
+            parseSystem(systemArpg.getAsObject(), universeName, starSystemStructs, planetNames, planetName2StarSystem);
 
         UniverseHandle universeHandle = create(UniverseHandle.class);
 
         universeHandle.constructor(new UniverseData(
-                universeName, calendarName, scale, planetNames, planetName2StarSystem));
+                universeName,
+                calendarName,
+                scale,
+                ArpgUtility.validateLong(arpg, UniverseSetting.UNIVERSE_KEY_SEED),
+                ArpgUtility.validateLong(arpg, UniverseSetting.UNIVERSE_KEY_HISTORY_SEED),
+                starSystemStructs,
+                planetNames,
+                planetName2StarSystem));
 
         return universeHandle;
     }
@@ -59,6 +70,7 @@ class UniverseBuilder extends BuilderPackage {
     private void parseSystem(
             ArpgObjectStruct systemArpg,
             String universeName,
+            ObjectArrayList<StarSystemStruct> starSystemStructs,
             ObjectArrayList<String> planetNames,
             Object2ObjectOpenHashMap<String, StarSystemStruct> planetName2StarSystem) {
 
@@ -71,8 +83,20 @@ class UniverseBuilder extends BuilderPackage {
                     + " temperature above 0.0");
 
         ArpgArrayStruct planetsArpg = ArpgUtility.validateArray(systemArpg, UniverseSetting.UNIVERSE_KEY_PLANETS);
+
+        if (planetsArpg.size() == 0)
+            throwException("Universe \"" + universeName + "\" star \"" + systemName + "\" has no planet — a star"
+                    + " system needs one to arrive at");
+
         StarSystemStruct starSystemStruct = new StarSystemStruct(
-                systemName, radius, temperature, parseComets(systemArpg, universeName));
+                systemName,
+                planetsArpg.get(0).getAsString(),
+                parsePlace(systemArpg, universeName, systemName, starSystemStructs),
+                radius,
+                temperature,
+                parseComets(systemArpg, universeName));
+
+        starSystemStructs.add(starSystemStruct);
 
         for (ArpgElementStruct planetArpg : planetsArpg) {
 
@@ -86,6 +110,29 @@ class UniverseBuilder extends BuilderPackage {
 
             planetNames.add(planetArpg.getAsString());
         }
+    }
+
+    private Vector3Double parsePlace(
+            ArpgObjectStruct systemArpg,
+            String universeName,
+            String systemName,
+            ObjectArrayList<StarSystemStruct> starSystemStructs) {
+
+        ArpgArrayStruct placeArpg = ArpgUtility.validateArray(
+                systemArpg, UniverseSetting.STAR_KEY_PLACE, EngineSetting.AXIS_COUNT);
+        Vector3Double place = new Vector3Double(
+                placeArpg.get(EngineSetting.AXIS_X).getAsDouble(),
+                placeArpg.get(EngineSetting.AXIS_Y).getAsDouble(),
+                placeArpg.get(EngineSetting.AXIS_Z).getAsDouble());
+
+        for (int i = 0; i < starSystemStructs.size(); i++)
+            if (place.distance(starSystemStructs.get(i).getPlace())
+                    < UniverseSetting.STAR_SYSTEM_LEAST_APART_LIGHT_YEARS)
+                throwException("Universe \"" + universeName + "\" star \"" + systemName + "\" stands on top of \""
+                        + starSystemStructs.get(i).getSystemName() + "\" — star systems keep at least "
+                        + UniverseSetting.STAR_SYSTEM_LEAST_APART_LIGHT_YEARS + " light-years apart");
+
+        return place;
     }
 
     private CometStruct[] parseComets(ArpgObjectStruct systemArpg, String universeName) {

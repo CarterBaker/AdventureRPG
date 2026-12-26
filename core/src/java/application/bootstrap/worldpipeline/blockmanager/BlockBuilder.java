@@ -5,11 +5,14 @@ import java.io.File;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.tooltypemanager.ToolTypeManager;
+import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
+import application.bootstrap.universepipeline.UniverseSetting;
+import application.bootstrap.universepipeline.substancemanager.SubstanceManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockData;
 import application.bootstrap.worldpipeline.block.BlockHandle;
@@ -32,9 +35,9 @@ class BlockBuilder extends BuilderPackage {
      * geometry type, textures, durability, tooling and, for liquids, viscosity.
      * Each face's map color is its texture's average albedo, and undefined on
      * an untextured face.
-     * Every breakable solid block must name the tool that breaks it and the
-     * item texture its block piece is drawn with, since breaking it hands
-     * those pieces out. "sound" names the surface it sounds with when stepped
+     * Every breakable solid block must name the tool that breaks it, the item
+     * texture its block piece is drawn with and the substances it is made of,
+     * since breaking it hands those pieces out. "sound" names the surface it sounds with when stepped
      * on, worked, broken and set down, none when it is left out. An entry
      * naming "outside" and "inside" finishes is a two-sided block kind: it is
      * built after the file's plain blocks into one block for every pairing of
@@ -50,6 +53,7 @@ class BlockBuilder extends BuilderPackage {
     private MaterialManager materialManager;
     private ToolTypeManager toolTypeManager;
     private SoundCueManager soundCueManager;
+    private SubstanceManager substanceManager;
 
     // Internal \\
 
@@ -61,6 +65,7 @@ class BlockBuilder extends BuilderPackage {
         this.materialManager = get(MaterialManager.class);
         this.toolTypeManager = get(ToolTypeManager.class);
         this.soundCueManager = get(SoundCueManager.class);
+        this.substanceManager = get(SubstanceManager.class);
     }
 
     // Build \\
@@ -164,11 +169,14 @@ class BlockBuilder extends BuilderPackage {
 
         String itemTextureName = ArpgUtility.getString(
                 blockArpg, WorldSetting.BLOCK_KEY_ITEM_TEXTURE, ItemSetting.BLOCK_ITEM_TEXTURE_NONE);
+        ValueMapStruct makeupValueMapStruct = ValueMapStruct.EMPTY;
 
-        if (isBreakableSolid(dynamicGeometryType, breakTier))
+        if (isBreakableSolid(dynamicGeometryType, breakTier)) {
             validatePieceSource(blockName, requiredToolTypeID, itemTextureName);
-        else if (!itemTextureName.isEmpty())
-            throwException("Block \"" + blockName + "\" names an \"item_texture\" but cannot be broken into pieces.");
+            makeupValueMapStruct = substanceManager.parseMakeup(blockArpg, "Block \"" + blockName + "\" makeup");
+        } else if (!itemTextureName.isEmpty() || blockArpg.has(UniverseSetting.MAKEUP_KEY_MADE_OF))
+            throwException("Block \"" + blockName + "\" names an \"item_texture\" or what it is \"made_of\" but "
+                    + "cannot be broken into pieces.");
 
         // Physics
         float viscosity = WorldSetting.BLOCK_VISCOSITY_UNDEFINED;
@@ -208,6 +216,7 @@ class BlockBuilder extends BuilderPackage {
                 faceMapColors,
                 breakTier, requiredToolTypeID, durability,
                 itemTextureName,
+                makeupValueMapStruct,
                 viscosity,
                 meltTemperature, meltRate,
                 soundSurfaceStruct);
@@ -320,6 +329,7 @@ class BlockBuilder extends BuilderPackage {
                 outsideBlockHandle.getRequiredToolTypeID(),
                 outsideBlockHandle.getDurability(),
                 outsideBlockHandle.getItemTextureName(),
+                outsideBlockHandle.getMakeup(),
                 WorldSetting.BLOCK_VISCOSITY_UNDEFINED,
                 outsideBlockHandle.getMeltTemperature(),
                 outsideBlockHandle.getMeltRate(),

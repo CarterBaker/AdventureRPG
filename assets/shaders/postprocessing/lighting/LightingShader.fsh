@@ -33,7 +33,6 @@ const float LIGHTING_DISTANCE_EPSILON = 0.001;
 const float LIGHTING_SKY_AMBIENT_LOW    = 0.12;
 const float LIGHTING_SKY_AMBIENT_HIGH   = 0.62;
 const float LIGHTING_NIGHT_AMBIENT     = 0.05;
-const float LIGHTING_MOON_INTENSITY_MAX = 0.18;
 const float LIGHTING_MOON_SPECULAR     = 0.25;
 
 void main() {
@@ -87,20 +86,19 @@ void main() {
 
     vec3  moonDirView = normalize(mat3(u_view) * u_moonDirection);
     float moonDiff    = max(dot(normalView, moonDirView), 0.0);
-    float moonInt     = min(u_moonIntensity, LIGHTING_MOON_INTENSITY_MAX);
     vec3  moonHalf    = normalize(viewDir + moonDirView);
     float moonSpec    = pow(max(dot(normalView, moonHalf), 0.0), specPower) * specular * LIGHTING_MOON_SPECULAR;
 
-    vec3 moonContrib = u_moonColor * MOON_LIGHT_TINT * moonInt
+    vec3 moonContrib = u_moonColor * MOON_LIGHT_TINT * u_moonIntensity
         * (diffuse * moonDiff + specColor * moonSpec);
 
     bool smoothSurface = isSmoothNormal(storedNormal) && painted < 0.5;
     vec3 lit = painted > 0.5
         ? resolvePaintedLight(diffuse, sunDiff, sunVisibility, moonDiff, skyAmbient,
-        u_sunColor * u_sunIntensity, u_moonColor * MOON_LIGHT_TINT * moonInt)
+        u_sunColor * u_sunIntensity, u_moonColor * MOON_LIGHT_TINT * u_moonIntensity)
         : smoothSurface
         ? resolveToonLight(diffuse, normalView, viewDir, sunDiff, sunVisibility, sunSpec, moonDiff, skyAmbient,
-        u_sunColor * u_sunIntensity, u_moonColor * MOON_LIGHT_TINT * moonInt)
+        u_sunColor * u_sunIntensity, u_moonColor * MOON_LIGHT_TINT * u_moonIntensity)
         : diffuse * skyAmbient + sunContrib + moonContrib;
 
     vec3  toFragment   = fragPosWorld - u_cameraPosition;

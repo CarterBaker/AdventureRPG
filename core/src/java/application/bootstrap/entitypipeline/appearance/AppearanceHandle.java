@@ -31,41 +31,27 @@ import engine.util.mathematics.vectors.Vector3;
 public class AppearanceHandle extends HandlePackage {
 
     /*
-     * Per-entity appearance: the body its gender wears, its colors and
-     * amounts (the race's, by index), shape slider values, worn features, the
-     * style each image layer is painted in, body build and head shape. Seeded from the race and edited
-     * in place. Slider values are kept as
-     * the weights of the body's morphs, beside the weights of the morphs the
-     * face's expressions play — each expression a clip of face bones and
-     * morph curves at a phase and a level, fading toward the level asked of
-     * it, the blink playing by itself once in an interval of its own while
-     * the face is animated, its bones laid on the pose as its face layer —
-     * and as the moves, turns
-     * and scales of the bones they drive, each bone slider taking every
-     * control's push along its curve on top of its own value. applyProportions() is the one path
-     * that writes bone proportions and shaping and re-poses the entity,
-     * writeAppearance() the one path that hands the lot to a skinned draw,
-     * each shading model input fed from the color or amount its race binds,
-     * and each painted layer in its color, amount and style where the
-     * gender places it,
-     * and resetToDefaults() returns everything to the race and the
-     * gender's preset. wear() takes on the gear an inventory shows, each body
-     * slot's item as the model it is worn as on this rig and gender, the body
-     * bones those models cover gathered into one mask cut from the body, and
-     * each feature shown as the one the gear turns it into, as hair lies flat
-     * beneath a helmet, while the feature chosen for the character stays what
-     * it is and returns when the gear comes off. The first piece in the
-     * body's box order that turns a feature has its way, so a hat worn over a
-     * hairband decides the hair.
-     * resolveSprings() runs each of the rig's spring chains only while the
-     * body, a feature or a worn model weighs onto it, so long hair and a cape
-     * swing and a bald, bare body simulates nothing. A feature or worn model
-     * skinned to a rig of its own that follows the body's — a hair style's or
-     * a cloak's own skeleton, bones and spring chains and all — is posed by a
-     * follower of that rig (the leader pose approach), laid over the body's
-     * pose once the body has animated (followPose) and simulating its own
-     * chains in the body's frame. Every array is allocated once
-     * in constructor(). Lives on EntityInstance.
+     * Per-entity appearance: the body its gender wears, its colors and amounts (the race's, by index), shape slider
+     * values, worn features, the style each image layer is painted in, body build and head shape. Seeded from the race
+     * and edited in place. Slider values are kept as the weights of the body's morphs, beside the weights of the morphs
+     * the face's expressions play — each expression a clip of face bones and morph curves at a phase and a level,
+     * fading toward the level asked of it, the blink playing by itself once in an interval of its own while the face is
+     * animated, its bones laid on the pose as its face layer — and as the moves, turns and scales of the bones they
+     * drive, each bone slider taking every control's push along its curve on top of its own value. applyProportions()
+     * is the one path that writes bone proportions and shaping and re-poses the entity, writeAppearance() the one path
+     * that hands the lot to a skinned draw, each shading model input fed from the color or amount its race binds, and
+     * each painted layer in its color, amount and style where the gender places it, and resetToDefaults() returns
+     * everything to the race and the gender's preset, while copyLook() takes on another's look whole. wear() takes on
+     * the gear an inventory shows, each body slot's item as the model it is worn as on this rig and gender, the body
+     * bones those models cover gathered into one mask cut from the body, and each feature shown as the one the gear
+     * turns it into, as hair lies flat beneath a helmet, while the feature chosen for the character stays what it is
+     * and returns when the gear comes off. The first piece in the body's box order that turns a feature has its way, so
+     * a hat worn over a hairband decides the hair. resolveSprings() runs each of the rig's spring chains only while the
+     * body, a feature or a worn model weighs onto it, so long hair and a cape swing and a bald, bare body simulates
+     * nothing. A feature or worn model skinned to a rig of its own that follows the body's — a hair style's or a
+     * cloak's own skeleton, bones and spring chains and all — is posed by a follower of that rig (the leader pose
+     * approach), laid over the body's pose once the body has animated (followPose) and simulating its own chains in the
+     * body's frame. Every array is allocated once in constructor(). Lives on EntityInstance.
      */
 
     // Internal
@@ -230,6 +216,26 @@ public class AppearanceHandle extends HandlePackage {
         applyProportions();
         resolveSprings();
         animationStateHandle.setExpressionLayer(expressionClips, expressionPhases, expressionLevels);
+    }
+
+    public void copyLook(AppearanceHandle sourceAppearanceHandle) {
+
+        this.genderID = sourceAppearanceHandle.genderID;
+        this.bodyIndex = sourceAppearanceHandle.bodyIndex;
+        this.weightRatio = sourceAppearanceHandle.weightRatio;
+
+        for (int i = 0; i < colors.length; i++)
+            colors[i].set(sourceAppearanceHandle.colors[i]);
+
+        System.arraycopy(sourceAppearanceHandle.details, 0, details, 0, details.length);
+        System.arraycopy(sourceAppearanceHandle.shapeValues, 0, shapeValues, 0, shapeValues.length);
+        System.arraycopy(sourceAppearanceHandle.morphWeights, 0, morphWeights, 0, morphWeights.length);
+        System.arraycopy(sourceAppearanceHandle.features, 0, features, 0, features.length);
+        System.arraycopy(sourceAppearanceHandle.featureVariants, 0, featureVariants, 0, featureVariants.length);
+        System.arraycopy(sourceAppearanceHandle.overlayStyles, 0, overlayStyles, 0, overlayStyles.length);
+        headProportion.set(sourceAppearanceHandle.headProportion);
+        applyProportions();
+        resolveWorn();
     }
 
     // Gender \\

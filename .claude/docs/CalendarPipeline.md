@@ -14,7 +14,9 @@ ages, the start date); the save keeps only the moment of real time the clock cou
 time passes on every planet while no one plays. No planet has a calendar of its own: each names its `seasons` (a
 `SeasonCycleStruct` in its `WorldData`: ranges of the year and the season each holds), and its orbit, tilt, moons and
 rotation come from its file. All planets share the day and the year's length; `resolveSkyClock(worldHandle)` gives the
-clock of any planet, the active one or not, for the sky and for space.
+clock of any planet, the active one or not, for the sky and for space. A moon with a ground is the one exception to the
+shared day: it turns once in its month, keeping one face to its planet, so its day lasts that long
+(`CurrentTrackerBranch`; `UniversePipeline.md`, Moons with a ground).
 
 ## Where everything lives
 

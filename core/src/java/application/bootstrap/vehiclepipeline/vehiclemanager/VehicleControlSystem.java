@@ -24,14 +24,18 @@ public class VehicleControlSystem extends SystemPackage {
      * is taken or left, every sail of a yard is set or taken in together, the anchor dropped or weighed, and a door
      * opened or shut. While an entity holds a helm, activate() lets it go wherever the entity looks, and steer() is its
      * turn at the wheel or console: its sideways input turns the wheel, its forward and back input opens and closes the
-     * motors' throttle, jump lets gas into the envelope and sprint lets it out, and it stands fast, the rudder
-     * answering only while the anchors are up and the vehicle is driven; it lets go once it moves off the helm or
-     * starts to swim.
+     * engines' throttle, jump raises a vehicle that flies and sprint sinks it, and it stands fast, the rudder answering
+     * only while the anchors are up and the vehicle is driven; it lets go once it moves off the helm or starts to swim.
+     * At the helm of a vehicle with lasers fire() turns them where it looks and its attack fires them. A planet looked
+     * at over a navigation table is worked before anything else is, from the helm as well.
      */
 
     // Internal
     private VehicleManager vehicleManager;
     private VehicleCastSystem vehicleCastSystem;
+    private VehicleRiderSystem vehicleRiderSystem;
+    private VehicleNavigationBranch vehicleNavigationBranch;
+    private VehicleLaserBranch vehicleLaserBranch;
     private RaycastManager raycastManager;
 
     // Cast
@@ -59,6 +63,9 @@ public class VehicleControlSystem extends SystemPackage {
 
         this.vehicleManager = get(VehicleManager.class);
         this.vehicleCastSystem = get(VehicleCastSystem.class);
+        this.vehicleRiderSystem = get(VehicleRiderSystem.class);
+        this.vehicleNavigationBranch = get(VehicleNavigationBranch.class);
+        this.vehicleLaserBranch = get(VehicleLaserBranch.class);
         this.raycastManager = get(RaycastManager.class);
     }
 
@@ -113,9 +120,34 @@ public class VehicleControlSystem extends SystemPackage {
         return offsetScratch.subtract(pivot).lengthSquared() <= reach * reach;
     }
 
+    // Lasers \\
+
+    public void fire(EntityInstance entityInstance, Vector3 origin, Vector3 direction) {
+
+        VehicleInstance vehicleInstance = vehicleManager.findHelmFor(entityInstance);
+
+        if (vehicleInstance == null || vehicleInstance.getVehicleHandle().getFlight().getLasers().isEmpty())
+            return;
+
+        EntityInputHandle entityInputHandle = entityInstance.getEntityInputHandle();
+
+        vehicleLaserBranch.aim(vehicleInstance, direction);
+
+        if (entityInputHandle.isAttackAction())
+            vehicleLaserBranch.fire(vehicleInstance, entityInstance, origin, direction);
+
+        entityInputHandle.setAttackAction(false);
+        entityInputHandle.setPrimaryAction(false);
+    }
+
     // Activate \\
 
     public boolean activate(EntityInstance entityInstance, Vector3 origin, Vector3 direction) {
+
+        if (isSightingChart(entityInstance, origin, direction)) {
+            vehicleNavigationBranch.work(vehicleRiderSystem.findVehicle(entityInstance));
+            return true;
+        }
 
         if (vehicleManager.findHelmFor(entityInstance) != null) {
             vehicleManager.releaseHelm(entityInstance);
@@ -134,6 +166,7 @@ public class VehicleControlSystem extends SystemPackage {
             case STEER -> vehicleManager.takeHelm(vehicleInstance, entityInstance);
             case HOIST -> vehicleManager.toggleYard(vehicleInstance, resolveYard(vehiclePartStruct, controlIndex));
             case MOOR -> vehicleManager.toggleAnchor(vehicleInstance);
+            case CHART -> vehicleNavigationBranch.work(vehicleInstance);
             case OPEN -> vehicleManager.toggleDoor(vehicleInstance, vehiclePartStruct.getDoorIndex());
             default -> {
                 return false;
@@ -150,6 +183,9 @@ public class VehicleControlSystem extends SystemPackage {
     // Find \\
 
     public boolean findControl(EntityInstance entityInstance, Vector3 origin, Vector3 direction) {
+
+        if (isSightingChart(entityInstance, origin, direction))
+            return true;
 
         WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
         float reach = entityInstance.getStatisticsHandle().getReach() * PhysicsSetting.REACH_SCALE;
@@ -172,6 +208,14 @@ public class VehicleControlSystem extends SystemPackage {
                 vehicleCastStruct.getVehicleInstance().getVehicleHandle().getPart(vehicleCastStruct.getPartIndex());
 
         return vehiclePartStruct.getControlIndex() != EngineSetting.INDEX_NOT_FOUND;
+    }
+
+    private boolean isSightingChart(EntityInstance entityInstance, Vector3 origin, Vector3 direction) {
+
+        VehicleInstance vehicleInstance = vehicleRiderSystem.findVehicle(entityInstance);
+
+        return vehicleInstance != null
+                && vehicleNavigationBranch.sight(vehicleInstance, entityInstance, origin, direction);
     }
 
     public boolean isSteering(EntityInstance entityInstance) {

@@ -20,9 +20,15 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 | `VehicleHullFormBranch` | Dry volume, columns, lumps, draft, righting arm |
 | `VehicleHullBranch` | Sea sampling, buoyancy, drag, flooding |
 | `VehicleRigBranch` | Rudder (steered or free), sails, braces, motors (throttle, spin, thrust), envelope (inflation, lift, drag), `isSteered`, `isPropelled`, `resolveApparentWind` |
-| `VehicleStarDriveBranch` | The star drive: turning, bearing and driving a ship in the sky, `leaveSky`, its voyage among the planets (`voyage`, `rideAlong`), `enterSky` onto another planet; breaking its fall at anchor |
+| `VehicleFlightBranch` | Everything in the air: `canLift`, `settle` (take off, approach, set down, inflate), `isAtRest` and `rest`, `turn` (levelling, wheel), `applyForces`, the flames, and the voyage among the planets: leaving a sky, `voyage`, `rideAlong`, entering another, crossing to another star system (`enterSystem`) |
+| `VehicleAirBranch` | The air in a type (`build`), what the outside has reached (`flood`, only once stale), `holdsAir`, `isSealed`, `isShielded`, `wouldVent`, and `isAirtight` for the table |
+| `VehicleShieldBranch` | Raising the shield, `strike` (shield, then hull), mending |
+| `VehicleNavigationBranch` | The chart and compass, what is looked at over the table, laying a course, `guide` (the autopilot) |
+| `VehicleLaserBranch` | Aiming, firing, beams |
 | `VehicleMooringBranch` | Anchors: payout and haul per anchor, biting the bottom, the Verlet cables (`stepAnchors`, `settleAnchors`), the taut cable's pull and drag, the capstan's turn; spawn pose |
 | `VehicleClothBranch` | Every sail and flag as Verlet cloth (`settle`, `step`, `toBase`) |
+| `util/VehicleLiftUtility` | Gas volume, thrust and fan area from the parts, read by the table and the vehicle alike |
+| `util/VehicleEllipsoidUtility` | The one ellipsoid of quads: an envelope's skin and a shield's bubble |
 | `util/VehicleVerletUtility` | The one link constraint every cable and cloth is held to (`holdLink`) |
 | `VehicleMotionBranch`, `VehicleGroundBranch` | Integration, grounding |
 | `VehicleDoorBranch`, `VehicleSoundBranch` | Door swing, sound (`attach` makes each vehicle's `VehicleSoundInstance`: its four loops) |
@@ -45,7 +51,8 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 | `ShipwrightHullBranch` | Sections (per side, `laySections` / `resolveSection`), shell, bulwarks, waist and its rails, walls, railings and lips, stairs, ladders, boarding ladders, hatches, grates and glass floors (`layCovers`), roofs (`layRoofs`, `findRoofProblem`), the railings' posts and handrails (`addRailings`) and window panes (`addPanes`, both through `addArm`); their `find...Problem` rules |
 | `ShipwrightFittingBranch` | Doors, windows, gun platforms and their ports (`findPlatformProblem`), cannons (`findCannonProblem`), helm, capstan, rudder, anchors, hatch and port lids (`addPanel`, `resolveHingeSpin`), grates, glass floors, ladders, boarding ladders, windows glazed into `PANES` (`glazeWindow`), roofs (`addRoofs`), portholes (`addPortholes`), cargo |
 | `ShipwrightRigBranch` | Bowsprit, masts (foot, height, sails and nest worked out; a raft's short pole and small sail), crow's nests, shrouds (tapered to the mast), the ladder up each mast over its nest, stays and spring stays (`addSpringStays`), the flag over the tallest mast (`addFlag`) |
-| `ShipwrightDriveBranch` | The console (`addConsole`, `buildConsole`), every drive's rule (`findDriveProblem`) and build: inboard engines and their screws, outboard motors, fans, propellers (`buildPropeller`), the envelope, its mooring and tethers (`addEnvelope`, `buildEnvelope`), the star drive and its cage (`buildStarDrive`) |
+| `ShipwrightDriveBranch` | The console (`addConsole`, `buildConsole`), the walk over every machine aboard (`addMachines`), and the ones a boat or a gas ship has: rules (`findMachineProblem`) and build of inboard engines and their screws, outboard motors, fans, propellers (`buildPropeller`), the envelope, its mooring and tethers (`addEnvelope`, `buildEnvelope`) |
+| `ShipwrightSpaceBranch` | The rules (`findMachineProblem`) and build (`buildMachine`) of thrusters, gravity drive, life support, shield generator, landing gear, navigation table and laser, and ramps (`addRamps`) |
 | `ShipwrightStyleBranch` | Dressing a compiled ship in its style (`dress`): its designs laid on the sails and flag (`layDesigns`), slots by role, piece and material, the hull cut into its four bands, the main deck |
 | `ShipwrightPreviewBranch` | The catalogue's little models of every option no item stands for, the helm, console, capstan and drives among them, and every style's slice of hull (made as asked for, again once a style changes) |
 | `ShipwrightDraftBranch` | Sheet glyphs at `SHIPWRIGHT_INK_SCALE`, the thing in hand, the hover outline, the water gauge, side and top views |
@@ -53,30 +60,31 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 
 - **Data:** `ShipBlueprintStruct` (the file's content, `category` included), `ShipLayoutStruct` (one compile),
   `ShipOctantGridStruct` (octant grid and box merge), `ShipwrightSessionInstance` (one table in use, on the shared
-  `DraftSessionInstance` of `.claude/docs/Crafting.md`: tab, the entry each tab last held, tool, option, the side option of Deck, Waist and Roof (`getSideOption`, `isMirroring`), facing,
-  cursor, `hover` and `placementProblem`), `ShipPickStruct` (what stands somewhere, and its footprint), `ShipPiece`
-  (with the height a slab piece keeps and its `ShipPieceShape`: merged blocks, a railing or a pane),
-  `ShipwrightTab` (the catalogue's five tabs: fixed entries of tool, option and section, then a following tool's
-  options), `ShipwrightTool` (a sided tool's one-side title, `getTitle(option)`), `ShipWall`, `ShipOpening`, `ShipClimb`,
-  `ShipDrive` (the five drives, listed among the furniture tool's items from `SHIPWRIGHT_ITEM_DRIVES`, `ofItem`,
-  `toItem`). **Styles:** `shipstylemanager/ShipStyleManager` (palette, `applyStyle` for a style saved while the game
-  runs, its revision), `ShipStyleLoader` / `ShipStyleBuilder`, `shipstyle/ShipStyleHandle` / `ShipStyleData` /
-  `ShipStyleSlot`. **Designs:** `shipdesignmanager/ShipDesignManager` (the list: the `designs` pack's tiles, then the
-  player's; display names; revision), `ShipDesignLibraryBranch` (`Saves/Designs`: held to the palette, baked into
-  `Saves/Designs/Baked` when changed, loaded through `TextureManager.loadBakedTile(bakeRoot, tile)`),
-  `ShipDesignTarget` (sails or flag: blueprint key, cloth role, status text). **The easel:** `ShipDesignManager`'s
-  Easel, Painting, Layers and History sections (new, open, save and rename, delete, strokes, layers, undo; every
-  layered-image operation through `ImageManager`), `ShipDesignPaintBranch` (strokes, fill, pick; never blending),
-  `shipdesign/ShipDesignSessionInstance` (one easel: its `DraftStorage`, the design, saved and typed names, tool, colour, brush size,
-  cursor, stroke), `ShipDesignTool`; per window `shipdesignmanager/` (`ShipDesignSystem` input, cursor,
-  swatches, layer rows, labels; `ShipDesignDialogSystem` the open list, unsaved question and notice;
-  `ShipDesignRenderSystem` the table and canvas through the paper material's canvas mode) and
-  `menupipeline/menueventsmanager/menus/shipdesign/ShipDesignBranch` (menu events, and the `PAINTER` station opening it), menu file `menus/Easel`;
-  the editor's Designs tab is `ShipDesignContext` with `shipviewermanager/ShipDesignTabSystem` (the easel
-  open on `ASSETS`, its layers in the workspace through `ShipDesignManager.setAssetLayerRoot`).
-  `ShipDesignLibraryBranch` is the one place a storage is resolved: `ASSETS` pictures in `textures/designs`, baked
-  through `TextureBakeUtility.bakeSource` into `bakedtextures`; `SAVES` in `Saves/Designs`, through `SaveManager`'s
-  design library.
+  `DraftSessionInstance` of `.claude/docs/Crafting.md`: tab, the entry each tab last held, tool, option, the side option
+  of Deck, Waist and Roof (`getSideOption`, `isMirroring`), facing, cursor, `hover` and `placementProblem`),
+  `ShipPickStruct` (what stands somewhere, and its footprint), `ShipPiece` (with the height a slab piece keeps and its
+  `ShipPieceShape`: merged blocks, a railing or a pane), `ShipwrightTab` (the catalogue's six tabs: fixed entries of
+  tool, option and section, then a following tool's options), `ShipwrightTool` (a sided tool's one-side title,
+  `getTitle(option)`), `ShipWall`, `ShipOpening`, `ShipClimb`, `ShipMachine` (the eleven machines, each with its size,
+  whether one is all a ship carries, and which kinds may carry it; listed among the furniture tool's items from
+  `SHIPWRIGHT_ITEM_MACHINES`, `ofItem`, `toItem`). **Styles:** `shipstylemanager/ShipStyleManager` (palette,
+  `applyStyle` for a style saved while the game runs, its revision), `ShipStyleLoader` / `ShipStyleBuilder`,
+  `shipstyle/ShipStyleHandle` / `ShipStyleData` / `ShipStyleSlot`. **Designs:** `shipdesignmanager/ShipDesignManager`
+  (the list: the `designs` pack's tiles, then the player's; display names; revision), `ShipDesignLibraryBranch`
+  (`Saves/Designs`: held to the palette, baked into `Saves/Designs/Baked` when changed, loaded through
+  `TextureManager.loadBakedTile(bakeRoot, tile)`), `ShipDesignTarget` (sails or flag: blueprint key, cloth role, status
+  text). **The easel:** `ShipDesignManager`'s Easel, Painting, Layers and History sections (new, open, save and rename,
+  delete, strokes, layers, undo; every layered-image operation through `ImageManager`), `ShipDesignPaintBranch`
+  (strokes, fill, pick; never blending), `shipdesign/ShipDesignSessionInstance` (one easel: its `DraftStorage`, the
+  design, saved and typed names, tool, colour, brush size, cursor, stroke), `ShipDesignTool`; per window
+  `shipdesignmanager/` (`ShipDesignSystem` input, cursor, swatches, layer rows, labels; `ShipDesignDialogSystem` the
+  open list, unsaved question and notice; `ShipDesignRenderSystem` the table and canvas through the paper material's
+  canvas mode) and `menupipeline/menueventsmanager/menus/shipdesign/ShipDesignBranch` (menu events, and the `PAINTER`
+  station opening it), menu file `menus/Easel`; the editor's Designs tab is `ShipDesignContext` with
+  `shipviewermanager/ShipDesignTabSystem` (the easel open on `ASSETS`, its layers in the workspace through
+  `ShipDesignManager.setAssetLayerRoot`). `ShipDesignLibraryBranch` is the one place a storage is resolved: `ASSETS`
+  pictures in `textures/designs`, baked through `TextureBakeUtility.bakeSource` into `bakedtextures`; `SAVES` in
+  `Saves/Designs`, through `SaveManager`'s design library.
 - **Editor tabs over the table:** the Style Builder (`editor/bootstrap/stylebuilderpipeline/StyleBuilderManager`,
   its context `editor/runtime/stylebuilder/`) edits `ShipStyles` entries through `InfoManager.editEntry`, each slot's as-built
   material being `ShipStyleSlot.getAsBuiltTexture`; the editor's `ShipwrightContext` is also a `LayersProvider` (decks, forwarded to `ShipwrightTabSystem`),
@@ -115,16 +123,17 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 
 ## Compile order
 
-`ShipwrightCompileBranch.compile`: sections → shell → bulwarks (none on a raft) → waist → walls, railings and lips →
-stairs → ladders → boarding ladders → hatches → grates and glass floors → roofs (cells recorded) → openings (doors,
-windows glazed as panes, gun platforms and their ports) → ladders let into the hull (`layHullLadders`) → merge pieces
-into parts (rails as posts and handrails, panes as sheets reaching to their neighbours) → bowsprit → fittings (helm,
-console, capstan, drives, rudder, anchors, hatch lids, grates, glass floors, port lids and linings, ladders, boarding
-ladders, hull ladders, roofs) → rig (flag and spring stays last) → envelope → cargo → float → portholes (and float
-again when any were framed) → waterline → style. Everything that cuts the grid runs before
-the merge; everything built as its own part runs after. Hatches run after stairs and ladders so they can close the
-openings those cut. The waist runs before walls, stairs and furniture so they see its cut floor; it cuts every octant
-first and rails the rim after, so a waist painted wide never rails its own octants.
+`ShipwrightCompileBranch.compile`: sections (lofted on a closed hull, `isLofted`) → shell → bulwarks (none on a raft or
+a closed hull) → waist → walls, railings and lips → stairs → ladders → boarding ladders → hatches → ramps → grates and
+glass floors → roofs (cells recorded) → openings (doors, windows glazed as panes, gun platforms and their ports) →
+ladders let into the hull (`layHullLadders`) → merge pieces into parts (rails as posts and handrails, panes as sheets
+reaching to their neighbours) → bowsprit → fittings (helm, console, capstan, machines, rudder, anchors, ramps, hatch
+lids, grates, glass floors, port lids and linings, ladders, boarding ladders, hull ladders, roofs) → rig (flag and
+spring stays last) → envelope → cargo → float → portholes (and float again when any were framed) → waterline → style. A
+flying kind has no bowsprit, rudder, portholes, ballast or waterline rule: `settleHull` only weighs it. Everything that
+cuts the grid runs before the merge; everything built as its own part runs after. Hatches run after stairs and ladders
+so they can close the openings those cut. The waist runs before walls, stairs and furniture so they see its cut floor;
+it cuts every octant first and rails the rim after, so a waist painted wide never rails its own octants.
 
 ---
 
@@ -165,7 +174,7 @@ per block.
   colour, as `SHIP_MATERIAL_TEXTURES`.
 - **Shipwright.** The drafting table the editor and the game share; its furniture is every furnishing. Unlocks are
   named `shipwright/<tool>/<option>`; a sided tool's two options are mirrored or one side. The furniture list is the
-  helm, capstan, console, the four drives (`ShipDrive`), then every furnishing table. The catalogue draws tiles under
+  helm, capstan, console, the machines (`ShipMachine`), then every furnishing table. The catalogue draws tiles under
   section headings, each picture larger than an inventory slot, fittings pictured from a corner, models of options no
   item stands for this many octants across. Draft textures in texels, ink in texels a side per octant, views at their
   finest in sub-voxels per texel, the water gauge in octants of the aft margin; ink and view colours RGBA over the
@@ -212,13 +221,17 @@ per block.
 - **New fitting.** Lay what it cuts into the grid before the merge, record its octant box in `ShipLayoutStruct`
   (`addHatch`/`addLadder`/`addBoardingLadder`/`addPort`/`addPane` pattern), build its part in `ShipwrightFittingBranch.addFittings`, draw
   it in `ShipwrightDraftBranch`.
-- **New drive.** Add it to `ShipDrive` (and `SHIPWRIGHT_ITEM_FURNISHINGS` moves up by one), its key to
-  `SHIP_DRIVE_KEYS` and the `Vehicles` schema's deck default, its rule to `findDriveProblem`, its build to
-  `ShipwrightDriveBranch.addDrives`, its picture to `ShipwrightPreviewBranch`. A part that drives is a `MOTOR`.
+- **New machine.** Add it to `ShipMachine` with its size and kinds (`SHIPWRIGHT_ITEM_FURNISHINGS` moves up by one), its
+  key to `SHIP_MACHINE_KEYS` and the `Vehicles` schema's deck default, its rule to a `findMachineProblem`, its build to
+  `ShipwrightDriveBranch.addMachines` or `ShipwrightSpaceBranch.buildMachine`, its picture to `ShipwrightPreviewBranch`,
+  its unlock to a recipe. What it does in the air is read once from its part in `VehicleAssemblyBranch` into the type's
+  `VehicleFlightStruct`.
+- **New material a ship is built of.** `SHIP_MATERIAL_TEXTURES`, `SHIP_MATERIAL_DENSITIES` and `SHIPWRIGHT_VIEW_COLORS`
+  are read by the same index: a texture without its colour stops the table the moment such a ship is opened.
 - **New style slot.** Add it to `ShipStyleSlot`, `SHIP_STYLE_BAND_SUFFIXES` (empty for any slot that is not a hull
   band), the `ShipStyles` schema, and its parts to `ShipwrightStyleBranch`'s tables.
-- **New category.** Add it to `VehicleCategory` and the schema's enum, branch the compile by the blueprint's category
-  through data, and add its propulsion to `VehicleRigBranch.isPropelled`. The runtime stays shared.
+- **New category.** Add it to `VehicleCategory` with its rules (`isSailed`, `isOpenDecked`, `isFlying`) and the
+  schema's enum. Ask those rules, never the category itself.
 - **Rope** goes through `ShipRopeUtility.addRope` or `VehiclePartStruct.addQuad`, never `addBox`.
 - **A swinging lid** is a `DOOR` part built by `createLid` and `addPanel` (frame, recessed slats, battens on the inner
   face, all inside the fitting's octant box so it never meets cargo): pivot on the hinge line at the lid's top, axis
@@ -232,10 +245,20 @@ per block.
 - **A voyage moves the frame, not the ship.** Between planets a ship's world position stays at the ceiling of the planet
   it left and its `VoyageStruct`'s `SpaceFrameStruct` moves (`UniversePipeline.md`). Anything reading a ship's place
   must ask `isUnderway()` first if height or ground matters to it.
-- **While a star drive runs** it takes the place of gravity, sails, motors, envelope and rudder
-  (`VehicleManager.applyBearing`); the hull's buoyancy and the ground still push.
-- **Above the highest block** a ship with a star drive steps without its chunk loaded; below it, it waits for the
-  ground like any vehicle, so it never falls through land still streaming.
+- **`isAirborne` decides who moves it.** On the ground or the sea a flying ship is any vehicle, moved by buoyancy,
+  ground and rig; in the air `VehicleFlightBranch` takes the place of gravity, wind and rudder. `settle` alone changes
+  from one to the other (`FLIGHT_LANDING_SPEED` keeps a fast touch from counting as a landing, `isFalling` takes it up
+  again when the ground gives way).
+- **A landed ship at rest is not stepped** (`rest`), so whatever moves the ground under it has to wake it.
+- **Flight state is on `VehicleFlightInstance`**, held by every vehicle and idle on boats, so nothing asks whether it is
+  there. What never changes is on the type's `VehicleFlightStruct`.
+- **Air is only worked out when stale.** Anything that opens, shuts or moves something solid aboard calls
+  `setAirStale(true)`, or a leak goes unseen.
+- **Spawning lifts a flier clear of the ground** (`VehicleGroundBranch.resolveRise`, on its gear through
+  `VehicleManager.standOnGear`); a hull half in a hillside is thrown out of it otherwise.
+- **Above the highest block** a flying ship steps without its chunk loaded; below it, it waits for the ground like any
+  vehicle, so it never falls through land still streaming.
+- **Lasers and the free camera:** the laser follows whoever holds the helm, not the camera in the window.
 - **A vehicle of another planet** than the one being played neither steps nor draws.
 - **Cargo claims its cells in the solid grid.** `ShipwrightFittingBranch.verifyCargo` checks each cargo item
   against the grid `VehicleManager.buildSolidGrid` returns and then writes its cells into that same grid

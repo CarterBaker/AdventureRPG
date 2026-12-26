@@ -11,8 +11,7 @@ public class CreatorSessionInstance extends InstancePackage {
      * One window's open character creator: the creator menu, the menu it was
      * opened from and returns to, the player being shaped, the tab on show
      * (for the look, which of the race's tabs),
-     * the profession the character will start out in, and the name being typed
-     * with its caret state.
+     * the profession the character will start out in, and the name being typed.
      */
 
     // Menus
@@ -31,7 +30,6 @@ public class CreatorSessionInstance extends InstancePackage {
 
     // Name
     private StringBuilder nameBufferStringBuilder;
-    private boolean caretVisible;
 
     // Internal \\
 
@@ -109,13 +107,5 @@ public class CreatorSessionInstance extends InstancePackage {
 
     public StringBuilder getNameBuffer() {
         return nameBufferStringBuilder;
-    }
-
-    public boolean isCaretVisible() {
-        return caretVisible;
-    }
-
-    public void setCaretVisible(boolean caretVisible) {
-        this.caretVisible = caretVisible;
     }
 }

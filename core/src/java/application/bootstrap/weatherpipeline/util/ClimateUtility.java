@@ -1,5 +1,6 @@
 package application.bootstrap.weatherpipeline.util;
 
+import application.bootstrap.universepipeline.planet.PlanetAtmosphereStruct;
 import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
@@ -20,7 +21,9 @@ public class ClimateUtility extends EngineUtility {
      * its air wraps as the world does. The air cools by the same degrees for
      * every scale height of the planet's own air, so a mountain on a small
      * world freezes as a mountain does and the air of every planet cools as
-     * its own thins. Below sea level it stays as it is at the shore.
+     * its own thins, up to the top of its weather, above which it is no
+     * colder. Below sea level it stays as it is at the shore, and a world with
+     * no air has none to cool.
      */
 
     // Place \\
@@ -62,7 +65,15 @@ public class ClimateUtility extends EngineUtility {
     // Lapse \\
 
     public static float resolveLapse(WorldHandle worldHandle, float altitude) {
-        return Math.max(0f, altitude) * WeatherSetting.TEMPERATURE_LAPSE_PER_SCALE_HEIGHT
-                / worldHandle.getAtmosphere().getScaleHeight();
+
+        PlanetAtmosphereStruct planetAtmosphereStruct = worldHandle.getAtmosphere();
+
+        if (planetAtmosphereStruct.getPressure() <= 0f)
+            return 0f;
+
+        float scaleHeights = Math.max(0f, altitude) / planetAtmosphereStruct.getScaleHeight();
+
+        return Math.min(scaleHeights, WeatherSetting.TEMPERATURE_LAPSE_TOP_SCALE_HEIGHTS)
+                * WeatherSetting.TEMPERATURE_LAPSE_PER_SCALE_HEIGHT;
     }
 }

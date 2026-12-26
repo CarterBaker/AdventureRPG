@@ -3,6 +3,7 @@ package application.bootstrap.menupipeline.element;
 import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.font.FontInstance;
 import application.bootstrap.shaderpipeline.sprite.SpriteInstance;
+import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import engine.util.mathematics.matrices.Matrix4;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -13,7 +14,8 @@ public class ElementInstance extends InstancePackage {
      * Runtime instance of a UI element. Holds its computed layout, the hover, pointed and click state ElementHitSystem
      * sets, runtime overrides for text, size and click arguments, and the pose applied to animated elements. A runtime
      * rotation, in degrees counter-clockwise about the element's pivot, turns it on top of any pose, as a dial's needle
-     * turns.
+     * turns. A label of several lines, or one given a caret, the place typed text goes in at, has its text flowed over
+     * its lines as it is drawn.
      */
 
     // Internal
@@ -40,6 +42,7 @@ public class ElementInstance extends InstancePackage {
 
     // Text
     private String textOverride;
+    private int caret;
 
     // Color
     private MenuColorStruct overrideMenuColorStruct;
@@ -90,6 +93,11 @@ public class ElementInstance extends InstancePackage {
 
     @Override
     protected void create() {
+
+        // Text
+        this.caret = EngineSetting.INDEX_NOT_FOUND;
+
+        // Computed
         this.transform = new Matrix4();
     }
 
@@ -213,8 +221,16 @@ public class ElementInstance extends InstancePackage {
 
         this.textOverride = text;
 
-        if (fontInstance != null)
+        if (fontInstance != null && !isFlowed())
             fontInstance.setText(text);
+    }
+
+    public void setCaret(int caret) {
+        this.caret = caret;
+    }
+
+    public void clearCaret() {
+        this.caret = EngineSetting.INDEX_NOT_FOUND;
     }
 
     public void setColorOverride(MenuColorStruct menuColorStruct) {
@@ -650,6 +666,14 @@ public class ElementInstance extends InstancePackage {
 
     public String getText() {
         return textOverride != null ? textOverride : elementData.getText();
+    }
+
+    public int getCaret() {
+        return caret;
+    }
+
+    public boolean isFlowed() {
+        return elementData.getLineCount() > 1 || caret != EngineSetting.INDEX_NOT_FOUND;
     }
 
     public MenuColorStruct getColor() {

@@ -4,9 +4,13 @@ import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.combat.BlowOutcome;
 import application.bootstrap.combatpipeline.combat.BlowStruct;
 import application.bootstrap.combatpipeline.weapon.AttackStruct;
+import application.bootstrap.craftingpipeline.workshop.StationStruct;
+import application.bootstrap.craftingpipeline.workshopmanager.WorkshopManager;
 import application.bootstrap.entitypipeline.entity.CombatDirection;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.placementmanager.PlacementManager;
+import application.bootstrap.entitypipeline.remains.RemainsCastStruct;
+import application.bootstrap.entitypipeline.remainsmanager.RemainsManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
@@ -21,28 +25,32 @@ import engine.util.mathematics.vectors.Vector3;
 class StrikeBranch extends BranchPackage {
 
     /*
-     * Lands a weapon's attack for CombatManager at the moment it strikes —
-     * a sword, a pickaxe, a block or bare hands alike. The blow drives the
-     * mass of what is wielded, or of the entity's own weapon, at the speed
-     * the entity's work power drives it, so a heavier thing hits and works
-     * harder; it opens with the entity's own damage stat, gear and skill
-     * included, and the attack scales it and names its type. It reaches from
-     * the entity's eye along where it faces and lands through
-     * CombatManager.land() on whatever it meets first: the attack's blade
-     * sweeps an arc as it comes in — across for a blow from either side or
-     * straight ahead, up and down for one from above or below — so it meets
-     * any entity within the arc, while a tree or a block is struck straight
-     * ahead and gives only to the right tool. Landing on an entity practices
-     * the skill of whatever was swung and wears it, and a stroke that tells
-     * on a tree or a block does the same for the tool.
+     * Lands a weapon's attack for CombatManager at the moment it strikes — a
+     * sword, a pickaxe, a block or bare hands alike. The blow drives the mass
+     * of what is wielded, or of the entity's own weapon, at the speed the
+     * entity's work power drives it, so a heavier thing hits and works harder;
+     * it opens with the entity's own damage stat, gear and skill included, and
+     * the attack scales it and names its type. It reaches from the entity's eye
+     * along where it faces and lands through CombatManager.land() on whatever
+     * it meets first: the attack's blade sweeps an arc as it comes in — across
+     * for a blow from either side or straight ahead, up and down for one from
+     * above or below — so it meets any entity within the arc, while one of the
+     * dead, a tree or a block is struck straight ahead, the last two giving
+     * only to the right tool. A blow that meets none of these and lands on a
+     * workshop station is a stroke of the work there, which WorkshopManager
+     * does. Landing on an entity practices the skill of whatever was swung and
+     * wears it, and a stroke that tells on a tree or a block does the same for
+     * the tool.
      */
 
     // Internal
     private CombatManager combatManager;
     private PlacementManager placementManager;
     private TreeManager treeManager;
+    private RemainsManager remainsManager;
     private ProgressionManager progressionManager;
     private StatManager statManager;
+    private WorkshopManager workshopManager;
 
     // Scratch
     private BlowStruct blowStruct;
@@ -53,6 +61,8 @@ class StrikeBranch extends BranchPackage {
     private Vector3 sweepDirection;
     private TreeCastStruct treeCastStruct;
     private BlockCastStruct blockCastStruct;
+    private RemainsCastStruct remainsCastStruct;
+    private StationStruct stationStruct;
 
     // Sweep
     private float sweepDistance;
@@ -71,6 +81,8 @@ class StrikeBranch extends BranchPackage {
         this.sweepDirection = new Vector3();
         this.treeCastStruct = new TreeCastStruct();
         this.blockCastStruct = new BlockCastStruct();
+        this.remainsCastStruct = new RemainsCastStruct();
+        this.stationStruct = new StationStruct();
     }
 
     @Override
@@ -80,8 +92,10 @@ class StrikeBranch extends BranchPackage {
         this.combatManager = get(CombatManager.class);
         this.placementManager = get(PlacementManager.class);
         this.treeManager = get(TreeManager.class);
+        this.remainsManager = get(RemainsManager.class);
         this.progressionManager = get(ProgressionManager.class);
         this.statManager = get(StatManager.class);
+        this.workshopManager = get(WorkshopManager.class);
     }
 
     // Strike \\
@@ -109,6 +123,20 @@ class StrikeBranch extends BranchPackage {
             combatManager.land(blowStruct, targetEntityInstance);
             practice(entityInstance, ProgressionSetting.SKILL_PRACTICE_PER_STRIKE,
                     ProgressionSetting.WEAPON_WEAR_PER_STRIKE);
+            return;
+        }
+
+        if (remainsManager.cast(
+                entityInstance, eye, direction, Math.min(reach, Math.min(blockDistance, treeDistance)),
+                remainsCastStruct)) {
+            combatManager.land(blowStruct, remainsCastStruct);
+            practice(entityInstance, 0f, ProgressionSetting.WEAPON_WEAR_PER_STRIKE);
+            return;
+        }
+
+        if (placementManager.findTargetStation(entityInstance, eye, direction, stationStruct)) {
+            workshopManager.strike(
+                    entityInstance, stationStruct, entityInstance.getInventoryHandle().getMainHand());
             return;
         }
 

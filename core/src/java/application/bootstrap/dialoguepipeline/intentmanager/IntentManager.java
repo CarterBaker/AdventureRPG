@@ -32,6 +32,11 @@ public class IntentManager extends ManagerPackage {
     private short appraisedIntentID;
     private short chargedIntentID;
     private short caughtIntentID;
+    private short witnessedIntentID;
+    private short corneredIntentID;
+    private short reportedIntentID;
+    private short foundBodyIntentID;
+    private short examinedIntentID;
 
     // Events
     private short[] eventIntentIDs;
@@ -62,6 +67,11 @@ public class IntentManager extends ManagerPackage {
         this.appraisedIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_APPRAISED);
         this.chargedIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_CHARGED);
         this.caughtIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_CAUGHT);
+        this.witnessedIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_WITNESSED);
+        this.corneredIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_CORNERED);
+        this.reportedIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_REPORTED);
+        this.foundBodyIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_FOUND_BODY);
+        this.examinedIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_EXAMINED);
 
         // Events
         this.eventIntentIDs = collectEventIntentIDs();
@@ -136,6 +146,26 @@ public class IntentManager extends ManagerPackage {
 
     public short getChargedIntentID() {
         return chargedIntentID;
+    }
+
+    public short getWitnessedIntentID() {
+        return witnessedIntentID;
+    }
+
+    public short getCorneredIntentID() {
+        return corneredIntentID;
+    }
+
+    public short getReportedIntentID() {
+        return reportedIntentID;
+    }
+
+    public short getFoundBodyIntentID() {
+        return foundBodyIntentID;
+    }
+
+    public short getExaminedIntentID() {
+        return examinedIntentID;
     }
 
     public short[] getEventIntentIDs() {

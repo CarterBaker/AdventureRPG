@@ -1,8 +1,7 @@
 package application.bootstrap.vehiclepipeline.vehiclemanager;
 
-import application.bootstrap.oceanpipeline.tidemanager.TideManager;
-import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
+import application.bootstrap.vehiclepipeline.util.VehicleLiftUtility;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandlingStruct;
@@ -21,37 +20,25 @@ import engine.util.mathematics.vectors.Vector3;
 class VehicleRigBranch extends BranchPackage {
 
     /*
-     * A vehicle's drives and rudder. Every drive it carries adds to one
-     * propulsion: sails set and drawing, motors running, an envelope holding
-     * gas and a star drive. Once a step the wheel or the console swings the
-     * rudder while the helm is held over, but only while someone stands at the
-     * helm, every anchor is aboard and something drives the vehicle; otherwise
-     * the rudder swings free with the sea running across the hull, so a
-     * vehicle under way with no hand at the helm wanders where the wind and
-     * waves turn it. The motors run only while a hand stands at the helm with
-     * the anchors aboard, starting at full ahead as the helm is taken, the
-     * throttle opened ahead or closed astern by the helmsman's input, and
-     * their blades turn as fast as they run; the envelope's gas is let in or
-     * out toward what the helmsman asks and is held where it stands once the
-     * helm is left. Every sail is set or taken in at its hoist rate, and every
-     * mast's yards brace toward the angle that draws the most drive from the
-     * wind across the deck, within their limit. Every sub-step each sail is
-     * pushed along its face by the wind it meets, the wind over the grid less
-     * the sail's own motion, at the pressure that wind has across the face,
-     * scaled by how far the sail is set, through its centre high above the
-     * hull, so a press of canvas heels the hull over and canvas taken aback
-     * drives it astern; each motor thrusts along the length, swung with the
-     * rudder so it steers the vehicle in the air as on the water, by the disc
-     * its blades sweep; the envelope lifts through its centre by the gas it
-     * holds, less as the air thins with height, and drags through the air; and
-     * the rudder under the stern pushes across the hull by the water streaming
-     * past it, which only bites while the hull makes way.
+     * A vehicle's drives and rudder. Every drive it carries adds to one propulsion: sails set and drawing, and motors
+     * running. Once a step the wheel or the console swings the rudder while the helm is held over, but only while
+     * someone stands at the helm, every anchor is aboard and something drives the vehicle; otherwise the rudder swings
+     * free with the sea running across the hull, so a vehicle under way with no hand at the helm wanders where the wind
+     * and waves turn it. The motors run only while a hand stands at the helm with the anchors aboard, starting at full
+     * ahead as the helm is taken but on a vehicle that flies, the throttle opened ahead or closed astern by the
+     * helmsman's input, and their blades turn as fast as they run. Every sail is set or taken in at its hoist rate, and
+     * every mast's yards brace toward the angle that draws the most drive from the wind across the deck, within their
+     * limit. Every sub-step each sail is pushed along its face by the wind it meets, the wind over the grid less the
+     * sail's own motion, at the pressure that wind has across the face, scaled by how far the sail is set, through its
+     * centre high above the hull, so a press of canvas heels the hull over and canvas taken aback drives it astern;
+     * each motor thrusts along the length, swung with the rudder so it steers the vehicle, by the disc its blades
+     * sweep; and the rudder under the stern pushes across the hull by the water streaming past it, which only bites
+     * while the hull makes way.
      */
 
     // Internal
     private WorldStreamManager worldStreamManager;
     private WindManager windManager;
-    private TideManager tideManager;
 
     // Scratch
     private Vector3 windScratch;
@@ -76,7 +63,6 @@ class VehicleRigBranch extends BranchPackage {
 
         this.worldStreamManager = get(WorldStreamManager.class);
         this.windManager = get(WindManager.class);
-        this.tideManager = get(TideManager.class);
     }
 
     // Trim \\
@@ -99,7 +85,6 @@ class VehicleRigBranch extends BranchPackage {
         hoistSails(vehicleInstance, vehicleHandlingStruct.getHoistRate() * timeStep);
         braceYards(vehicleInstance, vehicleHandlingStruct, timeStep);
         runMotors(vehicleInstance, timeStep);
-        inflateEnvelope(vehicleInstance, timeStep);
     }
 
     // Steering \\
@@ -114,15 +99,14 @@ class VehicleRigBranch extends BranchPackage {
             if (vehicleInstance.getSailHoist(sailIndex) > VehicleSetting.VEHICLE_PROPELLED_HOIST)
                 return true;
 
-        return isMotorRunning(vehicleInstance)
-                || vehicleInstance.getInflation() > VehicleSetting.VEHICLE_PROPELLED_INFLATION;
+        return isMotorRunning(vehicleInstance);
     }
 
     private boolean isMotorRunning(VehicleInstance vehicleInstance) {
 
         VehicleHandle vehicleHandle = vehicleInstance.getVehicleHandle();
 
-        return (vehicleHandle.getMotorCount() > 0 || vehicleHandle.hasStarDrive())
+        return (vehicleHandle.getMotorCount() > 0 || vehicleHandle.isFlying())
                 && vehicleInstance.getHelmsman() != null
                 && !vehicleInstance.isMoored();
     }
@@ -178,20 +162,6 @@ class VehicleRigBranch extends BranchPackage {
         vehicleInstance.setThrottle(Math.clamp(throttle, -VehicleSetting.VEHICLE_MOTOR_ASTERN_SHARE, 1f));
         vehicleInstance.setMotorTurn((vehicleInstance.getMotorTurn() + vehicleInstance.getThrottle()
                 * VehicleSetting.VEHICLE_MOTOR_SPIN_RATE * timeStep) % VehicleSetting.VEHICLE_FULL_TURN);
-    }
-
-    private void inflateEnvelope(VehicleInstance vehicleInstance, float timeStep) {
-
-        if (!vehicleInstance.getVehicleHandle().hasEnvelope())
-            return;
-
-        float target = Math.clamp(vehicleInstance.getInflationTarget()
-                + vehicleInstance.getLiftInput() * VehicleSetting.VEHICLE_INFLATION_RATE * timeStep, 0f, 1f);
-        float step = VehicleSetting.VEHICLE_INFLATION_RATE * timeStep;
-
-        vehicleInstance.setInflationTarget(target);
-        vehicleInstance.setInflation(vehicleInstance.getInflation()
-                + Math.clamp(target - vehicleInstance.getInflation(), -step, step));
     }
 
     // Sails \\
@@ -262,20 +232,13 @@ class VehicleRigBranch extends BranchPackage {
             for (int motorIndex = 0; motorIndex < vehicleHandle.getMotorCount(); motorIndex++)
                 applyMotor(vehicleInstance, vehicleHandle.getMotor(motorIndex));
 
-        if (vehicleHandle.hasEnvelope())
-            applyEnvelope(vehicleInstance, vehicleHandle.getEnvelope());
-
         if (vehicleHandle.hasRudder())
             applyRudder(vehicleInstance, vehicleHandle.getRudder());
     }
 
     private void applyMotor(VehicleInstance vehicleInstance, VehiclePartStruct motorVehiclePartStruct) {
 
-        float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
-        float spanY = (motorVehiclePartStruct.getMaxY() - motorVehiclePartStruct.getMinY()) * scale;
-        float spanZ = (motorVehiclePartStruct.getMaxZ() - motorVehiclePartStruct.getMinZ()) * scale;
-        float disc = EngineSetting.ELLIPSE_AREA_PER_DIAMETERS * spanY * spanZ;
-        float thrust = disc * vehicleInstance.getThrottle()
+        float thrust = VehicleLiftUtility.resolveFanArea(motorVehiclePartStruct) * vehicleInstance.getThrottle()
                 * vehicleInstance.getVehicleHandle().getHandling().getMotorForce();
         float rudder = vehicleInstance.getRudderAngle();
         Vector3 pivot = motorVehiclePartStruct.getPivot();
@@ -285,40 +248,6 @@ class VehicleRigBranch extends BranchPackage {
                 normalScratch);
         vehicleInstance.applyForce(
                 normalScratch.x * thrust, normalScratch.y * thrust, normalScratch.z * thrust,
-                pointScratch.x, pointScratch.y, pointScratch.z);
-    }
-
-    private void applyEnvelope(VehicleInstance vehicleInstance, VehiclePartStruct envelopeVehiclePartStruct) {
-
-        float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
-        float sizeX = (envelopeVehiclePartStruct.getMaxX() - envelopeVehiclePartStruct.getMinX()) * scale;
-        float sizeY = (envelopeVehiclePartStruct.getMaxY() - envelopeVehiclePartStruct.getMinY()) * scale;
-        float sizeZ = (envelopeVehiclePartStruct.getMaxZ() - envelopeVehiclePartStruct.getMinZ()) * scale;
-        float volume = EngineSetting.ELLIPSOID_VOLUME_PER_DIAMETERS * sizeX * sizeY * sizeZ;
-
-        VehicleSpaceUtility.modelToOffset(
-                vehicleInstance,
-                (envelopeVehiclePartStruct.getMinX() + envelopeVehiclePartStruct.getMaxX()) * EngineSetting.HALF
-                * scale,
-                (envelopeVehiclePartStruct.getMinY() + envelopeVehiclePartStruct.getMaxY()) * EngineSetting.HALF
-                * scale,
-                (envelopeVehiclePartStruct.getMinZ() + envelopeVehiclePartStruct.getMaxZ()) * EngineSetting.HALF
-                * scale,
-                pointScratch);
-
-        float height = vehicleInstance.getWorldPositionStruct().getPosition().y + pointScratch.y
-                - tideManager.getSurfaceHeightBlocks();
-        float thinning = (float) Math.exp(-Math.max(0f, height) / VehicleSetting.VEHICLE_AIR_SCALE_HEIGHT);
-        float lift = volume * vehicleInstance.getInflation() * thinning * PhysicsSetting.GRAVITY_FORCE
-                * vehicleInstance.getVehicleHandle().getHandling().getEnvelopeLift();
-        Vector3 velocity = vehicleInstance.getVelocity();
-        float speed = velocity.length();
-        float drag = EngineSetting.HALF * VehicleSetting.VEHICLE_AIR_DENSITY * speed
-                * VehicleSetting.VEHICLE_ENVELOPE_DRAG
-                * (sizeY * sizeZ + sizeX * sizeY);
-
-        vehicleInstance.applyForce(
-                -velocity.x * drag, lift - velocity.y * drag, -velocity.z * drag,
                 pointScratch.x, pointScratch.y, pointScratch.z);
     }
 

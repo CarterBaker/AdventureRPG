@@ -8,8 +8,11 @@ import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.geometrypipeline.subvoxelmanager.VehicleMeshBranch;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
+import application.bootstrap.vehiclepipeline.util.VehicleEllipsoidUtility;
+import application.bootstrap.vehiclepipeline.util.VehicleLiftUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleData;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleDesignStruct;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleFlightStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHullStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartControl;
@@ -20,6 +23,7 @@ import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgUtility;
 import engine.util.mathematics.vectors.Vector3;
+import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -33,7 +37,10 @@ class VehicleAssemblyBranch extends BranchPackage {
      * and a sail to its yard, a structure to the control it is a fitting of,
      * and every mast, door, anchor, motor and piece of cloth numbered in data
      * order; there is at most one helm or console, one rudder, one capstan,
-     * one envelope and one star drive. Geometry and the hull's physics are
+     * one gravity drive, one life support and one shield generator, whose
+     * bubble is laid round the whole vehicle here. How it lifts, where its air
+     * can go, where its landing gear stands and how its ramps are walked are
+     * worked out from the same parts. Geometry and the hull's physics are
      * worked out by VehicleMeshBranch and VehicleHullFormBranch, each sail
      * spreads across the bounds of its part, and every ladder box can be
      * climbed from a little either side of it. A malformed design fails here,
@@ -44,6 +51,7 @@ class VehicleAssemblyBranch extends BranchPackage {
     // Internal
     private VehicleMeshBranch vehicleMeshBranch;
     private VehicleHullFormBranch vehicleHullFormBranch;
+    private VehicleAirBranch vehicleAirBranch;
     private MeshManager meshManager;
     private SubVoxelManager subVoxelManager;
     private TextureManager textureManager;
@@ -55,6 +63,7 @@ class VehicleAssemblyBranch extends BranchPackage {
 
         this.vehicleMeshBranch = get(VehicleMeshBranch.class);
         this.vehicleHullFormBranch = get(VehicleHullFormBranch.class);
+        this.vehicleAirBranch = get(VehicleAirBranch.class);
         this.meshManager = get(MeshManager.class);
         this.subVoxelManager = get(SubVoxelManager.class);
         this.textureManager = get(TextureManager.class);
@@ -74,6 +83,12 @@ class VehicleAssemblyBranch extends BranchPackage {
         IntArrayList motorParts = new IntArrayList();
         IntArrayList clothParts = new IntArrayList();
         IntArrayList mastParts = linkParts(parts, doorParts, anchorParts, motorParts, clothParts, vehicleName);
+        int[] bounds = resolveBounds(parts);
+        VehicleFlightStruct vehicleFlightStruct = buildFlight(vehicleDesignStruct, doorParts, bounds);
+
+        if (vehicleFlightStruct.hasShield())
+            parts.add(buildBubble(bounds));
+
         SubVoxelGridStruct solidSubVoxelGridStruct = vehicleMeshBranch.buildSolidGrid(parts);
         ObjectArrayList<MeshInstance> hullMeshes = vehicleMeshBranch.buildHullMeshes(parts);
 
@@ -81,8 +96,6 @@ class VehicleAssemblyBranch extends BranchPackage {
 
         VehicleHullStruct vehicleHullStruct = vehicleHullFormBranch.build(
                 vehicleName, parts, vehicleDesignStruct.getDraft(), vehicleDesignStruct.getCenterOfMassHeight());
-        int[] bounds = resolveBounds(parts);
-
         VehicleData vehicleData = new VehicleData(
                 vehicleName,
                 vehicleDesignStruct.getDisplayName(),
@@ -99,8 +112,7 @@ class VehicleAssemblyBranch extends BranchPackage {
                 clothParts,
                 resolveClothTiles(parts, clothParts),
                 resolveClothDesignTiles(parts, clothParts),
-                findSinglePart(parts, VehiclePartRole.ENVELOPE, vehicleName),
-                findSinglePart(parts, VehiclePartRole.STAR_DRIVE, vehicleName),
+                vehicleFlightStruct,
                 solidSubVoxelGridStruct,
                 buildClimbZones(parts),
                 hullMeshes,
@@ -122,7 +134,143 @@ class VehicleAssemblyBranch extends BranchPackage {
         return vehicleHandle;
     }
 
+    // Flight \\
+
+    private VehicleFlightStruct buildFlight(
+            VehicleDesignStruct vehicleDesignStruct,
+            IntArrayList doorParts,
+            int[] bounds) {
+
+        ObjectArrayList<VehiclePartStruct> parts = vehicleDesignStruct.getParts();
+        String vehicleName = vehicleDesignStruct.getVehicleName();
+        FloatArrayList feet = new FloatArrayList();
+        IntArrayList rampDoors = new IntArrayList();
+        FloatArrayList treads = new FloatArrayList();
+
+        for (int partIndex = 0; partIndex < parts.size(); partIndex++)
+            if (parts.get(partIndex).getRole() == VehiclePartRole.LANDING_GEAR)
+                addFoot(parts.get(partIndex), feet);
+
+        for (int doorIndex = 0; doorIndex < doorParts.size(); doorIndex++) {
+
+            VehiclePartStruct vehiclePartStruct = parts.get(doorParts.getInt(doorIndex));
+
+            if (vehiclePartStruct.getRole() != VehiclePartRole.RAMP)
+                continue;
+
+            rampDoors.add(doorIndex);
+            addTreads(vehiclePartStruct, treads);
+        }
+
+        return new VehicleFlightStruct(
+                VehicleLiftUtility.resolveGasVolume(parts),
+                VehicleLiftUtility.resolveThrust(parts),
+                VehicleLiftUtility.resolveFanArea(parts) * vehicleDesignStruct.getHandling().getMotorForce(),
+                gatherPivots(parts, VehiclePartRole.THRUSTER),
+                findSinglePart(parts, VehiclePartRole.GRAVITY_DRIVE, vehicleName) != EngineSetting.INDEX_NOT_FOUND,
+                findSinglePart(parts, VehiclePartRole.LIFE_SUPPORT, vehicleName) != EngineSetting.INDEX_NOT_FOUND,
+                findSinglePart(parts, VehiclePartRole.SHIELD, vehicleName) != EngineSetting.INDEX_NOT_FOUND,
+                gatherPivots(parts, VehiclePartRole.NAVIGATION),
+                gatherPivots(parts, VehiclePartRole.LASER),
+                vehicleAirBranch.build(parts, bounds),
+                feet,
+                rampDoors,
+                treads);
+    }
+
+    private static ObjectArrayList<Vector3> gatherPivots(
+            ObjectArrayList<VehiclePartStruct> parts,
+            VehiclePartRole role) {
+
+        ObjectArrayList<Vector3> pivots = new ObjectArrayList<>();
+
+        for (int partIndex = 0; partIndex < parts.size(); partIndex++)
+            if (parts.get(partIndex).getRole() == role)
+                pivots.add(parts.get(partIndex).getPivot());
+
+        return pivots;
+    }
+
+    private static float resolveReach(VehiclePartStruct vehiclePartStruct, boolean lengthwise) {
+
+        float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
+        float pivot = lengthwise ? vehiclePartStruct.getPivot().x : vehiclePartStruct.getPivot().z;
+        float ahead = (lengthwise ? vehiclePartStruct.getMaxX() : vehiclePartStruct.getMaxZ()) * scale - pivot;
+        float behind = (lengthwise ? vehiclePartStruct.getMinX() : vehiclePartStruct.getMinZ()) * scale - pivot;
+
+        return ahead >= -behind ? ahead : behind;
+    }
+
+    private static void addFoot(VehiclePartStruct legVehiclePartStruct, FloatArrayList feet) {
+
+        boolean lengthwise = legVehiclePartStruct.getAxis() == EngineSetting.AXIS_Z;
+        float reach = resolveReach(legVehiclePartStruct, lengthwise);
+        float along = reach * (float) Math.cos(legVehiclePartStruct.getOpenAngle());
+        float down = Math.abs(reach * (float) Math.sin(legVehiclePartStruct.getOpenAngle()));
+        Vector3 pivot = legVehiclePartStruct.getPivot();
+
+        feet.add(pivot.x + (lengthwise ? along : 0f));
+        feet.add(pivot.y - down);
+        feet.add(pivot.z + (lengthwise ? 0f : along));
+    }
+
+    private static void addTreads(VehiclePartStruct rampVehiclePartStruct, FloatArrayList treads) {
+
+        boolean lengthwise = rampVehiclePartStruct.getAxis() == EngineSetting.AXIS_Z;
+        float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
+        float reach = resolveReach(rampVehiclePartStruct, lengthwise);
+        float along = reach * (float) Math.cos(rampVehiclePartStruct.getOpenAngle());
+        float down = Math.abs(reach * (float) Math.sin(rampVehiclePartStruct.getOpenAngle()));
+        Vector3 pivot = rampVehiclePartStruct.getPivot();
+        int count = VehicleSetting.VEHICLE_RAMP_TREADS;
+
+        for (int tread = 0; tread < count; tread++) {
+
+            float from = along * tread / count;
+            float to = along * (tread + 1) / count;
+            float top = pivot.y - down * tread / count;
+
+            treads.add(lengthwise ? pivot.x + Math.min(from, to) : rampVehiclePartStruct.getMinX() * scale);
+            treads.add(top - down / count);
+            treads.add(lengthwise ? rampVehiclePartStruct.getMinZ() * scale : pivot.z + Math.min(from, to));
+            treads.add(lengthwise ? pivot.x + Math.max(from, to) : rampVehiclePartStruct.getMaxX() * scale);
+            treads.add(top);
+            treads.add(lengthwise ? rampVehiclePartStruct.getMaxZ() * scale : pivot.z + Math.max(from, to));
+        }
+    }
+
+    private VehiclePartStruct buildBubble(int[] bounds) {
+
+        float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
+        int middleX = (bounds[EngineSetting.BOX_MIN_X] + bounds[EngineSetting.BOX_MAX_X])
+                / EngineSetting.HALVES_PER_WHOLE;
+        int middleY = (bounds[EngineSetting.BOX_MIN_Y] + bounds[EngineSetting.BOX_MAX_Y])
+                / EngineSetting.HALVES_PER_WHOLE;
+        int middleZ = (bounds[EngineSetting.BOX_MIN_Z] + bounds[EngineSetting.BOX_MAX_Z])
+                / EngineSetting.HALVES_PER_WHOLE;
+        int halfLength = resolveBubbleReach(bounds[EngineSetting.BOX_MAX_X] - bounds[EngineSetting.BOX_MIN_X]);
+        VehiclePartStruct bubbleVehiclePartStruct = new VehiclePartStruct(
+                VehicleSetting.SHIELD_BUBBLE_PART, VehiclePartRole.BUBBLE, VehicleSetting.SHIELD_BUBBLE_TEXTURE,
+                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(middleX * scale, middleY * scale, middleZ * scale),
+                EngineSetting.AXIS_Y, 0f);
+
+        VehicleEllipsoidUtility.addEllipsoid(bubbleVehiclePartStruct, middleX - halfLength, middleX + halfLength,
+                middleY, middleZ,
+                resolveBubbleReach(bounds[EngineSetting.BOX_MAX_Y] - bounds[EngineSetting.BOX_MIN_Y]),
+                resolveBubbleReach(bounds[EngineSetting.BOX_MAX_Z] - bounds[EngineSetting.BOX_MIN_Z]));
+
+        return bubbleVehiclePartStruct;
+    }
+
+    private static int resolveBubbleReach(int span) {
+        return Math.round(span * EngineSetting.HALF * VehicleSetting.SHIELD_BUBBLE_SCALE);
+    }
+
     // Survey \\
+
+    boolean isAirtight(ObjectArrayList<VehiclePartStruct> parts, IntArrayList cargoBoxes) {
+        return !parts.isEmpty() && vehicleAirBranch.isAirtight(parts, resolveBounds(parts), cargoBoxes);
+    }
 
     VehicleHullStruct surveyHull(
             String vehicleName,

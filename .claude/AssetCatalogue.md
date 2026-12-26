@@ -1104,8 +1104,50 @@ One line per session that changed this file: the date, what was added or removed
   `CanyonTrial` and `Crypt`, the four `architectures/` (`canyon/*` slots now timber) and the schemas `Constructs` and
   `Layouts`. Gave 27 desert biomes under `biomes/solmara/` a river `wall_block`, so canyon and river walls are cut in
   their own sandstone or granite.
+- 2026-12-26: Menus. Rewrote `menus/Dialogue.arpg` (larger words wrapped over the papers, the Quick Replies button in the
+  lower paper's name line), `menus/PauseMenu.arpg` (the quit warning's buttons below its board), `menus/PhotoMode.arpg`
+  (its buttons in one row clear of the options) and `menus/Inventory.arpg` (slots that fit their column, names on two
+  lines), whose parts lay over each other.
+- 2026-12-26: What things are made of. Added `substances/Substances.arpg` and `schemas/Substances.arpg`; 130 particles to
+  `particles/Particles.arpg`; a symbol to every atom; and what each is made of to every item file, to
+  `blocks/TerraArcanaBlocks.arpg` and to every ore and rock in `contents/`, with their schemas (`Atoms`, `Particles`,
+  `Items`, `Blocks`, `Contents`). `menus/Inventory.arpg` gained a detail text of two lines.
+- 2026-12-26: A moon to land on. Added `planets/Luna.arpg` with its six maps, six heights and overview under
+  `planets/Luna/`, the five biomes under `biomes/luna/`, `seasons/LunaDay.arpg`, and the blocks Moon Dust and Dark Moon
+  Dust in `blocks/TerraArcanaBlocks.arpg` with their block and item textures and baked files; listed Luna in
+  `universes/Universe.arpg` and gave `schemas/Planets.arpg` its `circles`. Rewrote the shaders `SkyMoon`, `SkyPlanets`,
+  `SkyStars`, `SpaceGlobes`, `SpaceData`, `CelestialData`, `StarMapShader.fsh`, `LightingShader.fsh`, `WaterLight`,
+  `WaterShading`, `CloudVisual` and `MacroPaint`.
+- 2026-12-26: The dead. Added `items/remains/Remains.arpg` (the space of a body and of each part that comes off),
+  `soundcues/remains/` (`Strike`, `Sever`, `Grab`, over sounds already in the game) and
+  `shaders/characters/includes/CharacterSevered.glsl` (the painted inside of a cut); regenerated `races/Human.arpg` (the
+  `body` parts a body falls and comes apart by), `damagetypes/DamageTypes.arpg` (`severs`), `intents/Intents.arpg`,
+  `replies/Replies.arpg` and `quickreplies/QuickReplies.arpg` (what witnesses and whoever finds a body say, paying and
+  frightening one), the shaders `CharacterAppearance.glsl`, `CharacterHidden.glsl` and `StandardCharacterShader.fsh`, and
+  the schemas `DamageTypes`, `Intents`, `Phrases`, `QuickReplies`, `Races`, `Replies`, `Topics` and `Words`.
+- 2026-12-26: Airships and spaceships. Added the textures `Aluminium`, `Brass`, `EnergyGlow`, `ExhaustGlow`, `HeatTile`,
+  `LaserGlow`, `OrangePlastic`, `ShieldGlow` and `WhitePlastic` in `textures/items/standard/` with their baked files, the
+  ship styles `Aeronaut`, `Moonliner`, `Orbiter` and `Skyliner`, the vehicles `Airships/Aeronaut`, `Starships/Orbiter`
+  and `Starships/Saucer` and the recipe `shipwright/SpaceLasers`; rewrote the recipes `AirShips` and `StarShips`,
+  `menus/Shipwright.arpg` (the Kind tab), `schemas/Vehicles.arpg`, the UBO `PrecipitationData` and its include and
+  `PrecipitationShader.fsh` (no rain or snow inside a cabin). Removed `Starships/StarSkiff.arpg`, which the star drive
+  went with. The owner's `AirshipBase` became an airship and lost its inboard motor, which only a boat may carry; it,
+  `GalleonBase` and `RaftBase` hold the new machine lists to a deck in place of `star_drives` and stay the owner's.
+- 2026-12-26: Stars with places, and seeds. Rewrote the shaders `sky/util/StarField.glsl` (reads the stars `StarManager`
+  writes in place of hashing its own), `SkyStars.glsl`, `SkyPlanets.glsl` and `editor/includes/StarBackdrop.glsl`, and
+  gave `universes/Universe.arpg` its `seed`, `history_seed` and its star system's `place`, with their entries in
+  `schemas/Universes.arpg`, so stars shift between star systems and a universe can be drawn anew.
+- 2026-12-26: Crafting, metal and wood. Added 19 metal and water textures and 21 wood grains in
+  `textures/items/standard/` with their baked files, the stations and the pieces worked on them (`items/workshop/`),
+  planks of every tree (`items/timber/Planks`, `Materials` gave up its oak one), recipe papers
+  (`items/misc/RecipePapers`), 103 recipes under `recipes/`, `works/Works.arpg`, the cues `soundcues/crafting/` over
+  sounds of the owner's library, the furnishings `furnishings/smithy/`, the `Workshop` menu, the `Works` schema, the
+  materials `HeatedItemMaterial` and `PuffMaterial` and their shaders; regenerated `Materials`, `Tools` and `Standard`
+  (hammer, saw, tongs, knife), `Substances`, `Particles`, `Deeds`, `Skills`, the shops `Smith`, `GeneralStore` and
+  `Draughtsman`, both `Smithy` constructs, `menus/Inventory.arpg` and the schemas `Items` and `Recipes`. Removed the
+  snow puff's shader and material, which `Puff` replaced.
 
-## Textures and Sprites (2942 files)
+## Textures and Sprites (3027 files)
 
 One line per image set: the name before the last underscore, then the suffixes present (`AbyssalOoze: a, ao, h, n, spec`
 is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bare name, such as `TerraArcana.png`.
@@ -1604,6 +1646,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 - `AbyssalOoze`: A
 - `AcaciaBark`: A
+- `AcaciaGrain`: A
 - `AcaciaHeartwood`: A
 - `AccentAcorn`: A
 - `AccentBaobab`: A
@@ -1623,6 +1666,8 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `AlexandriteOre`: A
 - `AlkaliFlat`: A
 - `Alluvium`: A
+- `Aluminium`: A, m, rough
+- `AluminiumIngot`: A
 - `AmazoniteOre`: A
 - `AmberOre`: A
 - `AmethystCrystal`: A
@@ -1630,6 +1675,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Amphibolite`: A
 - `Andesite`: A
 - `Anorthosite`: A
+- `Antimony`: A
 - `Apple`: A
 - `AquamarineOre`: A
 - `Aragonite`: A
@@ -1637,11 +1683,13 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `ArsenopyriteOre`: A
 - `AshSoil`: A
 - `AzurewoodBark`: A
+- `AzurewoodGrain`: A
 - `AzurewoodHeartwood`: A
 - `AzuriteOre`: A
 - `BandedIron`: A
 - `BandedSandstone`: A
 - `BaobabBark`: A
+- `BaobabGrain`: A
 - `BaobabHeartwood`: A
 - `BaryteOre`: A
 - `Basalt`: A
@@ -1650,12 +1698,15 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `BauxiteOre`: A
 - `Beachrock`: A
 - `BeechBark`: A
+- `BeechGrain`: A
 - `BeechHeartwood`: A
 - `BenitoiteOre`: A
 - `Bentonite`: A
 - `BerylOre`: A
 - `BirchBark`: A
+- `BirchGrain`: A
 - `BirchHeartwood`: A
+- `Bismuth`: A
 - `BismuthiniteOre`: A
 - `BlackEarth`: A
 - `BlackGranite`: A
@@ -1667,10 +1718,13 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `BlueIce`: A
 - `Bluestone`: A
 - `BlushwoodBark`: A
+- `BlushwoodGrain`: A
 - `BlushwoodHeartwood`: A
 - `BoraxOre`: A
 - `BorniteOre`: A
 - `BraggiteOre`: A
+- `Brass`: A, m, rough
+- `BrassIngot`: A
 - `Bread`: A
 - `Breccia`: A
 - `BromargyriteOre`: A
@@ -1687,9 +1741,11 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `ChalcopyriteOre`: A
 - `Chalk`: A
 - `CherryBark`: A
+- `CherryGrain`: A
 - `CherryHeartwood`: A
 - `Chert`: A
 - `ChromiteOre`: A
+- `Chromium`: A
 - `ChrysoberylOre`: A
 - `ChrysocollaOre`: A
 - `Cinders`: A
@@ -1700,11 +1756,13 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Claystone`: A
 - `CoalOre`: A
 - `CoarseDirt`: A
+- `Cobalt`: A
 - `CobaltOre`: A
 - `Cobblestone`: A
 - `ColemaniteOre`: A
 - `ColumbiteOre`: A
 - `Conglomerate`: A
+- `Copper`: A
 - `CopperOre`: A
 - `Coquina`: A
 - `CoralRubble`: A
@@ -1715,9 +1773,11 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `CrimsonCloth`: A
 - `CryoliteOre`: A
 - `CypressBark`: A
+- `CypressGrain`: A
 - `CypressHeartwood`: A
 - `Dacite`: A
 - `DarkLimestone`: A
+- `DarkMoonDust`: A
 - `DarkTimber`: A
 - `Diabase`: A
 - `DiamondOre`: A
@@ -1730,10 +1790,14 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `DryIceSnow`: A
 - `Eclogite`: A
 - `ElvenheartBark`: A
+- `ElvenheartGrain`: A
 - `ElvenheartHeartwood`: A
 - `EmberbarkBark`: A
+- `EmberbarkGrain`: A
 - `EmberbarkHeartwood`: A
 - `EmeraldOre`: A
+- `EnergyGlow`: A, e
+- `ExhaustGlow`: A, e
 - `Fieldstone`: A
 - `Flagstone`: A
 - `Flint`: A
@@ -1752,16 +1816,16 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Glass`: A
 - `Gneiss`: A
 - `Gold`: A
-- `GoldOre`: A
 - `GoldenSand`: A
 - `GoldenSandstone`: A
+- `GoldOre`: A
 - `Granite`: A
 - `GraniteScree`: A
 - `GraphiteOre`: A
 - `Gravel`: A
 - `GreenMarble`: A
-- `GreenSlate`: A
 - `GreenockiteOre`: A
+- `GreenSlate`: A
 - `Greenstone`: A
 - `GreyClay`: A
 - `GreyMud`: A
@@ -1772,7 +1836,9 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Halite`: A
 - `Hardpan`: A
 - `HazelBark`: A
+- `HazelGrain`: A
 - `HazelHeartwood`: A
+- `HeatTile`: A, rough
 - `HematiteOre`: A
 - `Hornfels`: A
 - `Humus`: A
@@ -1786,6 +1852,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Jasper`: A
 - `Jet`: A
 - `JuniperBark`: A
+- `JuniperGrain`: A
 - `JuniperHeartwood`: A
 - `Kimberlite`: A
 - `Komatiite`: A
@@ -1794,11 +1861,13 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `LabradoriteOre`: A
 - `LapisOre`: A
 - `LarimarOre`: A
+- `LaserGlow`: A, e
 - `Laterite`: A
 - `LauriteOre`: A
 - `LautariteOre`: A
-- `LeadOre`: A
+- `Lead`: A
 - `LeadedWindow`: A
+- `LeadOre`: A
 - `LeafLitter`: A
 - `Leather`: A
 - `LeavesAcacia`: A
@@ -1838,13 +1907,17 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Loess`: A
 - `LoranditeOre`: A
 - `MagnesiteOre`: A
+- `Magnesium`: A
 - `MagnetiteOre`: A
 - `MalachiteOre`: A
+- `Manganese`: A
 - `ManganeseOre`: A
 - `MangroveBark`: A
+- `MangroveGrain`: A
 - `MangroveHeartwood`: A
 - `MangroveMud`: A
 - `MapleBark`: A
+- `MapleGrain`: A
 - `MapleHeartwood`: A
 - `Marble`: A
 - `Marl`: A
@@ -1852,9 +1925,12 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `MicaOre`: A
 - `Migmatite`: A
 - `MolybdeniteOre`: A
+- `Molybdenum`: A
 - `MonaziteOre`: A
+- `MoonDust`: A
 - `Moonmilk`: A
 - `MoonsilverBark`: A
+- `MoonsilverGrain`: A
 - `MoonsilverHeartwood`: A
 - `MoonstoneOre`: A
 - `MorganiteOre`: A
@@ -1862,6 +1938,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `MuddySand`: A
 - `Mudstone`: A
 - `MycelialEarth`: A
+- `Nickel`: A
 - `NickelOre`: A
 - `NitratineOre`: A
 - `NitrogenSnow`: A
@@ -1878,23 +1955,26 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `OnyxOre`: A
 - `Oolite`: A
 - `OpalOre`: A
+- `OrangePlastic`: A, rough
 - `OrpimentOre`: A
 - `OsmiridiumOre`: A
 - `PackedDirt`: A
 - `PalmBark`: A
+- `PalmGrain`: A
 - `PalmHeartwood`: A
 - `PeaGravel`: A
 - `Peat`: A
 - `Pebbles`: A
 - `Pegmatite`: A
 - `PelagicClay`: A
-- `PeridotOre`: A
 - `Peridotite`: A
+- `PeridotOre`: A
 - `PetrifiedWood`: A
 - `PhosphateOre`: A
 - `Phyllite`: A
 - `PillowBasalt`: A
 - `PineBark`: A
+- `PineGrain`: A
 - `PineHeartwood`: A
 - `PineNeedles`: A
 - `PinkGranite`: A
@@ -1902,11 +1982,13 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `PinkSand`: A
 - `PlateGold`: A
 - `PlateIron`: A
+- `Platinum`: A
 - `PlatinumOre`: A
 - `PlayaCrust`: A
 - `Podzol`: A
 - `PolluciteOre`: A
 - `PoplarBark`: A
+- `PoplarGrain`: A
 - `PoplarHeartwood`: A
 - `Porphyry`: A
 - `Potion`: A
@@ -1915,9 +1997,9 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `PyriteOre`: A
 - `PyrochloreOre`: A
 - `QuartzCrystal`: A
+- `Quartzite`: A
 - `QuartzOre`: A
 - `QuartzSand`: A
-- `Quartzite`: A
 - `Ratlines`: A
 - `RealgarOre`: A
 - `RedClay`: A
@@ -1929,6 +2011,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `RedSand`: A
 - `RedSandstone`: A
 - `RedwoodBark`: A
+- `RedwoodGrain`: A
 - `RedwoodHeartwood`: A
 - `ReefRock`: A
 - `RhodochrositeOre`: A
@@ -1971,6 +2054,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Serpentinite`: A
 - `Shale`: A
 - `ShellSand`: A
+- `ShieldGlow`: A, e
 - `Shingle`: A
 - `ShipGlass`: A
 - `SideriteOre`: A
@@ -1990,6 +2074,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `SpinelOre`: A
 - `SpodumeneOre`: A
 - `SpruceBark`: A
+- `SpruceGrain`: A
 - `SpruceHeartwood`: A
 - `Stem`: A
 - `StibniteOre`: A
@@ -2010,7 +2095,9 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `ThorianiteOre`: A
 - `ThortveititeOre`: A
 - `TigerEyeOre`: A
+- `Tin`: A
 - `TinOre`: A
+- `Titanium`: A
 - `TitaniumOre`: A
 - `TopazOre`: A
 - `TourmalineOre`: A
@@ -2018,19 +2105,25 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `TronaOre`: A
 - `Tuff`: A
 - `TundraSoil`: A
+- `Tungsten`: A
 - `TungstenOre`: A
 - `TurquoiseOre`: A
 - `UraniniteOre`: A
+- `Uranium`: A
 - `VanadiniteOre`: A
 - `VolcanicAsh`: A
+- `WaterSurface`: A
 - `WhiteClay`: A
 - `WhitePlaster`: A
+- `WhitePlastic`: A, rough
 - `WhiteSand`: A
 - `WhiteSandstone`: A
 - `WillowBark`: A
+- `WillowGrain`: A
 - `WillowHeartwood`: A
 - `WollastoniteOre`: A
 - `XenotimeOre`: A
+- `Zinc`: A
 - `ZincOre`: A
 - `ZirconOre`: A
 
@@ -2129,6 +2222,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `CushionMossTop`: a, ao, g, h, n, spec
 - `Dacite`: a, ao, h, n, spec
 - `DarkLimestone`: a, ao, h, n, spec
+- `DarkMoonDust`: a, ao, h, n, spec
 - `DarkTimber`: a
 - `Diabase`: a, ao, h, n, spec
 - `DiamondOreOverlay`: a, ao, g, n, spec
@@ -2246,6 +2340,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `MonaziteOreOverlay`: a, ao, g, n, spec
 - `MoonlitGrassSide`: a, ao, g, h, n, spec
 - `MoonlitGrassTop`: a, ao, g, h, n, spec
+- `MoonDust`: a, ao, h, n, spec
 - `Moonmilk`: a, ao, h, n, spec
 - `MoonstoneOreOverlay`: a, ao, g, n, spec
 - `MorganiteOreOverlay`: a, ao, g, n, spec
@@ -2410,17 +2505,17 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/planets/`
 
-One folder a planet, `Jupiter`, `Mars`, `Mercury`, `Neptune`, `Pluto`, `Saturn`, `TerraArcana`, `Uranus` and `Venus`,
-each holding `Map_1` to `Map_6` and `Overview`, and all but `Jupiter` and `Saturn` also `Height_1` to `Height_6`.
+One folder a planet, `Jupiter`, `Luna`, `Mars`, `Mercury`, `Neptune`, `Pluto`, `Saturn`, `TerraArcana`, `Uranus` and
+`Venus`, each holding `Map_1` to `Map_6` and `Overview`, and all but `Jupiter` and `Saturn` also `Height_1` to `Height_6`.
 `TerraArcana`'s are the former `assets/worlds/TerraArcana` and `TerraArcana_Height` cut into their six faces.
 
-## Shaders (263 files)
+## Shaders (265 files)
 
 ### `assets/shaders/characters/includes/`
 
 `CharacterAppearance.glsl`, `CharacterCloth.glsl`, `CharacterHair.glsl`, `CharacterHidden.glsl`,
-`CharacterMaterial.glsl`, `CharacterNormal.glsl`, `CharacterShading.glsl`, `CharacterSurface.glsl`,
-`CharacterZone.glsl`
+`CharacterMaterial.glsl`, `CharacterNormal.glsl`, `CharacterSevered.glsl`, `CharacterShading.glsl`,
+`CharacterSurface.glsl`, `CharacterZone.glsl`
 
 ### `assets/shaders/characters/shading/`
 
@@ -2523,7 +2618,7 @@ each holding `Map_1` to `Map_6` and `Overview`, and all but `Jupiter` and `Satur
 
 ### `assets/shaders/items/equipment/`
 
-`EquipmentItemShader.fsh`, `EquipmentItemShader.vsh`
+`EquipmentItemShader.fsh`, `EquipmentItemShader.vsh`, `HeatedItemShader.fsh`
 
 ### `assets/shaders/items/includes/`
 
@@ -2574,9 +2669,9 @@ each holding `Map_1` to `Map_6` and `Overview`, and all but `Jupiter` and `Satur
 
 `LeafShader.fsh`, `LeafShader.vsh`
 
-### `assets/shaders/particles/snowpuff/`
+### `assets/shaders/particles/puff/`
 
-`SnowPuffShader.fsh`, `SnowPuffShader.vsh`
+`PuffShader.fsh`, `PuffShader.vsh`
 
 ### `assets/shaders/particles/waterfallspray/`
 
@@ -2824,7 +2919,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (4932 files)
+## Data Files (5160 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -2838,8 +2933,8 @@ Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the 
 
 ### `assets/bakedtextures/`
 
-Every file below `tiles/`, `tier128/`, `tier256/` and `tier512/` (2396 files: one definition per tile and one file
-per tier it fills, 1008 tiles across `characters/standard/`, `designs/`, `items/parts/`, `items/standard/` and
+Every file below `tiles/`, `tier128/`, `tier256/` and `tier512/` (2520 files: one definition per tile and one file
+per tier it fills, 1061 tiles across `characters/standard/`, `designs/`, `items/parts/`, `items/standard/` and
 `surface/standard/`),
 generated by the texture bake from the images under `assets/textures/`. Each baked tile follows its source images:
 once the owner's images replace a tile's and it is baked again, its baked files are the owner's too.
@@ -3087,6 +3182,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/biomes/lakes/tarn/`
 
 `TarnDeepPoolsBiome.arpg`, `TarnReedfolkIslesBiome.arpg`
+
+### `assets/biomes/luna/`
+
+`LunaBrightRaysBiome.arpg`, `LunaColdTrapsBiome.arpg`, `LunaCraterRimsBiome.arpg`, `LunaHighlandsBiome.arpg`,
+`LunaSeasBiome.arpg`
 
 ### `assets/biomes/mars/`
 
@@ -3579,7 +3679,6 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Crimes.arpg`
 
-
 ### `assets/damagetypes/`
 
 `DamageTypes.arpg`
@@ -3650,6 +3749,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/furnishings/shop/`
 
 `Counter.arpg`, `Shelf.arpg`
+
+### `assets/furnishings/smithy/`
+
+`Anvil.arpg`, `Forge.arpg`, `Grindstone.arpg`, `Trough.arpg`
 
 ### `assets/furnishings/tavern/`
 
@@ -3724,11 +3827,15 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/items/misc/`
 
-`Blueprints.arpg`, `Misc.arpg`
+`Blueprints.arpg`, `Misc.arpg`, `RecipePapers.arpg`
+
+### `assets/items/remains/`
+
+`Remains.arpg`
 
 ### `assets/items/timber/`
 
-`Logs.arpg`
+`Logs.arpg`, `Planks.arpg`
 
 ### `assets/items/tools/`
 
@@ -3738,10 +3845,13 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Cannons.arpg`, `Weapons.arpg`
 
+### `assets/items/workshop/`
+
+`Pieces.arpg`, `Stations.arpg`
+
 ### `assets/landmarks/`
 
 `Landmarks.arpg`
-
 
 ### `assets/layouts/`
 
@@ -3800,9 +3910,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/materials/items/`
 
-`EquipmentItemMaterial.arpg`, `EquipmentPaintedItemMaterial.arpg`, `InventoryItemMaterial.arpg`,
-`InventoryPaintedItemMaterial.arpg`, `InventoryVehicleMaterial.arpg`, `StandardItemMaterial.arpg`,
-`StandardPaintedItemMaterial.arpg`, `TierFrameMaterial.arpg`, `VehicleItemMaterial.arpg`, `VehiclePaintedItemMaterial.arpg`
+`EquipmentItemMaterial.arpg`, `EquipmentPaintedItemMaterial.arpg`, `HeatedItemMaterial.arpg`,
+`InventoryItemMaterial.arpg`, `InventoryPaintedItemMaterial.arpg`, `InventoryVehicleMaterial.arpg`,
+`StandardItemMaterial.arpg`, `StandardPaintedItemMaterial.arpg`, `TierFrameMaterial.arpg`, `VehicleItemMaterial.arpg`,
+`VehiclePaintedItemMaterial.arpg`
 
 ### `assets/materials/liquid/`
 
@@ -3810,8 +3921,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/materials/particles/`
 
-`BubbleMaterial.arpg`, `LeafMaterial.arpg`, `SnowPuffMaterial.arpg`, `WaterfallSprayMaterial.arpg`,
-`WindLineMaterial.arpg`
+`BubbleMaterial.arpg`, `LeafMaterial.arpg`, `PuffMaterial.arpg`, `WaterfallSprayMaterial.arpg`, `WindLineMaterial.arpg`
 
 ### `assets/materials/placement/`
 
@@ -3864,7 +3974,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Character.arpg`, `CharacterCreator.arpg`, `Dialogue.arpg`, `Easel.arpg`, `HUD.arpg`, `Inventory.arpg`, `Launcher.arpg`,
 `MainMenu.arpg`, `NotebookMenu.arpg`, `PauseMenu.arpg`, `PhotoMode.arpg`, `Settings.arpg`, `Shipwright.arpg`,
-`ShopMenu.arpg`, `SongbookMenu.arpg`, `StructureBench.arpg`, `StructureTable.arpg`
+`ShopMenu.arpg`, `SongbookMenu.arpg`, `StructureBench.arpg`, `StructureTable.arpg`, `Workshop.arpg`
 
 ### `assets/menus/editor/`
 
@@ -3960,8 +4070,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/mesh/items/materials/`
 
-`GoldIngot.arpg`, `Gunpowder.arpg`, `IronIngot.arpg`, `LeatherHide.arpg`, `OakPlank.arpg`, `Ruby.arpg`, `Sapphire.arpg`,
-`SilverIngot.arpg`
+`AluminiumIngot.arpg`, `AntimonyIngot.arpg`, `BismuthIngot.arpg`, `BrassIngot.arpg`, `Charcoal.arpg`,
+`ChromiumIngot.arpg`, `CobaltIngot.arpg`, `CopperIngot.arpg`, `GoldIngot.arpg`, `Gunpowder.arpg`, `IronIngot.arpg`,
+`LeadIngot.arpg`, `LeatherHide.arpg`, `MagnesiumIngot.arpg`, `ManganeseIngot.arpg`, `MolybdenumIngot.arpg`,
+`Nails.arpg`, `NickelIngot.arpg`, `OakPlank.arpg`, `PlatinumIngot.arpg`, `Ruby.arpg`, `Sapphire.arpg`,
+`SilverIngot.arpg`, `TinIngot.arpg`, `TitaniumIngot.arpg`, `TungstenIngot.arpg`, `UraniumIngot.arpg`, `ZincIngot.arpg`
 
 ### `assets/mesh/items/misc/`
 
@@ -4014,32 +4127,45 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/mesh/items/timber/`
 
-`AcaciaGreatLog.arpg`, `AcaciaLargeLog.arpg`, `AcaciaLog.arpg`, `AcaciaSmallLog.arpg`, `AzurewoodGreatLog.arpg`,
-`AzurewoodLargeLog.arpg`, `AzurewoodLog.arpg`, `AzurewoodSmallLog.arpg`, `BaobabGreatLog.arpg`, `BaobabLargeLog.arpg`,
-`BaobabLog.arpg`, `BaobabSmallLog.arpg`, `BeechGreatLog.arpg`, `BeechLargeLog.arpg`, `BeechLog.arpg`,
-`BeechSmallLog.arpg`, `BirchGreatLog.arpg`, `BirchLargeLog.arpg`, `BirchLog.arpg`, `BirchSmallLog.arpg`,
-`BlushwoodGreatLog.arpg`, `BlushwoodLargeLog.arpg`, `BlushwoodLog.arpg`, `BlushwoodSmallLog.arpg`,
-`CherryGreatLog.arpg`, `CherryLargeLog.arpg`, `CherryLog.arpg`, `CherrySmallLog.arpg`, `CypressGreatLog.arpg`,
-`CypressLargeLog.arpg`, `CypressLog.arpg`, `CypressSmallLog.arpg`, `ElvenheartGreatLog.arpg`, `ElvenheartLargeLog.arpg`,
-`ElvenheartLog.arpg`, `ElvenheartSmallLog.arpg`, `EmberbarkGreatLog.arpg`, `EmberbarkLargeLog.arpg`,
-`EmberbarkLog.arpg`, `EmberbarkSmallLog.arpg`, `HazelLog.arpg`, `HazelSmallLog.arpg`, `JuniperLog.arpg`,
-`JuniperSmallLog.arpg`, `MangroveGreatLog.arpg`, `MangroveLargeLog.arpg`, `MangroveLog.arpg`, `MangroveSmallLog.arpg`,
-`MapleGreatLog.arpg`, `MapleLargeLog.arpg`, `MapleLog.arpg`, `MapleSmallLog.arpg`, `MoonsilverGreatLog.arpg`,
-`MoonsilverLargeLog.arpg`, `MoonsilverLog.arpg`, `MoonsilverSmallLog.arpg`, `OakGreatLog.arpg`, `OakLargeLog.arpg`,
-`OakLog.arpg`, `OakSmallLog.arpg`, `PalmGreatLog.arpg`, `PalmLargeLog.arpg`, `PalmLog.arpg`, `PalmSmallLog.arpg`,
-`PineGreatLog.arpg`, `PineLargeLog.arpg`, `PineLog.arpg`, `PineSmallLog.arpg`, `PoplarGreatLog.arpg`,
-`PoplarLargeLog.arpg`, `PoplarLog.arpg`, `PoplarSmallLog.arpg`, `RedwoodGreatLog.arpg`, `RedwoodLargeLog.arpg`,
-`RedwoodLog.arpg`, `RedwoodSmallLog.arpg`, `SpruceGreatLog.arpg`, `SpruceLargeLog.arpg`, `SpruceLog.arpg`,
-`SpruceSmallLog.arpg`, `WillowGreatLog.arpg`, `WillowLargeLog.arpg`, `WillowLog.arpg`, `WillowSmallLog.arpg`
+`AcaciaGreatLog.arpg`, `AcaciaLargeLog.arpg`, `AcaciaLog.arpg`, `AcaciaPlank.arpg`, `AcaciaSmallLog.arpg`,
+`AzurewoodGreatLog.arpg`, `AzurewoodLargeLog.arpg`, `AzurewoodLog.arpg`, `AzurewoodPlank.arpg`,
+`AzurewoodSmallLog.arpg`, `BaobabGreatLog.arpg`, `BaobabLargeLog.arpg`, `BaobabLog.arpg`, `BaobabPlank.arpg`,
+`BaobabSmallLog.arpg`, `BeechGreatLog.arpg`, `BeechLargeLog.arpg`, `BeechLog.arpg`, `BeechPlank.arpg`,
+`BeechSmallLog.arpg`, `BirchGreatLog.arpg`, `BirchLargeLog.arpg`, `BirchLog.arpg`, `BirchPlank.arpg`,
+`BirchSmallLog.arpg`, `BlushwoodGreatLog.arpg`, `BlushwoodLargeLog.arpg`, `BlushwoodLog.arpg`, `BlushwoodPlank.arpg`,
+`BlushwoodSmallLog.arpg`, `CherryGreatLog.arpg`, `CherryLargeLog.arpg`, `CherryLog.arpg`, `CherryPlank.arpg`,
+`CherrySmallLog.arpg`, `CypressGreatLog.arpg`, `CypressLargeLog.arpg`, `CypressLog.arpg`, `CypressPlank.arpg`,
+`CypressSmallLog.arpg`, `ElvenheartGreatLog.arpg`, `ElvenheartLargeLog.arpg`, `ElvenheartLog.arpg`,
+`ElvenheartPlank.arpg`, `ElvenheartSmallLog.arpg`, `EmberbarkGreatLog.arpg`, `EmberbarkLargeLog.arpg`,
+`EmberbarkLog.arpg`, `EmberbarkPlank.arpg`, `EmberbarkSmallLog.arpg`, `HazelLog.arpg`, `HazelPlank.arpg`,
+`HazelSmallLog.arpg`, `JuniperLog.arpg`, `JuniperPlank.arpg`, `JuniperSmallLog.arpg`, `MangroveGreatLog.arpg`,
+`MangroveLargeLog.arpg`, `MangroveLog.arpg`, `MangrovePlank.arpg`, `MangroveSmallLog.arpg`, `MapleGreatLog.arpg`,
+`MapleLargeLog.arpg`, `MapleLog.arpg`, `MaplePlank.arpg`, `MapleSmallLog.arpg`, `MoonsilverGreatLog.arpg`,
+`MoonsilverLargeLog.arpg`, `MoonsilverLog.arpg`, `MoonsilverPlank.arpg`, `MoonsilverSmallLog.arpg`, `OakGreatLog.arpg`,
+`OakLargeLog.arpg`, `OakLog.arpg`, `OakSmallLog.arpg`, `PalmGreatLog.arpg`, `PalmLargeLog.arpg`, `PalmLog.arpg`,
+`PalmPlank.arpg`, `PalmSmallLog.arpg`, `PineGreatLog.arpg`, `PineLargeLog.arpg`, `PineLog.arpg`, `PinePlank.arpg`,
+`PineSmallLog.arpg`, `PoplarGreatLog.arpg`, `PoplarLargeLog.arpg`, `PoplarLog.arpg`, `PoplarPlank.arpg`,
+`PoplarSmallLog.arpg`, `RedwoodGreatLog.arpg`, `RedwoodLargeLog.arpg`, `RedwoodLog.arpg`, `RedwoodPlank.arpg`,
+`RedwoodSmallLog.arpg`, `SpruceGreatLog.arpg`, `SpruceLargeLog.arpg`, `SpruceLog.arpg`, `SprucePlank.arpg`,
+`SpruceSmallLog.arpg`, `WillowGreatLog.arpg`, `WillowLargeLog.arpg`, `WillowLog.arpg`, `WillowPlank.arpg`,
+`WillowSmallLog.arpg`
 
 ### `assets/mesh/items/tools/`
 
-`Axe.arpg`, `Pickaxe.arpg`, `Shovel.arpg`, `SnowShovel.arpg`
+`Axe.arpg`, `Hammer.arpg`, `Knife.arpg`, `Pickaxe.arpg`, `Saw.arpg`, `Shovel.arpg`, `SnowShovel.arpg`, `Tongs.arpg`
 
 ### `assets/mesh/items/weapons/`
 
 `BattleAxe.arpg`, `Cannonball.arpg`, `IronCannon.arpg`, `IronDagger.arpg`, `IronSword.arpg`, `OakShield.arpg`,
 `OakStaff.arpg`
+
+### `assets/mesh/items/workshop/`
+
+`Anvil.arpg`, `AxeBlank.arpg`, `Boards.arpg`, `CurvedPlate.arpg`, `DaggerBlank.arpg`, `Embers.arpg`, `Forge.arpg`,
+`Furnace.arpg`, `Grindstone.arpg`, `HalvedLog.arpg`, `HammerBlank.arpg`, `HelmBowl.arpg`, `IronBar.arpg`,
+`IronPlate.arpg`, `IronRod.arpg`, `IronSheet.arpg`, `MeltedMetal.arpg`, `PickBlank.arpg`, `SawBlank.arpg`,
+`Sawhorse.arpg`, `ShovelBlank.arpg`, `SquaredLog.arpg`, `StoneCourse.arpg`, `StoneWall.arpg`, `SwordBlank.arpg`,
+`TimberBody.arpg`, `TimberFrame.arpg`, `TongsBlank.arpg`, `WaterTrough.arpg`, `Workbench.arpg`
 
 ### `assets/mesh/shipwright/`
 
@@ -4076,7 +4202,6 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Needs.arpg`
 
-
 ### `assets/npcs/`
 
 `Adventurer.arpg`, `Bandit.arpg`, `Blacksmith.arpg`, `Captain.arpg`, `Guard.arpg`, `King.arpg`, `Lord.arpg`,
@@ -4088,8 +4213,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/planets/` (definitions)
 
-`Jupiter.arpg`, `Mars.arpg`, `Mercury.arpg`, `Neptune.arpg`, `Pluto.arpg`, `Saturn.arpg`, `TerraArcana.arpg`,
-`Uranus.arpg`, `Venus.arpg`
+`Jupiter.arpg`, `Luna.arpg`, `Mars.arpg`, `Mercury.arpg`, `Neptune.arpg`, `Pluto.arpg`, `Saturn.arpg`,
+`TerraArcana.arpg`, `Uranus.arpg`, `Venus.arpg`
 
 ### `assets/phrases/`
 
@@ -4128,10 +4253,50 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Ranks.arpg`
 
+### `assets/recipes/armor/`
+
+`Breastplate.arpg`, `Gauntlet.arpg`, `Greave.arpg`, `Helm.arpg`, `Pauldron.arpg`
+
+### `assets/recipes/furniture/`
+
+`ArchitectsTable.arpg`, `Armchair.arpg`, `Barrel.arpg`, `Bench.arpg`, `Berth.arpg`, `Bookshelf.arpg`,
+`BuildersBench.arpg`, `CabinDoor.arpg`, `CargoCrate.arpg`, `CoatRack.arpg`, `Counter.arpg`, `Cupboard.arpg`,
+`DiningTable.arpg`, `DoubleBed.arpg`, `DraftingTable.arpg`, `Dresser.arpg`, `Footstool.arpg`, `GalleyStove.arpg`,
+`GreatTable.arpg`, `LongTable.arpg`, `Nightstand.arpg`, `OakChair.arpg`, `OakChest.arpg`, `OakDoor.arpg`, `Pew.arpg`,
+`RoundTable.arpg`, `ShopShelf.arpg`, `SideTable.arpg`, `Sideboard.arpg`, `SingleBed.arpg`, `Stool.arpg`,
+`Wardrobe.arpg`, `WritingDesk.arpg`
+
+### `assets/recipes/metal/`
+
+`AluminiumIngot.arpg`, `AntimonyIngot.arpg`, `BismuthIngot.arpg`, `BrassIngot.arpg`, `Charcoal.arpg`,
+`ChromiumIngot.arpg`, `CobaltIngot.arpg`, `CopperIngot.arpg`, `GoldIngot.arpg`, `IronIngot.arpg`, `IronNails.arpg`,
+`LeadIngot.arpg`, `MagnesiumIngot.arpg`, `ManganeseIngot.arpg`, `MolybdenumIngot.arpg`, `NickelIngot.arpg`,
+`PlatinumIngot.arpg`, `SilverIngot.arpg`, `TinIngot.arpg`, `TitaniumIngot.arpg`, `TungstenIngot.arpg`,
+`UraniumIngot.arpg`, `ZincIngot.arpg`
 
 ### `assets/recipes/shipwright/`
 
-`AirShips.arpg`, `Motors.arpg`, `StarShips.arpg`
+`AirShips.arpg`, `Motors.arpg`, `SpaceLasers.arpg`, `StarShips.arpg`
+
+### `assets/recipes/timber/`
+
+`AcaciaPlanks.arpg`, `AzurewoodPlanks.arpg`, `BaobabPlanks.arpg`, `BeechPlanks.arpg`, `BirchPlanks.arpg`,
+`BlushwoodPlanks.arpg`, `CherryPlanks.arpg`, `CypressPlanks.arpg`, `ElvenheartPlanks.arpg`, `EmberbarkPlanks.arpg`,
+`HazelPlanks.arpg`, `JuniperPlanks.arpg`, `MangrovePlanks.arpg`, `MaplePlanks.arpg`, `MoonsilverPlanks.arpg`,
+`OakPlanks.arpg`, `PalmPlanks.arpg`, `PinePlanks.arpg`, `PoplarPlanks.arpg`, `RedwoodPlanks.arpg`, `SprucePlanks.arpg`,
+`WillowPlanks.arpg`
+
+### `assets/recipes/tools/`
+
+`Axe.arpg`, `Hammer.arpg`, `Knife.arpg`, `Pickaxe.arpg`, `Saw.arpg`, `Shovel.arpg`, `SnowShovel.arpg`, `Tongs.arpg`
+
+### `assets/recipes/weapons/`
+
+`BattleAxe.arpg`, `Dagger.arpg`, `Shield.arpg`, `Staff.arpg`, `Sword.arpg`
+
+### `assets/recipes/workshop/`
+
+`Anvil.arpg`, `Forge.arpg`, `Furnace.arpg`, `Grindstone.arpg`, `Sawhorse.arpg`, `WaterTrough.arpg`, `Workbench.arpg`
 
 ### `assets/relations/`
 
@@ -4177,14 +4342,15 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `Possessions.arpg`, `Professions.arpg`, `QuickReplies.arpg`, `Races.arpg`, `Ranks.arpg`, `Recipes.arpg`,
 `Relations.arpg`, `Replies.arpg`, `Rigs.arpg`, `Scenarios.arpg`, `Schedules.arpg`, `Seasons.arpg`, `Shaders.arpg`,
 `ShipStyles.arpg`, `Shops.arpg`, `Shortcuts.arpg`, `Skills.arpg`, `Snows.arpg`, `Songs.arpg`, `SoundCues.arpg`,
-`Sounds.arpg`, `Species.arpg`, `Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`, `TextureAliases.arpg`, `Threads.arpg`,
-`Tiers.arpg`, `Tools.arpg`, `Topics.arpg`, `Trades.arpg`, `Traits.arpg`, `Transitions.arpg`, `Trees.arpg`, `UBOs.arpg`,
-`Universes.arpg`, `Vehicles.arpg`, `Verdicts.arpg`, `Weapons.arpg`, `Weathers.arpg`, `Words.arpg`
+`Sounds.arpg`, `Species.arpg`, `Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`, `Substances.arpg`, `TextureAliases.arpg`,
+`Threads.arpg`, `Tiers.arpg`, `Tools.arpg`, `Topics.arpg`, `Trades.arpg`, `Traits.arpg`, `Transitions.arpg`,
+`Trees.arpg`, `UBOs.arpg`, `Universes.arpg`, `Vehicles.arpg`, `Verdicts.arpg`, `Weapons.arpg`, `Weathers.arpg`,
+`Words.arpg`, `Works.arpg`
 
 ### `assets/seasons/`
 
-`Autumn.arpg`, `JupiterDay.arpg`, `MarsAutumn.arpg`, `MarsSpring.arpg`, `MarsSummer.arpg`, `MarsWinter.arpg`,
-`MercuryDay.arpg`, `NeptuneDark.arpg`, `NeptuneLight.arpg`, `PlutoDark.arpg`, `PlutoLight.arpg`, `SaturnBright.arpg`,
+`Autumn.arpg`, `JupiterDay.arpg`, `LunaDay.arpg`, `MarsAutumn.arpg`, `MarsSpring.arpg`, `MarsSummer.arpg`,
+`MarsWinter.arpg`, `MercuryDay.arpg`, `NeptuneDark.arpg`, `NeptuneLight.arpg`, `PlutoDark.arpg`, `PlutoLight.arpg`, `SaturnBright.arpg`,
 `SaturnShade.arpg`, `Spring.arpg`, `Summer.arpg`, `UranusDark.arpg`, `UranusLight.arpg`, `VenusDay.arpg`,
 `Winter.arpg`
 
@@ -4262,7 +4428,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/shaders/items/equipment/`
 
-`EquipmentItemShader.arpg`
+`EquipmentItemShader.arpg`, `HeatedItemShader.arpg`
 
 ### `assets/shaders/items/inventory/`
 
@@ -4297,9 +4463,9 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `LeafShader.arpg`
 
-### `assets/shaders/particles/snowpuff/`
+### `assets/shaders/particles/puff/`
 
-`SnowPuffShader.arpg`
+`PuffShader.arpg`
 
 ### `assets/shaders/particles/windline/`
 
@@ -4379,13 +4545,12 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/shipstyles/`
 
-`Corsair.arpg`, `ManOfWar.arpg`, `Merchantman.arpg`
+`Aeronaut.arpg`, `Corsair.arpg`, `ManOfWar.arpg`, `Merchantman.arpg`, `Moonliner.arpg`, `Orbiter.arpg`, `Skyliner.arpg`
 
 ### `assets/shops/`
 
 `Draughtsman.arpg`, `Fence.arpg`, `GeneralStore.arpg`, `Luthier.arpg`, `Outfitter.arpg`, `Peddler.arpg`, `Seat.arpg`,
 `Smith.arpg`
-
 
 ### `assets/shortcuts/`
 
@@ -4415,6 +4580,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Defeat.arpg`, `Guard.arpg`, `Hit.arpg`, `ProjectileBounce.arpg`, `Swing.arpg`, `Throw.arpg`, `Turned.arpg`
 
+### `assets/soundcues/crafting/`
+
+`Carve.arpg`, `Finished.arpg`, `Fire.arpg`, `Grind.arpg`, `Hammer.arpg`, `Join.arpg`, `Quench.arpg`, `Saw.arpg`
+
 ### `assets/soundcues/furnishings/`
 
 `ChestClose.arpg`, `ChestOpen.arpg`, `DoorClose.arpg`, `DoorOpen.arpg`
@@ -4438,6 +4607,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/soundcues/progression/`
 
 `LevelUp.arpg`, `Profession.arpg`, `Skill.arpg`
+
+### `assets/soundcues/remains/`
+
+`Grab.arpg`, `Sever.arpg`, `Strike.arpg`
 
 ### `assets/soundcues/ships/`
 
@@ -4551,6 +4724,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/sounds/combat/metal/`
 
 `BarrelHit.arpg`, `IronHit.arpg`, `SpadeHit.arpg`
+
+### `assets/sounds/crafting/`
+
+`Anvil_A.arpg`, `Anvil_B.arpg`, `Anvil_C.arpg`, `Coals.arpg`, `Finished.arpg`, `Grind_A.arpg`, `Grind_B.arpg`,
+`Quench.arpg`, `Saw.arpg`
 
 ### `assets/sounds/footsteps/dirt/`
 
@@ -4709,6 +4887,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Stats.arpg`
 
+### `assets/substances/`
+
+`Substances.arpg`
+
 ### `assets/texturealiases/`
 
 `Albedo.arpg`, `AO.arpg`, `Emissive.arpg`, `Growth.arpg`, `Height.arpg`, `Metal.arpg`, `Normal.arpg`, `Roughness.arpg`,
@@ -4784,9 +4966,13 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Galleon.arpg`
 
+### `assets/vehicles/Airships/`
+
+`Aeronaut.arpg`
+
 ### `assets/vehicles/Starships/`
 
-`StarSkiff.arpg`
+`Orbiter.arpg`, `Saucer.arpg`
 
 ### `assets/verdicts/`
 
@@ -4836,3 +5022,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/words/`
 
 `Adjectives.arpg`, `Beasts.arpg`, `Function.arpg`, `Names.arpg`, `Nouns.arpg`, `Verbs.arpg`
+
+### `assets/works/`
+
+`Works.arpg`

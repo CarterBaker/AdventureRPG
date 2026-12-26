@@ -18,52 +18,35 @@ public class CreatorNameBranch extends BranchPackage {
     // Name Input \\
 
     void updateNameInput(CreatorSessionInstance creatorSessionInstance, Input rawInput) {
-
         if (NameInputUtility.typeName(
                 rawInput, creatorSessionInstance.getNameBuffer(), MenuSetting.CREATOR_NAME_MAX_LENGTH)) {
             showStatus(creatorSessionInstance, "");
             refreshName(creatorSessionInstance);
         }
-
-        updateCaret(creatorSessionInstance);
-    }
-
-    // Caret \\
-
-    private void updateCaret(CreatorSessionInstance creatorSessionInstance) {
-
-        float elapsed = creatorSessionInstance.getCreatorMenu().getElapsed();
-        boolean caretVisible =
-                (int) (elapsed / MenuSetting.CREATOR_CARET_BLINK_SECONDS) % MenuSetting.CARET_BLINK_PHASES == 0;
-
-        if (caretVisible == creatorSessionInstance.isCaretVisible())
-            return;
-
-        creatorSessionInstance.setCaretVisible(caretVisible);
-        refreshName(creatorSessionInstance);
     }
 
     // Display \\
 
     void refreshName(CreatorSessionInstance creatorSessionInstance) {
-        setEntryText(
-                creatorSessionInstance,
-                MenuSetting.ENTRY_CREATOR_NAME,
-                creatorSessionInstance.isCaretVisible()
-                        ? creatorSessionInstance.getNameBuffer() + MenuSetting.CREATOR_NAME_CARET
-                        : creatorSessionInstance.getNameBuffer().toString());
+
+        String name = creatorSessionInstance.getNameBuffer().toString();
+        ElementInstance labelElementInstance =
+                creatorSessionInstance.getCreatorMenu().getEntryPoint(MenuSetting.ENTRY_CREATOR_NAME);
+
+        if (labelElementInstance == null)
+            return;
+
+        labelElementInstance.setCaret(name.length());
+        labelElementInstance.setFontText(name);
     }
 
     void showStatus(CreatorSessionInstance creatorSessionInstance, String status) {
-        setEntryText(creatorSessionInstance, MenuSetting.ENTRY_CREATOR_STATUS, status);
-    }
 
-    private void setEntryText(CreatorSessionInstance creatorSessionInstance, int entryPoint, String text) {
-
-        ElementInstance labelElementInstance = creatorSessionInstance.getCreatorMenu().getEntryPoint(entryPoint);
+        ElementInstance labelElementInstance =
+                creatorSessionInstance.getCreatorMenu().getEntryPoint(MenuSetting.ENTRY_CREATOR_STATUS);
 
         if (labelElementInstance != null)
-            labelElementInstance.setFontText(text);
+            labelElementInstance.setFontText(status);
     }
 
     // Accessible \\

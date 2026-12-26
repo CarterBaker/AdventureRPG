@@ -8,6 +8,7 @@ import application.bootstrap.universepipeline.UniverseSetting;
 import application.bootstrap.universepipeline.planet.PlanetMoonStruct;
 import application.bootstrap.universepipeline.space.SpaceBodyStruct;
 import application.bootstrap.universepipeline.space.SpaceFrameStruct;
+import application.bootstrap.universepipeline.starmanager.StarManager;
 import application.bootstrap.universepipeline.universe.StarSystemStruct;
 import application.bootstrap.universepipeline.universemanager.UniverseManager;
 import application.bootstrap.universepipeline.util.SpaceFrameUtility;
@@ -34,20 +35,25 @@ public class SpaceManager extends ManagerPackage {
     /*
      * Knows where everything in the star system being played stands. Each
      * frame every planet of the active world's star takes its place along its
-     * own orbit, to the universe's scale, tilted on its equator and turned to
-     * the hour, and every grid is told where its camera is among them: over
-     * the ground its player stands on, or out where the ship its player rides
-     * has flown. Out there the ship's own place aims the sun and the moons, so
-     * space and the ground share one sky. Planets near a camera have their
-     * ground painted by SpaceGroundBranch and all of them reach the sky
-     * through SpaceBufferSystem. A place is found again on a planet's ground
-     * through resolveGroundPlace(), which is how a ship flown in from space
-     * comes down where it was aimed.
+     * own orbit, and every moon with a ground of its own its place round the
+     * planet it circles, one face always toward it, to the universe's scale,
+     * tilted on its equator and turned to the hour, and every grid is told
+     * where its camera is among them: over the ground its player stands on, or
+     * out where the ship its player rides has flown. Out there the ship's own
+     * place aims the sun and the moons, so space and the ground share one sky.
+     * Planets near a camera have their ground painted by SpaceGroundBranch and
+     * all of them reach the sky through SpaceBufferSystem. The planets and
+     * moons of one star system are kept at a time, measured from its star; a
+     * ship that has come nearer to another star than to its own is handed over
+     * to that one's by enterSystem(). A place is found again on a planet's
+     * ground through resolveGroundPlace(), which is how a ship flown in from
+     * space comes down where it was aimed.
      */
 
     // Internal
     private ClockManager clockManager;
     private UniverseManager universeManager;
+    private StarManager starManager;
     private WorldManager worldManager;
     private WorldStreamManager worldStreamManager;
     private VehicleManager vehicleManager;
@@ -62,6 +68,7 @@ public class SpaceManager extends ManagerPackage {
 
     // Scale
     private double astronomicalUnit;
+    private double lightYear;
     private double starRadius;
 
     // Scratch
@@ -95,6 +102,7 @@ public class SpaceManager extends ManagerPackage {
         // Internal
         this.clockManager = get(ClockManager.class);
         this.universeManager = get(UniverseManager.class);
+        this.starManager = get(StarManager.class);
         this.worldManager = get(WorldManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.vehicleManager = get(VehicleManager.class);
@@ -105,10 +113,7 @@ public class SpaceManager extends ManagerPackage {
     public void advance() {
 
         gatherSystem(universeManager.getStarSystemFromPlanetName(worldManager.getActiveWorld().getWorldName()));
-
-        for (int i = 0; i < spaceBodyStructs.size(); i++)
-            advanceBody(spaceBodyStructs.get(i));
-
+        advanceBodies();
         vehicleManager.carryVoyages();
 
         ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
@@ -124,6 +129,7 @@ public class SpaceManager extends ManagerPackage {
 
         this.starSystemStruct = activeStarSystemStruct;
         this.astronomicalUnit = UniverseSetting.ASTRONOMICAL_UNIT_METERS * universeManager.getScale();
+        this.lightYear = UniverseSetting.LIGHT_YEAR_METERS * universeManager.getScale();
         this.starRadius = UniverseSetting.SUN_RADIUS_METERS * universeManager.getScale()
                 * activeStarSystemStruct.getRadius();
         spaceBodyStructs.clear();
@@ -137,18 +143,38 @@ public class SpaceManager extends ManagerPackage {
         spaceBufferSystem.paintGlobes(spaceBodyStructs);
     }
 
+    private void advanceBodies() {
+        for (int i = 0; i < spaceBodyStructs.size(); i++)
+            advanceBody(spaceBodyStructs.get(i));
+    }
+
     private void addBody(WorldHandle worldHandle) {
 
         SpaceBodyStruct spaceBodyStruct = new SpaceBodyStruct(
                 worldHandle,
                 spaceBodyStructs.size(),
+                worldHandle.isMoon() ? resolveParent(worldHandle) : null,
                 GlobeUtility.resolvePlanetRadiusBlocks(worldHandle),
                 Math.max(
                         UniverseSetting.SPACE_MIN_CEILING_METERS,
                         worldHandle.getAtmosphere().getScaleHeight() * UniverseSetting.SPACE_CEILING_SCALE_HEIGHTS));
 
-        SpaceFrameUtility.resolvePath(worldHandle.getOrbit(), astronomicalUnit, spaceBodyStruct.getPath());
+        if (!worldHandle.isMoon())
+            SpaceFrameUtility.resolvePath(worldHandle.getOrbit(), astronomicalUnit, spaceBodyStruct.getPath());
+
         spaceBodyStructs.add(spaceBodyStruct);
+    }
+
+    private SpaceBodyStruct resolveParent(WorldHandle worldHandle) {
+
+        SpaceBodyStruct parentSpaceBodyStruct = getBody(worldHandle.getParent());
+
+        if (parentSpaceBodyStruct == null)
+            throwException("Moon \"" + worldHandle.getWorldName() + "\" is listed without \""
+                    + worldHandle.getParent().getWorldName()
+                    + "\" before it — a star system lists a moon after the planet it circles");
+
+        return parentSpaceBodyStruct;
     }
 
     private void advanceBody(SpaceBodyStruct spaceBodyStruct) {
@@ -156,17 +182,47 @@ public class SpaceManager extends ManagerPackage {
         WorldHandle worldHandle = spaceBodyStruct.getWorldHandle();
         ClockHandle clockHandle = clockManager.resolveSkyClock(worldHandle);
         double longitude = worldHandle.getOrbit().getLongitude();
-        double starDistance = worldHandle.getOrbit().getDistance() * clockHandle.getSolarDistance() * astronomicalUnit;
-        double heading = clockHandle.getSolarLongitude() + longitude;
         double spin = CelestialUtility.resolveReferenceSiderealTime(clockHandle, worldHandle.getPlanetaryOffset())
                 * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
 
-        spaceBodyStruct.setStarDistance(starDistance);
+        if (spaceBodyStruct.getParent() == null)
+            placePlanet(worldHandle, clockHandle, spaceBodyStruct.getPlace());
+        else
+            placeMoon(
+                    spaceBodyStruct.getParent(),
+                    clockManager.resolveSkyClock(worldHandle.getParent()),
+                    worldHandle.getParentMoonIndex(),
+                    spaceBodyStruct.getPlace());
+
+        spaceBodyStruct.setStarDistance(spaceBodyStruct.getPlace().length());
         spaceBodyStruct.setSpin(spin);
-        spaceBodyStruct.getPlace().set(-Math.cos(heading) * starDistance, -Math.sin(heading) * starDistance, 0.0);
         SpaceFrameUtility.resolveEquator(
                 longitude, Math.toRadians(worldHandle.getAxialTilt()), spaceBodyStruct.getEquator());
         SpaceFrameUtility.resolveGlobe(spaceBodyStruct.getEquator(), spin, spaceBodyStruct.getGlobe());
+    }
+
+    private void placePlanet(WorldHandle worldHandle, ClockHandle clockHandle, Vector3Double out) {
+
+        double starDistance = worldHandle.getOrbit().getDistance() * clockHandle.getSolarDistance() * astronomicalUnit;
+        double heading = clockHandle.getSolarLongitude() + worldHandle.getOrbit().getLongitude();
+
+        out.set(-Math.cos(heading) * starDistance, -Math.sin(heading) * starDistance, 0.0);
+    }
+
+    private void placeMoon(
+            SpaceBodyStruct parentSpaceBodyStruct,
+            ClockHandle clockHandle,
+            int moon,
+            Vector3Double out) {
+
+        Vector3Double lunarPlace = clockHandle.getLunarPlace(moon);
+        double reach = clockHandle.getMoons()[moon].getDistance() * parentSpaceBodyStruct.getRadius()
+                / clockHandle.getLunarSizeScale(moon);
+
+        SpaceFrameUtility.turnOut(
+                parentSpaceBodyStruct.getEquator(), lunarPlace.x * reach, lunarPlace.y * reach, lunarPlace.z * reach,
+                out);
+        out.add(parentSpaceBodyStruct.getPlace());
     }
 
     // Grids \\
@@ -190,7 +246,8 @@ public class SpaceManager extends ManagerPackage {
 
         spaceGroundBranch.follow(findNearest(spaceFrameStruct), spaceFrameStruct);
         spaceBufferSystem.push(
-                gridInstance, spaceBodyStructs, spaceFrameStruct, homeSpaceBodyStruct, spaceGroundBranch);
+                gridInstance, spaceBodyStructs, spaceFrameStruct, homeSpaceBodyStruct, spaceGroundBranch,
+                lightYear);
     }
 
     private void standOnGround(
@@ -257,21 +314,16 @@ public class SpaceManager extends ManagerPackage {
         for (int i = 0; i < clockHandle.getMoons().length; i++) {
 
             PlanetMoonStruct planetMoonStruct = clockHandle.getMoons()[i];
-            Vector3Double lunarPlace = clockHandle.getLunarPlace(i);
-            double reach = planetMoonStruct.getDistance() * homeSpaceBodyStruct.getRadius()
-                    / clockHandle.getLunarSizeScale(i);
 
-            SpaceFrameUtility.turnOut(
-                    homeSpaceBodyStruct.getEquator(), lunarPlace.x * reach, lunarPlace.y * reach,
-                    lunarPlace.z * reach, placeScratch);
-            placeScratch.add(homeSpaceBodyStruct.getPlace());
+            placeMoon(homeSpaceBodyStruct, clockHandle, i, placeScratch);
 
             double distance = aim(spaceFrameStruct, placeScratch, clockInstance.getMoonDirection(i));
+            double distanceRadii = distance / (planetMoonStruct.getRadius() * homeSpaceBodyStruct.getRadius());
 
             clockInstance.setMoonSight(
                     i,
-                    (float) (planetMoonStruct.getRadius() * homeSpaceBodyStruct.getRadius() / distance
-                    / UniverseSetting.REFERENCE_MOON_APPARENT_SIZE),
+                    (float) (SpaceFrameUtility.resolveSwell(distanceRadii) / distanceRadii
+                    / UniverseSetting.SKY_MOON_RADIUS),
                     distance < planetDistance);
         }
     }
@@ -366,6 +418,54 @@ public class SpaceManager extends ManagerPackage {
         return (float) Math.atan2(turnScratch.x, turnScratch.z);
     }
 
+    // Star Systems \\
+
+    public StarSystemStruct findNearestSystem(SpaceFrameStruct spaceFrameStruct) {
+
+        ObjectArrayList<StarSystemStruct> starSystemStructs = universeManager.getStarSystems();
+        StarSystemStruct nearestStarSystemStruct = starSystemStruct;
+        double nearestDistance = spaceFrameStruct.getPlace().length();
+
+        for (int i = 0; i < starSystemStructs.size(); i++) {
+
+            double distance = resolveSystemOffset(starSystemStructs.get(i), placeScratch)
+                    .distance(spaceFrameStruct.getPlace());
+
+            if (distance >= nearestDistance)
+                continue;
+
+            nearestStarSystemStruct = starSystemStructs.get(i);
+            nearestDistance = distance;
+        }
+
+        return nearestStarSystemStruct;
+    }
+
+    public double resolveStarHeight(SpaceFrameStruct spaceFrameStruct) {
+
+        StarSystemStruct nearestStarSystemStruct = findNearestSystem(spaceFrameStruct);
+
+        return resolveSystemOffset(nearestStarSystemStruct, placeScratch).distance(spaceFrameStruct.getPlace())
+                - UniverseSetting.SUN_RADIUS_METERS * universeManager.getScale() * nearestStarSystemStruct.getRadius();
+    }
+
+    public void enterSystem(StarSystemStruct enteredStarSystemStruct, SpaceFrameStruct spaceFrameStruct) {
+
+        spaceFrameStruct.getPlace().subtract(resolveSystemOffset(enteredStarSystemStruct, placeScratch));
+        gatherSystem(enteredStarSystemStruct);
+        advanceBodies();
+    }
+
+    private Vector3Double resolveSystemOffset(StarSystemStruct otherStarSystemStruct, Vector3Double out) {
+        return out.set(otherStarSystemStruct.getPlace()).subtract(starSystemStruct.getPlace()).multiply(lightYear);
+    }
+
+    public int resolveStarTexture(SpaceFrameStruct spaceFrameStruct) {
+        return starManager.resolveSkyTexture(
+                placeScratch.set(spaceFrameStruct.getPlace()).multiply(1.0 / lightYear)
+                .add(starSystemStruct.getPlace()));
+    }
+
     // Query \\
 
     public SpaceBodyStruct findNearest(SpaceFrameStruct spaceFrameStruct) {
@@ -401,6 +501,19 @@ public class SpaceManager extends ManagerPackage {
                 return spaceBodyStructs.get(i);
 
         return null;
+    }
+
+    public boolean hasMoonBody(WorldHandle parentWorldHandle, int moon) {
+
+        for (int i = 0; i < spaceBodyStructs.size(); i++) {
+
+            WorldHandle worldHandle = spaceBodyStructs.get(i).getWorldHandle();
+
+            if (worldHandle.getParent() == parentWorldHandle && worldHandle.getParentMoonIndex() == moon)
+                return true;
+        }
+
+        return false;
     }
 
     public ObjectArrayList<SpaceBodyStruct> getBodies() {

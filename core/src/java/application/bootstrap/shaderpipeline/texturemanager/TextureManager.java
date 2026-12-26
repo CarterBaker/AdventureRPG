@@ -2,12 +2,14 @@ package application.bootstrap.shaderpipeline.texturemanager;
 
 import java.io.File;
 import java.nio.ByteBuffer;
+import java.nio.FloatBuffer;
 
 import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texture.TextureArrayStruct;
 import application.bootstrap.shaderpipeline.texture.TextureBakeStruct;
 import application.bootstrap.shaderpipeline.texture.TextureData;
 import application.bootstrap.shaderpipeline.texture.TextureHandle;
+import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
 import application.bootstrap.shaderpipeline.texture.TextureTileStruct;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -177,6 +179,34 @@ public class TextureManager extends ManagerPackage {
 
     public int registerScreenTextureUser(IntArrayList tileIDs) {
         return textureStreamBranch.registerUser(tileIDs, true, 0f, 0f, 0f, 0f);
+    }
+
+    public int syncScreenTextureUser(
+            int user,
+            TextureTileSetStruct shownTextureTileSetStruct,
+            TextureTileSetStruct wantedTextureTileSetStruct) {
+
+        if (wantedTextureTileSetStruct.isEmpty()) {
+
+            if (user != EngineSetting.INDEX_NOT_FOUND)
+                removeTextureUser(user);
+
+            return EngineSetting.INDEX_NOT_FOUND;
+        }
+
+        if (user != EngineSetting.INDEX_NOT_FOUND
+                && wantedTextureTileSetStruct.getTileIDs().equals(shownTextureTileSetStruct.getTileIDs()))
+            return user;
+
+        shownTextureTileSetStruct.clear();
+        shownTextureTileSetStruct.addAll(wantedTextureTileSetStruct);
+
+        if (user == EngineSetting.INDEX_NOT_FOUND)
+            return registerScreenTextureUser(shownTextureTileSetStruct.getTileIDs());
+
+        setTextureUserTiles(user, shownTextureTileSetStruct.getTileIDs());
+
+        return user;
     }
 
     public void setTextureUserTiles(int user, IntArrayList tileIDs) {
@@ -356,6 +386,10 @@ public class TextureManager extends ManagerPackage {
 
     public void updateTexture2D(int handle, int x, int y, int width, int height, ByteBuffer pixels) {
         TextureGLSLUtility.updateTexture2D(handle, x, y, width, height, pixels);
+    }
+
+    public void updateFloatTexture2D(int handle, int width, int height, int channelCount, FloatBuffer pixels) {
+        TextureGLSLUtility.updateFloatTexture2D(handle, width, height, channelCount, pixels);
     }
 
     public void deleteTexture2D(int handle) {

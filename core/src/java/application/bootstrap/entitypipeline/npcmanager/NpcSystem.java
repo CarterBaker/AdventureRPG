@@ -2,6 +2,7 @@ package application.bootstrap.entitypipeline.npcmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.entitypipeline.remainsmanager.RemainsRenderSystem;
 import application.bootstrap.worldpipeline.gridmanager.WorldSystem;
 import engine.root.SystemPackage;
 
@@ -17,6 +18,7 @@ public class NpcSystem extends SystemPackage {
     // Internal
     private PlayerManager playerManager;
     private NpcRenderSystem npcRenderSystem;
+    private RemainsRenderSystem remainsRenderSystem;
     private WorldSystem worldSystem;
 
     // Shown
@@ -34,6 +36,7 @@ public class NpcSystem extends SystemPackage {
 
         this.playerManager = get(PlayerManager.class);
         this.npcRenderSystem = get(NpcRenderSystem.class);
+        this.remainsRenderSystem = get(RemainsRenderSystem.class);
         this.worldSystem = get(WorldSystem.class);
     }
 
@@ -50,6 +53,11 @@ public class NpcSystem extends SystemPackage {
         EntityInstance playerEntityInstance = playerManager.getPlayerForWindow(windowID);
 
         npcRenderSystem.pushResidents(
+                playerEntityInstance.getWorldHandle(),
+                playerEntityInstance.getWorldPositionStruct().getChunkCoordinate(),
+                worldSystem.getWorldFbo(),
+                context.getWindow());
+        remainsRenderSystem.pushRemains(
                 playerEntityInstance.getWorldHandle(),
                 playerEntityInstance.getWorldPositionStruct().getChunkCoordinate(),
                 worldSystem.getWorldFbo(),

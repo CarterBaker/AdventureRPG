@@ -172,6 +172,43 @@ public class ContainerInstance extends InstancePackage {
 
     // Stacks \\
 
+    public ContainerSlotStruct placeCentered(ItemInstance itemInstance) {
+
+        if (!accepts(itemInstance))
+            return null;
+
+        for (int shift = 0; shift <= Math.max(sizeX, sizeZ) >> 1; shift++)
+            for (int rotation = 0; rotation < ItemSetting.ITEM_ROTATION_COUNT; rotation++) {
+
+                ContainerSlotStruct containerSlotStruct = placeShifted(itemInstance, shift, rotation);
+
+                if (containerSlotStruct != null)
+                    return containerSlotStruct;
+            }
+
+        return autoPlace(itemInstance);
+    }
+
+    private ContainerSlotStruct placeShifted(ItemInstance itemInstance, int shift, int rotation) {
+
+        ItemShapeStruct itemShapeStruct = itemInstance.getItemDefinitionHandle().getShape();
+        int x = (sizeX - itemShapeStruct.getRotatedSizeX(rotation)) >> 1;
+        int z = (sizeZ - itemShapeStruct.getRotatedSizeZ(rotation)) >> 1;
+
+        if (fits(itemInstance, x + shift, 0, z, rotation))
+            return place(itemInstance, x + shift, 0, z, rotation);
+
+        if (fits(itemInstance, x - shift, 0, z, rotation))
+            return place(itemInstance, x - shift, 0, z, rotation);
+
+        if (fits(itemInstance, x, 0, z + shift, rotation))
+            return place(itemInstance, x, 0, z + shift, rotation);
+
+        return fits(itemInstance, x, 0, z - shift, rotation)
+                ? place(itemInstance, x, 0, z - shift, rotation)
+                : null;
+    }
+
     public int getStackRoom(ItemInstance itemInstance) {
 
         int room = 0;
@@ -346,6 +383,27 @@ public class ContainerInstance extends InstancePackage {
         return false;
     }
 
+    public float resolveReach(Vector3 center) {
+
+        float reach = 0f;
+
+        for (int i = 0; i < slots.size(); i++) {
+
+            ContainerSlotStruct containerSlotStruct = slots.get(i);
+            ItemShapeStruct itemShapeStruct =
+                    containerSlotStruct.getItemInstance().getItemDefinitionHandle().getShape();
+            float endX = containerSlotStruct.getX()
+                    + itemShapeStruct.getRotatedSizeX(containerSlotStruct.getRotation());
+            float endZ = containerSlotStruct.getZ()
+                    + itemShapeStruct.getRotatedSizeZ(containerSlotStruct.getRotation());
+
+            reach = Math.max(reach, Math.max(center.x - containerSlotStruct.getX(), endX - center.x));
+            reach = Math.max(reach, Math.max(center.z - containerSlotStruct.getZ(), endZ - center.z));
+        }
+
+        return reach;
+    }
+
     public float getContentWeight() {
 
         float weight = 0f;
@@ -389,6 +447,10 @@ public class ContainerInstance extends InstancePackage {
     }
 
     // Accessible \\
+
+    public void markChanged() {
+        revision++;
+    }
 
     public int getRevision() {
         return revision;

@@ -15,6 +15,8 @@ import application.bootstrap.universepipeline.UniverseSetting;
 import application.bootstrap.universepipeline.planet.PlanetAtmosphereStruct;
 import application.bootstrap.universepipeline.planet.PlanetMoonStruct;
 import application.bootstrap.universepipeline.planet.PlanetRingStruct;
+import application.bootstrap.universepipeline.starmanager.StarManager;
+import application.bootstrap.universepipeline.universemanager.UniverseManager;
 import application.bootstrap.universepipeline.util.PlanetUniformUtility;
 import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
@@ -24,7 +26,6 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
-import engine.util.mathematics.extras.PeriodUtility;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector4;
 
@@ -56,6 +57,8 @@ public class GlobeSpaceRenderSystem extends SystemPackage {
     private RenderManager renderManager;
     private SpriteManager spriteManager;
     private ClockManager clockManager;
+    private UniverseManager universeManager;
+    private StarManager starManager;
 
     // Model
     private ModelInstance modelInstance;
@@ -93,6 +96,8 @@ public class GlobeSpaceRenderSystem extends SystemPackage {
         this.renderManager = get(RenderManager.class);
         this.spriteManager = get(SpriteManager.class);
         this.clockManager = get(ClockManager.class);
+        this.universeManager = get(UniverseManager.class);
+        this.starManager = get(StarManager.class);
     }
 
     @Override
@@ -155,6 +160,10 @@ public class GlobeSpaceRenderSystem extends SystemPackage {
                 EngineSetting.RADIUS_SIDES * globeViewStruct.getUp().length() / windowInstance.getHeight());
 
         materialInstance.setUniform(WorldEditorSetting.GLOBE_SPACE_UNIFORM_SHOW_STARS, toSwitch(stars));
+        materialInstance.setUniform(
+                UniverseSetting.UNIFORM_STAR_SKY,
+                starManager.resolveSkyTexture(
+                universeManager.getStarSystemFromPlanetName(worldHandle.getWorldName()).getPlace()));
         materialInstance.setUniform(WorldEditorSetting.GLOBE_SPACE_UNIFORM_SHOW_SUN, toSwitch(sun));
         materialInstance.setUniform(
                 WorldEditorSetting.GLOBE_SPACE_UNIFORM_MOON_COUNT, moon ? planetMoonStructs.length : 0);

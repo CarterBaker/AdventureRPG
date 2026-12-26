@@ -104,15 +104,17 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_REFUSAL_NAME_TAKEN = "A ship of that name is already kept";
     public static final String SHIPWRIGHT_REFUSAL_HELM = "Set a helm or a console down before saving";
     public static final String SHIPWRIGHT_REFUSAL_CONSOLE =
-            "Motors, fans, an envelope and a star drive are run from a console";
+            "Motors, fans, an envelope, thrusters and the like are run from a console";
     public static final String SHIPWRIGHT_REFUSAL_CAPSTAN = "Set a capstan down before saving";
+    public static final String SHIPWRIGHT_REFUSAL_LIFT =
+            "She cannot lift her own weight: add thrusters or an envelope";
     public static final String SHIPWRIGHT_REFUSAL_LAUNCH = "Save the ship before launching it";
     public static final String SHIPWRIGHT_STATUS_LAUNCHED = "Launched ";
     public static final String SHIPWRIGHT_SECTION_MASTS = "Masts";
     public static final String SHIPWRIGHT_SECTION_DESIGNS = "Designs";
     public static final String SHIPWRIGHT_SECTION_STYLES = "Styles";
-    public static final int SHIPWRIGHT_ITEM_DRIVES = 3;
-    public static final int SHIPWRIGHT_ITEM_FURNISHINGS = SHIPWRIGHT_ITEM_DRIVES + 5;
+    public static final int SHIPWRIGHT_ITEM_MACHINES = 3;
+    public static final int SHIPWRIGHT_ITEM_FURNISHINGS = SHIPWRIGHT_ITEM_MACHINES + 11;
     public static final String SHIPWRIGHT_TEXT_UNKNOWN_ITEM = "Unknown furniture";
     public static final int SHIPWRIGHT_ITEM_HELM = 0;
     public static final String SHIPWRIGHT_TEXT_HELM = "Helm";
@@ -152,6 +154,7 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_TEXT_STAIR = "Staircase";
     public static final String SHIPWRIGHT_TEXT_LADDER = "Ladder";
     public static final String SHIPWRIGHT_TEXT_BOARDING = "Boarding ladder";
+    public static final String SHIPWRIGHT_TEXT_RAMP = "Ramp";
 
     // Ship Design Target
     public static final String SHIPWRIGHT_TEXT_ON_SAILS = " on the sails";
@@ -159,13 +162,22 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_TEXT_ON_FLAG = " on the flag";
     public static final String SHIP_DESIGN_KEY_FLAG = "flag_design";
 
-    // Ship Drive
+    // Ship Machine
     public static final String SHIPWRIGHT_TEXT_INBOARD = "Inboard motor";
     public static final int SHIP_FITTING_OCTANTS = 2;
     public static final String SHIPWRIGHT_TEXT_OUTBOARD = "Outboard motor";
     public static final String SHIPWRIGHT_TEXT_FAN = "Fan";
     public static final String SHIPWRIGHT_TEXT_ENVELOPE = "Envelope";
-    public static final String SHIPWRIGHT_TEXT_STAR = "Star drive";
+    public static final String SHIPWRIGHT_TEXT_THRUSTER = "Thruster";
+    public static final String SHIPWRIGHT_TEXT_GRAVITY = "Gravity drive";
+    public static final String SHIPWRIGHT_TEXT_LIFE_SUPPORT = "Life support";
+    public static final String SHIPWRIGHT_TEXT_SHIELD = "Shield generator";
+    public static final String SHIPWRIGHT_TEXT_GEAR = "Landing gear";
+    public static final int SHIP_GEAR_ACROSS_OCTANTS = 2;
+    public static final int SHIP_GEAR_LENGTH_OCTANTS = 4;
+    public static final String SHIPWRIGHT_TEXT_NAVIGATION = "Navigation table";
+    public static final int SHIP_NAVIGATION_OCTANTS = 3;
+    public static final String SHIPWRIGHT_TEXT_LASER = "Laser turret";
 
     // Ship Layout Struct
     public static final int SHIP_DECK_HEIGHT = 5;
@@ -204,6 +216,7 @@ public class ShipwrightSetting {
     public static final int SHIP_AFT_MARGIN = 4;
 
     // Shipwright Tab
+    public static final String SHIPWRIGHT_TAB_KIND = "Kind";
     public static final String SHIPWRIGHT_TAB_HULL = "Hull";
     public static final String SHIPWRIGHT_SECTION_HULL = "Hull";
     public static final String SHIPWRIGHT_TAB_FITTINGS = "Fittings";
@@ -213,12 +226,14 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_SECTION_GUNS = "Gunnery";
     public static final String SHIPWRIGHT_TEXT_FITTINGS = "Helm, Console & Capstan";
     public static final String SHIPWRIGHT_SECTION_DRIVES = "Drives";
-    public static final String SHIPWRIGHT_SECTION_CLIMBS = "Stairs & Ladders";
+    public static final String SHIPWRIGHT_SECTION_SPACE = "Space & Flight";
+    public static final String SHIPWRIGHT_SECTION_CLIMBS = "Stairs, Ladders & Ramps";
     public static final String SHIPWRIGHT_TAB_STYLES = "Styles";
     public static final String SHIPWRIGHT_TAB_MASTS = "Masts";
     public static final String SHIPWRIGHT_TAB_FURNITURE = "Furniture";
 
     // Shipwright Tool
+    public static final String SHIPWRIGHT_TOOL_KIND = "Kind";
     public static final String SHIPWRIGHT_TOOL_DECK = "Deck";
     public static final String SHIPWRIGHT_TEXT_PORCH = "Porch";
     public static final String SHIPWRIGHT_TOOL_WAIST = "Waist";
@@ -227,12 +242,13 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_TEXT_SIDE_ROOF = "Side roof";
     public static final String SHIPWRIGHT_TOOL_WALLS = "Walls";
     public static final String SHIPWRIGHT_TOOL_OPENINGS = "Openings";
-    public static final String SHIPWRIGHT_TOOL_STAIRS = "Stairs & Ladders";
+    public static final String SHIPWRIGHT_TOOL_STAIRS = "Stairs, Ladders & Ramps";
     public static final String SHIPWRIGHT_TOOL_STYLES = "Styles";
     public static final String SHIPWRIGHT_TOOL_MASTS = "Masts";
     public static final String SHIPWRIGHT_TOOL_FURNITURE = "Furniture";
 
     // Shipwright Hull Branch
+    public static final int SHIP_LOFT_MAX_OCTANTS = 8;
     public static final int SHIP_TUMBLEHOME_OCTANTS = 2;
     public static final String SHIPWRIGHT_PROBLEM_WAIST_FLOOR = "The waist must be cut through open floor";
     public static final int SHIP_WAIST_RAIL_HEIGHT = 2;
@@ -257,6 +273,9 @@ public class ShipwrightSetting {
     public static final int SHIP_STAIR_MAX_RISE = 12;
     public static final String SHIPWRIGHT_PROBLEM_BOARDING_EDGE = "A boarding ladder hangs from an open deck's edge";
     public static final int SHIP_HULL_LADDER_MIN_RISE = 2;
+    public static final int SHIP_RAMP_LENGTH_OCTANTS = 6;
+    public static final int SHIP_RAMP_WIDTH_OCTANTS = 4;
+    public static final String SHIPWRIGHT_PROBLEM_RAMP_FLOOR = "A ramp is cut in the open floor of the bottom deck";
     public static final String SHIPWRIGHT_PROBLEM_HATCH_BOTTOM = "A hatch cannot lie in the bottom deck";
     public static final String SHIPWRIGHT_PROBLEM_HATCH_FLOOR = "A hatch must lie in open floor over open room below";
     public static final int SHIP_GRATE_MAX_OCTANTS = 64;
@@ -316,7 +335,6 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_PROBLEM_MAST_BLOCKED = "A mast stands in a stair or a wall";
     public static final int SHIP_MAST_MIN_HEIGHT = 18;
     public static final int SHIP_RAFT_MAST_HEIGHT = SHIP_MAST_MIN_HEIGHT;
-    public static final String SHIP_LINK_NONE = "";
     public static final float SHIP_SAIL_SPAN_SHARE = 1f;
     public static final int SHIP_RAFT_SAIL_HALF_SPAN = 24;
     public static final String[] SHIP_SAIL_TIER_NAMES = { "Course", "Topsail", "Topgallant", "Royal" };
@@ -459,15 +477,13 @@ public class ShipwrightSetting {
     public static final int SHIP_CAPSTAN_CAP_SUB_VOXELS = 2;
 
     // Shipwright Drive Branch
+    public static final String SHIPWRIGHT_PROBLEM_ONE_PREFIX = "A ship carries only one: ";
     public static final String SHIPWRIGHT_PROBLEM_INBOARD_FLOOR = "An inboard motor stands on the bottom deck";
     public static final int SHIP_MAX_SCREWS = 3;
     public static final String SHIPWRIGHT_PROBLEM_SCREW_ROOM = "No room for another screw under the stern";
     public static final String SHIPWRIGHT_PROBLEM_OUTBOARD_EDGE = "An outboard motor hangs over an open deck's edge";
     public static final String SHIPWRIGHT_PROBLEM_FAN_FLOOR = "A fan stands on open floor under the open sky";
-    public static final String SHIPWRIGHT_PROBLEM_ENVELOPE_ONE = "A ship carries one envelope";
     public static final String SHIPWRIGHT_PROBLEM_ENVELOPE_DECK = "The envelope moors on the top deck's open floor";
-    public static final String SHIPWRIGHT_PROBLEM_STAR_ONE = "A ship carries one star drive";
-    public static final String SHIPWRIGHT_PROBLEM_STAR_FLOOR = "A star drive stands on open floor";
     public static final String SHIPWRIGHT_PROBLEM_CONSOLE_FLOOR = "The console must stand on open floor";
     public static final int SHIP_CONSOLE_HEIGHT = 14;
     public static final int SHIP_CONSOLE_DESK_SUB_VOXELS = 4;
@@ -475,7 +491,6 @@ public class ShipwrightSetting {
     public static final String SHIP_PART_ENGINES = "Engines";
     public static final String SHIP_PART_OUTBOARD_MOUNTS = "OutboardMounts";
     public static final String SHIP_PART_FAN_PYLONS = "FanPylons";
-    public static final String SHIP_PART_STAR_CAGE = "StarDriveCage";
     public static final int SHIP_SCREW_RADIUS_SUB_VOXELS = 7;
     public static final int SHIP_MOTOR_BLADE_SUB_VOXELS = 2;
     public static final String SHIP_PART_SCREW = "Screw";
@@ -498,8 +513,6 @@ public class ShipwrightSetting {
     public static final int SHIP_ENVELOPE_MIN_TETHER_PAIRS = 2;
     public static final int SHIP_ENVELOPE_TETHER_SPACING = 24;
     public static final float SHIP_ENVELOPE_BELLY_SHARE = 0.7f;
-    public static final int SHIP_ENVELOPE_RINGS = 16;
-    public static final int SHIP_ENVELOPE_SEGMENTS = 16;
     public static final String SHIP_PART_ENVELOPE = "Envelope";
     public static final int SHIP_CONSOLE_PEDESTAL_HALF_SUB_VOXELS = 2;
     public static final int SHIP_CONSOLE_PEDESTAL_INSET_SUB_VOXELS = 2;
@@ -509,11 +522,77 @@ public class ShipwrightSetting {
     public static final int SHIP_ENGINE_HEAD_INSET_SUB_VOXELS = 3;
     public static final int SHIP_OUTBOARD_SHAFT_CLEARANCE_SHAFTS = 2;
     public static final int SHIP_FAN_BASE_SUB_VOXELS = 2;
-    public static final int SHIP_STAR_DRIVE_HEIGHT_SUB_VOXELS = 20;
-    public static final int SHIP_STAR_DRIVE_PLATE_SUB_VOXELS = 2;
-    public static final int SHIP_STAR_DRIVE_CORE_INSET_SUB_VOXELS = 3;
-    public static final String SHIP_PART_STAR_DRIVE = "StarDrive";
     public static final int SHIP_MOORING_POST_TOP_OCTANTS = 2;
+
+    // Shipwright Space Branch
+    public static final String SHIPWRIGHT_PROBLEM_MACHINE_FLOOR = " stands on open floor";
+    public static final String SHIPWRIGHT_PROBLEM_NOZZLE_ROOM = "Another thruster's nozzle already comes out there";
+    public static final String SHIPWRIGHT_PROBLEM_GEAR_FLOOR =
+            "Landing gear folds into the open floor of the bottom deck";
+    public static final String SHIPWRIGHT_PROBLEM_LASER_FLOOR =
+            "A laser turret stands on open floor under the open sky";
+    public static final String SHIP_TEXTURE_ALUMINIUM = "items/standard/Aluminium";
+    public static final String SHIP_TEXTURE_PLASTIC = "items/standard/WhitePlastic";
+    public static final String SHIP_TEXTURE_GLOW = "items/standard/EnergyGlow";
+    public static final String SHIP_PART_THRUSTER_ENGINE = "ThrusterEngine";
+    public static final String SHIP_PART_THRUSTER = "Thruster";
+    public static final int SHIP_NOZZLE_RINGS = 3;
+    public static final int SHIP_NOZZLE_RING_SUB_VOXELS = 8;
+    public static final int SHIP_NOZZLE_THROAT_HALF_SUB_VOXELS = 4;
+    public static final int SHIP_NOZZLE_FLARE_SUB_VOXELS = 2;
+    public static final int SHIP_NOZZLE_WALL_SUB_VOXELS = 2;
+    public static final int SHIP_NOZZLE_HEIGHT_OCTANTS = 2;
+    public static final int SHIP_DUCT_HALF_SUB_VOXELS = 3;
+    public static final String SHIP_PART_GRAVITY_CAGE = "GravityDriveCage";
+    public static final String SHIP_PART_GRAVITY_DRIVE = "GravityDrive";
+    public static final int SHIP_GRAVITY_HEIGHT_SUB_VOXELS = 20;
+    public static final int SHIP_GRAVITY_PLATE_SUB_VOXELS = 2;
+    public static final int SHIP_GRAVITY_CORE_INSET_SUB_VOXELS = 4;
+    public static final String SHIP_PART_LIFE_SUPPORT_CABINET = "LifeSupportCabinet";
+    public static final String SHIP_PART_LIFE_SUPPORT = "LifeSupport";
+    public static final int SHIP_LIFE_CABINET_HEIGHT_SUB_VOXELS = 14;
+    public static final int SHIP_LIFE_TANK_HEIGHT_SUB_VOXELS = 18;
+    public static final int SHIP_LIFE_TANK_INSET_SUB_VOXELS = 2;
+    public static final int SHIP_LIFE_TANK_GAP_SUB_VOXELS = 1;
+    public static final String SHIP_PART_SHIELD_COILS = "ShieldCoils";
+    public static final String SHIP_PART_SHIELD = "ShieldGenerator";
+    public static final int SHIP_SHIELD_BASE_SUB_VOXELS = 3;
+    public static final int SHIP_SHIELD_COLUMN_HALF_SUB_VOXELS = 2;
+    public static final int SHIP_SHIELD_HEIGHT_SUB_VOXELS = 20;
+    public static final int SHIP_SHIELD_COIL_COUNT = 3;
+    public static final int SHIP_SHIELD_COIL_PITCH_SUB_VOXELS = 5;
+    public static final int SHIP_SHIELD_COIL_HALF_SUB_VOXELS = 5;
+    public static final String SHIP_PART_GEAR_HOUSING = "LandingGearHousing";
+    public static final String SHIP_PART_GEAR = "LandingGear";
+    public static final int SHIP_GEAR_HOUSING_SUB_VOXELS = 4;
+    public static final int SHIP_GEAR_HOUSING_INSET_SUB_VOXELS = 2;
+    public static final int SHIP_GEAR_PIVOT_SUB_VOXELS = 4;
+    public static final int SHIP_GEAR_REACH_SUB_VOXELS = 24;
+    public static final int SHIP_GEAR_LEG_HALF_SUB_VOXELS = 2;
+    public static final int SHIP_GEAR_FOOT_SUB_VOXELS = 2;
+    public static final int SHIP_GEAR_FOOT_HALF_HEIGHT_SUB_VOXELS = 3;
+    public static final int SHIP_GEAR_FOOT_HALF_WIDTH_SUB_VOXELS = 6;
+    public static final float SHIP_GEAR_FOLD_DEGREES = 90f;
+    public static final String SHIP_PART_NAVIGATION_PEDESTAL = "NavigationPedestal";
+    public static final String SHIP_PART_NAVIGATION_LAMP = "NavigationLamp";
+    public static final String SHIP_PART_NAVIGATION = "NavigationTable";
+    public static final int SHIP_NAVIGATION_PEDESTAL_HALF_SUB_VOXELS = 4;
+    public static final int SHIP_NAVIGATION_HEIGHT_SUB_VOXELS = 12;
+    public static final int SHIP_NAVIGATION_TOP_SUB_VOXELS = 3;
+    public static final int SHIP_NAVIGATION_LAMP_HALF_SUB_VOXELS = 8;
+    public static final String SHIP_PART_LASER_MOUNT = "LaserMount";
+    public static final String SHIP_PART_LASER = "Laser";
+    public static final int SHIP_LASER_BASE_INSET_SUB_VOXELS = 1;
+    public static final int SHIP_LASER_BASE_SUB_VOXELS = 3;
+    public static final int SHIP_LASER_POST_HALF_SUB_VOXELS = 3;
+    public static final int SHIP_LASER_PIVOT_SUB_VOXELS = 14;
+    public static final int SHIP_LASER_HEAD_HALF_SUB_VOXELS = 5;
+    public static final int SHIP_LASER_HEAD_HALF_HEIGHT_SUB_VOXELS = 3;
+    public static final int SHIP_LASER_BARREL_SUB_VOXELS = 14;
+    public static final int SHIP_LASER_BARREL_OFFSET_SUB_VOXELS = 3;
+    public static final String SHIP_PART_RAMP = "Ramp";
+    public static final int SHIP_RAMP_THICKNESS_SUB_VOXELS = 4;
+    public static final float SHIP_RAMP_OPEN_DEGREES = 30f;
 
     // Shipwright Style Branch
     public static final int SHIP_STYLE_HULL_BANDS = 4;
@@ -540,8 +619,9 @@ public class ShipwrightSetting {
     public static final float SHIP_ENVELOPE_SKIN_MASS = 0.002f;
     public static final String[] SHIP_MATERIAL_TEXTURES = {
             SHIP_TEXTURE_HULL, SHIP_TEXTURE_DECK, SHIP_TEXTURE_WALL, SHIP_TEXTURE_SPAR, SHIP_TEXTURE_SAIL,
-            SHIP_TEXTURE_ROPE };
-    public static final float[] SHIP_MATERIAL_DENSITIES = { 0.2f, 0.15f, 0.15f, 0.08f, 0.05f, 0.05f };
+            SHIP_TEXTURE_ROPE, SHIP_TEXTURE_ALUMINIUM, SHIP_TEXTURE_PLASTIC };
+    public static final float[] SHIP_MATERIAL_DENSITIES = {
+            0.2f, 0.15f, 0.15f, 0.08f, 0.05f, 0.05f, 0.12f, 0.08f };
     public static final float SHIP_MATERIAL_DENSITY_DEFAULT = 0.15f;
     public static final float SHIP_BALLAST_DENSITY = 2.6f;
     public static final float SHIP_MIN_WATERLINE_LENGTH = 3f;
@@ -611,7 +691,7 @@ public class ShipwrightSetting {
     public static final int SHIPWRIGHT_INK_DOOR = 0xB0302AFF;
     public static final int SHIPWRIGHT_INK_FITTING = 0xD07A1EFF;
     public static final int SHIPWRIGHT_INK_ENVELOPE = 0xB8C4CCFF;
-    public static final int SHIPWRIGHT_INK_DRIVE = 0x3A5A7AFF;
+    public static final int SHIPWRIGHT_INK_MACHINE = 0x3A5A7AFF;
     public static final int SHIPWRIGHT_INK_CANNON = 0x454A52FF;
     public static final int SHIPWRIGHT_INK_FURNITURE = 0x7A4C9AFF;
     public static final int SHIPWRIGHT_INK_STAIR_LOW = 0x8CCB72FF;
@@ -627,7 +707,8 @@ public class ShipwrightSetting {
     public static final float SHIPWRIGHT_SAIL_PLAN_SHARE = 0.7f;
     public static final int SHIPWRIGHT_COLOR_SAIL_PLAN = 0xC4B48CB0;
     public static final int[] SHIPWRIGHT_VIEW_COLORS = {
-            0x6B4426FF, 0xB38B5AFF, 0x8A5A32FF, 0xC9A36AFF, 0xEDE3CCFF, 0x3A2A1AFF };
+            0x6B4426FF, 0xB38B5AFF, 0x8A5A32FF, 0xC9A36AFF, 0xEDE3CCFF, 0x3A2A1AFF,
+            0xAFB3B8FF, 0xDCDCD8FF };
     public static final int SHIPWRIGHT_COLOR_DEFAULT = 0x8A8A8AFF;
     public static final float SHIPWRIGHT_VIEW_SHADE_FAR = 0.55f;
     public static final int SHIPWRIGHT_GAUGE_FRAME_TEXELS = 2;
@@ -639,8 +720,8 @@ public class ShipwrightSetting {
 
     // Ship Blueprint Arpg Utility
     public static final int SHIP_PLACE_FIELDS = 2;
-    public static final String[] SHIP_DRIVE_KEYS = { "inboard_motors", "outboard_motors", "fans", "envelopes",
-            "star_drives" };
+    public static final String[] SHIP_MACHINE_KEYS = { "inboard_motors", "outboard_motors", "fans", "envelopes",
+            "thrusters", "gravity_drives", "life_supports", "shields", "landing_gear", "navigation_tables", "lasers" };
     public static final String SHIP_BLUEPRINT_KEY_CATEGORY = "category";
     public static final String SHIP_BLUEPRINT_KEY_STYLE = "style";
     public static final String SHIP_BLUEPRINT_KEY_DECKS = "decks";
@@ -662,6 +743,7 @@ public class ShipwrightSetting {
     public static final String SHIP_BLUEPRINT_KEY_STAIRS = "stairs";
     public static final String SHIP_BLUEPRINT_KEY_LADDERS = "ladders";
     public static final String SHIP_BLUEPRINT_KEY_BOARDING_LADDERS = "boarding_ladders";
+    public static final String SHIP_BLUEPRINT_KEY_RAMPS = "ramps";
     public static final String SHIP_BLUEPRINT_KEY_FURNITURE = "furniture";
     public static final String SHIP_BLUEPRINT_KEY_CELL = "cell";
     public static final String SHIP_BLUEPRINT_KEY_HELM = "helm";
@@ -683,9 +765,12 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_PROBLEM_MAST_ROOM = "A mast needs the hull under it, clear of the others";
     public static final String SHIPWRIGHT_PROBLEM_OCCUPIED = "Something already stands there";
     public static final String SHIPWRIGHT_PROBLEM_ONE_HELM = "A ship is steered from a helm or a console, not both";
+    public static final String SHIPWRIGHT_PROBLEM_KIND_PREFIX = "Not carried by ";
+    public static final String SHIPWRIGHT_PROBLEM_KIND_SUFFIX = ": change what she is under Kind";
     public static final String SHIPWRIGHT_PROBLEM_LOCKED = "Locked: needs ";
     public static final String SHIPWRIGHT_REFUSAL_DECKS_FULL = "No more decks can be laid";
     public static final String SHIPWRIGHT_REFUSAL_LAST_DECK = "A ship needs at least one deck";
+    public static final String SHIPWRIGHT_STATUS_KIND = "Now drawn as ";
     public static final String SHIPWRIGHT_STATUS_STYLED = "Dressed in ";
     public static final String SHIPWRIGHT_STATUS_DESIGNED = "Laid ";
 
@@ -701,6 +786,8 @@ public class ShipwrightSetting {
     public static final int SHIPWRIGHT_PREVIEW_OUTBOARD_DECK_OCTANTS = 2;
     public static final int SHIPWRIGHT_PREVIEW_ENVELOPE_RADIUS_DIVISOR = 4;
     public static final int SHIPWRIGHT_PREVIEW_TETHER_Z_BIT = 2;
+    public static final int SHIPWRIGHT_PREVIEW_SAUCER_HALF_OCTANTS = 4;
+    public static final int SHIPWRIGHT_PREVIEW_SAUCER_DOME_LAYER = 2;
     public static final int SHIPWRIGHT_PREVIEW_STYLE_DECK_SUB_VOXELS = 2;
     public static final int SHIPWRIGHT_PREVIEW_STYLE_SPAR_HALF_SUB_VOXELS = 2;
     public static final int SHIPWRIGHT_PREVIEW_STYLE_SPAR_DIVISOR = 4;
@@ -819,8 +906,10 @@ public class ShipwrightSetting {
     public static final int SHIPWRIGHT_ENTRY_CATALOGUE_TITLE = 15;
     public static final String SHIPWRIGHT_NAME_UNNAMED = "Unnamed ship - click to name";
     public static final String[] SHIPWRIGHT_HINTS = {
+            "A ship floats and sails; an airship and a spaceship fly, and may leave the sky with thrusters and air "
+                    + "aboard",
             "Decks, waists and roofs both sides or one; glass floors the bottom waist, take it up for a diving bay",
-            "Walls, railings and lips; doors, windows, floors, guns, helm or console, motors, star drive, stairs",
+            "Walls and railings; doors, windows, floors, guns; helm or console, motors, flight and space gear, stairs",
             "Pick a style to dress the whole ship, or a design for its sails or its flag",
             "Step a mast on the centre line; its height, sails and rigging follow from the hull",
             "Pick an item below and set it down; a cannon stands on a gun platform set in Fittings" };
@@ -860,6 +949,16 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_FORMAT_WATER = "Waterline %.1f up, %.1f to spare";
     public static final String SHIPWRIGHT_FORMAT_BUOYANCY = "%.0f t, %.0f t ballast; floats %.0f%% more";
     public static final String SHIPWRIGHT_FORMAT_SPEED = "Top speed %.1f in a breeze, %.1f in a gale";
+    public static final String SHIPWRIGHT_FORMAT_LIFT = "Lifts %.0f t, weighs %.0f t";
+    public static final String SHIPWRIGHT_FORMAT_GROUNDED = "Cannot fly! Lifts %.0f t, weighs %.0f t";
+    public static final String SHIPWRIGHT_FORMAT_LIFT_SHARES = "Gas lifts %.0f t, thrusters %.0f t";
+    public static final String SHIPWRIGHT_TEXT_SPACE_THRUST = "Space: needs thrusters that lift her alone";
+    public static final String SHIPWRIGHT_TEXT_SPACE_AIR = "Space: close the hull, or add shield and air";
+    public static final String SHIPWRIGHT_TEXT_SPACE_SEALED = "Space: ready, her hull is closed";
+    public static final String SHIPWRIGHT_TEXT_SPACE_SHIELDED = "Space: ready under her shield";
+    public static final String SHIPWRIGHT_FORMAT_LEGS = "Lands on %d legs";
+    public static final String SHIPWRIGHT_TEXT_RAMP_LEGS = "Her ramp needs landing gear to open";
+    public static final String SHIPWRIGHT_TEXT_NO_LEGS = "No landing gear: she lands on her belly";
     public static final int SHIPWRIGHT_ENTRY_SIZE = 12;
     public static final String SHIPWRIGHT_FORMAT_SIZE = "%.1f x %.1f blocks, %d decks, %d sails";
     public static final int SHIPWRIGHT_ENTRY_TRIANGLES = 13;

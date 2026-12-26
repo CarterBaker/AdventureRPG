@@ -119,16 +119,12 @@ public class VehicleHandle extends HandlePackage {
         return vehicleData.getClothDesignTiles()[clothIndex];
     }
 
-    public boolean hasEnvelope() {
-        return vehicleData.getEnvelopePart() != EngineSetting.INDEX_NOT_FOUND;
+    public boolean isFlying() {
+        return vehicleData.getCategory().isFlying();
     }
 
-    public VehiclePartStruct getEnvelope() {
-        return getPart(vehicleData.getEnvelopePart());
-    }
-
-    public boolean hasStarDrive() {
-        return vehicleData.getStarDrivePart() != EngineSetting.INDEX_NOT_FOUND;
+    public VehicleFlightStruct getFlight() {
+        return vehicleData.getFlight();
     }
 
     public SubVoxelGridStruct getSolidGrid() {

@@ -9,6 +9,7 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipOctantGridStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPiece;
 import application.bootstrap.shipwrightpipeline.util.ShipCellUtility;
 import application.bootstrap.shipwrightpipeline.util.ShipRopeUtility;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import engine.root.BranchPackage;
@@ -84,7 +85,7 @@ class ShipwrightRigBranch extends BranchPackage {
         int deck = shipwrightHullBranch.findColumnTop(shipLayoutStruct, stem, center);
         int startX = shipLayoutStruct.getOriginX() + stem + 1 - ShipwrightSetting.SHIP_BOWSPRIT_INBOARD;
         int endX = shipLayoutStruct.getOriginX() + stem + 1 + resolveBowspritLength(shipLayoutStruct);
-        VehiclePartStruct bowspritVehiclePartStruct = createPart(
+        VehiclePartStruct bowspritVehiclePartStruct = ShipwrightDriveBranch.createPart(
                 ShipwrightSetting.SHIP_PART_BOWSPRIT, VehiclePartRole.STRUCTURE, ShipwrightSetting.SHIP_TEXTURE_SPAR);
         int rise = 0;
 
@@ -138,11 +139,11 @@ class ShipwrightRigBranch extends BranchPackage {
     void addRig(ShipBlueprintStruct shipBlueprintStruct, ShipLayoutStruct shipLayoutStruct) {
 
         ObjectArrayList<ShipMastStruct> masts = shipBlueprintStruct.getMasts();
-        VehiclePartStruct topsVehiclePartStruct = createPart(
+        VehiclePartStruct topsVehiclePartStruct = ShipwrightDriveBranch.createPart(
                 ShipwrightSetting.SHIP_PART_TOPS, VehiclePartRole.STRUCTURE, ShipwrightSetting.SHIP_TEXTURE_DECK);
-        VehiclePartStruct staysVehiclePartStruct = createPart(
+        VehiclePartStruct staysVehiclePartStruct = ShipwrightDriveBranch.createPart(
                 ShipwrightSetting.SHIP_PART_STAYS, VehiclePartRole.RIGGING, ShipwrightSetting.SHIP_TEXTURE_ROPE);
-        VehiclePartStruct channelsVehiclePartStruct = createPart(
+        VehiclePartStruct channelsVehiclePartStruct = ShipwrightDriveBranch.createPart(
                 ShipwrightSetting.SHIP_PART_CHANNELS, VehiclePartRole.STRUCTURE, ShipwrightSetting.SHIP_TEXTURE_HULL);
         ObjectArrayList<VehiclePartStruct> canvas = new ObjectArrayList<>();
 
@@ -219,7 +220,7 @@ class ShipwrightRigBranch extends BranchPackage {
                 mastName,
                 VehiclePartRole.MAST,
                 ShipwrightSetting.SHIP_TEXTURE_SPAR,
-                ShipwrightSetting.SHIP_LINK_NONE,
+                VehicleSetting.VEHICLE_LINK_NONE,
                 new Vector3(
                         (x + ShipwrightSetting.SHIP_MAST_OCTANTS * EngineSetting.HALF) * octant * scale,
                         (foot + 1) * octant * scale,
@@ -347,7 +348,7 @@ class ShipwrightRigBranch extends BranchPackage {
             boolean nest,
             VehiclePartStruct channelsVehiclePartStruct) {
 
-        VehiclePartStruct shroudsVehiclePartStruct = createPart(
+        VehiclePartStruct shroudsVehiclePartStruct = ShipwrightDriveBranch.createPart(
                 mastName + ShipwrightSetting.SHIP_PART_SHROUDS_SUFFIX, VehiclePartRole.LADDER,
                 ShipwrightSetting.SHIP_TEXTURE_RATLINES);
         int octant = ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
@@ -456,10 +457,10 @@ class ShipwrightRigBranch extends BranchPackage {
         if (top <= bottom)
             return;
 
-        VehiclePartStruct ladderVehiclePartStruct = createPart(
+        VehiclePartStruct ladderVehiclePartStruct = ShipwrightDriveBranch.createPart(
                 mastName + ShipwrightSetting.SHIP_PART_MAST_LADDER_SUFFIX, VehiclePartRole.LADDER,
                 ShipwrightSetting.SHIP_TEXTURE_RUNGS);
-        VehiclePartStruct railsVehiclePartStruct = createPart(
+        VehiclePartStruct railsVehiclePartStruct = ShipwrightDriveBranch.createPart(
                 mastName + ShipwrightSetting.SHIP_PART_MAST_LADDER_RAILS_SUFFIX, VehiclePartRole.LADDER,
                 ShipwrightSetting.SHIP_TEXTURE_SPAR);
 
@@ -603,9 +604,9 @@ class ShipwrightRigBranch extends BranchPackage {
         int middleZ = ShipwrightSetting.SHIP_SHEET_HALF_BREADTH * octant;
         int top = head + ShipwrightSetting.SHIP_FLAG_STAFF_OCTANTS * octant;
         int hoist = middleX - staff / EngineSetting.HALVES_PER_WHOLE;
-        VehiclePartStruct staffVehiclePartStruct = createPart(
+        VehiclePartStruct staffVehiclePartStruct = ShipwrightDriveBranch.createPart(
                 ShipwrightSetting.SHIP_PART_FLAG_STAFF, VehiclePartRole.STRUCTURE, ShipwrightSetting.SHIP_TEXTURE_SPAR);
-        VehiclePartStruct flagVehiclePartStruct = createPart(
+        VehiclePartStruct flagVehiclePartStruct = ShipwrightDriveBranch.createPart(
                 ShipwrightSetting.SHIP_PART_FLAG, VehiclePartRole.FLAG, ShipwrightSetting.SHIP_TEXTURE_FLAG);
 
         staffVehiclePartStruct.addBox(middleX - staff / EngineSetting.HALVES_PER_WHOLE, head,
@@ -713,12 +714,5 @@ class ShipwrightRigBranch extends BranchPackage {
             return ShipwrightSetting.SHIP_MAST_NAMES[fromBow];
 
         return ShipwrightSetting.SHIP_MAST_NAME_PREFIX + (fromBow + 1);
-    }
-
-    // Utility \\
-
-    private VehiclePartStruct createPart(String partName, VehiclePartRole role, String textureName) {
-        return new VehiclePartStruct(
-                partName, role, textureName, ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
     }
 }

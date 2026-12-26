@@ -9,11 +9,10 @@ import engine.util.mathematics.vectors.Vector4Int;
 public class PrecipitationInstance extends InstancePackage {
 
     /*
-     * One grid's precipitation: intensity, snow share, drift wind, and a ring
-     * buffer of column tops around the focal entity so rain and snow stop at
-     * the first block or item. Heights are sub-voxels, PRECIPITATION_HEIGHTS_PER_BLOCK
-     * to a block, packed exactly as the PrecipitationData UBO reads them, and
-     * unknown columns read as sheltered.
+     * One grid's precipitation: intensity, snow share, drift wind, how far around the viewer a vehicle keeps it off,
+     * and a ring buffer of column tops around the focal entity so rain and snow stop at the first block or item.
+     * Heights are sub-voxels, PRECIPITATION_HEIGHTS_PER_BLOCK to a block, packed exactly as the PrecipitationData UBO
+     * reads them, and unknown columns read as sheltered.
      */
 
     // Map
@@ -27,6 +26,7 @@ public class PrecipitationInstance extends InstancePackage {
 
     // State
     private Vector4 state;
+    private float shelterReach;
 
     // Constructor \\
 
@@ -132,6 +132,10 @@ public class PrecipitationInstance extends InstancePackage {
         state.set(intensity, snow, windX, windZ);
     }
 
+    public void setShelterReach(float shelterReach) {
+        this.shelterReach = shelterReach;
+    }
+
     public boolean isFalling() {
         return state.x > 0f;
     }
@@ -148,5 +152,9 @@ public class PrecipitationInstance extends InstancePackage {
 
     public Vector4 getState() {
         return state;
+    }
+
+    public float getShelterReach() {
+        return shelterReach;
     }
 }

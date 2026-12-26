@@ -57,6 +57,10 @@ public class ItemDefinitionHandle extends HandlePackage {
         return itemDefinitionData.getWeight();
     }
 
+    public ValueMapStruct getMakeup() {
+        return itemDefinitionData.getMakeup();
+    }
+
     public boolean isSolid() {
         return itemDefinitionData.isSolid();
     }
@@ -285,5 +289,13 @@ public class ItemDefinitionHandle extends HandlePackage {
 
     public boolean isLandDeed() {
         return itemDefinitionData.isLandDeed();
+    }
+
+    public String getTaughtRecipeName() {
+        return itemDefinitionData.getTaughtRecipeName();
+    }
+
+    public boolean isRecipePaper() {
+        return itemDefinitionData.isRecipePaper();
     }
 }

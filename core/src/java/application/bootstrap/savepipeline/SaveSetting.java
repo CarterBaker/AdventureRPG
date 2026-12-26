@@ -16,6 +16,8 @@ public class SaveSetting {
     // Universe Save Branch
     public static final long EPOCH_NONE = Long.MIN_VALUE;
     public static final String UNIVERSE_SAVE_KEY_EPOCH = "epoch";
+    public static final String UNIVERSE_SAVE_KEY_SEED = "seed";
+    public static final String UNIVERSE_SAVE_KEY_HISTORY_SEED = "history_seed";
 
     // World Memory Instance
     public static final double WORLD_MEMORY_NEVER_FALLEN = Double.POSITIVE_INFINITY;
@@ -42,7 +44,23 @@ public class SaveSetting {
     public static final String ITEM_ARPG_KEY_COUNT = "count";
     public static final String ITEM_ARPG_KEY_OWNER = "owner";
     public static final String ITEM_ARPG_KEY_STOLEN = "stolen";
+    public static final String ITEM_ARPG_KEY_CRAFTED = "crafted";
     public static final String ITEM_ARPG_KEY_CONTENTS = "contents";
+    public static final String ITEM_ARPG_KEY_WORK = "work";
+    public static final String WORK_ARPG_KEY_RECIPE = "recipe";
+    public static final String WORK_ARPG_KEY_KIND = "kind";
+    public static final String WORK_ARPG_KEY_BATCHES = "batches";
+    public static final String WORK_ARPG_KEY_AUTOMATIC = "automatic";
+    public static final String WORK_ARPG_KEY_PIECE = "piece";
+    public static final String WORK_ARPG_KEY_STEP = "step";
+    public static final String WORK_ARPG_KEY_STROKES = "strokes";
+    public static final String WORK_ARPG_KEY_HEATING_STROKES = "heating_strokes";
+    public static final String WORK_ARPG_KEY_CARE = "care";
+    public static final String WORK_ARPG_KEY_REHEATING = "reheating";
+    public static final String WORK_ARPG_KEY_STARTED = "started";
+    public static final String WORK_ARPG_KEY_HEATED = "heated";
+    public static final String WORK_ARPG_KEY_SPENT = "spent";
+    public static final String WORK_RECIPE_NONE = "";
     public static final String ITEM_ARPG_KEY_LOOK = "look";
     public static final String ITEM_ARPG_KEY_LEVEL = "level";
     public static final String ITEM_ARPG_KEY_TIER = "tier";
@@ -135,6 +153,7 @@ public class SaveSetting {
     public static final String WORLD_MEMORY_KEY_TAKEN = "taken";
     public static final String WORLD_MEMORY_KEY_GIVEN = "given";
     public static final String WORLD_MEMORY_KEY_MATERIALS = "materials";
+    public static final String WORLD_MEMORY_KEY_REMAINS = "remains";
     public static final String WORLD_MEMORY_KEY_CRIMES = "crimes";
     public static final String WORLD_MEMORY_KEY_CRIME = "crime";
     public static final String WORLD_MEMORY_KEY_X = "x";
@@ -158,4 +177,32 @@ public class SaveSetting {
     public static final String WORLD_MEMORY_KEY_CHANGE = "change";
     public static final String WORLD_MEMORY_KEY_UNTIL = "until";
     public static final String WORLD_MEMORY_KEY_SETTLEMENT = "settlement";
+
+    // Remains Arpg Branch
+    public static final String REMAINS_BOX_NONE = "";
+    public static final String REMAINS_KEY_CHUNK_X = "chunk_x";
+    public static final String REMAINS_KEY_CHUNK_Z = "chunk_z";
+    public static final String REMAINS_KEY_CLEAR_DAY = "clear_day";
+    public static final String REMAINS_KEY_IDENTITY = "identity";
+    public static final String REMAINS_KEY_KILLER = "killer";
+    public static final String REMAINS_KEY_LAWFUL = "lawful";
+    public static final String REMAINS_KEY_DIVISIBLE = "divisible";
+    public static final String REMAINS_KEY_DAY = "day";
+    public static final String REMAINS_KEY_LEVEL = "level";
+    public static final String REMAINS_KEY_HEALTH = "health";
+    public static final String REMAINS_KEY_FOUND = "found";
+    public static final String REMAINS_KEY_TEMPLATE = "template";
+    public static final String REMAINS_KEY_LOOK = "look";
+    public static final String REMAINS_KEY_VESSEL = "vessel";
+    public static final String REMAINS_KEY_WORN = "worn";
+    public static final String REMAINS_KEY_PARTS = "parts";
+    public static final String REMAINS_KEY_NAME = "name";
+    public static final String REMAINS_KEY_WOUND = "wound";
+    public static final String REMAINS_KEY_X = "x";
+    public static final String REMAINS_KEY_Y = "y";
+    public static final String REMAINS_KEY_Z = "z";
+    public static final String REMAINS_KEY_TURN_W = "turn_w";
+    public static final String REMAINS_KEY_TURN_X = "turn_x";
+    public static final String REMAINS_KEY_TURN_Y = "turn_y";
+    public static final String REMAINS_KEY_TURN_Z = "turn_z";
 }

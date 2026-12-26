@@ -59,10 +59,22 @@ public class UniverseManager extends ManagerPackage {
         return activeUniverseHandle.getCalendarName();
     }
 
-    // Planet \\
+    // Universe \\
 
     public float getScale() {
         return activeUniverseHandle.getScale();
+    }
+
+    public long getSeed() {
+        return activeUniverseHandle.getSeed();
+    }
+
+    public long getHistorySeed() {
+        return activeUniverseHandle.getHistorySeed();
+    }
+
+    public ObjectArrayList<StarSystemStruct> getStarSystems() {
+        return activeUniverseHandle.getStarSystems();
     }
 
     public boolean hasPlanet(String planetName) {

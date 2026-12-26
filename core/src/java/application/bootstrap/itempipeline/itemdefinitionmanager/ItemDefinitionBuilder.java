@@ -39,6 +39,7 @@ import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import application.bootstrap.savepipeline.library.SaveLibrary;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
+import application.bootstrap.universepipeline.substancemanager.SubstanceManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
 import engine.root.BuilderPackage;
@@ -71,20 +72,24 @@ class ItemDefinitionBuilder extends BuilderPackage {
      * into words. A tool names its tool type, whose model it is drawn with unless it names its own mesh, and the
      * highest break tier it can break. A "weapon" names the weapon the item is wielded with, loaded on demand; one that
      * names none fights with the default item weapon. An "instrument" names the instrument the item is played as,
-     * loaded on demand the same way; one that names none plays nothing. "stats" names what the item grants from the
-     * stat registry, and "skill" the skill its use trains. A stackable item holds up to its stack size in one item,
-     * which a container cannot. An item's "actions" each name a "trigger", optionally the item held "with" it, whether
-     * it "consumes" one of that, and the model "parts" it must be aimed at, and the item it "becomes"; one may "fire"
-     * an item from a "muzzle" in model sub-voxels along an "aim" at a "speed". "pick_up_as" names the item it is picked
-     * up as, and "plants" the tree a seed grows into. "sows" names the covering an item lays over the block it is used
-     * on and "nurtures" the levels it adds there, which a sower must name; an item that only nurtures feeds whatever
+     * loaded on demand the same way; one that names none plays nothing. "made_of" names the substances it is made of,
+     * each with its share of its weight, which every item must say. "stats" names what the item grants from the stat
+     * registry, and "skill" the skill its use trains. A stackable item holds up to its stack size in one item, which a
+     * container cannot. An item's "actions" each name a "trigger", optionally the item held "with" it, whether it
+     * "consumes" one of that, and the model "parts" it must be aimed at, and the item it "becomes"; one may "fire" an
+     * item from a "muzzle" in model sub-voxels along an "aim" at a "speed". "pick_up_as" names the item it is picked up
+     * as, and "plants" the tree a seed grows into. "sows" names the covering an item lays over the block it is used on
+     * and "nurtures" the levels it adds there, which a sower must name; an item that only nurtures feeds whatever
      * already covers the block. A container carries no actions, so its contents are never lost. "station" names the
-     * work an item opens where it stands, as a drafting table opens the shipwright, which a container cannot also be.
+     * work an item opens where it stands, as a drafting table opens the shipwright, which a container cannot also be; a
+     * workshop station must be one, its container the open top things are worked on, lying over its model at an offset,
+     * of any size and with no lid.
      * "value" is what one of an item is worth in silver, and "coin" names what one that is money is called when
      * counted, as gold, worth a whole number of silver. "surfaces" are the boxes of empty room over the tops and boards
      * of a piece of furniture that a shop sets its goods out in. A "blueprint" names the "library" a paper's design is
      * copied into, the asset it is copied from as its "source" and the "name" it is kept under. "claim_blocks" makes a
-     * paper the deed to a square of land that many blocks across. Bootstrap-only.
+     * paper the deed to a square of land that many blocks across, and "teaches" one that sets down the recipe it
+     * names. Bootstrap-only.
      */
 
     // Internal
@@ -102,6 +107,7 @@ class ItemDefinitionBuilder extends BuilderPackage {
     private StatManager statManager;
     private SkillManager skillManager;
     private SoundCueManager soundCueManager;
+    private SubstanceManager substanceManager;
     private PaintedMeshBranch paintedMeshBranch;
     private WornModelBranch wornModelBranch;
 
@@ -135,6 +141,7 @@ class ItemDefinitionBuilder extends BuilderPackage {
         this.statManager = get(StatManager.class);
         this.soundCueManager = get(SoundCueManager.class);
         this.skillManager = get(SkillManager.class);
+        this.substanceManager = get(SubstanceManager.class);
         this.paintedMeshBranch = get(PaintedMeshBranch.class);
         this.wornModelBranch = get(WornModelBranch.class);
     }
@@ -171,7 +178,7 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 ItemSetting.ITEM_DISPLAY_NAME_NONE);
 
         if (displayName.isEmpty())
-            displayName = toDisplayName(localName);
+            displayName = ItemRegistryUtility.toDisplayName(localName);
 
         String description = ArpgUtility.getString(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_DESCRIPTION,
                 ItemSetting.ITEM_DESCRIPTION_NONE);
@@ -199,9 +206,14 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 itemArpg, meshManager.getMeshHandleFromMeshID(meshID), itemName);
         SubVoxelModelStruct subVoxelModelStruct = parseModel(meshPath, itemName);
         ItemShapeStruct itemShapeStruct = parseShape(itemArpg, subVoxelModelStruct, itemName);
-        ContainerSpaceStruct containerSpaceStruct = parseContainerSpace(itemArpg, subVoxelModelStruct, itemShapeStruct,
-                itemName);
-        MeshData openMeshData = buildOpenMesh(itemArpg, subVoxelModelStruct, containerSpaceStruct, itemName);
+        ItemStation station = ArpgUtility.getEnum(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_STATION, ItemStation.class,
+                ItemStation.NONE);
+        ContainerSpaceStruct containerSpaceStruct = station == ItemStation.WORKSHOP
+                ? parseStationSpace(itemArpg, subVoxelModelStruct, itemShapeStruct, itemName)
+                : parseContainerSpace(itemArpg, subVoxelModelStruct, itemShapeStruct, itemName);
+        MeshData openMeshData = station == ItemStation.WORKSHOP
+                ? null
+                : buildOpenMesh(itemArpg, subVoxelModelStruct, containerSpaceStruct, itemName);
         MeshData pocketMeshData = buildPocketMesh(containerSpaceStruct);
 
         if (stackSize > 1 && containerSpaceStruct != null)
@@ -218,10 +230,8 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 ItemSetting.ITEM_PLANTS_NONE);
         String sowsCoveringName = parseSows(itemArpg, plantsTreeName, itemName);
         int nurtureLevels = parseNurtures(itemArpg, sowsCoveringName, itemName);
-        ItemStation station = ArpgUtility.getEnum(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_STATION, ItemStation.class,
-                ItemStation.NONE);
 
-        if (station != ItemStation.NONE && containerSpaceStruct != null)
+        if (station != ItemStation.NONE && station != ItemStation.WORKSHOP && containerSpaceStruct != null)
             throwException("Item '" + itemName + "' is both a container and a station; activating it could only "
                     + "open one of them.");
 
@@ -236,6 +246,7 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 description,
                 itemCategoryID,
                 weight,
+                substanceManager.parseMakeup(itemArpg, "Item '" + itemName + "' makeup"),
                 solid,
                 ArpgUtility.getString(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_SHATTERS_INTO,
                 ItemSetting.ITEM_SHATTERS_NONE),
@@ -268,7 +279,9 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 parseSurfaces(itemArpg, subVoxelModelStruct, itemName),
                 parseBlueprint(itemArpg),
                 ArpgUtility.getInt(
-                        itemArpg, ItemSetting.ITEM_DEFINITION_KEY_CLAIM_BLOCKS, ItemSetting.ITEM_CLAIM_NONE));
+                        itemArpg, ItemSetting.ITEM_DEFINITION_KEY_CLAIM_BLOCKS, ItemSetting.ITEM_CLAIM_NONE),
+                ArpgUtility.getString(
+                        itemArpg, ItemSetting.ITEM_DEFINITION_KEY_TEACHES, ItemSetting.ITEM_TEACHES_NONE));
 
         ItemDefinitionHandle itemDefinitionHandle = create(ItemDefinitionHandle.class);
 
@@ -614,15 +627,7 @@ class ItemDefinitionBuilder extends BuilderPackage {
                     + "block, so its lid has a block of clearance to open into.");
 
         ArpgObjectStruct containerArpg = itemArpg.getAsObject(ItemSetting.ITEM_DEFINITION_KEY_CONTAINER);
-        Vector3Int size = parseVector(containerArpg);
-
-        if (size.x <= 0 || size.y <= 0 || size.z <= 0)
-            throwException("Item '" + itemName + "' declares a container with a non-positive size.");
-
-        if (size.x * size.y * size.z > ItemSetting.CONTAINER_MAX_CELLS)
-            throwException("Item '" + itemName + "' declares a container over the limit of "
-                    + ItemSetting.CONTAINER_MAX_CELLS + " sub-voxels.");
-
+        Vector3Int size = parseContainerSize(containerArpg, itemName);
         String textureName = ArpgUtility.getString(containerArpg, ItemSetting.ITEM_DEFINITION_KEY_TEXTURE,
                 ItemSetting.CONTAINER_TEXTURE_NONE);
         LidClearanceStruct lidClearanceStruct = parseLidClearance(containerArpg, subVoxelModelStruct, itemShapeStruct,
@@ -633,7 +638,8 @@ class ItemDefinitionBuilder extends BuilderPackage {
                     size,
                     null,
                     textureName.isEmpty() ? subVoxelModelStruct.getPart(0).getTextureName() : textureName,
-                    lidClearanceStruct);
+                    lidClearanceStruct,
+                    null);
 
         if (!textureName.isEmpty())
             throwException("Item '" + itemName + "' names a pocket texture for a container inside its own model.");
@@ -642,7 +648,43 @@ class ItemDefinitionBuilder extends BuilderPackage {
 
         validateSpace(subVoxelModelStruct, size, offset, itemName);
 
-        return new ContainerSpaceStruct(size, offset, null, lidClearanceStruct);
+        return new ContainerSpaceStruct(size, offset, null, lidClearanceStruct, null);
+    }
+
+    private Vector3Int parseContainerSize(ArpgObjectStruct containerArpg, String itemName) {
+
+        Vector3Int size = parseVector(containerArpg);
+
+        if (size.x <= 0 || size.y <= 0 || size.z <= 0)
+            throwException("Item '" + itemName + "' declares a container with a non-positive size.");
+
+        if (size.x * size.y * size.z > ItemSetting.CONTAINER_MAX_CELLS)
+            throwException("Item '" + itemName + "' declares a container over the limit of "
+                    + ItemSetting.CONTAINER_MAX_CELLS + " sub-voxels.");
+
+        return size;
+    }
+
+    private ContainerSpaceStruct parseStationSpace(
+            ArpgObjectStruct itemArpg,
+            SubVoxelModelStruct subVoxelModelStruct,
+            ItemShapeStruct itemShapeStruct,
+            String itemName) {
+
+        ArpgObjectStruct containerArpg =
+                ArpgUtility.validateObject(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_CONTAINER);
+        Vector3Int size = parseContainerSize(containerArpg, itemName);
+        Vector3Int offset = parseVector(
+                ArpgUtility.validateObject(containerArpg, ItemSetting.ITEM_DEFINITION_KEY_OFFSET));
+
+        validateClear(
+                subVoxelModelStruct,
+                new int[] { offset.x, offset.y, offset.z },
+                new int[] { offset.x + size.x, offset.y + size.y, offset.z + size.z },
+                itemName);
+
+        return new ContainerSpaceStruct(
+                size, offset, null, new LidClearanceStruct(new int[0], new int[0], new int[0]), itemShapeStruct);
     }
 
     private Vector3Int parseVector(ArpgObjectStruct vectorArpg) {
@@ -666,6 +708,10 @@ class ItemDefinitionBuilder extends BuilderPackage {
             if (min[axis] < 0 || max[axis] > resolution)
                 throwException("Item '" + itemName + "' declares a container that does not fit inside its model.");
 
+        validateClear(subVoxelModelStruct, min, max, itemName);
+    }
+
+    private void validateClear(SubVoxelModelStruct subVoxelModelStruct, int[] min, int[] max, String itemName) {
         for (int z = min[EngineSetting.AXIS_Z]; z <= max[EngineSetting.AXIS_Z]; z++)
             for (int y = min[EngineSetting.AXIS_Y]; y <= max[EngineSetting.AXIS_Y]; y++)
                 for (int x = min[EngineSetting.AXIS_X]; x <= max[EngineSetting.AXIS_X]; x++) {
@@ -978,16 +1024,5 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 vectorArpg.get(EngineSetting.AXIS_X).getAsFloat(),
                 vectorArpg.get(EngineSetting.AXIS_Y).getAsFloat(),
                 vectorArpg.get(EngineSetting.AXIS_Z).getAsFloat());
-    }
-
-    // Text \\
-
-    private String toDisplayName(String localName) {
-
-        String spaced = String.join(
-                ItemSetting.ITEM_NAME_WORD_SEPARATOR,
-                localName.split(ItemSetting.ITEM_NAME_WORD_BOUNDARY_PATTERN));
-
-        return Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
     }
 }

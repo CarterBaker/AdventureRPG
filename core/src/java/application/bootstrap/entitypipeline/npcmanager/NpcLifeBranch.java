@@ -22,35 +22,34 @@ import engine.root.EngineSetting;
 class NpcLifeBranch extends BranchPackage {
 
     /*
-     * The lives of residents for NpcManager, drawn from noise and the
-     * calendar and never saved, so the same world always holds the same
-     * people and who holds a spot or a home on any day is decided by code as
-     * the world's ground is, worked out from that day alone and never walked
-     * from the world's start: a world left unvisited for centuries is found
-     * aged, dead and replaced as it would have been at the cost of a world
-     * visited yesterday. Every line of holders is cut into tenures
-     * (resolveTenure(), resolveTenureStart()), one keeper to each, each
-     * lasting about as long as its race takes to come of age and some years
-     * more, its start strayed later by a draw. Every age, lifespan and
-     * handing on is drawn by the being's identity salted with the world's
-     * seed (draw()), and the being itself, its gender, looks and nature, by
-     * its identity alone (drawBeing()). describe() gives one being its life,
-     * gender, looks and traits, a child taking after the parents it inherits
-     * from in each by a draw of its own: every color kept from one of them by
-     * chance, its shapes leaning toward theirs, and each of their traits its
-     * pool holds inherited by chance. trace() finds whoever holds a spot set
-     * by hand now: its tenure's holder, of age as it takes the spot, the last
-     * holder's child when a draw says so and one was born in time, a
-     * newcomer otherwise, and when the holder has died before the tenure ends
-     * a newcomer standing in from that day. A family's looks and nature are
-     * passed down for at most NPC_INHERIT_ERA_TENURES tenures before a line
-     * draws them afresh, so describing anyone looks back a bounded way.
-     * NpcHouseholdBranch lays a home's tenures through the same draws. Every
-     * life ends no later than the day the world's saves say the being fell
-     * by a blow, so a death in play runs through everything traced after it.
-     * isCheckDue() spaces out the looks taken over residents, and isUnseen()
-     * says whether one may come, go or be stood anew without any player
-     * seeing it.
+     * The lives of residents for NpcManager, drawn from noise and the calendar
+     * and never saved, so the same world always holds the same people and who
+     * holds a spot or a home on any day is decided by code as the world's
+     * ground is, worked out from that day alone and never walked from the
+     * world's start: a world left unvisited for centuries is found aged, dead
+     * and replaced as it would have been at the cost of a world visited
+     * yesterday. Every line of holders is cut into tenures (resolveTenure(),
+     * resolveTenureStart()), one keeper to each, each lasting about as long as
+     * its race takes to come of age and some years more, its start strayed
+     * later by a draw. Every age, lifespan and handing on is drawn by the
+     * being's identity salted with the world's history seed (draw()), and the
+     * being itself, its gender, looks and nature, by its identity alone
+     * (drawBeing()). describe() gives one being its life, gender, looks and
+     * traits, a child taking after the parents it inherits from in each by a
+     * draw of its own: every color kept from one of them by chance, its shapes
+     * leaning toward theirs, and each of their traits its pool holds inherited
+     * by chance. trace() finds whoever holds a spot set by hand now: its
+     * tenure's holder, of age as it takes the spot, the last holder's child
+     * when a draw says so and one was born in time, a newcomer otherwise, and
+     * when the holder has died before the tenure ends a newcomer standing in
+     * from that day. A family's looks and nature are passed down for at most
+     * NPC_INHERIT_ERA_TENURES tenures before a line draws them afresh, so
+     * describing anyone looks back a bounded way. NpcHouseholdBranch lays a
+     * home's tenures through the same draws. Every life ends no later than the
+     * day the world's saves say the being fell by a blow, so a death in play
+     * runs through everything traced after it. isCheckDue() spaces out the
+     * looks taken over residents, and isUnseen() says whether one may come, go
+     * or be stood anew without any player seeing it.
      */
 
     // Internal
@@ -64,7 +63,7 @@ class NpcLifeBranch extends BranchPackage {
     private NpcLineageStruct holderNpcLineageStruct;
     private NpcLineageStruct parentNpcLineageStruct;
     private WorldHandle worldHandle;
-    private long worldSeed;
+    private long historySeed;
 
     // Scratch
     private short[] parentTraitScratch;
@@ -280,11 +279,11 @@ class NpcLifeBranch extends BranchPackage {
     void prepare(WorldHandle worldHandle) {
 
         this.worldHandle = worldHandle;
-        this.worldSeed = worldHandle.getSeed();
+        this.historySeed = worldHandle.getHistorySeed();
     }
 
     float draw(long identity, long salt) {
-        return BiomeFieldUtility.hash01(identity ^ salt ^ worldSeed);
+        return BiomeFieldUtility.hash01(identity ^ salt ^ historySeed);
     }
 
     long resolveWindow(float seconds) {
@@ -298,6 +297,10 @@ class NpcLifeBranch extends BranchPackage {
 
     float drawAt(long identity, long salt, long window) {
         return draw(identity ^ (window * EntitySetting.NPC_WINDOW_MIX), salt);
+    }
+
+    int drawIndex(long identity, long salt, long window, int count) {
+        return Math.min(count - 1, (int) (drawAt(identity, salt, window) * count));
     }
 
     float drawBeing(long identity, long salt) {

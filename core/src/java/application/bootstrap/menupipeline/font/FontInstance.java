@@ -1,11 +1,13 @@
 package application.bootstrap.menupipeline.font;
 
 import application.bootstrap.menupipeline.MenuSetting;
+import application.bootstrap.menupipeline.element.TextAlign;
 import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.texture.TextureHandle;
 import application.bootstrap.shaderpipeline.uniforms.UniformAttributeStruct;
 import application.bootstrap.shaderpipeline.uniforms.UniformStruct;
+import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import engine.util.mathematics.vectors.Vector4;
 
@@ -15,7 +17,9 @@ public class FontInstance extends InstancePackage {
      * Per-label font state: its color material, a glyph layout rebuilt by setText() only when the text changes and cut
      * back to a width behind an ellipsis by fitWidth() only when that width changes, and screen-space instance data
      * rebuilt by prepareComposite() only when the layout, scale or position change, so a label drawn unchanged frame
-     * after frame lays nothing out again.
+     * after frame lays nothing out again. flowText() lays text over a label's lines instead: broken at spaces where the
+     * width runs out, drawn smaller until it fits them, on baselines that stay put whatever letters stand on them, with
+     * a caret, when the label has one, blinking over the text at the place typed text goes in, moving none of it.
      */
 
     // Internal
@@ -29,9 +33,23 @@ public class FontInstance extends InstancePackage {
     private String laidText;
     private float fittedWidth;
 
+    // Flow
+    private String flowedText;
+    private float flowedWidth;
+    private float flowedLineHeight;
+    private float flowedFontSize;
+    private float flowedMinFontSize;
+    private int flowedCaret;
+    private float flowedScale;
+
+    // Caret
+    private boolean caretLaid;
+    private boolean caretMoved;
+    private boolean caretShown;
+    private float caretSince;
+
     // Instances
     private float[] instanceData;
-    private int instanceDataVersion;
 
     // Transform Cache
     private float lastScreenX;
@@ -104,6 +122,8 @@ public class FontInstance extends InstancePackage {
     private void layoutWhole(String text) {
 
         laidText = text;
+        flowedText = null;
+        caretLaid = false;
         fittedWidth = Float.NaN;
         glyphCount = 0;
         textWidth = 0f;
@@ -117,12 +137,9 @@ public class FontInstance extends InstancePackage {
             return;
         }
 
-        int maxGlyphs = text.length() + MenuSetting.FONT_ELLIPSIS.length();
+        reserveGlyphs(text.length() + MenuSetting.FONT_ELLIPSIS.length());
 
-        if (glyphLayout.length < maxGlyphs * MenuSetting.FONT_FLOATS_PER_INSTANCE)
-            glyphLayout = new float[maxGlyphs * MenuSetting.FONT_FLOATS_PER_INSTANCE];
-
-        float cursorX = appendText(text, 0f);
+        float cursorX = appendText(text, 0, text.length(), 0f);
 
         if (cursorX > 0f)
             cursorX -= letterSpacing();
@@ -147,7 +164,7 @@ public class FontInstance extends InstancePackage {
             return;
 
         float letterSpacing = letterSpacing();
-        float ellipsisWidth = measureText(MenuSetting.FONT_ELLIPSIS, letterSpacing);
+        float ellipsisWidth = measureText(MenuSetting.FONT_ELLIPSIS, 0, MenuSetting.FONT_ELLIPSIS.length());
         int kept = glyphCount;
         float cursorX;
 
@@ -172,18 +189,18 @@ public class FontInstance extends InstancePackage {
         for (int i = 0; i < glyphCount; i++)
             spanGlyph(i);
 
-        cursorX = appendText(MenuSetting.FONT_ELLIPSIS, cursorX);
+        cursorX = appendText(MenuSetting.FONT_ELLIPSIS, 0, MenuSetting.FONT_ELLIPSIS.length(), cursorX);
 
         textWidth = cursorX > 0f ? cursorX - letterSpacing : 0f;
         textDirty = true;
         lastScale = Float.NaN;
     }
 
-    private float appendText(String text, float cursorX) {
+    private float appendText(String text, int start, int end, float cursorX) {
 
         float letterSpacing = letterSpacing();
 
-        for (int i = 0; i < text.length();) {
+        for (int i = start; i < end;) {
 
             int codepoint = text.codePointAt(i);
 
@@ -201,17 +218,7 @@ public class FontInstance extends InstancePackage {
                     || glyphMetricStruct.height <= 0)
                 continue;
 
-            int base = glyphCount * MenuSetting.FONT_FLOATS_PER_INSTANCE;
-
-            glyphLayout[base + MenuSetting.FONT_GLYPH_X] = cursorX + glyphMetricStruct.bearingX;
-            glyphLayout[base + MenuSetting.FONT_GLYPH_Y] = glyphMetricStruct.bearingY - glyphMetricStruct.height;
-            glyphLayout[base + MenuSetting.FONT_GLYPH_WIDTH] = glyphMetricStruct.width;
-            glyphLayout[base + MenuSetting.FONT_GLYPH_HEIGHT] = glyphMetricStruct.height;
-            glyphLayout[base + MenuSetting.FONT_GLYPH_U] = glyphTextureHandle.getU0();
-            glyphLayout[base + MenuSetting.FONT_GLYPH_V] = glyphTextureHandle.getV0();
-            glyphLayout[base + MenuSetting.FONT_GLYPH_U_SPAN] = glyphTextureHandle.getU1() - glyphTextureHandle.getU0();
-            glyphLayout[base + MenuSetting.FONT_GLYPH_V_SPAN] = glyphTextureHandle.getV1() - glyphTextureHandle.getV0();
-
+            writeGlyph(glyphMetricStruct, glyphTextureHandle, cursorX);
             spanGlyph(glyphCount);
             cursorX += glyphMetricStruct.advance + letterSpacing;
             glyphCount++;
@@ -222,25 +229,50 @@ public class FontInstance extends InstancePackage {
         return cursorX;
     }
 
-    private float measureText(String text, float letterSpacing) {
+    private void writeGlyph(GlyphMetricStruct glyphMetricStruct, TextureHandle glyphTextureHandle, float cursorX) {
+
+        int base = glyphCount * MenuSetting.FONT_FLOATS_PER_INSTANCE;
+
+        glyphLayout[base + MenuSetting.FONT_GLYPH_X] = cursorX + glyphMetricStruct.bearingX;
+        glyphLayout[base + MenuSetting.FONT_GLYPH_Y] = glyphMetricStruct.bearingY - glyphMetricStruct.height;
+        glyphLayout[base + MenuSetting.FONT_GLYPH_WIDTH] = glyphMetricStruct.width;
+        glyphLayout[base + MenuSetting.FONT_GLYPH_HEIGHT] = glyphMetricStruct.height;
+        glyphLayout[base + MenuSetting.FONT_GLYPH_U] = glyphTextureHandle.getU0();
+        glyphLayout[base + MenuSetting.FONT_GLYPH_V] = glyphTextureHandle.getV0();
+        glyphLayout[base + MenuSetting.FONT_GLYPH_U_SPAN] = glyphTextureHandle.getU1() - glyphTextureHandle.getU0();
+        glyphLayout[base + MenuSetting.FONT_GLYPH_V_SPAN] = glyphTextureHandle.getV1() - glyphTextureHandle.getV0();
+    }
+
+    private void reserveGlyphs(int maxGlyphs) {
+        if (glyphLayout.length < maxGlyphs * MenuSetting.FONT_FLOATS_PER_INSTANCE)
+            glyphLayout = new float[maxGlyphs * MenuSetting.FONT_FLOATS_PER_INSTANCE];
+    }
+
+    private float measureText(String text, int start, int end) {
 
         float width = 0f;
 
-        for (int i = 0; i < text.length();) {
+        for (int i = start; i < end;) {
 
             int codepoint = text.codePointAt(i);
 
             i += Character.charCount(codepoint);
-
-            GlyphMetricStruct glyphMetricStruct = fontHandle.getGlyph(codepoint);
-
-            if (codepoint == ' ')
-                width += spaceAdvance() + letterSpacing;
-            else if (glyphMetricStruct != null && fontHandle.getGlyphHandle(codepoint) != null)
-                width += glyphMetricStruct.advance + letterSpacing;
+            width += resolveAdvance(codepoint);
         }
 
         return width;
+    }
+
+    private float resolveAdvance(int codepoint) {
+
+        if (codepoint == ' ')
+            return spaceAdvance() + letterSpacing();
+
+        GlyphMetricStruct glyphMetricStruct = fontHandle.getGlyph(codepoint);
+
+        return glyphMetricStruct != null && fontHandle.getGlyphHandle(codepoint) != null
+                ? glyphMetricStruct.advance + letterSpacing()
+                : 0f;
     }
 
     private void spanGlyph(int glyph) {
@@ -268,6 +300,181 @@ public class FontInstance extends InstancePackage {
                 : fontHandle.getRasterPixelSize() * MenuSetting.FONT_SPACE_ADVANCE_RATIO;
     }
 
+    // Flow \\
+
+    public float flowText(
+            String text,
+            float width,
+            float lineHeight,
+            float fontSize,
+            float minFontSize,
+            int lineCount,
+            TextAlign textAlign,
+            int caret) {
+
+        if (text.equals(flowedText) && width == flowedWidth && lineHeight == flowedLineHeight
+                && fontSize == flowedFontSize && minFontSize == flowedMinFontSize && caret == flowedCaret)
+            return flowedScale;
+
+        this.laidText = null;
+        this.flowedText = text;
+        this.flowedWidth = width;
+        this.flowedLineHeight = lineHeight;
+        this.flowedFontSize = fontSize;
+        this.flowedMinFontSize = minFontSize;
+        this.flowedCaret = caret;
+
+        float minScale = minFontSize / fontHandle.getRasterPixelSize();
+        float scale = Math.max(minScale, fontSize / fontHandle.getRasterPixelSize());
+
+        while (scale > minScale && countLines(text, width / scale) > lineCount)
+            scale = Math.max(minScale, scale * MenuSetting.FONT_FLOW_SHRINK);
+
+        this.flowedScale = scale;
+        layoutLines(text, width / scale, lineHeight / scale, lineCount, textAlign, caret);
+
+        return scale;
+    }
+
+    private void layoutLines(
+            String text,
+            float width,
+            float lineHeight,
+            int lineCount,
+            TextAlign textAlign,
+            int caret) {
+
+        glyphCount = 0;
+        reserveGlyphs(text.length() + MenuSetting.FONT_ELLIPSIS.length() + 1);
+
+        int spareLines = textAlign == TextAlign.CENTER ? lineCount - Math.min(lineCount, countLines(text, width)) : 0;
+        float baseline =
+                -lineHeight * (EngineSetting.HALF + spareLines * EngineSetting.HALF)
+                - fontHandle.getRasterPixelSize() * MenuSetting.FONT_FLOW_BASELINE_DROP;
+        float caretX = 0f;
+        float caretY = baseline;
+        int start = 0;
+
+        for (int line = 0; line < lineCount; line++) {
+
+            boolean last = line == lineCount - 1;
+            int end = last ? text.length() : findLineEnd(text, start, width);
+            float left = layoutLine(text, start, end, width, baseline - line * lineHeight, textAlign);
+
+            if (caret >= start) {
+                caretX = left + measureText(text, start, Math.min(caret, end));
+                caretY = baseline - line * lineHeight;
+            }
+
+            if (end == text.length())
+                break;
+
+            start = text.charAt(end) == ' ' ? end + 1 : end;
+        }
+
+        layoutCaret(caret, caretX, caretY);
+        textDirty = true;
+    }
+
+    private float layoutLine(String text, int start, int end, float width, float baseline, TextAlign textAlign) {
+
+        int first = glyphCount;
+        int kept = end;
+        float lineWidth = measureText(text, start, end);
+
+        if (lineWidth > width + letterSpacing()) {
+
+            float ellipsisWidth = measureText(MenuSetting.FONT_ELLIPSIS, 0, MenuSetting.FONT_ELLIPSIS.length());
+
+            while (kept > start && measureText(text, start, kept) + ellipsisWidth > width)
+                kept--;
+
+            lineWidth = measureText(text, start, kept) + ellipsisWidth;
+        }
+
+        float left = switch (textAlign) {
+            case LEFT -> 0f;
+            case CENTER -> Math.max(0f, width - lineWidth) * EngineSetting.HALF;
+            case RIGHT -> Math.max(0f, width - lineWidth);
+        };
+        float cursorX = appendText(text, start, kept, left);
+
+        if (kept < end)
+            appendText(MenuSetting.FONT_ELLIPSIS, 0, MenuSetting.FONT_ELLIPSIS.length(), cursorX);
+
+        for (int i = first; i < glyphCount; i++)
+            glyphLayout[i * MenuSetting.FONT_FLOATS_PER_INSTANCE + MenuSetting.FONT_GLYPH_Y] += baseline;
+
+        return left;
+    }
+
+    private int countLines(String text, float width) {
+
+        int lines = 1;
+        int end = findLineEnd(text, 0, width);
+
+        while (end < text.length()) {
+            end = findLineEnd(text, text.charAt(end) == ' ' ? end + 1 : end, width);
+            lines++;
+        }
+
+        return lines;
+    }
+
+    private int findLineEnd(String text, int start, float width) {
+
+        int space = EngineSetting.INDEX_NOT_FOUND;
+        float cursorX = 0f;
+
+        for (int i = start; i < text.length(); i++) {
+
+            char character = text.charAt(i);
+
+            cursorX += resolveAdvance(character);
+
+            if (character == ' ')
+                space = i;
+            else if (cursorX > width + letterSpacing() && i > start)
+                return space != EngineSetting.INDEX_NOT_FOUND ? space : i;
+        }
+
+        return text.length();
+    }
+
+    // Caret \\
+
+    private void layoutCaret(int caret, float caretX, float caretY) {
+
+        GlyphMetricStruct glyphMetricStruct = fontHandle.getGlyph(MenuSetting.FONT_CARET);
+        TextureHandle glyphTextureHandle = fontHandle.getGlyphHandle(MenuSetting.FONT_CARET);
+
+        this.caretLaid = caret != EngineSetting.INDEX_NOT_FOUND && glyphMetricStruct != null
+                && glyphTextureHandle != null;
+        this.caretMoved = true;
+
+        if (!caretLaid)
+            return;
+
+        int base = glyphCount * MenuSetting.FONT_FLOATS_PER_INSTANCE;
+        float caretWidth = glyphMetricStruct.width * MenuSetting.FONT_CARET_WIDEN;
+
+        writeGlyph(glyphMetricStruct, glyphTextureHandle, caretX);
+        glyphLayout[base + MenuSetting.FONT_GLYPH_X] = caretX - caretWidth * EngineSetting.HALF - letterSpacing();
+        glyphLayout[base + MenuSetting.FONT_GLYPH_WIDTH] = caretWidth;
+        glyphLayout[base + MenuSetting.FONT_GLYPH_Y] += caretY;
+    }
+
+    public void blinkCaret(float elapsed) {
+
+        if (caretMoved || elapsed < caretSince)
+            this.caretSince = elapsed;
+
+        this.caretMoved = false;
+        this.caretShown = caretLaid
+                && (int) ((elapsed - caretSince) / MenuSetting.CARET_BLINK_SECONDS) % MenuSetting.CARET_BLINK_PHASES
+                == 0;
+    }
+
     // Composite Preparation \\
 
     public void prepareComposite(float screenX, float screenY, float scale) {
@@ -275,10 +482,12 @@ public class FontInstance extends InstancePackage {
         if (!textDirty && screenX == lastScreenX && screenY == lastScreenY && scale == lastScale)
             return;
 
-        if (instanceData.length < glyphCount * MenuSetting.FONT_FLOATS_PER_INSTANCE)
-            instanceData = new float[glyphCount * MenuSetting.FONT_FLOATS_PER_INSTANCE];
+        int laidGlyphs = glyphCount + (caretLaid ? 1 : 0);
 
-        for (int i = 0; i < glyphCount; i++) {
+        if (instanceData.length < laidGlyphs * MenuSetting.FONT_FLOATS_PER_INSTANCE)
+            instanceData = new float[laidGlyphs * MenuSetting.FONT_FLOATS_PER_INSTANCE];
+
+        for (int i = 0; i < laidGlyphs; i++) {
 
             int idx = i * MenuSetting.FONT_FLOATS_PER_INSTANCE;
 
@@ -299,7 +508,6 @@ public class FontInstance extends InstancePackage {
         lastScreenY = screenY;
         lastScale = scale;
         textDirty = false;
-        instanceDataVersion++;
     }
 
     // Color \\
@@ -342,7 +550,7 @@ public class FontInstance extends InstancePackage {
     }
 
     public int getGlyphCount() {
-        return glyphCount;
+        return caretLaid && caretShown ? glyphCount + 1 : glyphCount;
     }
 
     public float getTextWidth() {
@@ -362,6 +570,6 @@ public class FontInstance extends InstancePackage {
     }
 
     public boolean hasGlyphs() {
-        return glyphCount > 0;
+        return getGlyphCount() > 0;
     }
 }

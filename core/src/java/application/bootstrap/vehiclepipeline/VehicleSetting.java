@@ -26,6 +26,7 @@ public class VehicleSetting {
 
     // Vehicle Part Struct
     public static final String VEHICLE_DESIGN_NONE = "";
+    public static final String VEHICLE_LINK_NONE = "";
     public static final int VEHICLE_QUAD_INT_STRIDE = 1 + RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.AXIS_COUNT;
 
     // Vehicle Space Utility
@@ -66,32 +67,156 @@ public class VehicleSetting {
     public static final int VEHICLE_MASK_EXTENT_CENTER_Z = 4;
 
     // Vehicle Assembly Branch
+    public static final String SHIELD_BUBBLE_PART = "Bubble";
+    public static final String SHIELD_BUBBLE_TEXTURE = "items/standard/ShieldGlow";
+    public static final float SHIELD_BUBBLE_SCALE = 1.45f;
     public static final int VEHICLE_LADDER_REACH_SUB_VOXELS = 8;
 
     // Vehicle Motion Branch
     public static final float VEHICLE_MAX_SPEED = 30f;
     public static final float VEHICLE_MAX_SPIN = 3f;
 
-    // Vehicle Star Drive Branch
-    public static final float STAR_DRIVE_TURN_EASE = 3f;
-    public static final float STAR_DRIVE_TURN_RATE = 0.6f;
-    public static final float STAR_DRIVE_LEVEL_RATE = 1f;
-    public static final float STAR_DRIVE_LOW_SPEED = 40f;
-    public static final float STAR_DRIVE_HIGH_SPEED = 400f;
-    public static final float STAR_DRIVE_LOW_CLIMB = 25f;
-    public static final float STAR_DRIVE_HIGH_CLIMB = 400f;
-    public static final float STAR_DRIVE_RESPONSE = 2f;
-    public static final float STAR_DRIVE_MAX_ACCELERATION = 40f;
-    public static final float STAR_DRIVE_SETTLE_SPEED = 2f;
-    public static final float STAR_DRIVE_SETTLE_RESPONSE = 10f;
-    public static final float STAR_DRIVE_NEAR_RADII = 1f;
-    public static final float STAR_DRIVE_FAR_RADII = 3f;
-    public static final double STAR_DRIVE_CLOSING_SECONDS = 4.0;
-    public static final double STAR_DRIVE_PITCH_RATE = 0.6;
-    public static final double STAR_DRIVE_STAR_CLEARANCE = 1.5;
-    public static final double STAR_DRIVE_SKY_FLOOR_SHARE = 0.98;
-    public static final double STAR_DRIVE_LEVEL_LEAST_SINE = 1.0e-9;
-    public static final double STAR_DRIVE_SPACE_LEVEL = 2.0;
+    // Vehicle Air Branch
+    public static final int AIR_CELL_SUB_VOXELS = 8;
+    public static final int AIR_SPAN_SUB_VOXELS = 6;
+    public static final int AIR_WALL_SPANS = 2;
+
+    // Vehicle Lift Utility
+    public static final float FLIGHT_NOZZLE_PRESSURE = 2000f;
+
+    // Vehicle Ellipsoid Utility
+    public static final int VEHICLE_ELLIPSOID_RINGS = 16;
+    public static final int VEHICLE_ELLIPSOID_SEGMENTS = 16;
+
+    // Vehicle Flight Branch
+    public static final float FLIGHT_HIGH_SPEED = 400f;
+    public static final float FLIGHT_DAMAGE_SHARE = 0.7f;
+    public static final float FLIGHT_LEAST_LIFT = 1.02f;
+    public static final float FLIGHT_IDLE_EFFORT = 0.25f;
+    public static final float FLIGHT_EFFORT_EASE = 2f;
+    public static final float FLIGHT_LANDING_SPEED = 3f;
+    public static final float FLIGHT_APPROACH_REACH = 64f;
+    public static final float FLIGHT_APPROACH_RATE = 0.35f;
+    public static final float FLIGHT_INFLATION_RATE = 1f;
+    public static final float FLIGHT_REST_SPEED = 0.6f;
+    public static final float FLIGHT_REST_SPIN = 0.2f;
+    public static final float FLIGHT_REST_SECONDS = 0.5f;
+    public static final float FLIGHT_TURN_EASE = 3f;
+    public static final float FLIGHT_TURN_RATE = 0.6f;
+    public static final float FLIGHT_FAN_TURN_RATE = 0.3f;
+    public static final float FLIGHT_LEVEL_RATE = 1f;
+    public static final float FLIGHT_AIR_HOLD = 0.5f;
+    public static final float FLIGHT_RESPONSE = 2f;
+    public static final float FLIGHT_MAX_ACCELERATION = 40f;
+    public static final float FLIGHT_LEAST_FLAME = 0.02f;
+    public static final float FLIGHT_FLAME_LENGTH = 6f;
+    public static final int FLIGHT_FLAME_CORES = 3;
+    public static final float FLIGHT_FLAME_HALF_WIDTH = 0.4f;
+    public static final float FLIGHT_SETTLE_SPEED = 2f;
+    public static final float FLIGHT_SETTLE_RESPONSE = 10f;
+    public static final float FLIGHT_LOW_SPEED = 40f;
+    public static final float FLIGHT_FAN_SPEED = 15f;
+    public static final float FLIGHT_LOW_CLIMB = 25f;
+    public static final float FLIGHT_HIGH_CLIMB = 400f;
+    public static final float FLIGHT_GAS_CLIMB = 5f;
+    public static final float FLIGHT_CEILING_SHARE = 0.95f;
+    public static final float FLIGHT_NEAR_RADII = 1f;
+    public static final float FLIGHT_FAR_RADII = 3f;
+    public static final double FLIGHT_CLOSING_SECONDS = 4.0;
+    public static final double FLIGHT_PITCH_RATE = 0.6;
+    public static final double FLIGHT_STAR_CLEARANCE = 1.5;
+    public static final double FLIGHT_SKY_FLOOR_SHARE = 0.98;
+    public static final double FLIGHT_LEVEL_LEAST_SINE = 1.0e-9;
+    public static final double FLIGHT_SPACE_LEVEL = 2.0;
+
+    // Vehicle Ground Branch
+    public static final int GROUND_COLUMNS_ACROSS = 3;
+    public static final float GROUND_MAX_RISE = 64f;
+
+    // Vehicle Navigation Branch
+    public static final float NAVIGATION_RADIUS = 0.75f;
+    public static final float NAVIGATION_MOON_REACH = 0.07f;
+    public static final float NAVIGATION_MOON_SPREAD = 0.3f;
+    public static final float NAVIGATION_CHART_HEIGHT = 0.3f;
+    public static final float NAVIGATION_COMPASS_HEIGHT = 0.7f;
+    public static final double NAVIGATION_CHART_NEAR_UNITS = 0.3;
+    public static final double NAVIGATION_COMPASS_NEAR = 1000.0;
+    public static final double NAVIGATION_COMPASS_FAR_UNITS = 30.0;
+    public static final double NAVIGATION_COMPASS_LEAST_SHARE = 0.3;
+    public static final float NAVIGATION_BODY_SCALE = 0.0004f;
+    public static final float NAVIGATION_BODY_LEAST = 0.02f;
+    public static final float NAVIGATION_BODY_MOST = 0.05f;
+    public static final float NAVIGATION_STAR_SIZE = 0.07f;
+    public static final float NAVIGATION_SIGHTED_SCALE = 1.6f;
+    public static final int NAVIGATION_PATH_SEGMENTS = 40;
+    public static final float NAVIGATION_PATH_WIDTH = 0.002f;
+    public static final float NAVIGATION_BOW_LENGTH = 0.12f;
+    public static final float NAVIGATION_BOW_WIDTH = 0.012f;
+    public static final float NAVIGATION_COURSE_WIDTH = 0.005f;
+    public static final float NAVIGATION_SIGHT_WIDTH = 0.08f;
+    public static final float NAVIGATION_SIGHT_REACH = 3.5f;
+    public static final double NAVIGATION_NEARNESS = 0.5;
+    public static final double NAVIGATION_ARRIVAL_CEILINGS = 1.5;
+    public static final double NAVIGATION_CLEARANCE_RADII = 2.5;
+    public static final double NAVIGATION_HEAD_ON_SHARE = 0.01;
+    public static final double NAVIGATION_ROUND_SHARE = 1.4;
+    public static final float NAVIGATION_STEER_GAIN = 2f;
+    public static final float NAVIGATION_RUN_ANGLE = 0.6f;
+
+    // Vehicle Shield Branch
+    public static final float SHIELD_MEND_SECONDS = 180f;
+    public static final float SHIELD_RAISE_SECONDS = 1.5f;
+    public static final float SHIELD_CHARGE_SECONDS = 30f;
+    public static final float SHIELD_STRENGTH = 400f;
+    public static final float HULL_STRENGTH_PER_TONNE = 8f;
+
+    // Vehicle Laser Branch
+    public static final float LASER_RELOAD_SECONDS = 0.6f;
+    public static final float LASER_BEAM_SECONDS = 0.15f;
+    public static final float LASER_RANGE = 160f;
+    public static final float LASER_BLOW = 40f;
+    public static final float LASER_LEAST_PITCH = -0.35f;
+    public static final float LASER_MOST_PITCH = 1.4f;
+    public static final float LASER_MUZZLE_LENGTH = 1.2f;
+    public static final float LASER_BEAM_HALF_WIDTH = 0.12f;
+
+    // Vehicle Glows
+    public static final int GLOW_COLD = 0;
+    public static final int GLOW_WARM = 1;
+    public static final int GLOW_HOT = 2;
+    public static final String[] GLOW_TEXTURES = {
+            "items/standard/EnergyGlow", "items/standard/ExhaustGlow", "items/standard/LaserGlow" };
+    public static final int GLOW_TO = 3;
+    public static final int GLOW_HALF_WIDTH = 6;
+    public static final int GLOW_KIND = 7;
+    public static final int GLOW_FLOATS = 8;
+    public static final float GLOW_ORB_WAIST = 0.62f;
+
+    // Vehicle Notices
+    public static final String NOTICE_ANCHORED = "Weigh the anchor before she can rise";
+    public static final String NOTICE_TOO_HEAVY = "She is too heavy to lift off";
+    public static final String NOTICE_THIN_AIR = "The air is too thin to carry her higher";
+    public static final String NOTICE_NEEDS_THRUST =
+            "Only thrusters that carry her whole weight take her out of the sky";
+    public static final String NOTICE_NEEDS_AIR =
+            "There is no air beyond the sky. Shut the hull, or fit a shield and life support";
+    public static final String NOTICE_WOULD_VENT = "That would let the air out";
+    public static final String NOTICE_RAMP_FLYING = "Land before letting the ramp down";
+    public static final String NOTICE_RAMP_LOW = "She sits too low for the ramp. Fit landing gear";
+    public static final String NOTICE_HULL_HIT = "The hull is hit";
+    public static final String NOTICE_CHART = "The chart: every planet and moon on its path";
+    public static final String NOTICE_COMPASS = "The compass: every planet and moon where it lies from the bow";
+    public static final String NOTICE_FORMAT_BODY = "%s: %,.0f km away, %.0f%% weight, %s. %s";
+    public static final String NOTICE_AIR_GOOD = "air to breathe";
+    public static final String NOTICE_AIR_BAD = "air you cannot breathe";
+    public static final String NOTICE_AIR_NONE = "no air";
+    public static final String NOTICE_COURSE_LAY = "Work the table to lay a course for it";
+    public static final String NOTICE_COURSE_DROP = "Work the table to give up the course";
+    public static final String NOTICE_COURSE_DROPPED = "The course is given up";
+    public static final String NOTICE_FORMAT_COURSE = "Course laid for %s. Let go of the controls and she flies there";
+    public static final String NOTICE_FORMAT_COURSE_GROUND =
+            "Course laid for %s. Climb out of the sky and she flies there";
+    public static final String NOTICE_FORMAT_ARRIVED = "Over %s. Sink to go down to it";
 
     // Vehicle Hull Branch
     public static final float VEHICLE_DRAG_LINEAR_SPEED = 0.5f;
@@ -101,17 +226,13 @@ public class VehicleSetting {
 
     // Vehicle Rig Branch
     public static final float VEHICLE_PROPELLED_HOIST = 0.05f;
-    public static final float VEHICLE_PROPELLED_INFLATION = 0.05f;
     public static final float VEHICLE_FREE_RUDDER_GAIN = 0.1f;
     public static final float VEHICLE_THROTTLE_RATE = 0.5f;
     public static final float VEHICLE_MOTOR_ASTERN_SHARE = 0.5f;
     public static final float VEHICLE_MOTOR_SPIN_RATE = 30f;
     public static final float VEHICLE_FULL_TURN = (float) (Math.PI * 2.0);
-    public static final float VEHICLE_INFLATION_RATE = 0.1f;
     public static final int VEHICLE_BRACE_SAMPLES = 13;
-    public static final float VEHICLE_AIR_SCALE_HEIGHT = 64f;
     public static final float VEHICLE_AIR_DENSITY = 0.001225f;
-    public static final float VEHICLE_ENVELOPE_DRAG = 0.5f;
 
     // Vehicle Ground Branch
     public static final int VEHICLE_GROUND_ESCAPE_STEPS = 4;
@@ -144,6 +265,8 @@ public class VehicleSetting {
 
     // Vehicle Door Branch
     public static final float VEHICLE_DOOR_SWING_SECONDS = 0.5f;
+    public static final float VEHICLE_GEAR_FOLD_SECONDS = 1.5f;
+    public static final float VEHICLE_GEAR_LET_DOWN_HEIGHT = 16f;
 
     // Vehicle Sound Branch
     public static final String SOUND_CUE_SHIP_HULL = "ships/Hull";
@@ -172,6 +295,9 @@ public class VehicleSetting {
     public static final float VEHICLE_CLIMB_SPEED = 2.4f;
     public static final float VEHICLE_RIDER_UNSTICK_LIMIT = 0.5f;
     public static final float VEHICLE_RIDER_REACH = 2f;
+    public static final float VEHICLE_RIDER_GRIP_UP = 0.8f;
+    public static final float VEHICLE_DRIFT_SPEED = 1.5f;
+    public static final int VEHICLE_RAMP_TREADS = 12;
 
     // Vehicle Control System
     public static final float VEHICLE_HELM_SLACK = 1f;
@@ -185,6 +311,11 @@ public class VehicleSetting {
 
     // Vehicle Category
     public static final String VEHICLE_CATEGORY_TITLE_SHIP = "Ships";
+    public static final String VEHICLE_CATEGORY_NAME_SHIP = "a ship";
+    public static final String VEHICLE_CATEGORY_TITLE_AIRSHIP = "Airships";
+    public static final String VEHICLE_CATEGORY_NAME_AIRSHIP = "an airship";
+    public static final String VEHICLE_CATEGORY_TITLE_SPACESHIP = "Spaceships";
+    public static final String VEHICLE_CATEGORY_NAME_SPACESHIP = "a spaceship";
 
     // Save Library
     public static final String VEHICLE_SAVE_DIRECTORY = "Vehicles";

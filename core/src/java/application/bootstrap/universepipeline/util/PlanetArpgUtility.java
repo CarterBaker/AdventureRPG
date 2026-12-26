@@ -9,11 +9,13 @@ import application.bootstrap.universepipeline.planet.PlanetAtmosphereStruct;
 import application.bootstrap.universepipeline.planet.PlanetMoonStruct;
 import application.bootstrap.universepipeline.planet.PlanetOrbitStruct;
 import application.bootstrap.universepipeline.planet.PlanetRingStruct;
+import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
+import engine.util.mathematics.extras.PeriodUtility;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector3Double;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -105,6 +107,56 @@ public class PlanetArpgUtility extends EngineUtility {
                 moonName, cycleDays, phaseOffset, (float) Math.toRadians(inclination), nodalCycleDays,
                 distanceCycleDays, sizeVariation, distance, radius,
                 parseColor(moonArpg, UniverseSetting.MOON_KEY_COLOR));
+    }
+
+    // Parent \\
+
+    public static int resolveParentMoon(WorldHandle parentWorldHandle, String moonName, double faceBlocks) {
+
+        if (parentWorldHandle == null)
+            return UniverseSetting.MOON_NONE;
+
+        String parentName = parentWorldHandle.getWorldName();
+        PlanetMoonStruct[] planetMoonStructs = parentWorldHandle.getMoons();
+
+        if (parentWorldHandle.isMoon())
+            throwException("Moon \"" + moonName + "\" circles \"" + parentName
+                    + "\", which is a moon itself — a moon circles a planet");
+
+        for (int i = 0; i < planetMoonStructs.length; i++) {
+
+            if (!planetMoonStructs[i].getMoonName().equals(moonName))
+                continue;
+
+            double radius = faceBlocks / parentWorldHandle.getWorldScale().y;
+
+            if (Math.abs(radius / planetMoonStructs[i].getRadius() - 1.0) > UniverseSetting.MOON_SIZE_TOLERANCE)
+                throwException("Moon \"" + moonName + "\" is " + radius + " times the size of \"" + parentName
+                        + "\", whose file gives it a radius of " + planetMoonStructs[i].getRadius()
+                        + " — the two must agree");
+
+            return i;
+        }
+
+        return throwException("Moon \"" + moonName + "\" circles \"" + parentName
+                + "\", which has no moon of that name — list it under its moons");
+    }
+
+    public static PlanetMoonStruct[] createParentMoons(WorldHandle parentWorldHandle, int parentMoonIndex) {
+
+        PlanetMoonStruct planetMoonStruct = parentWorldHandle.getMoons()[parentMoonIndex];
+
+        return new PlanetMoonStruct[]{new PlanetMoonStruct(
+                parentWorldHandle.getWorldName(),
+                planetMoonStruct.getCycleDays(),
+                (float) PeriodUtility.wrapFraction(planetMoonStruct.getPhaseOffset() + EngineSetting.HALF_DOUBLE),
+                -planetMoonStruct.getInclinationRadians(),
+                planetMoonStruct.getNodalCycleDays(),
+                planetMoonStruct.getDistanceCycleDays(),
+                planetMoonStruct.getSizeVariation(),
+                planetMoonStruct.getDistance() / planetMoonStruct.getRadius(),
+                1f / planetMoonStruct.getRadius(),
+                planetMoonStruct.getColor())};
     }
 
     // Rings \\

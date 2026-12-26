@@ -27,7 +27,8 @@ public class VehicleMeshBranch extends BranchPackage {
      * move are meshed together into the hull meshes and each moving part is meshed alone, all through
      * SubVoxelManager's one greedy mesher, so a long plank is one quad end to end. Rope and netting are flat quads
      * laid beside them, each written from both sides. Every frame the cloth and the anchor cables are written as
-     * sheets of quads through their stepped points, every cable two crossed ribbons along each link, and cloth
+     * sheets of quads through their stepped points, every cable two crossed ribbons along each link; every beam, flame
+     * and line of light a vehicle glows with is two crossed ribbons too, and every point of light an orb; cloth
      * carrying a design goes into the painted layout with the design laid once across the whole cloth. A mesh is cut
      * before it passes the mesh vertex limit, and the triangles a set of parts draws are counted through the same
      * mesher without building a mesh, so a design is measured exactly as it will be drawn. Hull and part meshing run
@@ -278,6 +279,112 @@ public class VehicleMeshBranch extends BranchPackage {
                 writeRibbon(points, from, to, half, 0f, EngineSetting.AXIS_Z, cableTile, rigVertices, rigIndices);
                 writeRibbon(points, from, to, 0f, half, EngineSetting.AXIS_X, cableTile, rigVertices, rigIndices);
             }
+        }
+    }
+
+    public void writeGlows(
+            FloatArrayList glows,
+            int[] glowTiles,
+            FloatArrayList rigVertices,
+            ShortArrayList rigIndices) {
+
+        float[] glow = glows.elements();
+
+        for (int base = 0; base < glows.size(); base += VehicleSetting.GLOW_FLOATS) {
+
+            float half = glow[base + VehicleSetting.GLOW_HALF_WIDTH];
+            int tile = glowTiles[(int) glow[base + VehicleSetting.GLOW_KIND]];
+            float acrossX = glow[base + VehicleSetting.GLOW_TO + EngineSetting.AXIS_Z]
+                    - glow[base + EngineSetting.AXIS_Z];
+            float acrossZ = glow[base] - glow[base + VehicleSetting.GLOW_TO];
+            float across = (float) Math.sqrt(acrossX * acrossX + acrossZ * acrossZ);
+            float rise = Math.abs(glow[base + VehicleSetting.GLOW_TO + EngineSetting.AXIS_Y]
+                    - glow[base + EngineSetting.AXIS_Y]);
+
+            if (across + rise <= 0f) {
+                writeOrb(glow, base, half, tile, rigVertices, rigIndices);
+                continue;
+            }
+
+            if (across > 0f)
+                writeRibbon(glow, base, base + VehicleSetting.GLOW_TO, acrossX / across * half,
+                        acrossZ / across * half, EngineSetting.AXIS_Y, tile, rigVertices, rigIndices);
+            else
+                writeRibbon(glow, base, base + VehicleSetting.GLOW_TO, half, 0f, EngineSetting.AXIS_Z, tile,
+                        rigVertices, rigIndices);
+
+            writeUprightRibbon(glow, base, half, tile, rigVertices, rigIndices);
+        }
+    }
+
+    private void writeUprightRibbon(
+            float[] glow,
+            int base,
+            float half,
+            int tile,
+            FloatArrayList rigVertices,
+            ShortArrayList rigIndices) {
+
+        int to = base + VehicleSetting.GLOW_TO;
+
+        setCorner(0, glow[base], glow[base + EngineSetting.AXIS_Y] - half, glow[base + EngineSetting.AXIS_Z]);
+        setCorner(1, glow[to], glow[to + EngineSetting.AXIS_Y] - half, glow[to + EngineSetting.AXIS_Z]);
+        setCorner(GeometrySetting.QUAD_CORNER_THIRD, glow[to], glow[to + EngineSetting.AXIS_Y] + half,
+                glow[to + EngineSetting.AXIS_Z]);
+        setCorner(GeometrySetting.QUAD_CORNER_FOURTH, glow[base], glow[base + EngineSetting.AXIS_Y] + half,
+                glow[base + EngineSetting.AXIS_Z]);
+        writeSheet(EngineSetting.AXIS_Z, tile, rigVertices, rigIndices);
+    }
+
+    private void writeOrb(
+            float[] glow,
+            int base,
+            float half,
+            int tile,
+            FloatArrayList rigVertices,
+            ShortArrayList rigIndices) {
+
+        float waist = half * VehicleSetting.GLOW_ORB_WAIST;
+
+        for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++)
+            writeBlock(glow, base, axis == EngineSetting.AXIS_X ? half : waist,
+                    axis == EngineSetting.AXIS_Y ? half : waist, axis == EngineSetting.AXIS_Z ? half : waist, tile,
+                    rigVertices, rigIndices);
+    }
+
+    private void writeBlock(
+            float[] glow,
+            int base,
+            float halfX,
+            float halfY,
+            float halfZ,
+            int tile,
+            FloatArrayList rigVertices,
+            ShortArrayList rigIndices) {
+
+        float x = glow[base];
+        float y = glow[base + EngineSetting.AXIS_Y];
+        float z = glow[base + EngineSetting.AXIS_Z];
+
+        for (int side = -1; side <= 1; side += EngineSetting.SIGNS_PER_AXIS) {
+
+            setCorner(0, x + side * halfX, y - halfY, z - halfZ);
+            setCorner(1, x + side * halfX, y + halfY, z - halfZ);
+            setCorner(GeometrySetting.QUAD_CORNER_THIRD, x + side * halfX, y + halfY, z + halfZ);
+            setCorner(GeometrySetting.QUAD_CORNER_FOURTH, x + side * halfX, y - halfY, z + halfZ);
+            writeSheet(EngineSetting.AXIS_X, tile, rigVertices, rigIndices);
+
+            setCorner(0, x - halfX, y + side * halfY, z - halfZ);
+            setCorner(1, x + halfX, y + side * halfY, z - halfZ);
+            setCorner(GeometrySetting.QUAD_CORNER_THIRD, x + halfX, y + side * halfY, z + halfZ);
+            setCorner(GeometrySetting.QUAD_CORNER_FOURTH, x - halfX, y + side * halfY, z + halfZ);
+            writeSheet(EngineSetting.AXIS_Y, tile, rigVertices, rigIndices);
+
+            setCorner(0, x - halfX, y - halfY, z + side * halfZ);
+            setCorner(1, x + halfX, y - halfY, z + side * halfZ);
+            setCorner(GeometrySetting.QUAD_CORNER_THIRD, x + halfX, y + halfY, z + side * halfZ);
+            setCorner(GeometrySetting.QUAD_CORNER_FOURTH, x - halfX, y + halfY, z + side * halfZ);
+            writeSheet(EngineSetting.AXIS_Z, tile, rigVertices, rigIndices);
         }
     }
 

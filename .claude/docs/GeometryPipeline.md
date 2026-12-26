@@ -81,7 +81,8 @@ and never registered (`RiggedMeshStruct`, `SubVoxelModelStruct`, `SubVoxelGridSt
 scratch (`RiggedMeshScratchStruct`, `SubCellGridStruct`, `SubVoxelQuadListStruct`, `QuadExpansionStruct`,
 `MacroStandInStruct`), immutable records inside a Data (`RigBoneStruct` and the rig's IK, spring, collider and part
 records; `SkinnedOverlayStruct`, `SkinnedVariantStruct`), packed per-draw rows (`SkinnedAppearanceStruct`,
-`SkinnedBoneMaskStruct`) and a ray's result (`SubVoxelHitStruct`).
+`SkinnedBoneMaskStruct`, whose `SEVERED` mode keeps some bones and carries the cuts of a parted body, two texels each
+after the spring mask) and a ray's result (`SubVoxelHitStruct`).
 
 ## Setting notes
 

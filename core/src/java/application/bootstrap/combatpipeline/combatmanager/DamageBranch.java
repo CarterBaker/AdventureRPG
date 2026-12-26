@@ -23,29 +23,29 @@ import engine.util.mathematics.vectors.Vector3;
 class DamageBranch extends BranchPackage {
 
     /*
-     * Applies a hit to an entity for CombatManager. A blow's amount is
-     * measured at its source's level and its type decides how it lands. A
-     * raised guard facing a blow whose type can be guarded catches part of it
-     * — its weapon's share, more with whatever it is held up with, heavier or
-     * better-armored things adding more — and softens the shove. A hit from
-     * no side in particular, as a thrown item lands, meets any such guard; a
-     * blow from a side meets only a guard held toward that side's mirror,
-     * and one caught that way throws its attacker into recoil. A blow
-     * that gets past every guard staggers a target still winding up its own
-     * attack, and a guard that catches part of one trains and wears whatever
-     * it was held up with. The amount then becomes a share of the target's
-     * health: raised by the growth of every level the source stands above the
-     * target and lowered by every level below, and, for a type armor meets,
-     * turned partly aside by the target's armor — read against the source's
-     * level too, so a much lower foe can barely break it. A source may land it
-     * critically. The share wears the target's armor, sours the target on its
-     * source and alarms the NPCs about it through NpcManager, shoves it along
-     * the blow's horizontal direction, less the more
-     * poise it has, and comes off its health through ProgressionManager,
-     * bleeding when its type bleeds. An entity brought to no health is
-     * defeated, which cuts its action short and earns its source the kill: an
-     * NPC falls through NpcManager, scattering what it carried and its loot,
-     * and anything else is marked defeated for its own context to settle.
+     * Applies a hit to an entity for CombatManager. A blow's amount is measured
+     * at its source's level and its type decides how it lands. A raised guard
+     * facing a blow whose type can be guarded catches part of it — its weapon's
+     * share, more with whatever it is held up with, heavier or better-armored
+     * things adding more — and softens the shove. A hit from no side in
+     * particular, as a thrown item lands, meets any such guard; a blow from a
+     * side meets only a guard held toward that side's mirror, and one caught
+     * that way throws its attacker into recoil. A blow that gets past every
+     * guard staggers a target still winding up its own attack, and a guard that
+     * catches part of one trains and wears whatever it was held up with. The
+     * amount then becomes a share of the target's health: raised by the growth
+     * of every level the source stands above the target and lowered by every
+     * level below, and, for a type armor meets, turned partly aside by the
+     * target's armor — read against the source's level too, so a much lower foe
+     * can barely break it. A source may land it critically. The share wears the
+     * target's armor, alarms the NPCs about it through NpcManager and then
+     * sours the target on its source, shoves it along the blow's horizontal
+     * direction, less the more poise it has, and comes off its health through
+     * ProgressionManager, bleeding when its type bleeds. An entity brought to
+     * no health is defeated, which cuts its action short and earns its source
+     * the kill: an NPC falls through NpcManager, its body lying where it fell
+     * and the blow telling on it, and anything else is marked defeated for its
+     * own context to settle.
      */
 
     // Internal
@@ -153,13 +153,13 @@ class DamageBranch extends BranchPackage {
             attackBranch.interrupt(targetEntityInstance);
 
         if (sourceEntityInstance != null) {
+            npcManager.alarm(sourceEntityInstance, targetEntityInstance, share);
             progressionManager.shiftAffinity(targetEntityInstance, sourceEntityInstance, -share
                     * ProgressionSetting.AFFINITY_PER_WOUND);
-            npcManager.alarm(sourceEntityInstance, targetEntityInstance, share);
         }
 
         if (progressionManager.wound(targetEntityInstance, share, damageTypeHandle.isBleeding()))
-            defeat(sourceEntityInstance, targetEntityInstance);
+            defeat(sourceEntityInstance, targetEntityInstance, direction, share * damageTypeHandle.getSevering());
     }
 
     private float resolveMitigation(EntityInstance entityInstance, int sourceLevel) {
@@ -247,7 +247,11 @@ class DamageBranch extends BranchPackage {
 
     // Defeat \\
 
-    private void defeat(EntityInstance sourceEntityInstance, EntityInstance targetEntityInstance) {
+    private void defeat(
+            EntityInstance sourceEntityInstance,
+            EntityInstance targetEntityInstance,
+            Vector3 direction,
+            float severing) {
 
         targetEntityInstance.getEntityActionHandle().release();
         soundCueManager.playCueAt(defeatCueID, targetEntityInstance.getWorldHandle(),
@@ -256,7 +260,7 @@ class DamageBranch extends BranchPackage {
         if (sourceEntityInstance != null)
             progressionManager.recordKill(sourceEntityInstance, targetEntityInstance);
 
-        if (npcManager.defeat(targetEntityInstance, sourceEntityInstance))
+        if (npcManager.defeat(targetEntityInstance, sourceEntityInstance, direction, severing))
             return;
 
         targetEntityInstance.getStatisticsHandle().setDefeated(true);

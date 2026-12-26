@@ -125,6 +125,9 @@ class DiscoveryBranch extends BranchPackage {
 
     String describe(String path, int count) {
 
+        if (path.startsWith(CraftingSetting.DISCOVERY_PREFIX_RECIPE))
+            return CraftingSetting.REQUIREMENT_TEXT_PAPER;
+
         String shown = path.substring(path.lastIndexOf(CraftingSetting.DISCOVERY_SEPARATOR) + 1);
 
         return count > CraftingSetting.DISCOVERY_DEFAULT_COUNT

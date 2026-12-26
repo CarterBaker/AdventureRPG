@@ -23,36 +23,41 @@ class ShipwrightHullBranch extends BranchPackage {
      * deck below to the outline of the deck above, so decks drawn wider flare the side out and decks drawn a little
      * narrower draw it in, while a deck drawn more than SHIP_TUMBLEHOME_OCTANTS inside the one below rises from it with
      * straight sides, a raised deck standing on the open floor round it; a deck drawn past the end of the one below
-     * rakes its stem or its stern up to it. Wherever no deck lies above, the deck below is open to the sky. The hull is
-     * shelled one octant thick wherever it meets the outside, its open decks capping it, so the hollow inside is sealed
-     * and every raised deck's open end is closed by a bulkhead; interior decks floor the inside at their height. Every
-     * open deck is ringed by a bulwark where it looks out over nothing, the lowest of them the sill the sea comes
-     * aboard over. The waist is cut out of a deck's floor wherever it is drawn, over open room below, and railed round
-     * wherever the floor left standing looks down into it, so a deck cut through its middle is left as gangways either
-     * side over the deck below, open to the sky; cut through several decks, the pit runs as deep, and cut through the
-     * bottom deck it opens the hull to the sea below. A wall rises from its deck to the deck above it under cover, or a
-     * deckhouse high in the open, taking down the waist's rail or the bulwark that stood there; a half wall stands
-     * waist high. A railing stands rail high on open floor, or in place of the ship's own side up to the deck above, or
-     * of a bulwark, at a deck's edge, lowering the sill to its deck where it opens the side, so a porch or a gallery is
-     * a deck railed round instead of walled; a lip does the same with a low sill stepped over, so the side opens as a
-     * way in. Every rail is built as a post up each octant under a handrail run out to the rails beside it. A stair
-     * always climbs one deck: an octant per step along the way it faces, two octants wide, onto the floor a deck's
-     * height up just past its last tread, and opens the floor over its run and over the floor before its foot, so a
-     * climber's head clears the deck above from the first step. A ladder stands on two by two octants of floor and
-     * climbs to the floor right over it, opening a hatchway there, or in the open up the face of the raised deck it
-     * faces. A boarding ladder hangs from the edge of an open deck down the outside of the hull to its keel, clear of
-     * the widest of the side below, its bulwark opened where it comes aboard. Every hull has a ladder let into its side
-     * either side, as near amidships as the side runs whole from above the bilge up to an open deck, its octants of
-     * planking opened for the recess its rungs stand in and its bulwark opened where it comes aboard. A hatch lies in a
-     * floor over a deck: set on an opening a stair or ladder climbs through it closes the whole of it, anywhere else it
-     * cuts its own. A grate or a glass floor lies fixed over the whole of the opening it is set on, the waist's rail
-     * along it taken down. Every placement that can be refused says why through its find...Problem query, which the
-     * table asks before it sets anything down and the compile asks again before laying it. Every query about where
-     * floors lie goes through here.
+     * rakes its stem or its stern up to it. A ship with no open decks is lofted instead wherever two decks, each drawn
+     * in one piece, lie near enough in length and breadth: every layer between them runs the whole way round from the
+     * lower outline to the upper along a quarter ellipse, so round decks make a round hull and a nose rounds up to the
+     * roof, while a wing or a fin, drawn far wider or shorter than the deck beside it, keeps its straight sides.
+     * Wherever no deck lies above, the deck below is open to the sky. The hull is shelled one octant thick wherever it
+     * meets the outside, its open decks capping it, so the hollow inside is sealed and every raised deck's open end is
+     * closed by a bulkhead; interior decks floor the inside at their height. Every open deck is ringed by a bulwark
+     * where it looks out over nothing, the lowest of them the sill the sea comes aboard over. The waist is cut out of a
+     * deck's floor wherever it is drawn, over open room below, and railed round wherever the floor left standing looks
+     * down into it, so a deck cut through its middle is left as gangways either side over the deck below, open to the
+     * sky; cut through several decks, the pit runs as deep, and cut through the bottom deck it opens the hull to the
+     * sea below. A wall rises from its deck to the deck above it under cover, or a deckhouse high in the open, taking
+     * down the waist's rail or the bulwark that stood there; a half wall stands waist high. A railing stands rail high
+     * on open floor, or in place of the ship's own side up to the deck above, or of a bulwark, at a deck's edge,
+     * lowering the sill to its deck where it opens the side, so a porch or a gallery is a deck railed round instead of
+     * walled; a lip does the same with a low sill stepped over, so the side opens as a way in. Every rail is built as a
+     * post up each octant under a handrail run out to the rails beside it. A stair always climbs one deck: an octant
+     * per step along the way it faces, two octants wide, onto the floor a deck's height up just past its last tread,
+     * and opens the floor over its run and over the floor before its foot, so a climber's head clears the deck above
+     * from the first step. A ladder stands on two by two octants of floor and climbs to the floor right over it,
+     * opening a hatchway there, or in the open up the face of the raised deck it faces. A boarding ladder hangs from
+     * the edge of an open deck down the outside of the hull to its keel, clear of the widest of the side below, its
+     * bulwark opened where it comes aboard. Every hull with an open deck has a ladder let into its side either side, as
+     * near amidships as the side runs whole from above the bilge up to an open deck, its octants of planking opened for
+     * the recess its rungs stand in and its bulwark opened where it comes aboard. A hatch lies in a floor over a deck:
+     * set on an opening a stair or ladder climbs through it closes the whole of it, anywhere else it cuts its own. A
+     * grate or a glass floor lies fixed over the whole of the opening it is set on, the waist's rail along it taken
+     * down. Every placement that can be refused says why through its find...Problem query, which the table asks before
+     * it sets anything down and the compile asks again before laying it. Every query about where floors lie goes
+     * through here.
      */
 
     // Extent
     private int[] extent;
+    private int[] aboveExtent;
 
     // Internal \\
 
@@ -61,6 +66,7 @@ class ShipwrightHullBranch extends BranchPackage {
 
         // Scratch
         this.extent = new int[EngineSetting.RANGE_ENDS];
+        this.aboveExtent = new int[EngineSetting.RANGE_ENDS];
     }
 
     // Sections \\
@@ -73,10 +79,74 @@ class ShipwrightHullBranch extends BranchPackage {
         shipLayoutStruct.setSectionLayers(layers);
 
         for (int side = 0; side < ShipwrightSetting.SHIP_SIDE_COUNT; side++)
-            for (int y = 0; y < layers; y++)
+            for (int y = 0; y < layers; y++) {
+
+                boolean lofted = y % height != 0 && isLofted(shipBlueprintStruct, y / height, side);
+
                 for (int x = 0; x < ShipwrightSetting.SHIP_SHEET_LENGTH; x++)
-                    shipLayoutStruct.setSection(x, y, side,
-                            resolveSection(shipBlueprintStruct, x, y / height, y % height, side));
+                    shipLayoutStruct.setSection(x, y, side, lofted
+                            ? resolveLoft(shipBlueprintStruct, x, y / height, y % height, side)
+                            : resolveSection(shipBlueprintStruct, x, y / height, y % height, side));
+            }
+    }
+
+    private boolean isLofted(ShipBlueprintStruct shipBlueprintStruct, int deck, int side) {
+
+        if (shipBlueprintStruct.getCategory().isOpenDecked()
+                || !shipBlueprintStruct.resolveRun(deck, side, extent)
+                || !shipBlueprintStruct.resolveRun(deck + 1, side, aboveExtent)
+                || Math.abs(aboveExtent[0] - extent[0]) > ShipwrightSetting.SHIP_LOFT_MAX_OCTANTS
+                || Math.abs(aboveExtent[1] - extent[1]) > ShipwrightSetting.SHIP_LOFT_MAX_OCTANTS)
+            return false;
+
+        for (int x = extent[0]; x <= extent[1]; x++) {
+
+            float along = (float) (x - extent[0]) / Math.max(1, extent[1] - extent[0]);
+
+            if (Math.abs(shipBlueprintStruct.getOutline(deck, x, side)
+                    - sampleOutline(shipBlueprintStruct, deck + 1, side, aboveExtent, along))
+                    > ShipwrightSetting.SHIP_LOFT_MAX_OCTANTS)
+                return false;
+        }
+
+        return true;
+    }
+
+    private int resolveLoft(ShipBlueprintStruct shipBlueprintStruct, int x, int deck, int rise, int side) {
+
+        float climb = (float) rise / ShipwrightSetting.SHIP_DECK_HEIGHT;
+        int aft = Math.round(blendRound(extent[0], aboveExtent[0], climb, aboveExtent[0] > extent[0]));
+        int fore = Math.round(blendRound(extent[1], aboveExtent[1], climb, aboveExtent[1] < extent[1]));
+
+        if (x < aft || x > fore)
+            return 0;
+
+        float along = (float) (x - aft) / Math.max(1, fore - aft);
+        float below = sampleOutline(shipBlueprintStruct, deck, side, extent, along);
+        float above = sampleOutline(shipBlueprintStruct, deck + 1, side, aboveExtent, along);
+
+        return Math.max(1, Math.round(blendRound(below, above, climb, above < below)));
+    }
+
+    private static float blendRound(float below, float above, float climb, boolean closing) {
+        return closing
+                ? above + (below - above) * (float) Math.sqrt(1f - climb * climb)
+                : below + (above - below) * (float) Math.sqrt(1f - (1f - climb) * (1f - climb));
+    }
+
+    private static float sampleOutline(
+            ShipBlueprintStruct shipBlueprintStruct,
+            int deck,
+            int side,
+            int[] run,
+            float along) {
+
+        float x = run[0] + (run[1] - run[0]) * along;
+        int from = (int) x;
+        int to = Math.min(from + 1, run[1]);
+        int near = shipBlueprintStruct.getOutline(deck, from, side);
+
+        return near + (shipBlueprintStruct.getOutline(deck, to, side) - near) * (x - from);
     }
 
     private int resolveSection(ShipBlueprintStruct shipBlueprintStruct, int x, int deck, int rise, int side) {
@@ -141,7 +211,7 @@ class ShipwrightHullBranch extends BranchPackage {
     void layBulwarks(ShipBlueprintStruct shipBlueprintStruct, ShipLayoutStruct shipLayoutStruct) {
 
         ShipOctantGridStruct shipOctantGridStruct = shipLayoutStruct.getGrid();
-        boolean raft = shipBlueprintStruct.isRaft();
+        boolean bare = shipBlueprintStruct.isRaft() || !shipBlueprintStruct.getCategory().isOpenDecked();
         int sill = shipLayoutStruct.getSectionLayers();
 
         for (int y = 0; y < shipLayoutStruct.getSectionLayers(); y += ShipwrightSetting.SHIP_DECK_HEIGHT)
@@ -154,7 +224,7 @@ class ShipwrightHullBranch extends BranchPackage {
 
                     sill = Math.min(sill,
                             y + 1
-                            + (raft ? 0 : layBulwark(shipOctantGridStruct, shipLayoutStruct.getOriginX() + x, y, z)));
+                            + (bare ? 0 : layBulwark(shipOctantGridStruct, shipLayoutStruct.getOriginX() + x, y, z)));
                 }
 
         shipLayoutStruct.setSillHeight(sill * GeometrySetting.SUB_BLOCK_SIZE);
@@ -716,7 +786,7 @@ class ShipwrightHullBranch extends BranchPackage {
 
     void layHullLadders(ShipBlueprintStruct shipBlueprintStruct, ShipLayoutStruct shipLayoutStruct) {
 
-        if (!shipBlueprintStruct.resolveExtent(extent))
+        if (!shipBlueprintStruct.getCategory().isOpenDecked() || !shipBlueprintStruct.resolveExtent(extent))
             return;
 
         int middle = (extent[0] + extent[1]) / EngineSetting.HALVES_PER_WHOLE;
@@ -953,6 +1023,72 @@ class ShipwrightHullBranch extends BranchPackage {
         for (int rise = 1; rise <= ShipwrightSetting.SHIP_WAIST_RAIL_HEIGHT; rise++)
             if (shipOctantGridStruct.get(x, floor + rise, z) == ShipPiece.RAILS)
                 shipOctantGridStruct.clear(x, floor + rise, z);
+    }
+
+    // Ramps \\
+
+    void layRamps(ShipBlueprintStruct shipBlueprintStruct, ShipLayoutStruct shipLayoutStruct) {
+
+        IntArrayList ramps = shipBlueprintStruct.getRamps();
+
+        for (int i = 0; i < ramps.size(); i++)
+            layRamp(shipLayoutStruct, ramps.getInt(i));
+    }
+
+    private void layRamp(ShipLayoutStruct shipLayoutStruct, int cell) {
+
+        String problem = findRampProblem(shipLayoutStruct, cell);
+
+        if (!problem.isEmpty()) {
+            shipLayoutStruct.reportBuildProblem(problem);
+            return;
+        }
+
+        int gridX = shipLayoutStruct.getOriginX() + ShipCellUtility.unpackX(cell);
+        int z = ShipCellUtility.unpackZ(cell);
+        int spin = ShipCellUtility.unpackSpin(cell);
+        int spanX = resolveRampSpanX(spin);
+        int spanZ = resolveRampSpanZ(spin);
+
+        clearRect(shipLayoutStruct.getGrid(), gridX, 0, z, spanX, spanZ);
+        shipLayoutStruct.addRamp(gridX, 0, z, gridX + spanX, z + spanZ, spin);
+    }
+
+    String findRampProblem(ShipLayoutStruct shipLayoutStruct, int cell) {
+
+        int spin = ShipCellUtility.unpackSpin(cell);
+        int spanX = resolveRampSpanX(spin);
+        int spanZ = resolveRampSpanZ(spin);
+
+        return ShipCellUtility.unpackLevel(cell) == 0 && shipLayoutStruct.getSectionLayers() > 0
+                && isBottom(shipLayoutStruct, cell, spanX, spanZ)
+                && isOpenFloor(shipLayoutStruct.getGrid(), shipLayoutStruct.getOriginX()
+                        + ShipCellUtility.unpackX(cell), 0, ShipCellUtility.unpackZ(cell), spanX, spanZ)
+                        ? ShipwrightSetting.SHIP_PROBLEM_NONE
+                        : ShipwrightSetting.SHIPWRIGHT_PROBLEM_RAMP_FLOOR;
+    }
+
+    boolean isBottom(ShipLayoutStruct shipLayoutStruct, int cell, int spanX, int spanZ) {
+
+        int gridX = shipLayoutStruct.getOriginX() + ShipCellUtility.unpackX(cell);
+        int minZ = ShipCellUtility.unpackZ(cell);
+
+        for (int z = minZ; z < minZ + spanZ; z++)
+            for (int x = gridX; x < gridX + spanX; x++)
+                if (shipLayoutStruct.getGrid().get(x, 0, z) != ShipPiece.BOTTOM)
+                    return false;
+
+        return true;
+    }
+
+    static int resolveRampSpanX(int spin) {
+        return ShipCellUtility.stepX(spin) == 0 ? ShipwrightSetting.SHIP_RAMP_WIDTH_OCTANTS
+                : ShipwrightSetting.SHIP_RAMP_LENGTH_OCTANTS;
+    }
+
+    static int resolveRampSpanZ(int spin) {
+        return ShipCellUtility.stepZ(spin) == 0 ? ShipwrightSetting.SHIP_RAMP_WIDTH_OCTANTS
+                : ShipwrightSetting.SHIP_RAMP_LENGTH_OCTANTS;
     }
 
     // Covers \\

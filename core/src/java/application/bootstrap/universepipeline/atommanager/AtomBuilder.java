@@ -50,6 +50,7 @@ class AtomBuilder extends BuilderPackage {
 
         String atomName = ArpgUtility.validateString(atomArpg, UniverseSetting.ATOM_KEY_NAME);
         short atomID = atomManager.registerAtomName(atomName);
+        String symbol = ArpgUtility.validateString(atomArpg, UniverseSetting.ATOM_KEY_SYMBOL);
         float mass = ArpgUtility.validateFloat(atomArpg, UniverseSetting.ATOM_KEY_MASS);
 
         if (mass <= 0f)
@@ -57,7 +58,7 @@ class AtomBuilder extends BuilderPackage {
 
         AtomHandle atomHandle = create(AtomHandle.class);
 
-        atomHandle.constructor(new AtomData(atomName, atomID, mass));
+        atomHandle.constructor(new AtomData(atomName, atomID, symbol, mass));
 
         return atomHandle;
     }

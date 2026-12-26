@@ -14,10 +14,12 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class DamageTypeBuilder extends BuilderPackage {
 
     /*
-     * Parses damage type ARPG files and builds DamageTypeHandle instances.
-     * Each file lists its types under a "damage_types" array, each named by
-     * its "name" field: whether "armor" meets it, whether a "guard" can catch
-     * it, and whether it "bleeds". Bootstrap-only.
+     * Parses damage type ARPG files and builds DamageTypeHandle instances. Each
+     * file lists its types under a "damage_types" array, each named by its
+     * "name" field: whether "armor" meets it, whether a "guard" can catch it,
+     * whether it "bleeds", and how well it "severs", the part of a blow that
+     * goes into taking a dead body apart (none unless it says so).
+     * Bootstrap-only.
      */
 
     // Internal
@@ -58,7 +60,9 @@ class DamageTypeBuilder extends BuilderPackage {
                 ArpgUtility.getString(damageTypeArpg, ProgressionSetting.DAMAGE_TYPE_KEY_DISPLAY_NAME, damageTypeName),
                 ArpgUtility.getBoolean(damageTypeArpg, ProgressionSetting.DAMAGE_TYPE_KEY_ARMOR, true),
                 ArpgUtility.getBoolean(damageTypeArpg, ProgressionSetting.DAMAGE_TYPE_KEY_GUARD, true),
-                ArpgUtility.getBoolean(damageTypeArpg, ProgressionSetting.DAMAGE_TYPE_KEY_BLEEDS, false));
+                ArpgUtility.getBoolean(damageTypeArpg, ProgressionSetting.DAMAGE_TYPE_KEY_BLEEDS, false),
+                ArpgUtility.getFloat(damageTypeArpg, ProgressionSetting.DAMAGE_TYPE_KEY_SEVERS,
+                        ProgressionSetting.DAMAGE_TYPE_SEVERS_NONE));
 
         DamageTypeHandle damageTypeHandle = create(DamageTypeHandle.class);
 

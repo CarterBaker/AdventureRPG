@@ -11,8 +11,10 @@ import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.inventory.EquipmentAnchorStruct;
 import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
+import application.bootstrap.entitypipeline.race.BodyPartStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
+import application.bootstrap.entitypipeline.remains.RemainsInstance;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
@@ -26,6 +28,7 @@ import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemWornModelStruct;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
+import application.bootstrap.physicspipeline.ragdoll.RagdollStruct;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
@@ -49,23 +52,23 @@ public class EntityRenderSystem extends SystemPackage {
      * The single entry point for drawing animated characters. Resets the shared
      * skinned buffers once per frame, then pushCharacter() builds a character's
      * model matrix from its footprint, yaw and size, placed relative to the
-     * chunk the viewer stands in across the world's wrap, plays its face,
-     * packs its appearance and the overlays its model places into its palette
-     * row, and submits its body, worn features and equipment as skinned and
-     * rigid draws, the body and its material those of the gender it wears,
-     * each feature with its own material when it names one. Gear with a
-     * model worn on the character's rig is skinned by the body's own bones,
-     * its morphs following the body's, and the body bones it covers are cut
-     * from the body beneath it; any other gear rides its anchor rigidly. A
-     * feature or worn model on a rig of its own that follows the body's is
-     * skinned by its follower's pose instead, the mask and the bones its
-     * springs carry laid onto that rig.
-     * Seen from its own eyes, its head and everything the head carries is
-     * masked away.
-     * pushPreview() draws a posed character outside any world for editors,
-     * as much of it as the editor isolates, every feature material swapped
-     * for the viewport's own copy so no two viewports share a skinned batch.
-     * Runtime code never touches the skinned buffers directly.
+     * chunk the viewer stands in across the world's wrap, plays its face, packs
+     * its appearance and the overlays its model places into its palette row,
+     * and submits its body, worn features and equipment as skinned and rigid
+     * draws, the body and its material those of the gender it wears, each
+     * feature with its own material when it names one. Gear with a model worn
+     * on the character's rig is skinned by the body's own bones, its morphs
+     * following the body's, and the body bones it covers are cut from the body
+     * beneath it; any other gear rides its anchor rigidly. A feature or worn
+     * model on a rig of its own that follows the body's is skinned by its
+     * follower's pose instead, the mask and the bones its springs carry laid
+     * onto that rig. Seen from its own eyes, its head and everything the head
+     * carries is masked away. pushRemains() draws one of the dead the same way,
+     * as much of it as is still there, with the places it was cut told to its
+     * shader. pushPreview() draws a posed character outside any world for
+     * editors, as much of it as the editor isolates, every feature material
+     * swapped for the viewport's own copy so no two viewports share a skinned
+     * batch. Runtime code never touches the skinned buffers directly.
      */
 
     // Internal
@@ -204,7 +207,80 @@ public class EntityRenderSystem extends SystemPackage {
                 skinningMatrices,
                 fboInstance,
                 windowInstance);
-        pushEquipment(entityInstance, hideHead, skinningMatrices, fboInstance, windowInstance);
+        pushEquipment(entityInstance, skinnedBoneMaskStruct, skinningMatrices, fboInstance, windowInstance);
+    }
+
+    public void pushRemains(
+            RemainsInstance remainsInstance,
+            long viewerChunkCoordinate,
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
+
+        EntityInstance entityInstance = remainsInstance.getFigure();
+        RaceGenderStruct raceGenderStruct = entityInstance.getRaceGender();
+        AppearanceHandle appearanceHandle = entityInstance.getAppearanceHandle();
+        Matrix4[] skinningMatrices = entityInstance.getAnimationStateHandle().getSkinningMatrices();
+        SkinnedBoneMaskStruct skinnedBoneMaskStruct = remainsInstance.getBoneMask();
+        AppearanceIsolationStruct appearanceIsolationStruct = remainsInstance.isWhole()
+                ? wholeAppearanceIsolationStruct : headlessAppearanceIsolationStruct;
+
+        composeModelMatrix(entityInstance, viewerChunkCoordinate);
+        refreshTextureUser(entityInstance);
+        resolveAppearance(raceGenderStruct, appearanceHandle);
+        resolveCuts(remainsInstance, viewerChunkCoordinate);
+        pushBody(
+                raceGenderStruct,
+                appearanceHandle,
+                raceGenderStruct.getMaterial(),
+                resolveBodyMask(skinnedBoneMaskStruct, appearanceHandle),
+                skinnedBoneMaskStruct,
+                appearanceIsolationStruct,
+                null,
+                skinningMatrices,
+                fboInstance,
+                windowInstance);
+        pushWorn(
+                raceGenderStruct,
+                appearanceHandle,
+                raceGenderStruct.getMaterial(),
+                skinnedBoneMaskStruct,
+                appearanceIsolationStruct,
+                null,
+                skinningMatrices,
+                fboInstance,
+                windowInstance);
+        pushEquipment(entityInstance, skinnedBoneMaskStruct, skinningMatrices, fboInstance, windowInstance);
+    }
+
+    private void resolveCuts(RemainsInstance remainsInstance, long viewerChunkCoordinate) {
+
+        if (remainsInstance.isWhole())
+            return;
+
+        RagdollStruct ragdollStruct = remainsInstance.getRagdoll();
+        BodyPartStruct[] bodyParts = remainsInstance.getBodyParts();
+        long delta = WorldWrapUtility.unwrapToGridCoordinate(
+                remainsInstance.getFigure().getWorldHandle(),
+                viewerChunkCoordinate,
+                remainsInstance.getChunkCoordinate());
+
+        for (int i = 0; i < bodyParts.length; i++) {
+
+            if (!bodyParts[i].isSeverable() || remainsInstance.hasPart(i)
+                    == remainsInstance.hasPart(bodyParts[i].getParentIndex()))
+                continue;
+
+            boolean onParent = !remainsInstance.hasPart(i);
+
+            ragdollStruct.getJoint(i, onParent, positionScratch).add(
+                    Coordinate2Long.unpackX(delta) * EngineSetting.CHUNK_SIZE,
+                    0f,
+                    Coordinate2Long.unpackY(delta) * EngineSetting.CHUNK_SIZE);
+            skinnedAppearanceStruct.addCut(
+                    positionScratch,
+                    ragdollStruct.getCutFacing(i, onParent, rotationScratch),
+                    bodyParts[i].getCutRadius() * ragdollStruct.getScale());
+        }
     }
 
     public void pushPreview(
@@ -299,6 +375,12 @@ public class EntityRenderSystem extends SystemPackage {
             return skinnedBoneMaskStruct;
 
         bodyScratchSkinnedBoneMaskStruct.set(skinnedBoneMaskStruct);
+
+        if (skinnedBoneMaskStruct.getMode() == SkinnedMaskMode.SEVERED) {
+            bodyScratchSkinnedBoneMaskStruct.removeBones(appearanceHandle.getCoveredBones());
+            return bodyScratchSkinnedBoneMaskStruct;
+        }
+
         bodyScratchSkinnedBoneMaskStruct.setMode(SkinnedMaskMode.HIDE);
         bodyScratchSkinnedBoneMaskStruct.addBones(appearanceHandle.getCoveredBones());
 
@@ -406,16 +488,13 @@ public class EntityRenderSystem extends SystemPackage {
 
     private void pushEquipment(
             EntityInstance entityInstance,
-            boolean hideHead,
+            SkinnedBoneMaskStruct skinnedBoneMaskStruct,
             Matrix4[] skinningMatrices,
             FBOInstance fboInstance,
             WindowInstance windowInstance) {
 
         InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
         EquipmentBoxStruct[] equipmentBoxes = inventoryHandle.getEquipmentBoxes();
-        int hiddenBone = hideHead && entityInstance.hasAppearance()
-                ? entityInstance.getRaceData().getAppearanceData().getHeadBoneIndex()
-                : EngineSetting.INDEX_NOT_FOUND;
 
         for (int i = 0; i < equipmentBoxes.length; i++) {
 
@@ -431,7 +510,7 @@ public class EntityRenderSystem extends SystemPackage {
 
                 EquipmentAnchorStruct equipmentAnchorStruct = anchors[j];
 
-                if (equipmentAnchorStruct.getBoneIndex() == hiddenBone)
+                if (skinnedBoneMaskStruct.isHidden(equipmentAnchorStruct.getBoneIndex()))
                     continue;
 
                 composeAnchorMatrix(equipmentAnchorStruct, itemInstance.getItemDefinitionHandle(),

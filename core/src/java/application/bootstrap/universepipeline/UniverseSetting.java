@@ -13,6 +13,7 @@ public class UniverseSetting {
     public static final String ATOM_KEY_NAME = "name";
 
     // Atom Builder
+    public static final String ATOM_KEY_SYMBOL = "symbol";
     public static final String ATOM_KEY_MASS = "mass";
 
     // Particle Loader
@@ -25,14 +26,34 @@ public class UniverseSetting {
     public static final String PARTICLE_KEY_ATOM = "atom";
     public static final String PARTICLE_KEY_COUNT = "count";
 
+    // Substance Loader
+    public static final String SUBSTANCE_KEY_SUBSTANCES = "substances";
+    public static final String SUBSTANCE_KEY_NAME = "name";
+
+    // Substance Builder
+    public static final String SUBSTANCE_KEY_DISPLAY_NAME = "display_name";
+    public static final String SUBSTANCE_KEY_DENSITY = "density";
+    public static final String SUBSTANCE_KEY_PARTICLES = "particles";
+    public static final String SUBSTANCE_FORMULA_NONE = "";
+
+    // Substance Manager
+    public static final String MAKEUP_KEY_MADE_OF = "made_of";
+
+    // Makeup Utility
+    public static final float MAKEUP_TOTAL_TOLERANCE = 0.001f;
+
     // Universe Manager
     public static final String STARTING_UNIVERSE = "Universe";
 
     // Universe Builder
     public static final String UNIVERSE_KEY_CALENDAR = "calendar";
     public static final String UNIVERSE_KEY_SCALE = "scale";
+    public static final String UNIVERSE_KEY_SEED = "seed";
+    public static final String UNIVERSE_KEY_HISTORY_SEED = "history_seed";
     public static final String UNIVERSE_KEY_SYSTEMS = "systems";
     public static final String UNIVERSE_KEY_NAME = "name";
+    public static final String STAR_KEY_PLACE = "place";
+    public static final double STAR_SYSTEM_LEAST_APART_LIGHT_YEARS = 0.1;
     public static final String STAR_KEY_RADIUS = "radius";
     public static final String STAR_KEY_TEMPERATURE = "temperature";
     public static final String UNIVERSE_KEY_COMETS = "comets";
@@ -55,9 +76,54 @@ public class UniverseSetting {
     public static final double PLANCK_GREEN_KELVIN = 26160.0;
     public static final double PLANCK_BLUE_KELVIN = 30941.0;
 
+    public static final double STAR_HOT_KELVIN = 10000.0;
+    public static final double STAR_COOL_KELVIN = 3000.0;
+
+    // Star Manager
+    public static final int STAR_FACE_COUNT = 6;
+    public static final int STAR_FIELD_CELLS = 80;
+    public static final int STAR_BRIGHT_CELLS = 18;
+    public static final int STAR_BRIGHT_SLOTS = 2;
+    public static final int STAR_SKY_WIDTH = STAR_FIELD_CELLS * STAR_FACE_COUNT;
+    public static final int STAR_SKY_HEIGHT = STAR_FIELD_CELLS + STAR_BRIGHT_CELLS;
+    public static final int STAR_SKY_CHANNELS = 4;
+    public static final int STAR_SKY_FLOATS = STAR_SKY_WIDTH * STAR_SKY_HEIGHT * STAR_SKY_CHANNELS;
+    public static final int STAR_SKY_COUNT = 4;
+    public static final double STAR_DRIFT_ANGLE = 2.0e-4;
+
+    public static final String UNIFORM_STAR_SKY = "u_starSky";
+
+    // Star Deal
+    public static final double STAR_FIELD_EDGE = 0.15;
+    public static final double STAR_BRIGHT_EDGE = 0.45;
+    public static final int STAR_CELL_CORNERS = 4;
+    public static final float STAR_SIGHT_FIRST_LIGHT_YEARS = 0.0016f;
+    public static final float STAR_SIGHT_LAST_LIGHT_YEARS = 0.0064f;
+    public static final double STAR_SYSTEM_LEAST_RANK = 0.6;
+    public static final int STAR_LEVELS = 8;
+    public static final double STAR_CELL_LIGHT_YEARS = 8.0;
+    public static final double STAR_SIGHT_CELLS = 4.575;
+    public static final int STAR_DEPTH_DRAW = 2;
+    public static final int STAR_LIGHT_DRAW = 3;
+    public static final int STAR_TONE_DRAW = 4;
+    public static final int STAR_RANK_CHANNEL = 2;
+    public static final int STAR_TONE_CHANNEL = 3;
+    public static final double STAR_FAINTEST_LIGHT =
+            1.0 / (STAR_CELL_LIGHT_YEARS * STAR_SIGHT_CELLS * STAR_CELL_LIGHT_YEARS * STAR_SIGHT_CELLS);
+    public static final double STAR_LEVEL_LIGHT_SPAN = 3.0;
+    public static final int STAR_LEVEL_REACH_CELLS = 10;
+    public static final int STAR_LEVEL_REACH_SQUARED = 118;
+    public static final long STAR_LEVEL_SALT = 0x9E3779B97F4A7C15L;
+    public static final long STAR_DEPTH_SALT = 0xD6E8FEB86659FD93L;
+    public static final int STAR_DRAW_BITS = 12;
+    public static final int STAR_DRAW_VALUES = 1 << STAR_DRAW_BITS;
+    public static final int STAR_DRAW_MASK = STAR_DRAW_VALUES - 1;
+    public static final double STAR_BRIGHT_SHARE = 0.0146;
+
     // Planet Orbit
     public static final double STAR_TEMPERATURE_EXPONENT = 0.25;
     public static final double STAR_BRIGHTNESS_EXPONENT = 0.2;
+    public static final double STAR_MIN_BRIGHTNESS = 0.2;
     public static final double STAR_MAX_BRIGHTNESS = 1.25;
     public static final String PLANET_KEY_ORBIT = "orbit";
     public static final String ORBIT_KEY_DISTANCE = "distance";
@@ -72,6 +138,9 @@ public class UniverseSetting {
 
     // Planet Moon
     public static final int PLANET_MAX_MOONS = 8;
+    public static final int MOON_NONE = -1;
+    public static final double MOON_SIZE_TOLERANCE = 0.02;
+    public static final String PLANET_KEY_CIRCLES = "circles";
     public static final float REFERENCE_MOON_DISTANCE = 60.3f;
     public static final float REFERENCE_MOON_RADIUS = 0.2727f;
     public static final float REFERENCE_MOON_APPARENT_SIZE = REFERENCE_MOON_RADIUS / REFERENCE_MOON_DISTANCE;
@@ -131,11 +200,20 @@ public class UniverseSetting {
     public static final String SEASON_KEY_DAY_LENGTH = "day_length";
 
     // Space Manager
-    public static final int SPACE_MAX_BODIES = 16;
+    public static final int SPACE_MAX_BODIES = 32;
     public static final double ASTRONOMICAL_UNIT_METERS = 1.495978707e11;
+    public static final double LIGHT_YEAR_METERS = 9.4607304725808e15;
     public static final double SUN_RADIUS_METERS = 6.957e8;
     public static final double SPACE_MIN_CEILING_METERS = 3000.0;
     public static final double SPACE_CEILING_SCALE_HEIGHTS = 6.0;
+
+    // Space Frame
+    public static final float SKY_MOON_RADIUS = 0.060f;
+    public static final double SPACE_SWELL_FIRST_RADII = 4.0;
+    public static final double SPACE_SWELL_REACH =
+            REFERENCE_MOON_DISTANCE / REFERENCE_MOON_RADIUS / SPACE_SWELL_FIRST_RADII;
+    public static final double SPACE_SWELL_EXPONENT =
+            Math.log(SKY_MOON_RADIUS / REFERENCE_MOON_APPARENT_SIZE) / Math.log(SPACE_SWELL_REACH);
 
     // Space Ground
     public static final double SPACE_MAP_NEAR_RADII = 5.0;

@@ -123,6 +123,8 @@ public class ProgressionSetting {
     public static final String DAMAGE_TYPE_KEY_ARMOR = "armor";
     public static final String DAMAGE_TYPE_KEY_GUARD = "guard";
     public static final String DAMAGE_TYPE_KEY_BLEEDS = "bleeds";
+    public static final String DAMAGE_TYPE_KEY_SEVERS = "severs";
+    public static final float DAMAGE_TYPE_SEVERS_NONE = 0f;
 
     // Skill Loader
     public static final String SKILL_LOADER_KEY_SKILLS = "skills";
@@ -238,6 +240,7 @@ public class ProgressionSetting {
     public static final String DEED_SKILL_ADVANCE = "skill_advance";
     public static final String DEED_ITEM_BOUGHT = "item_bought";
     public static final String DEED_ITEM_SOLD = "item_sold";
+    public static final String DEED_CRAFTED_ITEM_SOLD = "crafted_item_sold";
     public static final String DEED_HAGGLED = "haggled";
     public static final String DEED_QUEST_COMPLETE = "quest_complete";
     public static final String DEED_FAVOR_EARNED = "favor_earned";

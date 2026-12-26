@@ -1,12 +1,12 @@
 /*
- * Every skinned instance owns one row of the palette texture: its bones, then its appearance from u_appearanceBase,
- * a header texel (x = the mask mode, y = the number of painted layers), one texel per color input of the shading
- * models at its SKINNED_INPUT_COLOR index, their amount inputs four to a texel at their SKINNED_INPUT_AMOUNT index,
- * the bone mask (SKINNED_BONE_MASK_BITS bones to a channel), four texels per painted layer up to SKINNED_LAYER_MAX
- * (how it is drawn, its region or spots, its color and amount, the tile and relief of its style), the tile of the
- * material variant the part drawn shows and the bone mask of every bone a spring chain simulates, then its morph
- * weights four to a texel from u_morphBase. The shading models read only their own inputs; which of a race's colors
- * and amounts feed them is the race's.
+ * Every skinned instance owns one row of the palette texture: its bones, then its appearance from u_appearanceBase, a
+ * header texel (x = the mask mode, y = the number of painted layers, z = the number of cuts), one texel per color
+ * input of the shading models at its SKINNED_INPUT_COLOR index, their amount inputs four to a texel at their
+ * SKINNED_INPUT_AMOUNT index, the bone mask (SKINNED_BONE_MASK_BITS bones to a channel), four texels per painted layer
+ * up to SKINNED_LAYER_MAX (how it is drawn, its region or spots, its color and amount, the tile and relief of its
+ * style), the tile of the material variant the part drawn shows, the bone mask of every bone a spring chain simulates
+ * and the cuts of a severed piece (CharacterSevered.glsl), then its morph weights four to a texel from u_morphBase.
+ * The shading models read only their own inputs; which of a race's colors and amounts feed them is the race's.
  */
 
 uniform sampler2D u_bonePalette;

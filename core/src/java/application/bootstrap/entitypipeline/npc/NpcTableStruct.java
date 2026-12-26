@@ -11,6 +11,7 @@ import application.bootstrap.worldpipeline.worldspawn.WorldSpawnPaletteHandle;
 import application.bootstrap.worldpipeline.worldspawn.WorldSpawnStruct;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
+import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 
 public class NpcTableStruct extends StructPackage {
@@ -95,6 +96,7 @@ public class NpcTableStruct extends StructPackage {
     // Law
     private EntityInstance[] suspects;
     private EntityInstance[] wrongers;
+    private NpcMind[] errands;
     private float[] wardSeconds;
     private boolean[] warded;
 
@@ -112,6 +114,8 @@ public class NpcTableStruct extends StructPackage {
     // State
     private boolean[] fallen;
     private EntityInstance[] killers;
+    private Vector3[] blows;
+    private float[] severings;
 
     // Constructor \\
 
@@ -188,6 +192,7 @@ public class NpcTableStruct extends StructPackage {
         // Law
         this.suspects = grow(suspects, new EntityInstance[newCapacity]);
         this.wrongers = grow(wrongers, new EntityInstance[newCapacity]);
+        this.errands = grow(errands, new NpcMind[newCapacity]);
         this.wardSeconds = grow(wardSeconds, newCapacity);
         this.warded = grow(warded, newCapacity);
 
@@ -205,11 +210,14 @@ public class NpcTableStruct extends StructPackage {
         // State
         this.fallen = grow(fallen, newCapacity);
         this.killers = grow(killers, new EntityInstance[newCapacity]);
+        this.blows = grow(blows, new Vector3[newCapacity]);
+        this.severings = grow(severings, newCapacity);
 
         for (int slot = newCapacity - 1; slot >= oldCapacity; slot--) {
             journeys[slot] = new NpcJourneyStruct();
             paths[slot] = new PathStruct();
             combats[slot] = new NpcCombatStruct();
+            blows[slot] = new Vector3();
             free[freeCount++] = slot;
         }
 
@@ -325,6 +333,7 @@ public class NpcTableStruct extends StructPackage {
         // Law
         suspects[slot] = null;
         wrongers[slot] = null;
+        errands[slot] = null;
         wardSeconds[slot] = 0f;
         warded[slot] = false;
 
@@ -594,6 +603,10 @@ public class NpcTableStruct extends StructPackage {
         wrongers[slot] = entityInstance;
     }
 
+    public void setErrand(int slot, NpcMind mind) {
+        errands[slot] = mind;
+    }
+
     // Accessible \\
 
     public NpcHandle getNpcHandle(int slot) {
@@ -772,16 +785,24 @@ public class NpcTableStruct extends StructPackage {
         return fallen[slot];
     }
 
-    public void setFallen(int slot, boolean isFallen) {
-        fallen[slot] = isFallen;
+    public void fall(int slot, EntityInstance killerEntityInstance, Vector3 blow, float severing) {
+
+        fallen[slot] = true;
+        killers[slot] = killerEntityInstance;
+        blows[slot].set(blow);
+        severings[slot] = severing;
     }
 
     public EntityInstance getKiller(int slot) {
         return killers[slot];
     }
 
-    public void setKiller(int slot, EntityInstance entityInstance) {
-        killers[slot] = entityInstance;
+    public Vector3 getBlow(int slot) {
+        return blows[slot];
+    }
+
+    public float getSevering(int slot) {
+        return severings[slot];
     }
 
     public EntityInstance getSuspect(int slot) {
@@ -790,6 +811,14 @@ public class NpcTableStruct extends StructPackage {
 
     public EntityInstance getWronger(int slot) {
         return wrongers[slot];
+    }
+
+    public boolean hasErrand(int slot) {
+        return errands[slot] != null;
+    }
+
+    public NpcMind getErrand(int slot) {
+        return errands[slot];
     }
 
     public boolean isWardOver(int slot) {

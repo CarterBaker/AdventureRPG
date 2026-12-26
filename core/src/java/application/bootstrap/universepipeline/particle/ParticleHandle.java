@@ -1,5 +1,6 @@
 package application.bootstrap.universepipeline.particle;
 
+import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.HandlePackage;
 import engine.util.mathematics.vectors.Vector3;
 
@@ -29,6 +30,14 @@ public class ParticleHandle extends HandlePackage {
 
     public short getParticleID() {
         return particleData.getParticleID();
+    }
+
+    public ValueMapStruct getAtoms() {
+        return particleData.getAtoms();
+    }
+
+    public String getFormula() {
+        return particleData.getFormula();
     }
 
     public float getMolarMass() {

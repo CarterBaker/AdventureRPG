@@ -1,5 +1,7 @@
 package application.bootstrap.menupipeline.menueventsmanager.menus.inventory;
 
+import java.util.function.IntFunction;
+
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
@@ -28,6 +30,9 @@ import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import application.bootstrap.progressionpipeline.tier.TierHandle;
 import application.bootstrap.progressionpipeline.tiermanager.TierManager;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
+import application.bootstrap.universepipeline.atommanager.AtomManager;
+import application.bootstrap.universepipeline.substance.SubstanceHandle;
+import application.bootstrap.universepipeline.substancemanager.SubstanceManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import engine.input.InputNameUtility;
 import engine.root.BranchPackage;
@@ -51,9 +56,10 @@ public class InventoryEquipmentBranch extends BranchPackage {
      * stat the character page shows, and the load carried — only when the
      * character or its progress through its level does; the details under the
      * statistics follow whatever item the cursor points at, its name tinted
-     * by its tier, its category and fit, with its level, condition, skill and
-     * every stat it lends at its own level. A container opened where it lies
-     * shows no board.
+     * by its tier, its category and fit, with its level, condition, skill,
+     * every stat it lends at its own level, the substances it is made of and
+     * the atoms those come to. A container opened where it lies shows no
+     * board.
      */
 
     // Internal
@@ -67,6 +73,8 @@ public class InventoryEquipmentBranch extends BranchPackage {
     private StatManager statManager;
     private SkillManager skillManager;
     private TierManager tierManager;
+    private SubstanceManager substanceManager;
+    private AtomManager atomManager;
     private ProgressionDisplayBranch progressionDisplayBranch;
 
     // Colors
@@ -106,6 +114,8 @@ public class InventoryEquipmentBranch extends BranchPackage {
         this.statManager = get(StatManager.class);
         this.skillManager = get(SkillManager.class);
         this.tierManager = get(TierManager.class);
+        this.substanceManager = get(SubstanceManager.class);
+        this.atomManager = get(AtomManager.class);
         this.progressionDisplayBranch = get(ProgressionDisplayBranch.class);
     }
 
@@ -377,13 +387,9 @@ public class InventoryEquipmentBranch extends BranchPackage {
         if (itemDefinitionHandle.isGear())
             injectGearDetails(inventorySessionInstance, itemInstance);
 
-        injectDetail(menuInstance, MenuSetting.MENU_INVENTORY_DETAIL_LINE,
-                String.format(MenuSetting.INVENTORY_FORMAT_ITEM_WEIGHT, itemInstance.getTotalWeight()));
-        injectDetail(
-                menuInstance, MenuSetting.MENU_INVENTORY_DETAIL_LINE,
-                String.format(
-                        MenuSetting.INVENTORY_FORMAT_ITEM_SIZE, itemShapeStruct.getSizeX(),
-                        itemShapeStruct.getSizeY(), itemShapeStruct.getSizeZ()));
+        injectDetail(menuInstance, MenuSetting.MENU_INVENTORY_DETAIL_LINE, String.format(
+                MenuSetting.INVENTORY_FORMAT_ITEM_WEIGHT, itemInstance.getTotalWeight(),
+                itemShapeStruct.getSizeX(), itemShapeStruct.getSizeY(), itemShapeStruct.getSizeZ()));
 
         if (itemDefinitionHandle.isContainer()) {
 
@@ -421,9 +427,11 @@ public class InventoryEquipmentBranch extends BranchPackage {
                     menuInstance, itemInstance, itemInstance.getBonusStatID(i),
                     MenuSetting.INVENTORY_FORMAT_ITEM_BONUS);
 
+        injectMakeupDetails(menuInstance, itemDefinitionHandle.getMakeup());
+
         if (!itemDefinitionHandle.getDescription().isEmpty())
             injectDetail(
-                    menuInstance, MenuSetting.MENU_INVENTORY_DETAIL_LINE, itemDefinitionHandle.getDescription());
+                    menuInstance, MenuSetting.MENU_INVENTORY_DETAIL_TEXT, itemDefinitionHandle.getDescription());
     }
 
     private void injectGearDetails(InventorySessionInstance inventorySessionInstance, ItemInstance itemInstance) {
@@ -464,6 +472,35 @@ public class InventoryEquipmentBranch extends BranchPackage {
                     skillManager.getSkillHandleFromSkillID(itemDefinitionHandle.getSkillID()).getDisplayName()));
     }
 
+    private void injectMakeupDetails(MenuInstance menuInstance, ValueMapStruct makeupValueMapStruct) {
+
+        ValueMapStruct atomsValueMapStruct = substanceManager.resolveAtoms(makeupValueMapStruct);
+
+        injectShares(
+                menuInstance, MenuSetting.INVENTORY_FORMAT_ITEM_MAKEUP, makeupValueMapStruct,
+                makeupValueMapStruct.size() == 1
+                        ? toPureText(makeupValueMapStruct.getID(0))
+                        : toSharesText(makeupValueMapStruct, this::toSubstanceText));
+
+        if (atomsValueMapStruct.size() > 1)
+            injectShares(
+                    menuInstance, MenuSetting.INVENTORY_FORMAT_ITEM_ATOMS, atomsValueMapStruct,
+                    toSharesText(atomsValueMapStruct, this::toAtomText));
+    }
+
+    private void injectShares(
+            MenuInstance menuInstance,
+            String format,
+            ValueMapStruct sharesValueMapStruct,
+            String sharesText) {
+        injectDetail(
+                menuInstance,
+                sharesValueMapStruct.size() < MenuSetting.INVENTORY_ITEM_SHARES_LISTED
+                        ? MenuSetting.MENU_INVENTORY_DETAIL_LINE
+                        : MenuSetting.MENU_INVENTORY_DETAIL_TEXT,
+                String.format(format, sharesText));
+    }
+
     private void injectItemStat(MenuInstance menuInstance, ItemInstance itemInstance, short statID, String format) {
         injectDetail(menuInstance, MenuSetting.MENU_INVENTORY_DETAIL_LINE, String.format(
                 format,
@@ -490,5 +527,43 @@ public class InventoryEquipmentBranch extends BranchPackage {
         return String.format(
                 MenuSetting.INVENTORY_FORMAT_ITEM_KIND, categoryText,
                 itemDefinitionHandle.getFitHandle().getDisplayName());
+    }
+
+    private String toPureText(short substanceID) {
+
+        SubstanceHandle substanceHandle = substanceManager.getSubstanceHandleFromSubstanceID(substanceID);
+
+        return substanceHandle.hasFormula()
+                ? String.format(
+                        MenuSetting.INVENTORY_FORMAT_ITEM_PURE, substanceHandle.getDisplayName(),
+                        substanceHandle.getFormula())
+                : substanceHandle.getDisplayName();
+    }
+
+    private String toSharesText(ValueMapStruct sharesValueMapStruct, IntFunction<String> nameResolver) {
+
+        StringBuilder stringBuilder = new StringBuilder();
+        int listedCount = Math.min(sharesValueMapStruct.size(), MenuSetting.INVENTORY_ITEM_SHARES_LISTED);
+
+        for (int i = 0; i < listedCount; i++) {
+
+            if (i > 0)
+                stringBuilder.append(MenuSetting.INVENTORY_ITEM_SHARE_SEPARATOR);
+
+            stringBuilder.append(String.format(
+                    MenuSetting.INVENTORY_FORMAT_ITEM_SHARE,
+                    sharesValueMapStruct.getValue(i) * EngineSetting.PERCENT_MAX,
+                    nameResolver.apply(sharesValueMapStruct.getID(i))));
+        }
+
+        return stringBuilder.toString();
+    }
+
+    private String toSubstanceText(int substanceID) {
+        return substanceManager.getSubstanceHandleFromSubstanceID((short) substanceID).getDisplayName();
+    }
+
+    private String toAtomText(int atomID) {
+        return atomManager.getAtomHandleFromAtomID((short) atomID).getAtomName();
     }
 }

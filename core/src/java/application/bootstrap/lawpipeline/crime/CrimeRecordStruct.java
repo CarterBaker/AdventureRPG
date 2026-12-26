@@ -69,7 +69,21 @@ public class CrimeRecordStruct extends StructPackage {
         this.banished = true;
     }
 
+    public void join(CrimeRecordStruct sameCrimeRecordStruct) {
+
+        addWorth(sameCrimeRecordStruct.worth);
+
+        this.certain |= sameCrimeRecordStruct.certain;
+        this.banished |= sameCrimeRecordStruct.banished;
+    }
+
     // Accessible \\
+
+    public boolean isOf(long offenderIdentity, long wrongedIdentity, short crimeID) {
+        return this.offenderIdentity == offenderIdentity
+                && this.wrongedIdentity == wrongedIdentity
+                && this.crimeID == crimeID;
+    }
 
     public long getOffenderIdentity() {
         return offenderIdentity;

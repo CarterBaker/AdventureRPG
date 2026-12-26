@@ -24,10 +24,11 @@ public class WorldPositionUtility extends EngineUtility {
      * Spawn helpers: picks a random chunk inside a world and finds the nearest
      * safe standing height in a column. settleChunk() is the one place a
      * chunk-local position that has moved past its chunk's edge is handed to
-     * the chunk it now lies in, wrapped around the world. toCanonical() gives
-     * a position a grid holds in its chart as the face cell it stands on, its
-     * chunk-local position turned into that face's axes, for anything kept
-     * past the grid, such as a save.
+     * the chunk it now lies in, wrapped around the world, and resolveWorldX()
+     * and resolveWorldZ() where a position stands in the whole world's blocks.
+     * toCanonical() gives a position a grid holds in its chart as the face cell
+     * it stands on, its chunk-local position turned into that face's axes, for
+     * anything kept past the grid, such as a save.
      */
 
     // Chunks \\
@@ -66,6 +67,16 @@ public class WorldPositionUtility extends EngineUtility {
 
         WorldWrapUtility.wrapAroundChunk(position);
         worldPositionStruct.setChunkCoordinate(WorldWrapUtility.wrapAroundWorld(worldHandle, chunkCoordinate));
+    }
+
+    public static double resolveWorldX(WorldPositionStruct worldPositionStruct) {
+        return (double) Coordinate2Long.unpackX(worldPositionStruct.getChunkCoordinate()) * EngineSetting.CHUNK_SIZE
+                + worldPositionStruct.getPosition().x;
+    }
+
+    public static double resolveWorldZ(WorldPositionStruct worldPositionStruct) {
+        return (double) Coordinate2Long.unpackY(worldPositionStruct.getChunkCoordinate()) * EngineSetting.CHUNK_SIZE
+                + worldPositionStruct.getPosition().z;
     }
 
     public static void toCanonical(

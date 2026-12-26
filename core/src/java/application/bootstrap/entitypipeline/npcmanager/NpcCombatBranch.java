@@ -344,14 +344,14 @@ class NpcCombatBranch extends BranchPackage {
 
     // Flight \\
 
-    void flee(int resident, float deltaTime) {
+    void flee(int resident, EntityInstance fromEntityInstance, float deltaTime) {
 
         NpcCombatStruct npcCombatStruct = npcTableStruct.getNpcCombatStruct(resident);
 
         npcCombatStruct.advance(deltaTime);
 
         if (!npcCombatStruct.isFleeing() || npcTableStruct.getPathStruct(resident).isStuck())
-            beginFlight(resident);
+            beginFlight(resident, fromEntityInstance);
 
         Vector3 target = npcCombatStruct.getFleeTarget();
         boolean running = npcSteerBranch.steer(
@@ -371,10 +371,10 @@ class NpcCombatBranch extends BranchPackage {
         npcTableStruct.getEntityInstance(resident).getEntityInputHandle().setSprint(true);
     }
 
-    private void beginFlight(int resident) {
+    private void beginFlight(int resident, EntityInstance fromEntityInstance) {
 
         EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
-        Vector3 away = resolveAim(entityInstance, npcTableStruct.getFoe(resident));
+        Vector3 away = resolveAim(entityInstance, fromEntityInstance);
         double angle = Math.atan2(-away.z, -away.x) + Math.toRadians(drawBetween(
                 -EntitySetting.NPC_FLEE_SPREAD_DEGREES,
                 EntitySetting.NPC_FLEE_SPREAD_DEGREES));

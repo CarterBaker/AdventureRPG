@@ -130,6 +130,8 @@ public class ItemSetting {
     public static final String ITEM_DEFINITION_KEY_LIBRARY = "library";
     public static final String ITEM_DEFINITION_KEY_SOURCE = "source";
     public static final String ITEM_DEFINITION_KEY_CLAIM_BLOCKS = "claim_blocks";
+    public static final String ITEM_DEFINITION_KEY_TEACHES = "teaches";
+    public static final String ITEM_TEACHES_NONE = "";
     public static final int ITEM_CLAIM_NONE = 0;
     public static final float ITEM_VALUE_NONE = 0f;
     public static final String ITEM_COIN_NONE = "";
@@ -217,7 +219,8 @@ public class ItemSetting {
     public static final String BLOCK_PIECE_PART_NAME = "Piece";
     public static final int BLOCK_PIECE_SIZE = 2;
     public static final int BLOCK_PIECE_STACK_SIZE = MAX_ITEM_STACK_SIZE;
-    public static final float BLOCK_PIECE_WEIGHT = 0.1f;
+    public static final float BLOCK_PIECE_VOLUME_LITERS = 0.037f;
+    public static final float CONTENT_PIECE_VOLUME_LITERS = 0.15f;
     public static final float BLOCK_PIECE_VALUE = 0.05f;
 
     // Item Categories
@@ -226,7 +229,7 @@ public class ItemSetting {
     public static final String ITEM_CATEGORY_MATERIAL = "material";
 
     // Container
-    public static final int CONTAINER_MAX_CELLS = 65536;
+    public static final int CONTAINER_MAX_CELLS = 81920;
     public static final float CONTAINER_RAY_EPSILON = 1e-4f;
     public static final String CONTAINER_TEXTURE_NONE = "";
 
@@ -286,4 +289,8 @@ public class ItemSetting {
     public static final Vector4 INVENTORY_TINT_HIDDEN = new Vector4(0.35f, 0.35f, 0.35f, 0.55f);
     public static final Vector4 INVENTORY_TINT_VALID = new Vector4(0.45f, 1f, 0.5f, 0.45f);
     public static final Vector4 INVENTORY_TINT_INVALID = new Vector4(1f, 0.35f, 0.3f, 0.55f);
+    public static final float INVENTORY_HEAT_RED = 1f;
+    public static final float INVENTORY_HEAT_GREEN = 0.5f;
+    public static final float INVENTORY_HEAT_BLUE = 0.12f;
+    public static final float INVENTORY_HEAT_SHARE = 0.9f;
 }

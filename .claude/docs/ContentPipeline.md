@@ -22,6 +22,8 @@ ID bitmask built once (`RegistryUtility.createIDMask`), so generation tests a ho
 
 - **Packing and unpacking a content short:** only `ContentUtility`. `ContentSetting.CONTENT_NONE` (zero) holds nothing;
   every reader outside names that constant, not a copy.
+- **What a content is made of:** `"made_of"`, required of every content with an `item_texture` and handed to its piece
+  (`UniversePipeline.md`).
 - **The surface shader's table:** `ContentBufferSystem`, each reveal word packed per vec4 component
   (`EngineSetting.AXIS_X` to `AXIS_W`).
 

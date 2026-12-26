@@ -460,6 +460,11 @@ public class MenuRenderSystem extends SystemPackage {
                 ? activeElementStateStruct.getTextOverride()
                 : elementInstance.getText();
 
+        if (elementInstance.isFlowed()) {
+            pushFlowedFontRenderCall(elementInstance, fontInstance, elementData, text);
+            return;
+        }
+
         if (text != null)
             fontInstance.setText(text);
 
@@ -478,6 +483,39 @@ public class MenuRenderSystem extends SystemPackage {
                 - fontInstance.getTextBottom() * scale;
 
         fontRenderSystem.submit(fontInstance, x, y, scale, currentMask(), targetFboFBOInstance, currentWindowInstance);
+    }
+
+    private void pushFlowedFontRenderCall(
+            ElementInstance elementInstance,
+            FontInstance fontInstance,
+            ElementData elementData,
+            String text) {
+
+        float lineHeight = elementInstance.getComputedH() / elementData.getLineCount();
+        float scale = fontInstance.flowText(
+                text != null ? text : MenuSetting.FONT_TEXT_NONE,
+                Math.max(1f, resolveTextWidth(elementInstance)),
+                Math.max(1f, lineHeight),
+                elementInstance.resolveFontSize(lineHeight),
+                settings.minTextSize,
+                elementData.getLineCount(),
+                elementData.getTextAlign(),
+                elementInstance.getCaret());
+
+        fontInstance.blinkCaret(currentMenuInstance.getElapsed());
+        fontInstance.setFontSize(scale * fontInstance.getHandle().getRasterPixelSize());
+
+        if (!fontInstance.hasGlyphs())
+            return;
+
+        fontRenderSystem.submit(
+                fontInstance,
+                elementInstance.getComputedLeft() + MenuSetting.FONT_FIT_PADDING_X_PIXELS,
+                elementInstance.getComputedTop() + elementInstance.getComputedH(),
+                scale,
+                currentMask(),
+                targetFboFBOInstance,
+                currentWindowInstance);
     }
 
     // Color \\

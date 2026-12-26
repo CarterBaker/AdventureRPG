@@ -1,11 +1,13 @@
 /*
- * Every planet of the star system as it stands from here, the farthest first. One too far to show a disc is a steady
- * bright point the color of its ground. Nearer, it is a globe: the view ray is carried to its ball, the point struck
- * is turned onto its ground and its picture read there, lit by the sun from the side it truly lies on, with its air
- * thickening to a bright rim at its edge and glowing a little past it, the glow thinning overhead for a camera
- * within it. The planet the camera stands on is drawn the same way, coming through as the ground below gives way to it
- * on the climb, so leaving its sky and coming back down into it show no seam; near it the finer square of ground
- * painted under the ship lies over its picture. Rings are laid with the planet they circle.
+ * Every planet of the star system, and every moon with a ground of its own, as it stands from here, the farthest first.
+ * One too far to show a disc is a steady bright point the color of its ground. Nearer, it is a globe: the view ray is
+ * carried to its ball, the point struck is turned onto its ground and its picture read there, lit by the sun from the
+ * side it truly lies on, with its air thickening to a bright rim at its edge and glowing a little past it, the glow
+ * thinning overhead for a camera within it. The planet the camera stands on is drawn the same way, coming through as
+ * the ground below gives way to it on the climb, so leaving its sky and coming back down into it show no seam; near it
+ * the finer square of ground painted under the ship lies over its picture. Rings are laid with the planet they circle.
+ * A moon of the planet the camera stands on is the sky's own moon picture from the ground and comes through as a globe
+ * on the climb.
  */
 
 #include "includes/SkyColorData.glsl"
@@ -23,6 +25,7 @@ const float SKY_PLANET_POINT_RADIUS    = 0.0026;
 const float SKY_PLANET_POINT_GLOW      = 0.35;
 const float SKY_PLANET_POINT_WHITENESS = 0.45;
 const float SKY_PLANET_POINT_REACH     = 4.0;
+const float SKY_PLANET_POINT_FAINT     = 0.45;
 const float SKY_PLANET_NIGHT_LIGHT     = 0.025;
 const float SKY_PLANET_TERMINATOR_LOW  = -0.10;
 const float SKY_PLANET_TERMINATOR_HIGH = 0.35;
@@ -61,6 +64,8 @@ vec3 drawPlanetPoint(vec3 color, vec3 dir, int slot, vec3 toward, float pixelAng
     if (apart > SKY_PLANET_POINT_REACH)
         return color;
 
+    visibility *= smoothstep(0.0, SKY_PLANET_POINT_FAINT, u_spaceSuns[slot].w);
+
     vec3  tint  = mix(resolvePlanetGround(-toward, slot), vec3(1.0), SKY_PLANET_POINT_WHITENESS);
     float point = 1.0 - smoothstep(0.55, 1.0, apart);
 
@@ -79,11 +84,11 @@ vec3 drawPlanet(vec3 color, vec3 sky, vec3 dir, int slot, float pixelAngle, floa
     vec3  toward = place / reach;
     float pixel  = pixelAngle * reach;
     bool  home   = slot == int(u_spaceView.y);
-    float shown  = home ? u_skySpace.x : visibility;
+    float shown  = home ? u_skySpace.x : visibility * mix(1.0, u_skySpace.x, u_spaceTurns[slot * 3].w);
     bool  ringed = slot == int(u_ringPlace.w);
 
     if (pixel > 1.0)
-        return drawPlanetPoint(color, dir, slot, toward, pixelAngle, visibility);
+        return drawPlanetPoint(color, dir, slot, toward, pixelAngle, shown);
 
     float along = dot(dir, place);
     float apart = length(place - dir * along);

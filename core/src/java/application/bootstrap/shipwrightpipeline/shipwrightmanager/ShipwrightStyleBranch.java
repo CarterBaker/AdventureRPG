@@ -8,6 +8,7 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDesignTarget;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.util.ShipCellUtility;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import engine.root.BranchPackage;
@@ -27,8 +28,10 @@ class ShipwrightStyleBranch extends BranchPackage {
      * top of the band painted along it and at the main deck into the four hull bands, each a part of its own painted
      * with its band's material, and every port lid takes the band its middle lies in. The main deck is the deck under
      * the lowest deck drawn in more than one piece, as a quarterdeck and a forecastle stand apart over a waist, else
-     * the highest deck the waist is cut through, else the top deck. A ship named after no style kept is left as built.
-     * Whatever its style, every sail and the flag carry the design the blueprint lays on them.
+     * the highest deck the waist is cut through, else the top deck. A ship that flies has her belly, the floor of her
+     * lowest deck and the planking round it, for a bottom, and one with no open decks has her outer skin painted as her
+     * upperworks. A ship named after no style kept is left as built. Whatever its style, every sail and the flag carry
+     * the design the blueprint lays on them.
      */
 
     // Internal
@@ -64,14 +67,14 @@ class ShipwrightStyleBranch extends BranchPackage {
         mapParts(ShipStyleSlot.SPARS, ShipwrightSetting.SHIP_PART_BOWSPRIT, ShipwrightSetting.SHIP_PART_FLAG_STAFF,
                 ShipwrightSetting.SHIP_PART_FAN_PYLONS, ShipwrightSetting.SHIP_PART_LADDER_RAILS,
                 ShipwrightSetting.SHIP_PART_WHEEL);
-        mapParts(ShipStyleSlot.GLASS, ShipwrightSetting.SHIP_PART_GLASS, ShipwrightSetting.SHIP_PART_GLASS_FLOOR,
-                ShipwrightSetting.SHIP_PART_STAR_DRIVE);
+        mapParts(ShipStyleSlot.GLASS, ShipwrightSetting.SHIP_PART_GLASS, ShipwrightSetting.SHIP_PART_GLASS_FLOOR);
         mapParts(ShipStyleSlot.RIGGING, ShipwrightSetting.SHIP_PART_STAYS, ShipwrightSetting.SHIP_PART_TETHERS,
                 ShipwrightSetting.SHIP_PART_BOARDING_ROPES);
 
         role2Slot[VehiclePartRole.SAIL.ordinal()] = ShipStyleSlot.SAILS;
         role2Slot[VehiclePartRole.ENVELOPE.ordinal()] = ShipStyleSlot.SAILS;
         role2Slot[VehiclePartRole.FLAG.ordinal()] = ShipStyleSlot.FLAG;
+        role2Slot[VehiclePartRole.RAMP.ordinal()] = ShipStyleSlot.BOTTOM;
         role2Slot[VehiclePartRole.MAST.ordinal()] = ShipStyleSlot.SPARS;
         role2Slot[VehiclePartRole.YARD.ordinal()] = ShipStyleSlot.SPARS;
         role2Slot[VehiclePartRole.RIGGING.ordinal()] = ShipStyleSlot.RIGGING;
@@ -125,7 +128,7 @@ class ShipwrightStyleBranch extends BranchPackage {
             ShipStyleSlot slot = vehiclePartStruct.getPartName().startsWith(ShipwrightSetting.SHIP_PART_PORT_LID)
                     ? resolveBand((vehiclePartStruct.getMinY() + vehiclePartStruct.getMaxY())
                             / EngineSetting.HALVES_PER_WHOLE)
-                    : resolveSlot(vehiclePartStruct);
+                    : resolveSlot(vehiclePartStruct, shipBlueprintStruct.getCategory());
 
             if (slot != null && shipStyleHandle.isPainted(slot))
                 vehiclePartStruct.setTextureName(shipStyleHandle.getTexture(slot));
@@ -145,9 +148,14 @@ class ShipwrightStyleBranch extends BranchPackage {
         }
     }
 
-    private ShipStyleSlot resolveSlot(VehiclePartStruct vehiclePartStruct) {
+    private ShipStyleSlot resolveSlot(VehiclePartStruct vehiclePartStruct, VehicleCategory category) {
 
-        ShipStyleSlot slot = role2Slot[vehiclePartStruct.getRole().ordinal()];
+        ShipStyleSlot slot = category.isFlying()
+                && vehiclePartStruct.getPartName().equals(ShipwrightSetting.SHIP_PART_BOTTOM) ? ShipStyleSlot.BOTTOM
+                        : !category.isOpenDecked()
+                                && vehiclePartStruct.getPartName().equals(ShipwrightSetting.SHIP_PART_WEATHER_DECK)
+                                        ? ShipStyleSlot.UPPERWORKS
+                                        : role2Slot[vehiclePartStruct.getRole().ordinal()];
 
         if (slot != null)
             return slot;
@@ -175,8 +183,9 @@ class ShipwrightStyleBranch extends BranchPackage {
             ShipStyleHandle shipStyleHandle) {
 
         int octant = ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
-        int waterline = shipLayoutStruct.isAfloat()
-                ? Math.round(shipLayoutStruct.getDraft() * EngineSetting.SUB_VOXEL_RESOLUTION) : 0;
+        int waterline = shipBlueprintStruct.getCategory().isFlying() ? octant
+                : shipLayoutStruct.isAfloat()
+                        ? Math.round(shipLayoutStruct.getDraft() * EngineSetting.SUB_VOXEL_RESOLUTION) : 0;
         int bandTop = waterline + shipStyleHandle.getBandHeight() * octant;
 
         bandBounds[ShipwrightSetting.SHIP_BAND_BOUND_BOTTOM] = 0;

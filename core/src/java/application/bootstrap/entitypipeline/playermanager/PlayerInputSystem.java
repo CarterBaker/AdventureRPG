@@ -57,6 +57,7 @@ class PlayerInputSystem extends SystemPackage {
         entityInputHandle.setSprint(rawInputHandle.isBindingHeld(KeyBindings.SPRINT));
         entityInputHandle.setPrimaryAction(rawInputHandle.isBindingHeld(KeyBindings.PRIMARY));
         entityInputHandle.setActivateAction(rawInputHandle.isBindingClicked(KeyBindings.ACTIVATE));
+        entityInputHandle.setDragAction(rawInputHandle.isBindingClicked(KeyBindings.DRAG));
         entityInputHandle.setAimAction(rawInputHandle.isBindingClicked(KeyBindings.SPRINT)
                 && !entityInputHandle.hasHorizontalInput());
         entityInputHandle.setThrowAction(rawInputHandle.isBindingClicked(KeyBindings.PRIMARY));

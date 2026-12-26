@@ -12,8 +12,8 @@ public class VehicleData extends DataPackage {
     /*
      * Immutable vehicle definition assembled from its design. Holds its
      * identity and category, every part in data order with the masts, sails,
-     * helm or console, rudder, capstan, doors, anchors, motors, cloth,
-     * envelope and star drive its rig and controls work through, the solid
+     * helm or console, rudder, capstan, doors, anchors, motors and
+     * cloth its rig and controls work through, how it flies, the solid
      * sub-voxels riders and cargo collide with, the zones its ladders can be
      * climbed in, the merged meshes of every part that never moves, the bounds
      * of its model grid, the hull's mass and dry volume, how it handles, and
@@ -40,8 +40,7 @@ public class VehicleData extends DataPackage {
     private final IntArrayList clothParts;
     private final int[] clothTiles;
     private final int[] clothDesignTiles;
-    private final int envelopePart;
-    private final int starDrivePart;
+    private final VehicleFlightStruct vehicleFlightStruct;
 
     // Grid
     private final SubVoxelGridStruct solidSubVoxelGridStruct;
@@ -84,8 +83,7 @@ public class VehicleData extends DataPackage {
             IntArrayList clothParts,
             int[] clothTiles,
             int[] clothDesignTiles,
-            int envelopePart,
-            int starDrivePart,
+            VehicleFlightStruct vehicleFlightStruct,
             SubVoxelGridStruct solidSubVoxelGridStruct,
             IntArrayList climbZones,
             ObjectArrayList<MeshInstance> hullMeshes,
@@ -118,8 +116,7 @@ public class VehicleData extends DataPackage {
         this.clothParts = clothParts;
         this.clothTiles = clothTiles;
         this.clothDesignTiles = clothDesignTiles;
-        this.envelopePart = envelopePart;
-        this.starDrivePart = starDrivePart;
+        this.vehicleFlightStruct = vehicleFlightStruct;
 
         // Grid
         this.solidSubVoxelGridStruct = solidSubVoxelGridStruct;
@@ -203,12 +200,8 @@ public class VehicleData extends DataPackage {
         return clothDesignTiles;
     }
 
-    public int getEnvelopePart() {
-        return envelopePart;
-    }
-
-    public int getStarDrivePart() {
-        return starDrivePart;
+    public VehicleFlightStruct getFlight() {
+        return vehicleFlightStruct;
     }
 
     public SubVoxelGridStruct getSolidGrid() {

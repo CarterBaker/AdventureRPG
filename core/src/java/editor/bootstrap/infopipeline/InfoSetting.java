@@ -91,6 +91,8 @@ public class InfoSetting {
     public static final String INFO_PROBLEM_ASCENDING_FIRST = "The first must be ";
     public static final String INFO_PROBLEM_ASCENDING = "Must be above the one before";
     public static final String INFO_PROBLEM_DISTINCT = "Repeats a value an earlier element already holds";
+    public static final float INFO_TOTAL_TOLERANCE = 0.001f;
+    public static final String INFO_PROBLEM_TOTAL = "Shares must add up to ";
     public static final String INFO_PROBLEM_WHOLE_NUMBER = "Must be a whole number";
     public static final String INFO_PROBLEM_ONE_OF = "Must be one of: ";
     public static final String INFO_PROBLEM_MULTIPLE_OF = "Must be a whole multiple of ";
@@ -189,6 +191,7 @@ public class InfoSetting {
     public static final String INFO_SCHEMA_KEY_ASCENDING_FROM = "ascending_from";
     public static final String INFO_SCHEMA_KEY_MIN_COUNT = "min_count";
     public static final String INFO_SCHEMA_KEY_MAX_COUNT = "max_count";
+    public static final String INFO_SCHEMA_KEY_TOTAL = "total";
     public static final String INFO_SCHEMA_KEY_RECORD = "record";
     public static final String INFO_SCHEMA_KEY_ACYCLIC = "acyclic";
     public static final String INFO_SCHEMA_KEY_REQUIRED_UNLESS = "required_unless";

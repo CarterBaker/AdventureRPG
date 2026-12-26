@@ -22,6 +22,9 @@ class LunarTrackerBranch extends BranchPackage {
      * the sun, lifted off it by that latitude, and is turned onto the
      * equatorial sphere by the planet's axial tilt, so it rides high and low
      * through its month and the sky lights its face from where the two stand.
+     * A moon keeps one face to its planet, so it turns once in its own cycle
+     * and the day on its ground is that long: midnight in the middle of that
+     * face at new moon, noon at full.
      */
 
     // Lunar Tracker \\
@@ -42,9 +45,7 @@ class LunarTrackerBranch extends BranchPackage {
             double obliquity,
             ClockHandle clockHandle) {
 
-        double phaseAngle = PeriodUtility.wrapFraction(
-                days / planetMoonStruct.getCycleDays() + planetMoonStruct.getPhaseOffset())
-                * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
+        double phaseAngle = resolvePhase(planetMoonStruct, days) * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
         double nodalAngle = days / planetMoonStruct.getNodalCycleDays() * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
         double distanceAngle =
                 days / planetMoonStruct.getDistanceCycleDays() * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
@@ -59,5 +60,10 @@ class LunarTrackerBranch extends BranchPackage {
                 planetMoonStruct.getInclinationRadians() * Math.sin(nodalAngle),
                 obliquity,
                 clockHandle.getLunarPlace(moon));
+    }
+
+    double resolvePhase(PlanetMoonStruct planetMoonStruct, double days) {
+        return PeriodUtility.wrapFraction(
+                days / planetMoonStruct.getCycleDays() + planetMoonStruct.getPhaseOffset());
     }
 }

@@ -16,6 +16,8 @@ import application.bootstrap.entitypipeline.player.MenuViewInstance;
 import application.bootstrap.entitypipeline.player.PlayerCameraInstance;
 import application.bootstrap.entitypipeline.player.PlayerPhotoInstance;
 import application.bootstrap.entitypipeline.player.UseTargetStruct;
+import application.bootstrap.entitypipeline.remains.RemainsInstance;
+import application.bootstrap.entitypipeline.remainsmanager.RemainsManager;
 import application.bootstrap.physicspipeline.movementmanager.MovementManager;
 import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
@@ -110,6 +112,7 @@ public class PlayerManager extends ManagerPackage {
     private PlayerTravelBranch playerTravelBranch;
     private PlacementManager placementManager;
     private CombatManager combatManager;
+    private RemainsManager remainsManager;
     private VehicleControlSystem vehicleControlSystem;
     private VehicleRiderSystem vehicleRiderSystem;
     private VehicleManager vehicleManager;
@@ -231,6 +234,7 @@ public class PlayerManager extends ManagerPackage {
         this.windowManager = get(WindowManager.class);
         this.renderManager = get(RenderManager.class);
         this.combatManager = get(CombatManager.class);
+        this.remainsManager = get(RemainsManager.class);
         this.vehicleControlSystem = get(VehicleControlSystem.class);
         this.vehicleRiderSystem = get(VehicleRiderSystem.class);
         this.vehicleManager = get(VehicleManager.class);
@@ -367,8 +371,10 @@ public class PlayerManager extends ManagerPackage {
         windowID2PreviewFraming.remove(windowID);
         endMenuView(windowID);
 
-        if (entityInstance != null)
+        if (entityInstance != null) {
+            remainsManager.release(entityInstance);
             entityManager.despawnEntity(entityInstance);
+        }
     }
 
     // Character \\
@@ -665,7 +671,9 @@ public class PlayerManager extends ManagerPackage {
         }
 
         vehicleControlSystem.steer(entityInstance);
-        movementManager.writeMovementState(entityInstance, combatManager.isSlowed(entityInstance),
+        movementManager.writeMovementState(
+                entityInstance,
+                combatManager.isSlowed(entityInstance) || remainsManager.isDragSlowed(entityInstance),
                 combatManager.isAttacking(entityInstance));
         movementManager.move(entityInstance);
 
@@ -692,6 +700,7 @@ public class PlayerManager extends ManagerPackage {
         boolean activated = entityInputHandle.isActivateAction()
                 && vehicleControlSystem.activate(entityInstance, eyePosition, cameraInstance.getDirection());
 
+        vehicleControlSystem.fire(entityInstance, eyePosition, cameraInstance.getDirection());
         placementManager.update(
                 entityInstance,
                 eyePosition,
@@ -699,6 +708,9 @@ public class PlayerManager extends ManagerPackage {
                 entityInputHandle.isPrimaryAction(),
                 entityInputHandle.isActivateAction() && !activated);
         combatManager.control(entityInstance);
+
+        if (entityInputHandle.isDragAction())
+            remainsManager.drag(entityInstance, eyePosition, cameraInstance.getDirection());
 
         playerBufferSystem.updatePlayerPosition(worldPositionStruct);
     }
@@ -1017,12 +1029,32 @@ public class PlayerManager extends ManagerPackage {
             return useTargetStruct.hasTarget();
         }
 
+        RemainsInstance remainsInstance = getTargetRemainsForWindow(windowID);
+
+        if (remainsInstance != null) {
+            useTargetStruct.setRemains(remainsInstance);
+            return true;
+        }
+
         WorldItemInstance worldItemInstance = getTargetItemForWindow(windowID);
 
         if (worldItemInstance != null)
             useTargetStruct.setWorldItem(worldItemInstance);
 
         return useTargetStruct.hasTarget();
+    }
+
+    public RemainsInstance getTargetRemainsForWindow(int windowID) {
+
+        EntityInstance entityInstance = windowID2Player.get(windowID);
+        CameraInstance cameraInstance = windowID2Camera.get(windowID);
+
+        if (entityInstance == null || cameraInstance == null)
+            return null;
+
+        resolveEyePosition(entityInstance);
+
+        return placementManager.findTargetRemains(entityInstance, eyePosition, cameraInstance.getDirection());
     }
 
     public WorldItemInstance getTargetItemForWindow(int windowID) {

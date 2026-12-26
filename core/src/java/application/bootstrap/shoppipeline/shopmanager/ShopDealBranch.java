@@ -31,7 +31,7 @@ class ShopDealBranch extends BranchPackage {
      * shop's and stands for sale where it lies. Either price may be haggled: the keeper has a limit drawn for the
      * customer and the day, further off the better the customer's diplomacy and the more the keeper likes it, and comes
      * part of the way to it each time — or all the way to a price the customer names, when that lies within the limit.
-     * Every deal is a deed.
+     * Every deal is a deed, and selling a thing of one's own making one of its own.
      */
 
     // Internal
@@ -234,18 +234,25 @@ class ShopDealBranch extends BranchPackage {
 
         int offer = shopInstance.getOffer();
         ItemInstance itemInstance = worldItemPlacementSystem.resolveItemInstance(worldItemInstance);
-        boolean stolen = itemInstance.isStolen();
+        short soldDeedID = resolveSoldDeed(itemInstance);
 
+        itemInstance.setCrafted(false);
         itemInstance.setOwnerIdentity(shopInstance.getIdentity());
         saveManager.recordItemOpened(worldItemInstance);
         shopInstance.dropOffered(worldItemInstance);
         shopPurseBranch.give(sellerEntityInstance, offer);
         shopStockBranch.changeTill(shopInstance, -offer);
-        progressionManager.perform(
-                sellerEntityInstance, stolen ? deedManager.getContrabandSoldDeedID() : deedManager.getItemSoldDeedID(),
-                1f);
+        progressionManager.perform(sellerEntityInstance, soldDeedID, 1f);
 
         return true;
+    }
+
+    private short resolveSoldDeed(ItemInstance itemInstance) {
+
+        if (itemInstance.isStolen())
+            return deedManager.getContrabandSoldDeedID();
+
+        return itemInstance.isCrafted() ? deedManager.getCraftedItemSoldDeedID() : deedManager.getItemSoldDeedID();
     }
 
     // Haggle \\

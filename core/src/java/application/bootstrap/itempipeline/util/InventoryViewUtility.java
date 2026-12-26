@@ -1,7 +1,6 @@
 package application.bootstrap.itempipeline.util;
 
 import application.bootstrap.itempipeline.ItemSetting;
-import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.itemdefinition.ContainerSpaceStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
@@ -37,7 +36,10 @@ public class InventoryViewUtility extends EngineUtility {
 
     // Container Space \\
 
-    public static void composeContainerMatrix(float yawDegrees, ContainerInstance containerInstance, Matrix4 out) {
+    public static void composeContainerMatrix(
+            float yawDegrees,
+            ContainerSpaceStruct containerSpaceStruct,
+            Matrix4 out) {
 
         float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
         double yaw = Math.toRadians(yawDegrees);
@@ -50,15 +52,15 @@ public class InventoryViewUtility extends EngineUtility {
                 -sinYaw, 0, cosYaw, 0,
                 0, 0, 0, 1)
                 .multiply(
-                        1, 0, 0, -containerInstance.getSizeX() * EngineSetting.HALF,
+                        1, 0, 0, -containerSpaceStruct.getFrameCenter().x,
                         0, 1, 0, 0,
-                        0, 0, 1, -containerInstance.getSizeZ() * EngineSetting.HALF,
+                        0, 0, 1, -containerSpaceStruct.getFrameCenter().z,
                         0, 0, 0, 1);
     }
 
     public static void composePanelViewProjection(
             ElementInstance areaElementInstance,
-            ContainerInstance containerInstance,
+            ContainerSpaceStruct containerSpaceStruct,
             float pitchDegrees,
             float zoom,
             float width,
@@ -66,11 +68,8 @@ public class InventoryViewUtility extends EngineUtility {
             Matrix4 out) {
 
         float resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        float sizeX = containerInstance.getSizeX() / resolution;
-        float sizeY = containerInstance.getSizeY() / resolution;
-        float sizeZ = containerInstance.getSizeZ() / resolution;
-        float radius = (float) Math.sqrt(sizeX * sizeX + sizeY * sizeY + sizeZ * sizeZ) * EngineSetting.HALF;
-        float centerY = sizeY * EngineSetting.HALF;
+        float radius = containerSpaceStruct.getFrameRadius() / resolution;
+        float centerY = containerSpaceStruct.getFrameCenter().y / resolution;
 
         float windowWidth = Math.max(1f, width);
         float windowHeight = Math.max(1f, height);

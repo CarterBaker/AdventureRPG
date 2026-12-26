@@ -18,8 +18,8 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class WorldHandle extends HandlePackage {
 
     /*
-     * Persistent world definition owned by WorldManager for the engine lifetime.
-     * Wraps WorldData and delegates all access through it.
+     * Persistent world definition owned by WorldManager for the engine
+     * lifetime. Wraps WorldData and delegates all access through it.
      */
 
     // Internal
@@ -117,6 +117,18 @@ public class WorldHandle extends HandlePackage {
         return worldData.getPlanetaryOffset();
     }
 
+    public boolean isMoon() {
+        return worldData.getParent() != null;
+    }
+
+    public WorldHandle getParent() {
+        return worldData.getParent();
+    }
+
+    public int getParentMoonIndex() {
+        return worldData.getParentMoonIndex();
+    }
+
     public PlanetOrbitStruct getOrbit() {
         return worldData.getOrbit();
     }
@@ -139,6 +151,10 @@ public class WorldHandle extends HandlePackage {
 
     public long getSeed() {
         return worldData.getSeed();
+    }
+
+    public long getHistorySeed() {
+        return worldData.getHistorySeed();
     }
 
     public ObjectArrayList<WorldPlacementStruct> getPlacements() {

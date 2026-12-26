@@ -2,6 +2,12 @@ package application.bootstrap.savepipeline.savemanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
+import application.bootstrap.craftingpipeline.recipe.RecipeHandle;
+import application.bootstrap.craftingpipeline.recipemanager.RecipeManager;
+import application.bootstrap.craftingpipeline.work.WorkInstance;
+import application.bootstrap.craftingpipeline.work.WorkKind;
+import application.bootstrap.craftingpipeline.workshopmanager.WorkshopManager;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.container.ContainerSlotStruct;
@@ -19,6 +25,7 @@ import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class ItemArpgBranch extends BranchPackage {
 
@@ -28,7 +35,9 @@ class ItemArpgBranch extends BranchPackage {
      * whose it still is while it is not paid for, the level, tier, condition and bonuses of a piece of gear, the parts
      * and finishes of its look by theirs, one since taken out of its pattern falling back to the first, and, for a
      * container, everything packed inside it and where it lies, so nothing is kept by ID. Whatever is as it is on a new
-     * item is left out, and a tier or stat the game no longer has is dropped.
+     * item is left out, and a tier or stat the game no longer has is dropped. Work lying on a workshop station is kept
+     * with it: its recipe, how far it has come and when, the item among the contents that stands for it, and what was
+     * spent on it; work by a recipe the game no longer has is dropped and what was spent on it laid back there.
      */
 
     // Internal
@@ -36,6 +45,8 @@ class ItemArpgBranch extends BranchPackage {
     private ItemManager itemManager;
     private TierManager tierManager;
     private StatManager statManager;
+    private RecipeManager recipeManager;
+    private WorkshopManager workshopManager;
 
     // Internal \\
 
@@ -46,6 +57,8 @@ class ItemArpgBranch extends BranchPackage {
         this.itemManager = get(ItemManager.class);
         this.tierManager = get(TierManager.class);
         this.statManager = get(StatManager.class);
+        this.recipeManager = get(RecipeManager.class);
+        this.workshopManager = get(WorkshopManager.class);
     }
 
     // Build \\
@@ -65,6 +78,9 @@ class ItemArpgBranch extends BranchPackage {
         if (itemInstance.isStolen())
             itemArpg.addProperty(SaveSetting.ITEM_ARPG_KEY_STOLEN, true);
 
+        if (itemInstance.isCrafted())
+            itemArpg.addProperty(SaveSetting.ITEM_ARPG_KEY_CRAFTED, true);
+
         if (itemInstance.getItemDefinitionHandle().isGear())
             writeGear(itemArpg, itemInstance);
 
@@ -75,7 +91,52 @@ class ItemArpgBranch extends BranchPackage {
         if (itemInstance.hasContainer())
             itemArpg.add(SaveSetting.ITEM_ARPG_KEY_CONTENTS, buildContents(itemInstance.getContainerInstance()));
 
+        if (itemInstance.getWork() != null)
+            itemArpg.add(SaveSetting.ITEM_ARPG_KEY_WORK,
+                    buildWork(itemInstance.getWork(), itemInstance.getContainerInstance()));
+
         return itemArpg;
+    }
+
+    private ArpgObjectStruct buildWork(WorkInstance workInstance, ContainerInstance containerInstance) {
+
+        ArpgObjectStruct workArpg = new ArpgObjectStruct();
+        RecipeHandle recipeHandle = workInstance.getRecipeHandle();
+
+        workArpg.addProperty(SaveSetting.WORK_ARPG_KEY_RECIPE, recipeHandle.getRecipeName());
+        workArpg.addProperty(SaveSetting.WORK_ARPG_KEY_KIND, ArpgUtility.toEnumName(workInstance.getWorkKind()));
+        workArpg.addProperty(SaveSetting.WORK_ARPG_KEY_BATCHES, workInstance.getBatchCount());
+
+        if (workInstance.getLook() != ItemSetting.ITEM_LOOK_DEFAULT)
+            workArpg.add(SaveSetting.ITEM_ARPG_KEY_LOOK,
+                    buildLook(recipeHandle.getProduct().getItemPatternHandle(), workInstance.getLook()));
+
+        if (!workInstance.isBegun())
+            return workArpg;
+
+        workArpg.addProperty(SaveSetting.WORK_ARPG_KEY_AUTOMATIC, workInstance.isAutomatic());
+        workArpg.addProperty(SaveSetting.WORK_ARPG_KEY_PIECE, containerInstance.getSlots().indexOf(
+                containerInstance.findSlot(workInstance.getPiece())));
+        workArpg.addProperty(SaveSetting.WORK_ARPG_KEY_STEP, workInstance.getStep());
+        workArpg.addProperty(SaveSetting.WORK_ARPG_KEY_STROKES, workInstance.getStepStrokeCount());
+        workArpg.addProperty(SaveSetting.WORK_ARPG_KEY_HEATING_STROKES, workInstance.getHeatingStrokeCount());
+        workArpg.addProperty(SaveSetting.WORK_ARPG_KEY_CARE, workInstance.getCare());
+        workArpg.addProperty(SaveSetting.WORK_ARPG_KEY_REHEATING, workInstance.isReheating());
+
+        if (workInstance.isGoing())
+            workArpg.addProperty(SaveSetting.WORK_ARPG_KEY_STARTED, workInstance.getStartMillis());
+
+        if (workInstance.getHeatedMillis() != CraftingSetting.WORK_TIME_NONE)
+            workArpg.addProperty(SaveSetting.WORK_ARPG_KEY_HEATED, workInstance.getHeatedMillis());
+
+        ArpgArrayStruct spentArpg = new ArpgArrayStruct();
+
+        for (int i = 0; i < workInstance.getSpentItems().size(); i++)
+            spentArpg.add(buildItem(workInstance.getSpentItems().get(i)));
+
+        workArpg.add(SaveSetting.WORK_ARPG_KEY_SPENT, spentArpg);
+
+        return workArpg;
     }
 
     private void writeGear(ArpgObjectStruct itemArpg, ItemInstance itemInstance) {
@@ -162,6 +223,7 @@ class ItemArpgBranch extends BranchPackage {
 
         itemInstance.setStolen(ArpgUtility.getBoolean(itemArpg, SaveSetting.ITEM_ARPG_KEY_STOLEN, false));
 
+        itemInstance.setCrafted(ArpgUtility.getBoolean(itemArpg, SaveSetting.ITEM_ARPG_KEY_CRAFTED, false));
         itemInstance.setLook(restoreLook(itemArpg, itemInstance.getItemDefinitionHandle()));
 
         if (itemInstance.getItemDefinitionHandle().isGear())
@@ -171,7 +233,83 @@ class ItemArpgBranch extends BranchPackage {
             restoreContents(itemArpg.getAsArray(SaveSetting.ITEM_ARPG_KEY_CONTENTS),
                     itemInstance.getContainerInstance());
 
+        if (itemInstance.hasContainer() && ArpgUtility.hasObject(itemArpg, SaveSetting.ITEM_ARPG_KEY_WORK))
+            restoreWork(itemArpg.getAsObject(SaveSetting.ITEM_ARPG_KEY_WORK), itemInstance);
+
         return itemInstance;
+    }
+
+    private void restoreWork(ArpgObjectStruct workArpg, ItemInstance itemInstance) {
+
+        RecipeHandle recipeHandle = recipeManager.findRecipe(
+                ArpgUtility.getString(workArpg, SaveSetting.WORK_ARPG_KEY_RECIPE, SaveSetting.WORK_RECIPE_NONE));
+        ContainerInstance containerInstance = itemInstance.getContainerInstance();
+        int pieceIndex = ArpgUtility.getInt(workArpg, SaveSetting.WORK_ARPG_KEY_PIECE,
+                EngineSetting.INDEX_NOT_FOUND);
+        int step = ArpgUtility.getInt(workArpg, SaveSetting.WORK_ARPG_KEY_STEP, 0);
+        ObjectArrayList<ItemInstance> spentItems = restoreSpent(workArpg);
+
+        if (recipeHandle == null || !recipeHandle.hasProduct() || step >= recipeHandle.getStepCount()
+                || pieceIndex >= containerInstance.size()) {
+            errorLog("Saved work could not be taken up again; what was spent on it was laid back.");
+
+            for (int i = 0; i < spentItems.size(); i++)
+                containerInstance.autoPlace(spentItems.get(i));
+
+            return;
+        }
+
+        WorkKind workKind = ArpgUtility.getEnum(
+                workArpg, SaveSetting.WORK_ARPG_KEY_KIND, WorkKind.class, WorkKind.MAKE);
+        WorkInstance workInstance = create(WorkInstance.class);
+
+        workInstance.constructor(
+                recipeHandle, workKind, workshopManager.getTendWorkType(workKind),
+                Math.max(1, ArpgUtility.getInt(workArpg, SaveSetting.WORK_ARPG_KEY_BATCHES, 1)),
+                restoreLook(workArpg, recipeHandle.getProduct()));
+        itemInstance.setWork(workInstance);
+
+        if (pieceIndex < 0)
+            return;
+
+        workInstance.setPiece(containerInstance.getSlots().get(pieceIndex).getItemInstance());
+        workInstance.setAutomatic(
+                ArpgUtility.getBoolean(workArpg, SaveSetting.WORK_ARPG_KEY_AUTOMATIC, false));
+        workInstance.getSpentItems().addAll(spentItems);
+        workInstance.restore(
+                step,
+                ArpgUtility.getInt(workArpg, SaveSetting.WORK_ARPG_KEY_STROKES, 0),
+                ArpgUtility.getInt(workArpg, SaveSetting.WORK_ARPG_KEY_HEATING_STROKES, 0),
+                ArpgUtility.getFloat(workArpg, SaveSetting.WORK_ARPG_KEY_CARE, 0f),
+                readMillis(workArpg, SaveSetting.WORK_ARPG_KEY_STARTED),
+                ArpgUtility.getBoolean(workArpg, SaveSetting.WORK_ARPG_KEY_REHEATING, false),
+                readMillis(workArpg, SaveSetting.WORK_ARPG_KEY_HEATED));
+    }
+
+    private ObjectArrayList<ItemInstance> restoreSpent(ArpgObjectStruct workArpg) {
+
+        ObjectArrayList<ItemInstance> spentItems = new ObjectArrayList<>();
+
+        if (!ArpgUtility.hasArray(workArpg, SaveSetting.WORK_ARPG_KEY_SPENT))
+            return spentItems;
+
+        ArpgArrayStruct spentArpg = workArpg.getAsArray(SaveSetting.WORK_ARPG_KEY_SPENT);
+
+        for (int i = 0; i < spentArpg.size(); i++) {
+
+            ItemInstance itemInstance = restoreItem(spentArpg.get(i).getAsObject());
+
+            if (itemInstance != null)
+                spentItems.add(itemInstance);
+        }
+
+        return spentItems;
+    }
+
+    private long readMillis(ArpgObjectStruct workArpg, String key) {
+        return ArpgUtility.hasNumber(workArpg, key)
+                ? workArpg.get(key).getAsLong()
+                : CraftingSetting.WORK_TIME_NONE;
     }
 
     private void restoreGear(ArpgObjectStruct itemArpg, ItemInstance itemInstance) {

@@ -29,14 +29,15 @@ testing, menu drawing and the hierarchy panels. `.claude/CLAUDE.md` still applie
   that follows something through a window can take, made once), and the enums `ElementType`, `StackDirection`,
   `TextAlign`, `ThemeColor`, `MenuEase`), `menulist/` (`MenuListHandle`, a window's open menus), `canvas/`
   (`CanvasInstance`), `hierarchy/` (`HierarchyInstance`, `HierarchyNodeStruct`, `HierarchyTabProvider`).
-- **`util/`:** `StripLayoutUtility` (every tab bar's widths), `NameInputUtility` (typed names), `SpeechLineUtility`
-  (the one line wrapper the talk board and speech bubbles use).
+- **`util/`:** `StripLayoutUtility` (every tab bar's widths), `NameInputUtility` (typed names).
+- **`textentry/`:** `TextEntryInstance`, one text being typed and its caret (the talk board's line, a quick reply being
+  rewritten in the settings).
 - **The game's menus:** `menumanager/MenuSystem` (the UI target) and `MainMenuSystem` (opens the main menu) are created
   per window by `RuntimeContext`, with `menueventsmanager/MenuEventsManager`, whose branches answer the game menus'
   callbacks: `menus/` (main, load, pause, photo mode, HUD, defeat), `menus/settings/`, `menus/charactercreator/`,
   `menus/character/`, `menus/inventory/` (each with its `*SessionInstance`, one per open window), `menus/dialogue/`,
   `menus/music/`, `menus/shop/` (a keeper's list), `menus/notebook/` (what the player was asked for), `menus/shipwright/`, `menus/shipdesign/`, `menus/structuretable/`, `menus/structurebench/`, with the
-  shared buttons and progression text in `menus/` and the name input and speech lines in the pipeline's `util/`. Menu
+  shared buttons and progression text in `menus/` and the name input in the pipeline's `util/`. Menu
   files name these classes by package (`application.bootstrap.menupipeline.menueventsmanager...`), so a move rewrites
   every menu that names one. Their constants are `MenuSetting`'s, one label per menu or feature, after the pipeline's
   own.
@@ -52,6 +53,13 @@ layout and animation keys likewise. The font size bounds the user settings read 
   (`MENU_DIMENSION_PIXEL_SUFFIX`) or `calc(...)` of both (`MENU_DIMENSION_CALC_OPEN`, `MENU_DIMENSION_CALC_CLOSE`).
 - **Callbacks.** A callback is written class, method, argument (`MENU_CALLBACK_CLASS`, `MENU_CALLBACK_METHOD`,
   `MENU_CALLBACK_ARGUMENT`).
+- **Labels of several lines.** A label with `lines` above 1 wraps its text over that many lines sharing its height; its
+  `font_size` is a share of one line. The text breaks at spaces by its measured width, is drawn smaller until it fits,
+  and is cut with an ellipsis only at the user's smallest text size (`FontInstance.flowText`). Centred text is centred
+  both ways, other text starts at the top.
+- **Carets.** `ElementInstance.setCaret(place)` gives a label a blinking caret, drawn by the label itself as one more
+  glyph (`FONT_CARET*`, `CARET_BLINK_*`): it moves none of the text and starts its blink over whenever it moves. The
+  menu only says where it is.
 - **Font instances.** One glyph is eight floats (`FONT_GLYPH_X` ... `FONT_GLYPH_V_SPAN`), sent as three attributes
   (`FONT_INSTANCE_ATTRIBUTE_SIZES`).
 - **Tab strips.** The halvings that find the width a row's widest tabs shrink to (`StripLayoutUtility`).
@@ -67,6 +75,10 @@ All stay Structs because the chain cannot hold them: the parsed records a menu f
 
 ## Traps
 
+- **A workshop station opens as a chest too**, with the crafting panel (`menus/workshop/`) where a second list would be;
+  `InventoryBranch.moveTo` follows the piece to another station, and `InventoryWorkBranch` turns rubbing into strokes.
+- **The inventory opens a body as it opens a chest.** `InventorySessionInstance` holds the `RemainsInstance`; closing or
+  walking off lets go of it, and the note under the crosshair (`HUDBranch`) names the keys bound to Interact and Drag.
 - **Menu space runs 0 to 1, left to right and bottom to top;** `CanvasInstance` is in OpenGL space.
 - **Masters register by key before any menu refers to them.** `MenuLoader.onComplete` resolves every deferred
   reference once all files are read; a reference to a master no file defines fails loudly there.
@@ -77,5 +89,12 @@ All stay Structs because the chain cannot hold them: the parsed records a menu f
 - **A released label's buffers live until the next frame.** Text is queued as menus render and drawn after them, so
   `FontRenderSystem` retires the buffers of a label released mid-frame and disposes them in its own `update`; disposing
   at once made a refreshed panel's text blink.
-- **Text is laid out only when it changes.** `FontInstance.setText` and `fitWidth` return early on the same input;
-  keep any new text path behind the same checks.
+- **Text is laid out only when it changes.** `FontInstance.setText`, `fitWidth` and `flowText` return early on the same
+  input; keep any new text path behind the same checks.
+- **A pivot says which way an element reaches from its anchor.** Pivot `top` reaches up from the anchor and `bottom`
+  hangs below it, so a button inside a board's lower edge is anchor `bottom_left` with pivot `top_left`, and one hung
+  under the board is pivot `bottom_left`. Getting it backwards lays buttons over the board's words.
+- **All text of a window is drawn over all its sprites,** so the words of a menu underneath show through one on top.
+  A menu that opens another hides itself until it closes (`MenuInstance.hide`, `show`).
+- **A label's font size** is a share of its height, and cannot be set where a menu places a master label with `use`; set
+  the label's height there instead.

@@ -1,13 +1,14 @@
 /*
- * The colors of distant macro terrain, painted as a cartoon backdrop's hills and mountains are; the lighting pass then
- * lights it as one (postprocessing/lighting/includes/PaintedLighting.glsl). Ground turns from its top color to its
- * slope color by steepness, along an edge that wanders in soft blobs across the facets rather than following them, so
- * grass spills down a gentle spur and rock breaks out through a meadow as broad painted shapes. Meadows carry large
- * soft patches a little sunnier or shadier than their color, rock is cooled toward the blue grey of painted stone, and
- * high rock pales toward the cream of a sunlit peak. Every field is a pure function of world position, anchored on a
- * period of whole chunks from the player's chunk, which divides every world's size, so it wraps with the world and
- * never moves as the player walks; nothing here needs a fragment stage, so any stage may include it. The peak heights
- * sit within the reach of the highest mountain biomes above sea level.
+ * The colors of distant macro terrain, painted as a cartoon backdrop's hills and mountains are; the lighting pass
+ * then lights it as one (postprocessing/lighting/includes/PaintedLighting.glsl). Ground turns from its top color to
+ * its slope color by steepness, along an edge that wanders in soft blobs across the facets rather than following
+ * them, so grass spills down a gentle spur and rock breaks out through a meadow as broad painted shapes. Meadows
+ * carry large soft patches a little sunnier or shadier than their color, which on ground of no color of its own,
+ * snow or the dust of a dead moon, are only lighter or darker; rock is cooled toward the blue grey of painted stone,
+ * and high rock pales toward the cream of a sunlit peak. Every field is a pure function of world position, anchored
+ * on a period of whole chunks from the player's chunk, which divides every world's size, so it wraps with the world
+ * and never moves as the player walks; nothing here needs a fragment stage, so any stage may include it. The peak
+ * heights sit within the reach of the highest mountain biomes above sea level.
  */
 
 #include "includes/PlayerPositionData.glsl"
@@ -25,6 +26,8 @@ const float MACRO_PAINT_MEADOW_SOFTNESS = 0.1;
 const vec3  MACRO_PAINT_MEADOW_SUN      = vec3(1.14, 1.12, 0.82);
 const vec3  MACRO_PAINT_MEADOW_SHADE    = vec3(0.84, 0.9, 0.9);
 const float MACRO_PAINT_MEADOW_SHARE    = 0.7;
+const float MACRO_PAINT_MEADOW_GREY     = 0.12;
+const float MACRO_PAINT_MEADOW_COLORED  = 0.3;
 const vec3  MACRO_PAINT_ROCK_COOL       = vec3(0.9, 0.97, 1.1);
 const float MACRO_PAINT_ROCK_BLOCKS     = 36.0;
 const float MACRO_PAINT_ROCK_SHADE      = 0.08;
@@ -95,7 +98,11 @@ vec3 paintMacroMeadow(vec3 top, vec2 position) {
         MACRO_PAINT_MEADOW_EDGE + MACRO_PAINT_MEADOW_SOFTNESS, -blot);
     vec3  tint  = mix(mix(vec3(1.0), MACRO_PAINT_MEADOW_SUN, sunny), MACRO_PAINT_MEADOW_SHADE, shady);
 
-    return top * mix(vec3(1.0), tint, MACRO_PAINT_MEADOW_SHARE);
+    float strongest = max(max(top.r, top.g), max(top.b, 0.001));
+    float weakest   = min(min(top.r, top.g), top.b);
+    float colored   = smoothstep(MACRO_PAINT_MEADOW_GREY, MACRO_PAINT_MEADOW_COLORED, 1.0 - weakest / strongest);
+
+    return top * mix(vec3(1.0), mix(vec3(tint.g), tint, colored), MACRO_PAINT_MEADOW_SHARE);
 }
 
 vec3 paintMacroRock(vec3 side, vec3 position) {

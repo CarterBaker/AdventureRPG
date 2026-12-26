@@ -27,17 +27,19 @@ class ShipwrightCompileBranch extends BranchPackage {
      * ladders, boarding ladders, hatches, grates, glass floors, roofs, doors, windows, gun platforms and their ports
      * and the ladders let into the side are laid into it through ShipwrightHullBranch and ShipwrightFittingBranch, and
      * every piece merged into its part, every rail built as posts under a handrail. The bowsprit, helm or console,
-     * capstan, drives, rudder, anchors, lids, covers, ladders, boarding ladders, glass and the whole rig are then built
-     * as parts of their own, the envelope over all of it, and the cargo is placed and checked against everything solid.
-     * Last the ship is weighed, every box by what it is made of and the envelope by its skin alone, and floated: stone
-     * ballast is laid along its bottom until it sinks to its share of the height the sea may rise to before it comes
-     * aboard, no deeper than its share of its beam, or none when it is heavy enough already, and the draft it floats at
-     * follows from what it then weighs, so where the water sits is worked out, never drawn. Every window in the side
-     * the sea then reaches is framed in iron as a porthole, and the ship is floated again with its frames aboard; last
-     * it is dressed in its style. A hull too short, too round or too blunt at its waterline to sail, or one that would
-     * sink, is a problem in its shape. A compiled layout becomes a VehicleDesignStruct, named for the vehicle it is
-     * registered as, with every handling value at its default and the drag along its length left to the shape of its
-     * bow.
+     * capstan, machines, rudder, anchors, lids, covers, ladders, boarding ladders, glass and the whole rig are then
+     * built as parts of their own, the envelope over all of it, and the cargo is placed and checked against everything
+     * solid. Last the ship is weighed, every box by what it is made of and the envelope by its skin alone, and floated:
+     * stone ballast is laid along its bottom until it sinks to its share of the height the sea may rise to before it
+     * comes aboard, no deeper than its share of its beam, or none when it is heavy enough already, and the draft it
+     * floats at follows from what it then weighs, so where the water sits is worked out, never drawn. Every window in
+     * the side the sea then reaches is framed in iron as a porthole, and the ship is floated again with its frames
+     * aboard; last it is dressed in its style. A hull too short, too round or too blunt at its waterline to sail, or
+     * one that would sink, is a problem in its shape. An airship or a spaceship never needs the sea: it is weighed
+     * without ballast, stands at whatever draft it would float at, and its shape is its own affair; a ship with no open
+     * decks is glazed flush with her planking, a whole octant thick, so she holds her air. A compiled layout becomes a
+     * VehicleDesignStruct, named for the vehicle it is registered as, with every handling value at its default and the
+     * drag along its length left to the shape of its bow.
      */
 
     // Internal
@@ -87,14 +89,17 @@ class ShipwrightCompileBranch extends BranchPackage {
         shipwrightHullBranch.layLadders(shipBlueprintStruct, shipLayoutStruct);
         shipwrightHullBranch.layBoardingLadders(shipBlueprintStruct, shipLayoutStruct);
         shipwrightHullBranch.layHatches(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightHullBranch.layRamps(shipBlueprintStruct, shipLayoutStruct);
         shipwrightHullBranch.layCovers(shipBlueprintStruct, shipLayoutStruct);
         shipwrightHullBranch.layRoofs(shipBlueprintStruct, shipLayoutStruct);
         shipwrightFittingBranch.cutOpenings(shipBlueprintStruct, shipLayoutStruct);
         shipwrightHullBranch.layHullLadders(shipBlueprintStruct, shipLayoutStruct);
 
-        mergePieces(shipLayoutStruct);
+        mergePieces(shipLayoutStruct, !shipBlueprintStruct.getCategory().isOpenDecked());
 
-        shipwrightRigBranch.addBowsprit(shipBlueprintStruct, shipLayoutStruct);
+        if (shipBlueprintStruct.getCategory().isSailed())
+            shipwrightRigBranch.addBowsprit(shipBlueprintStruct, shipLayoutStruct);
+
         shipwrightFittingBranch.addFittings(shipBlueprintStruct, shipLayoutStruct);
         shipwrightRigBranch.addRig(shipBlueprintStruct, shipLayoutStruct);
         shipwrightDriveBranch.addEnvelope(shipBlueprintStruct, shipLayoutStruct);
@@ -102,10 +107,12 @@ class ShipwrightCompileBranch extends BranchPackage {
 
         floatHull(shipBlueprintStruct, shipLayoutStruct);
 
-        if (shipwrightFittingBranch.addPortholes(shipLayoutStruct))
+        if (!shipBlueprintStruct.getCategory().isFlying() && shipwrightFittingBranch.addPortholes(shipLayoutStruct))
             floatHull(shipBlueprintStruct, shipLayoutStruct);
 
-        verifyWaterline(shipLayoutStruct);
+        if (!shipBlueprintStruct.getCategory().isFlying())
+            verifyWaterline(shipLayoutStruct);
+
         shipwrightStyleBranch.dress(shipBlueprintStruct, shipLayoutStruct);
     }
 
@@ -147,7 +154,7 @@ class ShipwrightCompileBranch extends BranchPackage {
 
     // Pieces \\
 
-    void mergePieces(ShipLayoutStruct shipLayoutStruct) {
+    void mergePieces(ShipLayoutStruct shipLayoutStruct, boolean sealed) {
         for (int i = 0; i < ShipPiece.VALUES.length; i++) {
 
             ShipPiece piece = ShipPiece.VALUES[i];
@@ -155,14 +162,15 @@ class ShipwrightCompileBranch extends BranchPackage {
                     piece.getPartName(),
                     piece.getRole(),
                     piece.getTextureName(),
-                    ShipwrightSetting.SHIP_LINK_NONE,
+                    VehicleSetting.VEHICLE_LINK_NONE,
                     new Vector3(),
                     EngineSetting.AXIS_Y,
                     0f);
 
             boolean built = switch (piece.getShape()) {
                 case RAILING -> shipwrightHullBranch.addRailings(shipLayoutStruct.getGrid(), vehiclePartStruct);
-                case PANE -> shipwrightHullBranch.addPanes(shipLayoutStruct.getGrid(), vehiclePartStruct);
+                case PANE -> sealed ? shipLayoutStruct.getGrid().mergeInto(piece, vehiclePartStruct)
+                        : shipwrightHullBranch.addPanes(shipLayoutStruct.getGrid(), vehiclePartStruct);
                 default -> shipLayoutStruct.getGrid().mergeInto(piece, vehiclePartStruct);
             };
 
@@ -174,6 +182,11 @@ class ShipwrightCompileBranch extends BranchPackage {
     // Float \\
 
     private void floatHull(ShipBlueprintStruct shipBlueprintStruct, ShipLayoutStruct shipLayoutStruct) {
+
+        if (shipBlueprintStruct.getCategory().isFlying()) {
+            settleHull(shipBlueprintStruct, shipLayoutStruct);
+            return;
+        }
 
         ObjectArrayList<VehiclePartStruct> parts = shipLayoutStruct.getParts();
         float sill = shipLayoutStruct.getSillHeight();
@@ -200,6 +213,17 @@ class ShipwrightCompileBranch extends BranchPackage {
             shipLayoutStruct.reportShapeProblem(ShipwrightSetting.SHIPWRIGHT_PROBLEM_OPENING_SUBMERGED);
 
         shipLayoutStruct.setDraft(draft);
+    }
+
+    private void settleHull(ShipBlueprintStruct shipBlueprintStruct, ShipLayoutStruct shipLayoutStruct) {
+
+        ObjectArrayList<VehiclePartStruct> parts = shipLayoutStruct.getParts();
+        float[] weight = weighParts(parts);
+        float draft = vehicleManager.solveDraft(shipBlueprintStruct.getDisplayName(), parts, weight[0]);
+
+        shipLayoutStruct.setWeight(weight[0], 0f, weight[1] / Math.max(weight[0], EngineSetting.DIVISION_EPSILON));
+        shipLayoutStruct.setDraft(draft == VehicleSetting.VEHICLE_DRAFT_SINKS ? shipLayoutStruct.getSillHeight()
+                : Math.min(draft, shipLayoutStruct.getSillHeight()));
     }
 
     private float[] weighParts(ObjectArrayList<VehiclePartStruct> parts) {

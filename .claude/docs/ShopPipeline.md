@@ -51,7 +51,7 @@ memory (`SavePipeline.md`).
   construct with `"shops"` and no household fails at load.
 - **A new item:** give it a `"value"`. A piece of furniture goods may stand on names its `"surfaces"`.
 - **A new blueprint paper:** an item with `"blueprint"`: the `"library"` it is copied to, the `"source"` asset and the
-  `"name"` it is kept under.
+  `"name"` it is kept under. **A recipe's paper** is an item with `"teaches"`.
 
 ## Traps
 

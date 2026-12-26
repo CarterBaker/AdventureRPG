@@ -1,10 +1,10 @@
 /*
  * The space UBO, filled per grid from where its camera stands in the star system: every planet, the farthest first,
- * with its place in its own radii and its row of the globe picture, the way to its sun and how bright a point it
- * makes, the color and thickness of its air, and the three rows that turn a direction onto its ground; the rings of
- * the ringed planet that stands largest, with its place and its pole; the square of ground painted under a ship near
- * a planet, with the slot of the planet it lies on; and how many planets there are, which slot is the one the grid
- * stands on, and how many rings.
+ * with its place in its own radii and its row of the globe picture, the way to its sun and how bright a point it makes,
+ * the color and thickness of its air, and the three rows that turn a direction onto its ground, each marked with 1 on a
+ * moon of the planet the grid stands on; the rings of the ringed planet that stands largest, with its place and its
+ * pole; the square of ground painted under a ship near a planet, with the slot of the planet it lies on; and how many
+ * planets there are, which slot is the one the grid stands on, and how many rings.
  */
 
 layout(std140) uniform SpaceData {

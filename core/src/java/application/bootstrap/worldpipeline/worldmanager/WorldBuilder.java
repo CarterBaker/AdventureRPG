@@ -11,6 +11,7 @@ import application.bootstrap.universepipeline.planet.MeteorShowerStruct;
 import application.bootstrap.universepipeline.planet.PlanetMoonStruct;
 import application.bootstrap.universepipeline.planet.PlanetOrbitStruct;
 import application.bootstrap.universepipeline.planet.PlanetRingStruct;
+import application.bootstrap.universepipeline.universemanager.UniverseManager;
 import application.bootstrap.universepipeline.util.PlanetArpgUtility;
 import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
@@ -34,6 +35,7 @@ import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.io.FileUtility;
 import engine.util.mathematics.extras.PeriodUtility;
+import engine.util.mathematics.extras.RandomUtility;
 import engine.util.mathematics.matrices.Matrix3Double;
 import engine.util.mathematics.vectors.Vector2Int;
 import engine.util.mathematics.vectors.Vector3;
@@ -51,21 +53,28 @@ class WorldBuilder extends BuilderPackage {
      * all, which leaves the ground neutral. Only their size is read here, and
      * the overview; the images themselves are read once the planet is visited.
      * The planet's size in metres is laid over however many pixels they hold,
-     * so their resolution says only how finely the planet is painted. The file
-     * is also the durable home for the planet's generation seed: once
-     * assigned, it is written back to disk immediately so every future load
-     * reproduces the same terrain. A virtual world is built over an image held
-     * in memory instead, for the editor's previews: it has no files, a neutral
-     * height layer, every default, a seed taken from its name so it generates
-     * the same each time, nothing placed or grown on it, no air, moon or ring,
-     * time held at noon so it is always seen in daylight, and biome borders
-     * running straight along its pixel edges, so the areas painted on it keep
-     * their shape; it is always a torus.
+     * so their resolution says only how finely the planet is painted. A moon
+     * with a ground of its own names the planet it circles in place of an
+     * orbit: that planet is loaded first and its moon of the same name says
+     * how the two move and how large the moon is. The file is also the durable
+     * home for the planet's generation seed: once assigned, it is written back
+     * to disk immediately so every future load reproduces the same terrain.
+     * The universe's own seed is mixed into it, so another universe has other
+     * ground under the same painted maps, and its history seed into the one
+     * the lives of its people are drawn from; a seed of 0 changes nothing. A
+     * virtual world is built over an image held in memory instead, for the
+     * editor's previews: it has no files, a neutral height layer, every
+     * default, a seed taken from its name so it generates the same each time,
+     * nothing placed or grown on it, no air, moon or ring, time held at noon
+     * so it is always seen in daylight, and biome borders running straight
+     * along its pixel edges, so the areas painted on it keep their shape; it
+     * is always a torus.
      */
 
     // Internal
     private WorldManager worldManager;
     private ParticleManager particleManager;
+    private UniverseManager universeManager;
 
     // Internal \\
 
@@ -74,6 +83,7 @@ class WorldBuilder extends BuilderPackage {
 
         this.worldManager = get(WorldManager.class);
         this.particleManager = get(ParticleManager.class);
+        this.universeManager = get(UniverseManager.class);
     }
 
     // Build \\
@@ -121,9 +131,14 @@ class WorldBuilder extends BuilderPackage {
                 ArpgUtility.getString(arpg, WorldSetting.WORLD_KEY_AWAY_LIFE, WorldSetting.DEFAULT_AWAY_LIFE_NAME);
         String snowName = ArpgUtility.getString(arpg, WorldSetting.WORLD_KEY_SNOW, WeatherSetting.SNOW_NONE);
 
-        long seed = resolveWorldSeed(arpg, file);
+        long seed = resolveWorldSeed(arpg, file) ^ RandomUtility.mix64(universeManager.getSeed());
+        long historySeed = seed ^ RandomUtility.mix64(RandomUtility.mix64(universeManager.getHistorySeed()));
 
         Vector3 cubeRotation = resolveCubeRotation(arpg, worldName);
+
+        WorldHandle parentWorldHandle = resolveParent(arpg);
+        int parentMoonIndex = PlanetArpgUtility.resolveParentMoon(
+                parentWorldHandle, worldName, pixmap.getHeight() * blocksPerPixel);
 
         WorldData worldData = new WorldData(
                 worldName,
@@ -143,13 +158,18 @@ class WorldBuilder extends BuilderPackage {
                 rotationSpeed,
                 axialTilt,
                 planetaryOffset,
-                PlanetArpgUtility.parseOrbit(arpg, worldName),
-                PlanetArpgUtility.parseMoons(arpg, worldName),
+                parentWorldHandle,
+                parentMoonIndex,
+                parentWorldHandle == null ? PlanetArpgUtility.parseOrbit(arpg, worldName)
+                        : parentWorldHandle.getOrbit(),
+                parentWorldHandle == null ? PlanetArpgUtility.parseMoons(arpg, worldName)
+                        : PlanetArpgUtility.createParentMoons(parentWorldHandle, parentMoonIndex),
                 PlanetArpgUtility.parseRings(arpg, worldName),
                 PlanetArpgUtility.parseMeteorShowers(arpg, worldName),
                 PlanetArpgUtility.parseAtmosphere(arpg, worldName, gravityMultiplier, particleManager),
                 PlanetArpgUtility.parseSeasons(arpg, worldName),
                 seed,
+                historySeed,
                 placements,
                 naturalSettlements,
                 true);
@@ -185,6 +205,8 @@ class WorldBuilder extends BuilderPackage {
                 WorldSetting.DEFAULT_WORLD_ROTATION_SPEED,
                 WorldSetting.DEFAULT_AXIAL_TILT_DEGREES,
                 WorldSetting.DEFAULT_PLANETARY_OFFSET,
+                null,
+                UniverseSetting.MOON_NONE,
                 new PlanetOrbitStruct(
                         1f,
                         UniverseSetting.DEFAULT_ORBIT_ECCENTRICITY,
@@ -197,6 +219,7 @@ class WorldBuilder extends BuilderPackage {
                 PlanetArpgUtility.createVacuum(),
                 new ObjectArrayList<>(),
                 RegistryUtility.toNameSeed(worldName),
+                RegistryUtility.toNameSeed(worldName),
                 new ObjectArrayList<>(),
                 false,
                 false);
@@ -206,6 +229,15 @@ class WorldBuilder extends BuilderPackage {
         worldHandle.constructor(worldData);
 
         return worldHandle;
+    }
+
+    // Parent \\
+
+    private WorldHandle resolveParent(ArpgObjectStruct arpg) {
+        return arpg.has(UniverseSetting.PLANET_KEY_CIRCLES)
+                ? worldManager.getWorldHandleFromWorldName(
+                ArpgUtility.validateString(arpg, UniverseSetting.PLANET_KEY_CIRCLES))
+                : null;
     }
 
     // Shape \\

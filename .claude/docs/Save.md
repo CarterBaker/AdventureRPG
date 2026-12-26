@@ -34,6 +34,9 @@ saved. `.claude/CLAUDE.md` still applies in full.
 - **The universe has one clock.** `Saves/Universe.arpg` (`UniverseSaveBranch`) keeps the moment of real time it counts
   from, written when the first character is made; the time on every planet is worked out from it, so it passes while
   no one plays. Leaving a planet writes what it remembers (`SaveManager.leaveWorld`).
+- **Saves belong to one universe.** The same file keeps the universe's two seeds (`UniversePipeline.md`, Seeds). Opened
+  with other seeds the game stops and says so, since what players did would lie on other ground among other lives: put
+  the seeds back, or move the `Saves` folder away to begin the new universe.
 - **World items are kept by the world.** Every world item a player changes is kept in the world's
   `Saves/Planets/<Planet>/Items.arpg` (`WorldItemBranch`, canonical chunk axes, read on the main thread as the world's
   clock is wired and laid back over every chunk generated, `SaveManager.applyItems`): an item generation stands that a
@@ -48,16 +51,17 @@ saved. `.claude/CLAUDE.md` still applies in full.
 - **Save only what the players change; derive everything else (owner's rule).** Whatever code can work out from the
   world's seed, the time and formulas (every being's life, family, looks, nature, bonds, where it is and what it does)
   is never saved, however long the world was left. The world's memory (`Saves/Planets/<Planet>/Memory.arpg`,
-  `WorldMemoryBranch`) keeps only the perturbations: each being's regard for the
-  characters of the world and the names it calls them by with the day they were kept (what it still remembers worked out
-  from the time passed as it comes again, never ticked down while away), the day each being fell that no trace of its
-  life held, each thing a household keeps that a player took, until its household has another, each thing a player brought a household that lacked it, each good a shop sold
-  or lost, until its place on the shelf is filled again, the silver a till gained or gave, until it is filled
-  again, each wrong somebody knows of, with the place and the day, until it is made good or forgotten, and each shop or piece
-  of land a player owns, with the day its takings were last handed over (see
-  `.claude/docs/Dialogue.md` §4, `Shop.md`, `Law.md`, `Quest.md` and `Rank.md`). A new kind of saved state needs a player's doing behind it, and is kept with its day
-  so its consequences are worked out from the time passed rather than updated while no one looks. Nothing derived is
-  ever walked forward from the world's start: whatever a day holds is worked out from that day (tenures, stays), at the
-  same cost on any day.
+  `WorldMemoryBranch`) keeps only the perturbations: each being's regard for the characters of the world and the names
+  it calls them by with the day they were kept (what it still remembers worked out from the time passed as it comes
+  again, never ticked down while away), the day each being fell that no trace of its life held, each thing a household
+  keeps that a player took, until its household has another, each thing a player brought a household that lacked it,
+  each good a shop sold or lost, until its place on the shelf is filled again, the silver a till gained or gave, until
+  it is filled again, each wrong somebody knows of, with the place and the day, until it is made good or forgotten,
+  each body lying in the world with what is on it, until it is carried off or its last day, and each shop or piece of
+  land a player owns, with the day its takings were last handed over (see `.claude/docs/Dialogue.md` §4, `Shop.md`,
+  `Law.md`, `Quest.md` and `Rank.md`). A new kind of saved state needs a player's doing behind it, and is kept with
+  its day so its consequences are worked out from the time passed rather than updated while no one looks. Nothing
+  derived is ever walked forward from the world's start: whatever a day holds is worked out from that day (tenures,
+  stays), at the same cost on any day.
 - **Every NPC is a formula of location, time and seed, like a chunk.** Nothing of the population is saved but the
   players' perturbations (see `.claude/docs/Population.md`).

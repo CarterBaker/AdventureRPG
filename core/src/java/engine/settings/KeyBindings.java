@@ -33,6 +33,7 @@ public final class KeyBindings {
 
     // Interaction
     public static Binding ACTIVATE = new Binding(InputCode.key(Keys.E));
+    public static Binding DRAG = new Binding(InputCode.key(Keys.G));
 
     // Menu
     public static Binding PAUSE = new Binding(InputCode.key(Keys.ESCAPE));

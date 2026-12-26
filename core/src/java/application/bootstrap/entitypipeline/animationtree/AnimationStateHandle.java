@@ -19,36 +19,36 @@ public class AnimationStateHandle extends HandlePackage {
 
     /*
      * Per-entity playback of an animation tree. Tracks each layer's node,
-     * cross-fade and phase, blends clips with Hermite-sampled tracks as
-     * offsets from the bind pose, stacks override and additive layers
-     * through bone masks — every turn held as a unit quaternion, a clip's
-     * Euler keys turned into one as sampled, blended by slerp, an additive
-     * layer multiplied on and each bone's bind rotation composed before its
-     * pose — and writes the per-bone skinning matrices rendering consumes. A
-     * layer with a node for the entity's current action plays it in place of
-     * its state node, its phase pinned to the action's phase so a swing's
-     * strike always lands on the strike frame; a new action on the node
-     * already playing fades in from the pose it left. An action carrying a
-     * weapon clip made for the tree's rig plays that clip in its node's
-     * place, and the layer fades out of it from a captured pose, so a weapon
-     * brings its own moves to any tree that maps the action. A posture —
-     * rotations set per bone by whoever poses the body by hand, as the first
-     * person view bends and twists the chest after the look, or an editor
-     * turns a bone out of the way — is laid over the blended tree, a clip
-     * struck still and the rest pose alike, and stays until it is set
-     * again. The face's expressions — clips of face bones an appearance
-     * plays, each at its own phase and level — are laid additively over the
-     * tree, a clip struck still and the rest pose alike, beneath the
-     * posture. The appearance's
-     * shaping — a move and a turn per bone, as face sliders drive a face rig
-     * — sits on the bind pose under all of it. The rig's spring chains are
-     * simulated over the finished pose every update, in the frame the body
-     * last stood in (setSpringFrame), each chain running only while
-     * something worn weighs onto it, and laid over every pose the tree gives
-     * until the next update. poseClip() and poseRest() pose the rig outside
-     * the tree for editors, exactly as keyed, and the springs start again at
-     * the pose once the tree plays. All arrays are allocated once in
-     * constructor(), so updates never allocate.
+     * cross-fade and phase, blends clips with Hermite-sampled tracks as offsets
+     * from the bind pose, stacks override and additive layers through bone
+     * masks — every turn held as a unit quaternion, a clip's Euler keys turned
+     * into one as sampled, blended by slerp, an additive layer multiplied on
+     * and each bone's bind rotation composed before its pose — and writes the
+     * per-bone skinning matrices rendering consumes. A layer with a node for
+     * the entity's current action plays it in place of its state node, its
+     * phase pinned to the action's phase so a swing's strike always lands on
+     * the strike frame; a new action on the node already playing fades in from
+     * the pose it left. An action carrying a weapon clip made for the tree's
+     * rig plays that clip in its node's place, and the layer fades out of it
+     * from a captured pose, so a weapon brings its own moves to any tree that
+     * maps the action. A posture — rotations set per bone by whoever poses the
+     * body by hand, as the first person view bends and twists the chest after
+     * the look, or an editor turns a bone out of the way — is laid over the
+     * blended tree, a clip struck still and the rest pose alike, and stays
+     * until it is set again. The face's expressions — clips of face bones an
+     * appearance plays, each at its own phase and level — are laid additively
+     * over the tree, a clip struck still and the rest pose alike, beneath the
+     * posture. The appearance's shaping — a move and a turn per bone, as face
+     * sliders drive a face rig — sits on the bind pose under all of it. The
+     * rig's spring chains are simulated over the finished pose every update, in
+     * the frame the body last stood in (setSpringFrame), each chain running
+     * only while something worn weighs onto it, and laid over every pose the
+     * tree gives until the next update. poseClip() and poseRest() pose the rig
+     * outside the tree for editors, exactly as keyed, and the springs start
+     * again at the pose once the tree plays. poseParts() lays a body that has
+     * gone limp: each bone where it stood at rest, carried by the rigid part of
+     * the body it belongs to. All arrays are allocated once in constructor(),
+     * so updates never allocate.
      */
 
     // Rig
@@ -752,6 +752,18 @@ public class AnimationStateHandle extends HandlePackage {
             rotationScratch.multiply(TransformUtility.toQuaternion(bonePostures[i], turnScratch));
 
             composeBone(i);
+        }
+
+        animationSpringStruct.reset();
+    }
+
+    public void poseParts(Matrix4[] restMatrices, Matrix4[] partMatrices, int[] bone2Part) {
+
+        holdRig();
+
+        for (int i = 0; i < rigHandle.getBoneCount(); i++) {
+            currentWorldMatrices[i].set(partMatrices[bone2Part[i]]).multiply(restMatrices[i]);
+            writeSkinning(i);
         }
 
         animationSpringStruct.reset();

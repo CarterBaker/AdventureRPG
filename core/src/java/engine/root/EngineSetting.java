@@ -289,6 +289,7 @@ public class EngineSetting {
     public static final int QUARTER_TURN_MASK = QUARTERS_PER_TURN - 1;
     public static final float QUARTER_TURN_RADIANS = (float) (Math.PI * 0.5);
     public static final double QUARTER_TURN_RADIANS_DOUBLE = Math.PI * 0.5;
+    public static final double EIGHTH_TURN_RADIANS_DOUBLE = Math.PI * 0.25;
     public static final float QUADRATIC_CROSS_TERM = 2f;
     public static final float QUADRATIC_DISCRIMINANT_FACTOR = 4f;
     public static final float QUADRATIC_ROOT_DIVISOR = 2f;
@@ -452,6 +453,7 @@ public class EngineSetting {
     public static final String MOOD_PATH = "moods";
     public static final String NPC_PATH = "npcs";
     public static final String PARTICLE_PATH = "particles";
+    public static final String SUBSTANCE_PATH = "substances";
     public static final String PASS_PATH = "processingpasses";
     public static final String PHRASE_PATH = "phrases";
     public static final String SPECIES_PATH = "species";
@@ -500,6 +502,7 @@ public class EngineSetting {
     public static final String WEAPON_PATH = "weapons";
     public static final String WEATHER_PATH = "weathers";
     public static final String WORD_PATH = "words";
+    public static final String WORK_TYPE_PATH = "works";
     public static final String UNIVERSE_PATH = "universes";
     public static final String WORLD_TEXTURE_PATH = "planets";
 

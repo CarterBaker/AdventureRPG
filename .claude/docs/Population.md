@@ -11,7 +11,8 @@ applies in full.
 
 - **Every NPC is a formula of location, time and seed, like a chunk.** Who stands at a place at a moment, who they
   are (identity, name, looks, gear, nature, age) and what they are doing is worked out from where, when and the
-  world's seed alone, the way a chunk's ground is decided. The owner's picture: lives drawn like noise that moves
+  world's seeds alone (its ground's, and its history's for how lives went: `UniversePipeline.md`, Seeds), the way a
+  chunk's ground is decided. The owner's picture: lives drawn like noise that moves
   smoothly and rhythmically as one variable, time, increases. Freeze time and every being is a dot where its life has
   put it; move time forward and every dot glides along its life. Puppets on strings, with no free will, yet as alive as
   the formula makes them.

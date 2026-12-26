@@ -30,12 +30,14 @@ class NpcJourneyBranch extends BranchPackage {
      * clock, so one just come into the world stands exactly where it would be had it been here all along, partway down
      * the street if that is where its day has it. A day is a chain of legs. Each leg starts from where the one before
      * left it and ends at its next post, and follows the way PathfindingManager finds between the two, laid once, a
-     * search a frame at most, and the same for the same ground whoever looks; when it sets out and arrives follows from
-     * how long that way is. Where furniture leaves no way it squeezes past it, never through a wall. The doors on it
-     * are opened by NpcDoorBranch as it comes to them. So between legs a resident does nothing at all, and on one it is
-     * only carried along its way. A station it wanders at is a leg to every window, to a column drawn among those it
-     * can reach there, setting out a drawn while into the window; one it stands at is a single leg; one that carries a
-     * thing goes by where the thing stands, and sets back what it had from the station before on its way. A roamer's
+     * search a frame at most, and the same for the same ground whoever looks; when it sets out and arrives follows
+     * from how long that way is. Where furniture leaves no way it squeezes past it, never through a wall. The doors on
+     * it are opened by NpcDoorBranch as it comes to them. So between legs a resident does nothing at all, and on one
+     * it is only carried along its way. A station it wanders at is a leg to every window, to a column drawn among
+     * those left to it there, setting out a drawn while into the window; one it stands at is a single leg; one that
+     * carries a thing goes by where the thing stands, and sets back what it had from the station before on its way.
+     * Where at a place it stands or wanders is NpcSpotBranch's to say, so no two are sent to the same spot, and one
+     * stood there before everybody was in the world to share it out is stood again once nobody can see it. A roamer's
      * legs join the points its way passes at each window. keep() is the one way a resident is moved while calm. Only
      * what a player does takes one off its way: whatever else moves it lets it go through NpcRoutineBranch.release(),
      * and once it is calm again it walks a leg of its own from wherever it was left to where its day has it now, or is
@@ -53,6 +55,7 @@ class NpcJourneyBranch extends BranchPackage {
     private NpcPerceptionBranch npcPerceptionBranch;
     private NpcPossessionBranch npcPossessionBranch;
     private NpcRoutineBranch npcRoutineBranch;
+    private NpcSpotBranch npcSpotBranch;
     private NpcRoamBranch npcRoamBranch;
     private NpcKeeperBranch npcKeeperBranch;
     private NpcChatBranch npcChatBranch;
@@ -67,7 +70,7 @@ class NpcJourneyBranch extends BranchPackage {
 
     // Scratch
     private PathStruct pathStruct;
-    private LongArrayList columns;
+    private LongArrayList starts;
     private Vector3 fromScratch;
     private Vector3 goalScratch;
     private Vector3 placeScratch;
@@ -81,7 +84,7 @@ class NpcJourneyBranch extends BranchPackage {
 
         // Scratch
         this.pathStruct = new PathStruct();
-        this.columns = new LongArrayList();
+        this.starts = new LongArrayList();
         this.fromScratch = new Vector3();
         this.goalScratch = new Vector3();
         this.placeScratch = new Vector3();
@@ -102,6 +105,7 @@ class NpcJourneyBranch extends BranchPackage {
         this.npcPerceptionBranch = get(NpcPerceptionBranch.class);
         this.npcPossessionBranch = get(NpcPossessionBranch.class);
         this.npcRoutineBranch = get(NpcRoutineBranch.class);
+        this.npcSpotBranch = get(NpcSpotBranch.class);
         this.npcRoamBranch = get(NpcRoamBranch.class);
         this.npcKeeperBranch = get(NpcKeeperBranch.class);
         this.npcChatBranch = get(NpcChatBranch.class);
@@ -134,9 +138,7 @@ class NpcJourneyBranch extends BranchPackage {
 
         NpcJourneyStruct npcJourneyStruct = npcTableStruct.getJourney(resident);
 
-        if (!npcJourneyStruct.isClocked())
-            npcJourneyStruct.setClock(
-                    npcTableStruct.isRoaming(resident) ? 0.0 : npcRoutineBranch.resolveLeadSeconds(resident));
+        npcRoutineBranch.clock(resident);
 
         double seconds = clockSeconds + npcJourneyStruct.getLeadSeconds();
         long window = (long) Math.floor(seconds / windowSeconds);
@@ -192,8 +194,10 @@ class NpcJourneyBranch extends BranchPackage {
 
         boolean strayed = npcJourneyStruct.isStrayed() && !isWatchedAt(
                 resident, npcJourneyStruct.getFrameChunkCoordinate(), npcJourneyStruct.getGoal());
+        boolean unsettled = npcJourneyStruct.getStation().isSettled()
+                && !npcSpotBranch.isSettledWhole(resident, npcJourneyStruct.getStation());
 
-        if ((strayed || !npcTableStruct.isRoaming(resident) && isAway(resident, npcJourneyStruct))
+        if ((strayed || unsettled || !npcTableStruct.isRoaming(resident) && isAway(resident, npcJourneyStruct))
                 && npcLifeBranch.isUnseen(resident))
             hide(resident);
     }
@@ -379,14 +383,6 @@ class NpcJourneyBranch extends BranchPackage {
         npcTableStruct.setActivityID(resident, npcStationStruct.getActivityHandle() != null
                 ? npcStationStruct.getActivityHandle().getActivityID() : EngineSetting.REGISTRY_RESERVED_ID);
 
-        if (npcStationStruct.isWandering() && previousNpcStationStruct.isWandering()
-                && npcStationStruct.getOrigin().equals(previousNpcStationStruct.getOrigin())
-                && npcStationStruct.getWanderBlocks() == previousNpcStationStruct.getWanderBlocks()
-                && npcStationStruct.getCarriedEntry() == previousNpcStationStruct.getCarriedEntry()) {
-            npcJourneyStruct.lead(start, 0f);
-            return true;
-        }
-
         float travel = (float) Math.min(
                 resolveLeadSeconds(previousNpcStationStruct, npcStationStruct), (end - start) * windowSeconds);
 
@@ -407,7 +403,8 @@ class NpcJourneyBranch extends BranchPackage {
         int wander = (previousNpcStationStruct.isWandering() ? previousNpcStationStruct.getWanderBlocks() : 0)
                 + (npcStationStruct.isWandering() ? npcStationStruct.getWanderBlocks() : 0);
         Vector3 from = previousNpcStationStruct.getAim();
-        float seconds = wander * EntitySetting.NPC_JOURNEY_BEND_SCALE / EntitySetting.DEFAULT_WALK_SPEED;
+        float seconds = EntitySetting.NPC_JOURNEY_SPARE_SECONDS
+                + wander * EntitySetting.NPC_JOURNEY_BEND_SCALE / EntitySetting.DEFAULT_WALK_SPEED;
 
         if (put != take && put != EntitySetting.NPC_LEDGER_HOLDER_NONE) {
             seconds += resolveTravelSeconds(from, previousNpcStationStruct.getThing());
@@ -433,121 +430,63 @@ class NpcJourneyBranch extends BranchPackage {
 
     private boolean settle(int resident, NpcStationStruct npcStationStruct) {
 
-        if (!settleFetch(resident, npcStationStruct))
+        if (npcStationStruct.getPlace() != EntitySetting.NPC_PLACE_TABLE_INDEX_NONE)
+            return npcSpotBranch.settle(
+                    resident, npcStationStruct,
+                    isNearby(resident, npcStationStruct.getAim(), EntitySetting.NPC_SEEN_REACH_BLOCKS));
+
+        EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
+        Vector3 origin = npcStationStruct.getOrigin();
+        LongArrayList columns = npcStationStruct.getColumns();
+
+        starts.clear();
+        starts.add(PathfindingManager.toStart(origin.x, origin.y, origin.z));
+
+        if (!pathfindingManager.collectGround(
+                entityInstance.getWorldHandle(), entityInstance.getSize().y,
+                npcTableStruct.getHomeChunkCoordinate(resident), starts,
+                npcStationStruct.isWandering() ? npcStationStruct.getWanderBlocks()
+                        : EntitySetting.NPC_JOURNEY_POST_REACH_BLOCKS,
+                columns))
             return false;
 
-        if (npcStationStruct.isWandering()) {
-
-            if (!collect(resident, npcStationStruct.getOrigin(), npcStationStruct.getWanderBlocks(),
-                    npcStationStruct.getColumns()))
-                return false;
-
-            npcStationStruct.settle(!npcStationStruct.getColumns().isEmpty());
-            return true;
-        }
-
-        if (!collect(resident, npcStationStruct.getOrigin(), EntitySetting.NPC_JOURNEY_POST_REACH_BLOCKS, columns))
-            return false;
-
-        npcStationStruct.settle(!columns.isEmpty());
+        npcStationStruct.settle(!columns.isEmpty(), true);
 
         if (columns.isEmpty())
             npcStationStruct.getPost().set(npcStationStruct.getAim());
-        else if (npcStationStruct.isSpread())
-            toPoint(columns.getLong(resolveDrawn(
-                    npcLifeBranch.drawAt(resolveIdentity(resident), EntitySetting.NPC_JOURNEY_SPREAD_SALT,
-                            npcStationStruct.getStartWindow()),
-                    columns.size())), npcStationStruct.getPost());
-        else
-            pickNearest(resident, npcStationStruct.getAim(), npcStationStruct.usesThing(ActivityUse.BESIDE)
-                    ? EntitySetting.NPC_JOURNEY_BESIDE_SPREAD_BLOCKS : 0f, npcStationStruct.getPost());
+        else if (!npcStationStruct.isWandering())
+            NpcSpotBranch.toPoint(
+                    columns.getLong(NpcSpotBranch.findNearest(columns, npcStationStruct.getAim())),
+                    npcStationStruct.getPost());
 
         return true;
     }
 
-    private boolean settleFetch(int resident, NpcStationStruct npcStationStruct) {
+    private boolean isNearby(int resident, Vector3 point, float reach) {
 
-        npcStationStruct.getFetch().set(npcStationStruct.getThing());
+        long frameChunkCoordinate = npcTableStruct.getHomeChunkCoordinate(resident);
 
-        if (npcStationStruct.getCarriedEntry() == EntitySetting.NPC_LEDGER_HOLDER_NONE)
-            return true;
+        for (int i = 0; i < players.size(); i++) {
 
-        originScratch.set(npcTableStruct.getHomeX(resident), npcTableStruct.getHomeY(resident),
-                npcTableStruct.getHomeZ(resident));
+            Vector3 offset = npcSteerBranch.resolveOffset(
+                    players.get(i), frameChunkCoordinate, point.x, point.y, point.z, offsetScratch);
 
-        if (!collect(resident, originScratch, EntitySetting.NPC_JOURNEY_POST_REACH_BLOCKS, columns))
-            return false;
+            if (offset.x * offset.x + offset.z * offset.z <= reach * reach)
+                return true;
+        }
 
-        if (!columns.isEmpty())
-            pickNearest(resident, npcStationStruct.getThing(), 0f, npcStationStruct.getFetch());
-
-        return true;
-    }
-
-    private boolean collect(int resident, Vector3 center, int reach, LongArrayList columns) {
-
-        EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
-
-        return pathfindingManager.collectGround(
-                entityInstance.getWorldHandle(), entityInstance.getSize().y,
-                npcTableStruct.getHomeChunkCoordinate(resident), center, reach, columns);
-    }
-
-    // Column \\
-
-    private void pickNearest(int resident, Vector3 aim, float spread, Vector3 out) {
-
-        float nearest = Float.POSITIVE_INFINITY;
-
-        for (int i = 0; i < columns.size(); i++)
-            nearest = Math.min(nearest, resolveColumnBlocks(columns.getLong(i), aim));
-
-        int count = 0;
-
-        for (int i = 0; i < columns.size(); i++)
-            if (resolveColumnBlocks(columns.getLong(i), aim) <= nearest + spread)
-                count++;
-
-        int chosen = resolveDrawn(
-                npcLifeBranch.drawBeing(resolveIdentity(resident), EntitySetting.NPC_JOURNEY_SPREAD_SALT), count);
-
-        for (int i = 0; i < columns.size(); i++)
-            if (resolveColumnBlocks(columns.getLong(i), aim) <= nearest + spread && chosen-- == 0) {
-                toPoint(columns.getLong(i), out);
-                return;
-            }
-    }
-
-    private static float resolveColumnBlocks(long column, Vector3 aim) {
-
-        float x = Coordinate3Long.unpackX(column) + EntitySetting.PATH_COLUMN_CENTER - aim.x;
-        float y = Coordinate3Long.unpackY(column) * GeometrySetting.SUB_BLOCK_SIZE - aim.y;
-        float z = Coordinate3Long.unpackZ(column) + EntitySetting.PATH_COLUMN_CENTER - aim.z;
-
-        return (float) Math.sqrt(x * x + y * y * EntitySetting.NPC_JOURNEY_FLOOR_WEIGHT + z * z);
+        return false;
     }
 
     private Vector3 pickColumn(int resident, NpcStationStruct npcStationStruct, long window, Vector3 out) {
 
-        LongArrayList wandered = npcStationStruct.getColumns();
+        LongArrayList columns = npcStationStruct.getColumns();
 
-        if (wandered.isEmpty())
+        if (columns.isEmpty())
             return out.set(npcStationStruct.getOrigin());
 
-        return toPoint(wandered.getLong(resolveDrawn(
-                npcLifeBranch.drawAt(resolveIdentity(resident), EntitySetting.NPC_WANDER_SALT, window),
-                wandered.size())), out);
-    }
-
-    private static int resolveDrawn(float roll, int count) {
-        return Math.min(count - 1, (int) (roll * count));
-    }
-
-    private static Vector3 toPoint(long column, Vector3 out) {
-        return out.set(
-                Coordinate3Long.unpackX(column) + EntitySetting.PATH_COLUMN_CENTER,
-                Coordinate3Long.unpackY(column) * GeometrySetting.SUB_BLOCK_SIZE,
-                Coordinate3Long.unpackZ(column) + EntitySetting.PATH_COLUMN_CENTER);
+        return NpcSpotBranch.toPoint(columns.getLong(npcLifeBranch.drawIndex(
+                resolveIdentity(resident), EntitySetting.NPC_WANDER_SALT, window, columns.size())), out);
     }
 
     private long resolveIdentity(int resident) {

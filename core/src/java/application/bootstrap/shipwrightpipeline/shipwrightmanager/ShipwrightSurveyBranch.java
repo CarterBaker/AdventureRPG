@@ -1,11 +1,13 @@
 package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
 import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipSurveyStruct;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
+import application.bootstrap.vehiclepipeline.util.VehicleLiftUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHullStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
@@ -25,6 +27,8 @@ class ShipwrightSurveyBranch extends BranchPackage {
      * reserve is how much more sea its hull displaces sunk to its sill than it weighs. Its stability is how far it can
      * be heeled, a few degrees at a time, and still be pushed back upright by the very lumps the sea lifts it by, so a
      * ship too tall or too narrow for what it carries capsizes here as surely as it will once launched.
+     * An airship or a spaceship is surveyed for what lifts it instead: the gas it holds, the weight its thrusters could
+     * bear alone, and whether its hull is closed all round.
      */
 
     // Internal
@@ -58,6 +62,16 @@ class ShipwrightSurveyBranch extends BranchPackage {
         int triangles = parts.isEmpty() ? 0 : vehicleManager.countTriangles(parts);
         float length = resolveLength(shipBlueprintStruct);
         float beam = resolveBeam(shipBlueprintStruct);
+
+        if (shipBlueprintStruct.getCategory().isFlying()) {
+            shipSurveyStruct.set(
+                    triangles, 0f, 0f, shipLayoutStruct.getMass(), 0f, length, beam, 0f, 0f, 0f, 0f, 0, 0f);
+            shipSurveyStruct.setFlight(
+                    VehicleLiftUtility.resolveGasVolume(parts) * ShipwrightSetting.DEFAULT_VEHICLE_ENVELOPE_LIFT,
+                    VehicleLiftUtility.resolveThrust(parts) / PhysicsSetting.GRAVITY_FORCE,
+                    vehicleManager.isAirtight(parts, shipLayoutStruct.getCargoBoxes()));
+            return;
+        }
 
         if (!shipLayoutStruct.isAfloat()) {
             shipSurveyStruct.set(triangles, 0f, 0f, shipLayoutStruct.getMass(), shipLayoutStruct.getBallastMass(),

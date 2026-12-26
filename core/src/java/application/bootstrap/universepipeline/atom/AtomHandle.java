@@ -30,6 +30,10 @@ public class AtomHandle extends HandlePackage {
         return atomData.getAtomID();
     }
 
+    public String getSymbol() {
+        return atomData.getSymbol();
+    }
+
     public float getMass() {
         return atomData.getMass();
     }

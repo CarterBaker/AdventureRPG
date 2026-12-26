@@ -336,7 +336,7 @@ vec3 resolveGlints(vec3 normal, vec3 viewDir) {
     float clearSky = 1.0 - u_skyBlend.w;
     vec3  sun      = u_sunColor * (u_sunIntensity * resolveGlint(normal, viewDir, normalize(u_sunDirection)));
     vec3  moon     = u_moonColor * MOON_LIGHT_TINT
-        * (min(u_moonIntensity, WATER_MOON_MAX_INTENSITY) * resolveGlint(normal, viewDir, normalize(u_moonDirection)));
+        * (u_moonIntensity * resolveGlint(normal, viewDir, normalize(u_moonDirection)));
 
     return (sun * WATER_GLINT_STRENGTH + moon * WATER_MOON_GLINT_STRENGTH) * clearSky;
 }

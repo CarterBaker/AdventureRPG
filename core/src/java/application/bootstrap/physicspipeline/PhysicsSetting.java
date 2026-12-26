@@ -103,4 +103,33 @@ public class PhysicsSetting {
     public static final float SOUND_STEP_FIRST_SHARE = 0.6f;
     public static final float SOUND_STEP_SPEED_LOUD = 7f;
     public static final float SOUND_STEP_VOLUME_MIN = 0.45f;
+
+    // Ragdoll Cast Branch
+    public static final int RAGDOLL_TURN_X = 1;
+    public static final int RAGDOLL_TURN_Y = 2;
+    public static final int RAGDOLL_TURN_Z = 3;
+    public static final float RAGDOLL_HALF_ANGLES = 2f;
+    public static final int RAGDOLL_CAST_BALLS = 4;
+
+    // Ragdoll
+    public static final float RAGDOLL_INERTIA_SHARE = 0.4f;
+    public static final float RAGDOLL_SLEEP_SECONDS = 0.6f;
+
+    // Ragdoll Step Branch
+    public static final int RAGDOLL_SUBSTEPS = 10;
+    public static final int RAGDOLL_GROUND_PROBE_CELLS = 3;
+    public static final float RAGDOLL_BOUNDS_MARGIN_METERS = 0.75f;
+    public static final float RAGDOLL_SUPPORT_MARGIN_METERS = 0.05f;
+    public static final float RAGDOLL_GAP_EPSILON_METERS = 0.00001f;
+    public static final float RAGDOLL_LIFT_MAX_METERS = 0.02f;
+    public static final float RAGDOLL_DRAG = 0.4f;
+    public static final float RAGDOLL_SPIN_DRAG = 3f;
+    public static final float RAGDOLL_WET_DRAG = 3f;
+    public static final float RAGDOLL_WET_WEIGHT_SHARE = 0.15f;
+    public static final float RAGDOLL_SPEED_MAX = 20f;
+    public static final float RAGDOLL_FRICTION = 0.7f;
+    public static final float RAGDOLL_BEND_STIFFNESS = 0.5f;
+    public static final float RAGDOLL_HOLD_SPEED = 5f;
+    public static final float RAGDOLL_STILL_SPEED = 0.08f;
+    public static final float RAGDOLL_STILL_SPIN = 0.6f;
 }

@@ -66,6 +66,7 @@ class NpcHouseholdBranch extends BranchPackage {
     private NpcPlaceBranch npcPlaceBranch;
     private NpcStayBranch npcStayBranch;
     private NpcPossessionBranch npcPossessionBranch;
+    private NpcSpotBranch npcSpotBranch;
 
     // Tenures
     private Long2ObjectLinkedOpenHashMap<NpcTenureStruct> key2Tenure;
@@ -115,6 +116,7 @@ class NpcHouseholdBranch extends BranchPackage {
         this.npcPlaceBranch = get(NpcPlaceBranch.class);
         this.npcStayBranch = get(NpcStayBranch.class);
         this.npcPossessionBranch = get(NpcPossessionBranch.class);
+        this.npcSpotBranch = get(NpcSpotBranch.class);
     }
 
     // Tenures \\
@@ -124,8 +126,10 @@ class NpcHouseholdBranch extends BranchPackage {
         this.worldHandle = worldHandle;
         npcLifeBranch.prepare(worldHandle);
 
-        if (npcPlaceBranch.prepare(worldHandle))
+        if (npcPlaceBranch.prepare(worldHandle)) {
             forget();
+            npcSpotBranch.forget();
+        }
     }
 
     void forget() {

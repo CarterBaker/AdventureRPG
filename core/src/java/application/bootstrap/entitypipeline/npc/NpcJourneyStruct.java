@@ -1,6 +1,9 @@
 package application.bootstrap.entitypipeline.npc;
 
+import java.util.Arrays;
+
 import application.bootstrap.entitypipeline.EntitySetting;
+import application.bootstrap.entitypipeline.activity.ActivityPlace;
 import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
@@ -17,15 +20,18 @@ public class NpcJourneyStruct extends StructPackage {
      * along, so where it is at any moment is read off its clock. The way is laid a stretch at a time, and how far that
      * has come is kept too, and whether it squeezes past what stands in the way for want of any other. Along it a
      * resident may go through doors, set a thing back and take another up, each at a distance of its own. A leg whose
-     * ground is not in the world yet is asked for again a little later. How far along it has been shown to walk is kept
-     * beside that, so one held up catches up on foot. A resident is placed once it stands in the world at all, followed
-     * while it keeps to its way, and strayed from the moment a player's doing took it off until it stands where its day
-     * has it again.
+     * ground is not in the world yet is asked for again a little later. How far along it has been shown to walk is
+     * kept beside that, so one held up catches up on foot. The place its identity draws for each kind of place it goes
+     * to is kept too, once drawn. A resident is placed once it stands in the world at all, followed while it keeps to
+     * its way, and strayed from the moment a player's doing took it off until it stands where its day has it again.
      */
 
     // Clock
     private double leadSeconds;
     private boolean clocked;
+
+    // Visited
+    private final int[] visitedPlaces;
 
     // Station
     private NpcStationStruct npcStationStruct;
@@ -79,6 +85,9 @@ public class NpcJourneyStruct extends StructPackage {
 
     public NpcJourneyStruct() {
 
+        // Visited
+        this.visitedPlaces = new int[ActivityPlace.VALUES.length];
+
         // Station
         this.npcStationStruct = new NpcStationStruct();
         this.previousNpcStationStruct = new NpcStationStruct();
@@ -110,7 +119,16 @@ public class NpcJourneyStruct extends StructPackage {
         strayed = false;
         stale = false;
         wary = false;
+        forgetVisited();
         beginWay(0L);
+    }
+
+    public void forgetVisited() {
+        Arrays.fill(visitedPlaces, EntitySetting.NPC_PLACE_TABLE_INDEX_UNRESOLVED);
+    }
+
+    public void setVisited(ActivityPlace activityPlace, int place) {
+        visitedPlaces[activityPlace.ordinal()] = place;
     }
 
     public void setClock(double leadSeconds) {
@@ -334,6 +352,10 @@ public class NpcJourneyStruct extends StructPackage {
 
     public double getLeadSeconds() {
         return leadSeconds;
+    }
+
+    public int getVisited(ActivityPlace activityPlace) {
+        return visitedPlaces[activityPlace.ordinal()];
     }
 
     public NpcStationStruct getStation() {

@@ -11,6 +11,7 @@ import application.bootstrap.universepipeline.UniverseSetting;
 import application.bootstrap.universepipeline.planet.PlanetRingStruct;
 import application.bootstrap.universepipeline.space.SpaceBodyStruct;
 import application.bootstrap.universepipeline.spacemanager.SpaceManager;
+import application.bootstrap.universepipeline.starmanager.StarManager;
 import application.bootstrap.universepipeline.util.PlanetUniformUtility;
 import application.bootstrap.worldpipeline.world.GlobeViewStruct;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -27,10 +28,10 @@ public class StarMapRenderSystem extends SystemPackage {
     /*
      * Draws the star system StarMapSystem placed, one quad over the window:
      * the fixed stars, the star with its glow, the path every planet keeps
-     * with the middle one's brighter, and each planet with its own ground
-     * from the sky's pictures of it, turned to the hour, lit by its star, its
-     * rings drawn as one band that hides what they do on average. Everything stands in view units, the system's
-     * north up.
+     * with the middle one's brighter, and each planet with its own ground from
+     * the sky's pictures of it, turned to the hour, lit by its star, its rings
+     * drawn as one band that hides what they do on average. Everything stands
+     * in view units, the system's north up.
      */
 
     // Internal
@@ -39,6 +40,7 @@ public class StarMapRenderSystem extends SystemPackage {
     private MaterialManager materialManager;
     private RenderManager renderManager;
     private SpaceManager spaceManager;
+    private StarManager starManager;
     private StarMapSystem starMapSystem;
 
     // Model
@@ -72,6 +74,7 @@ public class StarMapRenderSystem extends SystemPackage {
         this.materialManager = get(MaterialManager.class);
         this.renderManager = get(RenderManager.class);
         this.spaceManager = get(SpaceManager.class);
+        this.starManager = get(StarManager.class);
         this.starMapSystem = get(StarMapSystem.class);
     }
 
@@ -108,13 +111,17 @@ public class StarMapRenderSystem extends SystemPackage {
                 WorldEditorSetting.GLOBE_SPACE_UNIFORM_PIXEL_ANGLE,
                 (float) globeViewStruct.resolveSpanPerPixel(1.0, windowInstance.getHeight()));
         materialInstance.setUniform(WorldEditorSetting.GLOBE_SPACE_UNIFORM_SHOW_STARS, stars ? 1f : 0f);
+        materialInstance.setUniform(
+                UniverseSetting.UNIFORM_STAR_SKY,
+                starManager.resolveSkyTexture(spaceManager.getStarSystem().getPlace()));
         materialInstance.setUniform(WorldEditorSetting.GLOBE_SPACE_UNIFORM_SHOW_SUN, sun ? 1f : 0f);
         materialInstance.setUniform(
                 WorldEditorSetting.GLOBE_SPACE_UNIFORM_STAR_COLOR, spaceManager.getStarSystem().getLightColor());
         materialInstance.setUniform(WorldEditorSetting.STAR_MAP_UNIFORM_STAR_BODY, starMapSystem.getStar());
         materialInstance.setUniform(WorldEditorSetting.STAR_MAP_UNIFORM_BODY_COUNT, spaceBodyStructs.size());
         materialInstance.setUniform(
-                WorldEditorSetting.STAR_MAP_UNIFORM_MIDDLE_BODY, starMapSystem.getMiddleBody().getBodyIndex());
+                WorldEditorSetting.STAR_MAP_UNIFORM_MIDDLE_BODY,
+                resolveCircling(starMapSystem.getMiddleBody()).getBodyIndex());
         materialInstance.setUniform(WorldEditorSetting.STAR_MAP_UNIFORM_BODIES, starMapSystem.getBodies());
         materialInstance.setUniform(WorldEditorSetting.STAR_MAP_UNIFORM_TURNS, turns);
         materialInstance.setUniform(WorldEditorSetting.STAR_MAP_UNIFORM_PATHS, paths);
@@ -123,6 +130,10 @@ public class StarMapRenderSystem extends SystemPackage {
         materialInstance.setUniform(WorldEditorSetting.STAR_MAP_UNIFORM_GLOBES, spaceManager.getGlobeTexture());
 
         renderManager.pushRenderCall(modelInstance, fboInstance, depth, windowInstance);
+    }
+
+    private SpaceBodyStruct resolveCircling(SpaceBodyStruct spaceBodyStruct) {
+        return spaceBodyStruct.getParent() == null ? spaceBodyStruct : spaceBodyStruct.getParent();
     }
 
     private void packBody(int body, SpaceBodyStruct spaceBodyStruct) {

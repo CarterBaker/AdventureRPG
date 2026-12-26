@@ -31,7 +31,6 @@ const float WATER_DEPTH_BAND_SOFTNESS  = 0.6;
 const float WATER_AMBIENT_ZENITH_SHARE = 0.55;
 const float WATER_AMBIENT_SCALE        = 0.75;
 const float WATER_AMBIENT_FLOOR        = 0.035;
-const float WATER_MOON_MAX_INTENSITY   = 0.18;
 const float WATER_CEL_SHADOW           = 0.35;
 const float WATER_CEL_MID              = 0.72;
 const float WATER_CEL_LOW_EDGE         = 0.08;
@@ -71,9 +70,8 @@ vec3 resolveWaterDirectLight(vec3 normal) {
     vec3  moonDir  = normalize(u_moonDirection);
     float sunBand  = resolveWaterCelBand(max(dot(normal, sunDir), 0.0));
     float moonBand = resolveWaterCelBand(max(dot(normal, moonDir), 0.0));
-    float moonInt  = min(u_moonIntensity, WATER_MOON_MAX_INTENSITY);
 
-    return u_sunColor * (u_sunIntensity * sunBand) + u_moonColor * MOON_LIGHT_TINT * (moonInt * moonBand);
+    return u_sunColor * (u_sunIntensity * sunBand) + u_moonColor * MOON_LIGHT_TINT * (u_moonIntensity * moonBand);
 }
 
 vec3 resolveWaterLight(vec3 normal) {
@@ -114,7 +112,7 @@ float resolveUnderwaterLight(float depthBlocks) {
 
 vec3 resolveUnderwaterFogColor(float depthBlocks) {
     vec3 light = resolveWaterAmbient() + u_sunColor * u_sunIntensity * WATER_CEL_MID
-        + u_moonColor * MOON_LIGHT_TINT * min(u_moonIntensity, WATER_MOON_MAX_INTENSITY);
+        + u_moonColor * MOON_LIGHT_TINT * u_moonIntensity;
 
     return mix(WATER_MID_COLOR, WATER_DEEP_COLOR, 1.0 - resolveUnderwaterLight(depthBlocks))
         * light * resolveUnderwaterLight(depthBlocks);

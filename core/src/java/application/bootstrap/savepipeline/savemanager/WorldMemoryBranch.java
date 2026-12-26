@@ -8,6 +8,7 @@ import application.bootstrap.lawpipeline.crimemanager.CrimeManager;
 import application.bootstrap.rankpipeline.holding.HoldingRecordStruct;
 import application.bootstrap.savepipeline.SaveSetting;
 import application.bootstrap.savepipeline.worldmemory.BeingMemoryStruct;
+import application.bootstrap.savepipeline.worldmemory.RemainsRecordStruct;
 import application.bootstrap.savepipeline.worldmemory.WorldMemoryInstance;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
@@ -41,6 +42,7 @@ class WorldMemoryBranch extends BranchPackage {
     // Internal
     private SaveManager saveManager;
     private CrimeManager crimeManager;
+    private RemainsArpgBranch remainsArpgBranch;
 
     // Memories
     private Int2ObjectOpenHashMap<WorldMemoryInstance> worldID2Memory;
@@ -60,6 +62,7 @@ class WorldMemoryBranch extends BranchPackage {
         // Internal
         this.saveManager = get(SaveManager.class);
         this.crimeManager = get(CrimeManager.class);
+        this.remainsArpgBranch = get(RemainsArpgBranch.class);
     }
 
     // Memory \\
@@ -107,6 +110,9 @@ class WorldMemoryBranch extends BranchPackage {
 
         if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_TILLS))
             readTills(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_TILLS), worldMemoryInstance);
+
+        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_REMAINS))
+            readRemains(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_REMAINS), worldMemoryInstance);
 
         if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_CRIMES))
             readCrimes(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_CRIMES), worldMemoryInstance);
@@ -246,6 +252,18 @@ class WorldMemoryBranch extends BranchPackage {
         }
     }
 
+    private void readRemains(ArpgArrayStruct remainsArpg, WorldMemoryInstance worldMemoryInstance) {
+        for (int i = 0; i < remainsArpg.size(); i++) {
+
+            RemainsRecordStruct remainsRecordStruct = remainsArpg.get(i).isObject()
+                    ? remainsArpgBranch.read(remainsArpg.get(i).getAsObject())
+                    : null;
+
+            if (remainsRecordStruct != null)
+                worldMemoryInstance.addRemains(remainsRecordStruct);
+        }
+    }
+
     private void readCrimes(ArpgArrayStruct crimesArpg, WorldMemoryInstance worldMemoryInstance) {
         for (int i = 0; i < crimesArpg.size(); i++) {
 
@@ -263,7 +281,7 @@ class WorldMemoryBranch extends BranchPackage {
                     || !crimeManager.hasCrime(entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_CRIME).getAsString()))
                 continue;
 
-            worldMemoryInstance.getCrimes().add(new CrimeRecordStruct(
+            worldMemoryInstance.addCrime(new CrimeRecordStruct(
                     entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_IDENTITY).getAsLong(),
                     entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_OF).getAsLong(),
                     crimeManager.getCrimeIDFromCrimeName(
@@ -335,6 +353,7 @@ class WorldMemoryBranch extends BranchPackage {
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_TAKEN, buildTaken(worldMemoryInstance));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_GIVEN, buildDays(worldMemoryInstance.getGivenDays()));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_TILLS, buildTills(worldMemoryInstance));
+        memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_REMAINS, buildRemains(worldMemoryInstance));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_CRIMES, buildCrimes(worldMemoryInstance));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_HOLDINGS, buildHoldings(worldMemoryInstance));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_MATERIALS, buildMaterials(worldMemoryInstance));
@@ -454,11 +473,34 @@ class WorldMemoryBranch extends BranchPackage {
         return tillsArpg;
     }
 
+    private static ArpgArrayStruct buildRemains(WorldMemoryInstance worldMemoryInstance) {
+
+        ArpgArrayStruct remainsArpg = new ArpgArrayStruct();
+
+        for (ObjectArrayList<RemainsRecordStruct> remains : worldMemoryInstance.getRemains().values())
+            addRemains(remains, remainsArpg);
+
+        addRemains(worldMemoryInstance.getNearRemains(), remainsArpg);
+
+        return remainsArpg;
+    }
+
+    private static void addRemains(ObjectArrayList<RemainsRecordStruct> remains, ArpgArrayStruct remainsArpg) {
+        for (int i = 0; i < remains.size(); i++)
+            remainsArpg.add(remains.get(i).getArpg());
+    }
+
     private ArpgArrayStruct buildCrimes(WorldMemoryInstance worldMemoryInstance) {
 
         ArpgArrayStruct crimesArpg = new ArpgArrayStruct();
-        ObjectArrayList<CrimeRecordStruct> crimes = worldMemoryInstance.getCrimes();
 
+        addCrimes(worldMemoryInstance.getCrimes(), crimesArpg);
+        addCrimes(worldMemoryInstance.getUntoldCrimes(), crimesArpg);
+
+        return crimesArpg;
+    }
+
+    private void addCrimes(ObjectArrayList<CrimeRecordStruct> crimes, ArpgArrayStruct crimesArpg) {
         for (int i = 0; i < crimes.size(); i++) {
 
             CrimeRecordStruct crimeRecordStruct = crimes.get(i);
@@ -476,8 +518,6 @@ class WorldMemoryBranch extends BranchPackage {
             entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_BANISHED, crimeRecordStruct.isBanished());
             crimesArpg.add(entryArpg);
         }
-
-        return crimesArpg;
     }
 
     private static ArpgArrayStruct buildHoldings(WorldMemoryInstance worldMemoryInstance) {

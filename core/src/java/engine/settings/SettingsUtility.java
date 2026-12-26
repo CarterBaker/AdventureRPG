@@ -393,6 +393,7 @@ public class SettingsUtility extends EngineUtility {
         KeyBindings.SPRINT.set(toInputCodes(settings.bindSprint));
         KeyBindings.SECONDARY.set(toInputCodes(settings.bindSecondary));
         KeyBindings.ACTIVATE.set(toInputCodes(settings.bindActivate));
+        KeyBindings.DRAG.set(toInputCodes(settings.bindDrag));
         KeyBindings.INVENTORY.set(toInputCodes(settings.bindInventory));
         KeyBindings.NOTEBOOK.set(toInputCodes(settings.bindNotebook));
         KeyBindings.SCREENSHOT.set(toInputCodes(settings.bindScreenshot));
@@ -450,6 +451,7 @@ public class SettingsUtility extends EngineUtility {
         settings.bindSprint = toCodes(KeyBindings.SPRINT);
         settings.bindSecondary = toCodes(KeyBindings.SECONDARY);
         settings.bindActivate = toCodes(KeyBindings.ACTIVATE);
+        settings.bindDrag = toCodes(KeyBindings.DRAG);
         settings.bindInventory = toCodes(KeyBindings.INVENTORY);
         settings.bindNotebook = toCodes(KeyBindings.NOTEBOOK);
         settings.bindScreenshot = toCodes(KeyBindings.SCREENSHOT);

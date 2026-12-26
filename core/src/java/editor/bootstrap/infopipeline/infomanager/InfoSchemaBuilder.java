@@ -30,23 +30,23 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class InfoSchemaBuilder extends BuilderPackage {
 
     /*
-     * Parses one schema ARPG file into an InfoSchemaHandle. The entry itself
-     * is an object field holding the schema's "fields"; enums need values,
-     * objects need fields, and arrays and maps need an element. A primitive
-     * without a "default" starts from the natural empty value of its type,
-     * and every default is checked against its type so a malformed schema
-     * fails at boot. An array layout must declare its name field. Only a
-     * top-level primitive may be marked unique, and never the name field,
-     * which is unique already; only a primitive inside an array element may
-     * be marked distinct. A string may declare one reference, a map a schema
-     * reference for its keys, a number its bounds, a list its minimum count,
-     * and any field the sibling that excuses it; every sibling a rule names is
-     * checked to exist with the right type, a local reference's path
+     * Parses one schema ARPG file into an InfoSchemaHandle. The entry itself is
+     * an object field holding the schema's "fields"; enums need values, objects
+     * need fields, and arrays and maps need an element. A primitive without a
+     * "default" starts from the natural empty value of its type, and every
+     * default is checked against its type so a malformed schema fails at boot.
+     * An array layout must declare its name field. Only a top-level primitive
+     * may be marked unique, and never the name field, which is unique already;
+     * only a primitive inside an array element may be marked distinct. A string
+     * may declare one reference, a map a schema reference for its keys and the
+     * total its numbers must add up to, a number its bounds, a list its minimum
+     * count, and any field the sibling that excuses it; every sibling a rule
+     * names is checked to exist with the right type, a local reference's path
      * against the fields it walks, an index against the top-level list it
-     * names, a record's span against its slots and an acyclic reference
-     * against the schema's own entries, so every rule the editor enforces is
-     * itself well formed. Required names list the entries the game itself
-     * cannot start without.
+     * names, a record's span against its slots and an acyclic reference against
+     * the schema's own entries, so every rule the editor enforces is itself
+     * well formed. Required names list the entries the game itself cannot start
+     * without.
      */
 
     // Build \\
@@ -328,6 +328,7 @@ class InfoSchemaBuilder extends BuilderPackage {
                 parseBound(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_ASCENDING_FROM, Double.NaN, type, key, schemaName);
         int minCount = ArpgUtility.getInt(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_MIN_COUNT, 0);
         int maxCount = ArpgUtility.getInt(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_MAX_COUNT, Integer.MAX_VALUE);
+        float total = ArpgUtility.getFloat(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_TOTAL, Float.NaN);
         InfoRecordStruct infoRecordStruct = fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_RECORD)
                 ? parseRecord(ArpgUtility.validateObject(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_RECORD), key,
                         schemaName)
@@ -361,6 +362,10 @@ class InfoSchemaBuilder extends BuilderPackage {
             throwException("Info schema '" + schemaName + "' field '" + key
                     + "' has a count, but only arrays and maps hold a count.");
 
+        if (!Float.isNaN(total) && type != InfoFieldType.MAP)
+            throwException("Info schema '" + schemaName + "' field '" + key
+                    + "' must add up to a total, but only a map can.");
+
         if (requiredWhenArpg != null && requiredWhenValues.isEmpty())
             throwException("Info schema '" + schemaName + "' field '" + key
                     + "' is required when a sibling holds a value, but lists no values.");
@@ -379,14 +384,15 @@ class InfoSchemaBuilder extends BuilderPackage {
 
         return new InfoRuleStruct(
                 min, max, minExclusive, maxExclusive, atLeastField, oneOf, multipleOf, indexInto,
-                ascendingFrom, minCount, maxCount, infoRecordStruct, requiredUnless, requiredWhenKey,
+                ascendingFrom, minCount, maxCount, total, infoRecordStruct, requiredUnless, requiredWhenKey,
                 requiredWhenValues, conflictsWith, acyclic);
     }
 
     private InfoRuleStruct createOpenRule() {
         return new InfoRuleStruct(
                 Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, false, false, null, new DoubleArrayList(), 0.0,
-                null, Double.NaN, 0, Integer.MAX_VALUE, null, null, null, new ObjectArrayList<>(), null, false);
+                null, Double.NaN, 0, Integer.MAX_VALUE, Float.NaN, null, null, null, new ObjectArrayList<>(), null,
+                false);
     }
 
     private DoubleArrayList parseNumbers(

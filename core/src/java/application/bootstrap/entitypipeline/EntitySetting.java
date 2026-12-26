@@ -147,6 +147,24 @@ public class EntitySetting {
     public static final String RACE_KEY_SIZE = "size";
     public static final String RACE_KEY_HOLD = "hold";
     public static final String RACE_KEY_GRIP = "grip";
+    public static final String RACE_KEY_BODY = "body";
+    public static final String RACE_KEY_PART_NAME = "name";
+    public static final String RACE_KEY_PART_CONTAINER = "container";
+    public static final String RACE_KEY_PART_MASS = "mass";
+    public static final String RACE_KEY_PART_TOUGHNESS = "toughness";
+    public static final String RACE_KEY_PART_CUT = "cut";
+    public static final String RACE_KEY_PART_POINTS = "points";
+    public static final String RACE_KEY_PART_RADIUS = "radius";
+    public static final String RACE_KEY_PART_LIMITS = "limits";
+    public static final String RACE_KEY_PART_LIMIT_MIN = "min";
+    public static final String RACE_KEY_PART_LIMIT_MAX = "max";
+    public static final String RACE_KEY_PART_EQUIPMENT = "equipment";
+    public static final String RACE_KEY_X = "x";
+    public static final String RACE_KEY_Y = "y";
+    public static final String RACE_KEY_Z = "z";
+    public static final float RACE_PART_TOUGHNESS_NONE = 0f;
+    public static final int BODY_POINT_FLOATS = 4;
+    public static final int BODY_POINT_RADIUS = 3;
     public static final int RACE_REGION_FLOATS = 4;
     public static final int RACE_REGION_MIN_U = 0;
     public static final int RACE_REGION_MIN_V = 1;
@@ -529,6 +547,18 @@ public class EntitySetting {
     public static final float NPC_ANIMATION_SECONDS_PER_BLOCK = 0.001f;
     public static final float NPC_ANIMATION_SECONDS_MAX = 0.25f;
 
+    // Resident Spots
+    public static final int NPC_SPOT_NONE = -1;
+    public static final int NPC_SPOT_CACHE_MAX = 256;
+    public static final int NPC_SPOT_OUTSIDE_BLOCKS = 3;
+    public static final float NPC_SPOT_LONER_REACH_BLOCKS = 32f;
+    public static final float NPC_SPOT_LONER_STAND_BLOCKS = 1f;
+    public static final int NPC_SPOT_ORDER_LONER = 0;
+    public static final int NPC_SPOT_ORDER_SEATED = 1;
+    public static final int NPC_SPOT_ORDER_BESIDE = 2;
+    public static final int NPC_SPOT_ORDER_STANDING = 3;
+    public static final int NPC_SPOT_ORDER_WANDERING = 4;
+
     // Resident Journeys
     public static final int NPC_JOURNEY_POINT_STRIDE = 4;
     public static final int NPC_JOURNEY_POINT_BLOCKS = 3;
@@ -536,6 +566,7 @@ public class EntitySetting {
     public static final int NPC_JOURNEY_POST_REACH_BLOCKS = 10;
     public static final float NPC_JOURNEY_STRETCH_MIN_BLOCKS = 4f;
     public static final float NPC_JOURNEY_BEND_SCALE = 1.5f;
+    public static final float NPC_JOURNEY_SPARE_SECONDS = 20f;
     public static final float NPC_JOURNEY_HURRY_SCALE = 1.6f;
     public static final double NPC_JOURNEY_CLOCK_JUMP_SECONDS = 10.0;
     public static final double NPC_JOURNEY_RETRY_SECONDS = 1.0;
@@ -543,7 +574,6 @@ public class EntitySetting {
     public static final float NPC_JOURNEY_STILL_BLOCKS = 0.001f;
     public static final float NPC_JOURNEY_JOG_SPEED = 2.2f;
     public static final float NPC_JOURNEY_FLOOR_WEIGHT = 4f;
-    public static final float NPC_JOURNEY_BESIDE_SPREAD_BLOCKS = 1f;
     public static final long NPC_JOURNEY_FACING_SALT = 0x2E3F405162738A9BL;
     public static final long NPC_JOURNEY_SPREAD_SALT = 0x3F405162738A9BACL;
 
@@ -606,6 +636,7 @@ public class EntitySetting {
     public static final int NPC_TABLE_GROWTH_FACTOR = 2;
     public static final int NPC_TABLE_SLOT_NONE = -1;
     public static final int NPC_PLACE_TABLE_INDEX_NONE = -1;
+    public static final int NPC_PLACE_TABLE_INDEX_UNRESOLVED = -2;
     public static final int NPC_TENURE_HEIR_NONE = -1;
     public static final int NPC_LEDGER_HOLDER_NONE = -1;
 
@@ -684,6 +715,54 @@ public class EntitySetting {
     public static final float NPC_WARD_PATIENCE_SECONDS = 25f;
     public static final float NPC_WARD_LEAVE_SECONDS = 12f;
     public static final float NPC_WARD_REST_SECONDS = 1.5f;
+
+    // Npc Witness Branch
+    public static final String NPC_HUSH_COAXING_TRADE = "diplomacy";
+    public static final String NPC_HUSH_MENACING_TRADE = "intimidation";
+    public static final float NPC_WITNESS_SIGHT_BLOCKS = 24f;
+    public static final float NPC_WITNESS_CRY_BLOCKS = 12f;
+    public static final float NPC_REPORT_CORNER_SECONDS = 9f;
+    public static final float NPC_REPORT_BOLT_SECONDS = 6f;
+    public static final float NPC_REPORT_START_SECONDS = 1.5f;
+    public static final float NPC_REPORT_SEARCH_SECONDS = 2f;
+    public static final float NPC_REPORT_UNSEEN_SECONDS = 25f;
+    public static final float NPC_REPORT_PRESSED_BLOCKS = 32f;
+    public static final float NPC_REPORT_CAUGHT_BLOCKS = 2.4f;
+    public static final float NPC_REPORT_REACH_BLOCKS = 96f;
+    public static final float NPC_REPORT_SHUN_BLOCKS = 6f;
+    public static final float NPC_REPORT_KEEPER_SHARE = 0.25f;
+    public static final float NPC_REPORT_TELL_BLOCKS = 2f;
+    public static final long NPC_HUSH_BRIBE_SALT = 0x1F83D9ABFB41BD6BL;
+    public static final long NPC_HUSH_FEAR_SALT = 0x5BE0CD19137E2179L;
+    public static final long NPC_HUSH_BREAK_SALT = 0x9B05688C2B3E6C1FL;
+    public static final float NPC_HUSH_BREAK_CHANCE = 0.4f;
+    public static final float NPC_HUSH_BREAK_DAYS_MIN = 0.5f;
+    public static final float NPC_HUSH_BREAK_DAYS_SPAN = 4f;
+    public static final int NPC_HUSH_SILVER_BASE = 40;
+    public static final int NPC_HUSH_SILVER_PER_LEVEL = 12;
+    public static final float NPC_HUSH_GREED_BASE = 0.4f;
+    public static final float NPC_HUSH_SKILL_SHARE = 0.45f;
+    public static final float NPC_HUSH_REGARD_SHARE = 0.3f;
+    public static final float NPC_HUSH_FEAR_BASE = 0.45f;
+    public static final float NPC_HUSH_FEAR_PER_LEVEL = 0.03f;
+    public static final float NPC_HUSH_FEAR_TIMID_SHARE = 0.4f;
+
+    // Npc Inquest Branch
+    public static final float NPC_INQUEST_SIGHT_BLOCKS = 16f;
+    public static final double NPC_INQUEST_LEFT_DAYS = 1.0;
+    public static final double NPC_INQUEST_FRESH_DAYS = 0.04;
+    public static final float NPC_INQUEST_CRY_BLOCKS = 20f;
+    public static final float NPC_INQUEST_GIVE_UP_SECONDS = 120f;
+    public static final float NPC_INQUEST_REACH_BLOCKS = 1.8f;
+    public static final float NPC_INQUEST_EXAMINE_SECONDS = 7f;
+    public static final float NPC_INQUEST_SUSPECT_BLOCKS = 40f;
+    public static final double NPC_INQUEST_CLEAR_DAYS = 0.2;
+    public static final float NPC_INQUEST_CHECK_SECONDS = 5f;
+    public static final double NPC_INQUEST_STUMBLE_DAYS_MIN = 1.0;
+    public static final double NPC_INQUEST_STUMBLE_DAYS_SPAN = 3.0;
+    public static final long NPC_INQUEST_STUMBLE_SALT = 0x428A2F98D728AE22L;
+    public static final float NPC_INQUEST_COVER_BLOCKS = 32f;
+    public static final float NPC_INQUEST_PEOPLE_BLOCKS = 48f;
 
     // Npc Way Branch
     public static final double NPC_WAY_HERE_BLOCKS = 14.0;
@@ -796,6 +875,7 @@ public class EntitySetting {
     public static final float NPC_RETURN_MAX_SECONDS = 30f;
     public static final int NPC_SEQUENCE_NONE = -1;
     public static final float NPC_SIGHT_KEEP_SCALE = 1.5f;
+    public static final float NPC_SIGHT_CLEARANCE_BLOCKS = 0.4f;
     public static final float NPC_NOTICE_BLOCKS = 14f;
     public static final float NPC_NOTICE_COSINE = 0f;
     public static final float NPC_NOTICE_QUIET_SCALE = 0.6f;
@@ -819,9 +899,37 @@ public class EntitySetting {
     public static final String MENU_SPEECH_BUBBLE = "Dialogue/Bubble";
     public static final int ENTRY_SPEECH_BUBBLE_ACROSS = 0;
     public static final int ENTRY_SPEECH_BUBBLE_UP = 1;
-    public static final int ENTRY_SPEECH_BUBBLE_LINE = 2;
-    public static final int SPEECH_BUBBLE_LINES = 2;
-    public static final int SPEECH_BUBBLE_LINE_LENGTH = 30;
+    public static final int ENTRY_SPEECH_BUBBLE_WORDS = 2;
     public static final float SPEECH_BUBBLE_RANGE_BLOCKS = 24f;
     public static final float SPEECH_BUBBLE_HEAD_LIFT_BLOCKS = 0.3f;
+
+    // Remains Manager
+    public static final double REMAINS_LIFE_DAYS = 30.0;
+    public static final int REMAINS_CHECKS_PER_FRAME = 4;
+
+    // Remains Content Branch
+    public static final int REMAINS_LOOSE_CAPACITY = 16;
+
+    // Remains Strike Branch
+    public static final String SOUND_CUE_REMAINS_STRIKE = "remains/Strike";
+    public static final String SOUND_CUE_REMAINS_SEVER = "remains/Sever";
+    public static final float REMAINS_CAST_MARGIN_METERS = 0.04f;
+    public static final float REMAINS_CAST_BODY_METERS = 2.2f;
+    public static final float REMAINS_FATAL_REACH_METERS = 6f;
+    public static final float REMAINS_FATAL_MARGIN_METERS = 0.25f;
+    public static final float REMAINS_FATAL_SHARE = 1.5f;
+    public static final float REMAINS_STRIKE_SPEED = 1.6f;
+    public static final float REMAINS_SEVER_SPEED = 2.4f;
+    public static final float REMAINS_SEVER_LIFT_SPEED = 1.8f;
+
+    // Remains Hold Branch
+    public static final String SOUND_CUE_REMAINS_GRAB = "remains/Grab";
+    public static final float REMAINS_HOLD_AHEAD_METERS = 0.55f;
+    public static final float REMAINS_HOLD_HEIGHT_METERS = 0.75f;
+    public static final float REMAINS_HOLD_REACH_METERS = 2.6f;
+    public static final float REMAINS_HOLD_BREAK_METERS = 2.5f;
+    public static final float REMAINS_HOLD_HEAVY_KILOGRAMS = 15f;
+
+    // Remains Render System
+    public static final int REMAINS_RENDER_CHUNK_RADIUS = 8;
 }

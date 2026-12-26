@@ -13,7 +13,8 @@ character model each requires (mesh, rig, material, animation tree) and the appe
 be shaped to. `EntityManager.spawnEntity` makes an `EntityInstance` from a template; the player and every resident are
 the same kind of instance, drawn the same way. `EntityPipeline` creates, in order: `BehaviorManager`,
 `FeatureManager`, `AnimationTreeManager`, `BoneControlManager`, `SpeciesManager`, `RaceManager`, `EntityManager`, `PlayerManager`,
-`PathfindingManager`, `LivingManager`, `PossessionManager`, `ActivityManager`, `ScheduleManager`, `NpcManager`. A race
+`PathfindingManager`, `LivingManager`, `PossessionManager`, `ActivityManager`, `ScheduleManager`, `RemainsManager`,
+`NpcManager`. A race
 resolves its features, trees and rig controls while it loads, and a template its race, so each comes after what it
 names.
 
@@ -33,7 +34,8 @@ names.
 | `placementmanager/`, `placement/` | `PlacementManager` (the one route an action reaches the world), `BlockBranch`, `SnowBranch` (digging lying snow and taking snowballs), `ItemBranch`, `ItemActionBranch`, `CoverageBranch`, `PlacementPreviewRenderSystem` |
 | `pathfindingmanager/`, `pathfinding/` | `PathfindingManager`, `PathTerrainBranch` (where a body stands, climbs, drops, and the doors it may open), `PathSearchBranch` (A*), `PathStruct` |
 | `livingmanager/`, `possessionmanager/`, `activitymanager/`, `schedulemanager/` (and their data folders) | How a being that left home lives, what a household keeps, what a being keeps to, its hours |
-| `npcmanager/`, `npc/` | `NpcManager`, its branches (life, household, place, stay, roam, possession, routine: what its day has a resident do in any window, journey: the walk through that day, door, steer, perception, combat, speech, chat, repair, keeper: who keeps a shop and waits on its customers, `ShopPipeline.md`; warden: who charges, fines and drives out a wrongdoer, `LawPipeline.md`; need: what people ask a player for, and way: how they tell the way, `QuestPipeline.md`; seat: who rules where, rank: whom they raise, and holding: shops and land they sell and what they put by for the owner, `RankPipeline.md`), `NpcTableStruct` and the other packed tables, `NpcRenderSystem` |
+| `npcmanager/`, `npc/` | `NpcManager`, its branches (life, household, place, stay, roam, possession, routine: what its day has a resident do in any window, journey: the walk through that day, door, steer, perception, combat, speech, chat, repair, keeper: who keeps a shop and waits on its customers, `ShopPipeline.md`; warden: who charges, fines and drives out a wrongdoer, witness: who saw a killing and runs to tell, and inquest: who finds a body and looks into it, `LawPipeline.md`; need: what people ask a player for, and way: how they tell the way, `QuestPipeline.md`; seat: who rules where, rank: whom they raise, and holding: shops and land they sell and what they put by for the owner, `RankPipeline.md`), `NpcTableStruct` and the other packed tables, `NpcRenderSystem` |
+| `remainsmanager/`, `remains/` | The dead: `RemainsManager` and its branches (body: a figure laid as a ragdoll and divided, content: what is on it, strike: blows on it, hold: dragging it), `RemainsRenderSystem`; `RemainsInstance`, `RemainsCastStruct` |
 | Per window (`RuntimeContext` creates them) | `playermanager/InputSystem`, `PlayerSystem`, `PlayerRenderSystem`, `PlayerDiscoverySystem`; `npcmanager/NpcSystem`, `SpeechBubbleSystem`; `placementmanager/PlacementPreviewSystem` |
 | `inventory/`, `progression/`, `statistics/` | The handles an instance carries (worn and held items, conduct and discovery, health and stats); `EquipmentBoxStruct`, `EquipmentAnchorStruct`, `EquipmentBoard` |
 | `util/` | `BoneControlCurveUtility` (a control's monotone curve) |
@@ -80,11 +82,22 @@ pathfinding, roaming, possessions, days, then the residents. Keys are `<CLASS>_K
 - **Player:** `PlayerManager` owns each window's player, camera, zoom, first person, photo mode and menu view, made
   in `spawnPlayer` and forgotten in `despawnPlayer`. Only the hovered window's player updates.
 - **Actions:** `PlacementManager` is the one route a player's or a resident's action reaches blocks and items; the
-  preview resolves the same way the action would.
+  preview resolves the same way the action would. A station takes what is held first: `layOnStation`, or bare hands take
+  back what lies there; `findTargetStation` alone says which one is aimed at.
 - **Ways:** `PathfindingManager` is the one place a way is found, a capped number of searches a frame: `findPath` for a
   body chasing or fleeing, `findWay` for a leg of a resident's day (further, the same for the same ground, through shut
-  doors, answering whether all the ground was there to read) and `collectGround` for the columns reachable about a
-  place. Furniture too low or too slight to matter is stepped over or round, so nothing small set down moves a way.
+  doors, answering whether all the ground was there to read) and `collectGround` for the columns one can stand on within
+  a walk of any of several others. `PathGait` says what is let by: `WALKING` goes round furniture, `SQUEEZING` past it,
+  `LOOKING` past it without listing the columns it fills, so a packed room is still seen whole. Furniture too low or
+  too slight to matter is stepped over or round, so nothing small set down moves a way.
+- **The dead:** `NpcManager.defeat` marks who falls; on the resident's next turn its branches hear of it and
+  `RemainsManager.lay` takes over its very figure (the instance, look and gear), so nothing pops, and `finish` lets
+  the last blow tell on it. The race's `"body"` (`BodyPartStruct`) gives the parts, their weights, joints, toughness
+  and containers. A part cut through becomes a second `RemainsInstance` of the same body, its rows switched off in the
+  first; `EntityRenderSystem.pushRemains` draws both through a `SEVERED` bone mask. The vessel is a real container
+  item, opened by the inventory as any other (`InventorySessionInstance`); a thing taken out of it is taken off the
+  figure (`RemainsContentBranch.refresh`). `cast` is the one ray test against the dead, for blows, the hand and the
+  note on the screen alike. The design is `Remains.md`.
 - **Residents:** `NpcManager.spawnResidents` and `despawnResidents` are the one way residents enter and leave the
   world, as their chunk's items do. Who lives where on a day is worked out from identities and the day
   (`NpcLifeBranch`, `NpcHouseholdBranch`), never stored, so a home brings back the same family.
@@ -151,7 +164,16 @@ pathfinding, roaming, possessions, days, then the residents. Keys are `<CLASS>_K
   climbs and drops (in sub-block layers), step costs and the goal's pull, when the goal counts as reached, and how a
   stuck walker is found.
 
+- **Remains.** How long a body lies and how many are looked over a frame; how far a blow and a hand reach and what the
+  blow that kills adds; how a struck or parted piece flies; where a dragged part hangs, when it slips from the hand and
+  how heavy a body slows the walk; how far off the dead are drawn.
+- **Witnesses, Inquests.** As `Law.md` describes: sight, the cry, the seconds a witness stands cornered, bolts and needs
+  out of sight, whom it runs to, prices and chances of silence; how a body is found, looked into and carried off.
+
 ## Structs kept
+
+`NpcWitnessStruct` and `NpcInquestStruct` are short-lived records of one errand, held by their branch;
+`RemainsCastStruct` is a ray's result handed between calls; `BodyPartStruct` is part of its race's Data.
 
 The packed resident tables (`NpcTableStruct`, `NpcPlaceTableStruct`, `NpcLedgerStruct`, `NpcRoamStruct`,
 `NpcTenureStruct`) are component arrays swept by the branches; lineage, household, stay, chat, combat and speech
@@ -177,5 +199,10 @@ in batch 7.
   (`RaceBuilder` refuses it).
 - **A being moving between two places never stands in both:** check `isAbsent` before standing anyone.
 - **Hidden residents only:** what comes or goes while a player watches waits until no one sees it.
+- **A body follows its hips:** its chunk and place are its root part's, so what is saved, drawn and found all agree; a
+  severed piece has a root of its own.
+- **The dead are not residents.** A fallen resident's slot is freed; know a body by `getIdentity()`, never by a slot.
+- **A body may not come apart** (`isDivisible`) when it was not grown; it is only shoved.
+- **Aboard a ship** a body lies in the world and not on the deck's grid, so a sailing ship leaves it behind.
 - **Scratch is per owner:** `AnimationStateHandle`, `AppearanceHandle`, the branches and the editors each hold their
   own curve and matrix scratch; never share one across threads.

@@ -2,7 +2,8 @@
 
 /*
  * Fragment stage of every skinned character, writing the geometry buffer: fragments hidden by the instance's bone
- * mask or the material's alpha are discarded, and the rest take the character's surface (skin, eyes, hair, cloth
+ * mask or the material's alpha are discarded, the inside of a severed piece seen through its cuts is painted as
+ * flesh, and the rest take the character's surface (skin, eyes, hair, cloth
  * and overlays painted from its appearance) with the normal map and detail fading with distance.
  */
 
@@ -20,6 +21,7 @@ flat in int v_tile;
 #include "characters/includes/CharacterSurface.glsl"
 #include "characters/includes/CharacterHidden.glsl"
 #include "characters/includes/CharacterNormal.glsl"
+#include "characters/includes/CharacterSevered.glsl"
 #include "includes/GBufferNormal.glsl"
 #include "includes/GBufferSurface.glsl"
 
@@ -31,6 +33,16 @@ layout(location = 3) out vec4 gSurface;
 void main() {
     if (isHiddenFragment(v_instance, v_maskWeight))
         discard;
+
+    SeveredView severed = resolveSeveredView(v_instance, v_viewPosition, v_surfacePosition);
+
+    if (severed.inside) {
+        gAlbedo   = vec4(severed.color, 1.0);
+        gNormal   = vec4(encodeSmoothNormal(severed.normal), 1.0);
+        gMaterial = vec4(1.0, SEVERED_SPECULAR, 1.0, 1.0);
+        gSurface  = encodeGBufferSurface(0.0, 0.0);
+        return;
+    }
 
     vec3           smoothView = resolveCharacterNormal(v_viewNormal, v_viewPosition);
     CharacterFrame frame      = resolveCharacterFrame(smoothView, v_viewPosition, v_uv);
@@ -46,7 +58,7 @@ void main() {
         v_instance, v_zone, base.rgb, v_uv, v_masks, v_surfacePosition, v_viewPosition, frame, material);
     vec3 normalView = surface.normal;
 
-    gAlbedo   = vec4(surface.albedo, 1.0);
+    gAlbedo   = vec4(mix(surface.albedo, SEVERED_BLOOD_COLOR, severed.stain * SEVERED_STAIN_AMOUNT), 1.0);
     gNormal   = vec4(encodeSmoothNormal(normalView), 1.0);
     gMaterial = vec4(1.0, surface.specular, material.ao, 1.0);
     gSurface  = encodeGBufferSurface(material.metallic, material.emissive);

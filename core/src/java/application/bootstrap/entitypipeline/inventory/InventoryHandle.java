@@ -488,6 +488,10 @@ public class InventoryHandle extends HandlePackage {
         return hasItem(mainHandEquipmentBoxStruct);
     }
 
+    public EquipmentBoxStruct getOffHandBox() {
+        return offHandEquipmentBoxStruct;
+    }
+
     public ItemInstance getOffHand() {
         return getItem(offHandEquipmentBoxStruct);
     }

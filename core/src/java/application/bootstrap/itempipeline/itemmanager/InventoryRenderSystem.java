@@ -1,5 +1,7 @@
 package application.bootstrap.itempipeline.itemmanager;
 
+import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.craftingpipeline.workshopmanager.WorkshopManager;
 import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.geometrypipeline.mesh.MeshData;
@@ -16,6 +18,9 @@ import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.Inve
 import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.InventoryHeldStruct;
 import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.InventorySessionInstance;
 import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.InventoryViewStruct;
+import application.bootstrap.menupipeline.menueventsmanager.menus.workshop.WorkshopBranch;
+import application.bootstrap.menupipeline.menueventsmanager.menus.workshop.WorkshopIconStruct;
+import application.bootstrap.menupipeline.menueventsmanager.menus.workshop.WorkshopSessionInstance;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.tier.TierHandle;
 import application.bootstrap.progressionpipeline.tiermanager.TierManager;
@@ -52,7 +57,10 @@ public class InventoryRenderSystem extends SystemPackage {
      * equipment icons and a carried item following the cursor. Worn gear with
      * a tier is framed in its slot by the tier frame shader, behind its icon,
      * every effect of the frame read from the tier and animated by the
-     * system's own running time. Nothing is drawn while another menu covers
+     * system's own running time. A workshop station's top is drawn in its panel
+     * alone, StationRenderSystem drawing it in the world, with a hot piece
+     * tinted by its heat, and so are the pictures of the crafting panel beside
+     * it. Nothing is drawn while another menu covers
      * the inventory. All transforms come from InventoryViewUtility.
      */
 
@@ -68,6 +76,8 @@ public class InventoryRenderSystem extends SystemPackage {
     private TierManager tierManager;
     private MeshManager meshManager;
     private TextureManager textureManager;
+    private ClockManager clockManager;
+    private WorkshopBranch workshopBranch;
 
     // Render Target
     private FBOInstance inventoryFBOInstance;
@@ -89,6 +99,7 @@ public class InventoryRenderSystem extends SystemPackage {
     private Vector4 frameColor;
     private Vector4 frameEffects;
     private Vector2 frameMotion;
+    private Vector4 heatTint;
 
     // Texture
     private TextureTileSetStruct shownTextureTileSetStruct;
@@ -108,6 +119,7 @@ public class InventoryRenderSystem extends SystemPackage {
         this.frameColor = new Vector4();
         this.frameEffects = new Vector4();
         this.frameMotion = new Vector2();
+        this.heatTint = new Vector4();
 
         // Texture
         this.shownTextureTileSetStruct = new TextureTileSetStruct();
@@ -129,6 +141,8 @@ public class InventoryRenderSystem extends SystemPackage {
         this.tierManager = get(TierManager.class);
         this.meshManager = get(MeshManager.class);
         this.textureManager = get(TextureManager.class);
+        this.clockManager = get(ClockManager.class);
+        this.workshopBranch = get(WorkshopBranch.class);
     }
 
     @Override
@@ -157,12 +171,13 @@ public class InventoryRenderSystem extends SystemPackage {
         InventorySessionInstance inventorySessionInstance = inventoryBranch.getSession();
         WindowInstance windowInstance = context.getWindow();
 
+        scratchTextureTileSetStruct.clear();
+
         if (inventorySessionInstance == null || inventorySessionInstance.isCovered()) {
-            releaseTextureUser();
+            syncTextures();
             return;
         }
 
-        scratchTextureTileSetStruct.clear();
         InventoryViewUtility.composeProjection(windowInstance.getWidth(), windowInstance.getHeight(), iconProjection);
         renderManager.ensureFboRendered(inventoryFBOInstance, windowInstance);
 
@@ -171,15 +186,22 @@ public class InventoryRenderSystem extends SystemPackage {
             if (inventoryViewStruct.isShown())
                 pushPanel(inventorySessionInstance, inventoryViewStruct, windowInstance);
 
-            if (inventoryViewStruct.isInWorld() && inventoryViewStruct.isWorldPlaced())
+            if (inventoryViewStruct.isInWorld() && inventoryViewStruct.isWorldPlaced()
+                    && !inventoryViewStruct.isStation())
                 pushWorld(inventoryViewStruct, windowInstance);
         }
 
         pushSlots(inventorySessionInstance, windowInstance);
         pushHeld(inventorySessionInstance, windowInstance);
-        syncTextureUser();
+        pushWorkshop(windowInstance);
+        syncTextures();
 
         fboRenderSystem.pushFbo(inventoryFBOInstance, RenderSetting.LAYER_INVENTORY, windowInstance);
+    }
+
+    private void syncTextures() {
+        this.textureUser = textureManager.syncScreenTextureUser(
+                textureUser, shownTextureTileSetStruct, scratchTextureTileSetStruct);
     }
 
     // Panels \\
@@ -211,7 +233,8 @@ public class InventoryRenderSystem extends SystemPackage {
                     containerMatrix, itemInstance.getItemDefinitionHandle().getShape(), containerSlotStruct.getX(),
                     containerSlotStruct.getY(), containerSlotStruct.getZ(), containerSlotStruct.getRotation(),
                     transform, transformScratch);
-            pushOverlayItem(itemInstance, viewProjection, ItemSetting.INVENTORY_TINT_NONE, windowInstance);
+            pushOverlayItem(itemInstance, viewProjection, resolveTint(inventoryViewStruct, itemInstance),
+                    windowInstance);
         }
 
         if (!inventorySessionInstance.isHolding() || inventorySessionInstance.getDropView() != inventoryViewStruct)
@@ -231,6 +254,18 @@ public class InventoryRenderSystem extends SystemPackage {
                         ? ItemSetting.INVENTORY_TINT_VALID
                         : ItemSetting.INVENTORY_TINT_INVALID,
                 windowInstance);
+    }
+
+    private Vector4 resolveTint(InventoryViewStruct inventoryViewStruct, ItemInstance itemInstance) {
+
+        float heat = WorkshopManager.resolveHeat(
+                inventoryViewStruct.getContainerItem(), itemInstance, clockManager.getElapsedMillis());
+
+        if (heat <= 0f)
+            return ItemSetting.INVENTORY_TINT_NONE;
+
+        return heatTint.set(ItemSetting.INVENTORY_HEAT_RED, ItemSetting.INVENTORY_HEAT_GREEN * heat,
+                ItemSetting.INVENTORY_HEAT_BLUE * heat, heat * ItemSetting.INVENTORY_HEAT_SHARE);
     }
 
     private MeshData resolveShellMesh(ItemDefinitionHandle containerItemDefinitionHandle) {
@@ -360,6 +395,37 @@ public class InventoryRenderSystem extends SystemPackage {
                 modelInstance, inventoryFBOInstance, ItemSetting.INVENTORY_DRAW_DEPTH, windowInstance);
     }
 
+    // Workshop \\
+
+    private void pushWorkshop(WindowInstance windowInstance) {
+
+        WorkshopSessionInstance workshopSessionInstance = workshopBranch.getSession();
+
+        if (workshopSessionInstance == null)
+            return;
+
+        pushIcons(workshopSessionInstance.getListIcons(), windowInstance);
+        pushIcons(workshopSessionInstance.getDetailIcons(), windowInstance);
+    }
+
+    private void pushIcons(ObjectArrayList<WorkshopIconStruct> workshopIconStructs, WindowInstance windowInstance) {
+        for (int i = 0; i < workshopIconStructs.size(); i++) {
+
+            WorkshopIconStruct workshopIconStruct = workshopIconStructs.get(i);
+            ElementInstance elementInstance = workshopIconStruct.getElement();
+
+            if (workshopIconStruct.isVisible())
+                pushIcon(
+                        workshopIconStruct.getItemDefinitionHandle(),
+                        workshopIconStruct.getLook(),
+                        elementInstance.getComputedLeft() + elementInstance.getComputedW() * EngineSetting.HALF,
+                        elementInstance.getComputedTop() + elementInstance.getComputedH() * EngineSetting.HALF,
+                        Math.min(elementInstance.getComputedW(), elementInstance.getComputedH()),
+                        ItemSetting.INVENTORY_TINT_NONE,
+                        windowInstance);
+        }
+    }
+
     // Held \\
 
     private void pushHeld(InventorySessionInstance inventorySessionInstance, WindowInstance windowInstance) {
@@ -385,10 +451,21 @@ public class InventoryRenderSystem extends SystemPackage {
             float size,
             Vector4 tint,
             WindowInstance windowInstance) {
+        pushIcon(itemInstance.getItemDefinitionHandle(), itemInstance.getLook(), centerX, centerY, size, tint,
+                windowInstance);
+    }
 
-        InventoryViewUtility.composeIconMatrix(
-                centerX, centerY, size, itemInstance.getItemDefinitionHandle().getShape(), transform);
-        pushOverlayItem(itemInstance, iconProjection, tint, windowInstance);
+    private void pushIcon(
+            ItemDefinitionHandle itemDefinitionHandle,
+            long look,
+            float centerX,
+            float centerY,
+            float size,
+            Vector4 tint,
+            WindowInstance windowInstance) {
+
+        InventoryViewUtility.composeIconMatrix(centerX, centerY, size, itemDefinitionHandle.getShape(), transform);
+        pushOverlayItem(itemDefinitionHandle, look, iconProjection, tint, windowInstance);
     }
 
     private void pushOverlayItem(
@@ -396,14 +473,22 @@ public class InventoryRenderSystem extends SystemPackage {
             Matrix4 projection,
             Vector4 tint,
             WindowInstance windowInstance) {
+        pushOverlayItem(
+                itemInstance.getItemDefinitionHandle(), itemInstance.getLook(), projection, tint, windowInstance);
+    }
 
-        ItemDefinitionHandle itemDefinitionHandle = itemInstance.getItemDefinitionHandle();
+    private void pushOverlayItem(
+            ItemDefinitionHandle itemDefinitionHandle,
+            long look,
+            Matrix4 projection,
+            Vector4 tint,
+            WindowInstance windowInstance) {
 
-        itemModelManager.collectTiles(itemDefinitionHandle, itemInstance.getLook(), scratchTextureTileSetStruct);
+        itemModelManager.collectTiles(itemDefinitionHandle, look, scratchTextureTileSetStruct);
 
         for (int mesh = 0; mesh < itemModelManager.getMeshCount(itemDefinitionHandle); mesh++)
-            pushOverlayMesh(itemModelManager.getMeshHandle(itemDefinitionHandle, itemInstance.getLook(), mesh)
-                    .getMeshData(), projection, tint, windowInstance);
+            pushOverlayMesh(itemModelManager.getMeshHandle(itemDefinitionHandle, look, mesh).getMeshData(),
+                    projection, tint, windowInstance);
     }
 
     private void pushOverlayMesh(MeshData meshData, Matrix4 projection, Vector4 tint, WindowInstance windowInstance) {
@@ -416,32 +501,6 @@ public class InventoryRenderSystem extends SystemPackage {
 
         renderManager.pushRenderCall(
                 modelInstance, inventoryFBOInstance, ItemSetting.INVENTORY_DRAW_DEPTH, windowInstance);
-    }
-
-    // Texture \\
-
-    private void syncTextureUser() {
-
-        if (textureUser != EngineSetting.INDEX_NOT_FOUND
-                && scratchTextureTileSetStruct.getTileIDs().equals(shownTextureTileSetStruct.getTileIDs()))
-            return;
-
-        shownTextureTileSetStruct.clear();
-        shownTextureTileSetStruct.addAll(scratchTextureTileSetStruct);
-
-        if (textureUser == EngineSetting.INDEX_NOT_FOUND)
-            this.textureUser = textureManager.registerScreenTextureUser(shownTextureTileSetStruct.getTileIDs());
-        else
-            textureManager.setTextureUserTiles(textureUser, shownTextureTileSetStruct.getTileIDs());
-    }
-
-    private void releaseTextureUser() {
-
-        if (textureUser == EngineSetting.INDEX_NOT_FOUND)
-            return;
-
-        textureManager.removeTextureUser(textureUser);
-        this.textureUser = EngineSetting.INDEX_NOT_FOUND;
     }
 
     // Utility \\

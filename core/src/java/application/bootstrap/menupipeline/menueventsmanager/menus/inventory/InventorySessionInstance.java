@@ -1,10 +1,13 @@
 package application.bootstrap.menupipeline.menueventsmanager.menus.inventory;
 
+import application.bootstrap.craftingpipeline.workshop.StationStruct;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
+import application.bootstrap.entitypipeline.remains.RemainsInstance;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.renderpipeline.RenderSetting;
@@ -20,18 +23,22 @@ public class InventorySessionInstance extends InstancePackage {
 
     /*
      * One window's open inventory — the character's own, or a container opened
-     * where it lies, in the world or aboard a vehicle. Holds the player it
-     * belongs to, the scene menu whose surface lies under every other
-     * inventory menu, the equipment menu and the slot element for every
-     * equipment slot when the character is shown, a view for each container
-     * that can be open, the world item or cargo opened if any, the item
-     * carried under the cursor, the drop that item would make where the cursor
-     * is, the item under the cursor, and the item whose details are on show.
-     * The shown revisions say which state of the inventory and the backpack's
-     * contents the slots show, and which state of the character and how far
-     * through its level the statistics show, and the preview's zoom and focus
-     * say how close and where the character is framed. The camera direction
-     * the inventory opened with is handed back when it closes.
+     * where it lies, in the world, aboard a vehicle or on one of the dead.
+     * Holds the player it belongs to, the scene menu whose surface lies under
+     * every other inventory menu, the equipment menu and the slot element for
+     * every equipment slot when the character is shown, a view for each
+     * container that can be open, the world item or cargo opened if any, the
+     * item carried under the cursor, the drop that item would make where the
+     * cursor is, the item under the cursor, and the item whose details are on
+     * show. The shown revisions say which state of the inventory and the
+     * backpack's contents the slots show, and which state of the character and
+     * how far through its level the statistics show, and the preview's zoom and
+     * focus say how close and where the character is framed. The camera
+     * direction the inventory opened with is handed back when it closes. At a
+     * workshop station the container opened is the station, and moves with the
+     * piece worked on; rubbing is how far the cursor has gone over the piece
+     * since the last stroke and when that was, and whether the tool carried has
+     * worked at all, so it goes back where it came from when let go.
      */
 
     // Window
@@ -55,6 +62,7 @@ public class InventorySessionInstance extends InstancePackage {
     private WorldItemInstance chestWorldItemInstance;
     private VehicleCargoInstance chestVehicleCargoInstance;
     private VehicleInstance chestVehicleInstance;
+    private RemainsInstance chestRemainsInstance;
 
     // Drag
     private InventoryDragMode dragMode;
@@ -78,6 +86,11 @@ public class InventorySessionInstance extends InstancePackage {
 
     // Cover
     private boolean covered;
+
+    // Rubbing
+    private float rubbedDistance;
+    private float strokeSeconds;
+    private boolean worked;
 
     // Close
     private boolean closeArmed;
@@ -110,7 +123,8 @@ public class InventorySessionInstance extends InstancePackage {
             MenuInstance equipmentMenuInstance,
             WorldItemInstance chestWorldItemInstance,
             VehicleCargoInstance chestVehicleCargoInstance,
-            VehicleInstance chestVehicleInstance) {
+            VehicleInstance chestVehicleInstance,
+            RemainsInstance chestRemainsInstance) {
 
         // Window
         this.windowInstance = windowInstance;
@@ -131,6 +145,7 @@ public class InventorySessionInstance extends InstancePackage {
         this.chestWorldItemInstance = chestWorldItemInstance;
         this.chestVehicleCargoInstance = chestVehicleCargoInstance;
         this.chestVehicleInstance = chestVehicleInstance;
+        this.chestRemainsInstance = chestRemainsInstance;
 
         // Drag
         this.dragMode = InventoryDragMode.NONE;
@@ -160,6 +175,49 @@ public class InventorySessionInstance extends InstancePackage {
 
         this.dropInventoryViewStruct = null;
         this.dropValid = false;
+    }
+
+    // Station \\
+
+    public void moveChest(StationStruct stationStruct) {
+
+        this.chestWorldItemInstance = stationStruct.getWorldItem();
+        this.chestVehicleCargoInstance = stationStruct.getCargo();
+        this.chestVehicleInstance = stationStruct.getVehicle();
+    }
+
+    public void fillStation(StationStruct stationStruct) {
+        if (isChestAboard())
+            stationStruct.setCargo(chestVehicleInstance, chestVehicleCargoInstance);
+        else
+            stationStruct.setWorldItem(chestWorldItemInstance);
+    }
+
+    public void showStationNote(String text) {
+
+        MenuInstance panelMenuInstance = getView(InventoryContainer.CHEST).getPanelMenu();
+
+        if (panelMenuInstance != null)
+            panelMenuInstance.getEntryPoint(MenuSetting.ENTRY_STATION_NOTE).setFontText(text);
+    }
+
+    public boolean isStation() {
+        return hasChest() && getView(InventoryContainer.CHEST).isStation();
+    }
+
+    // Rubbing \\
+
+    public void rub(float distance, float seconds) {
+
+        this.rubbedDistance += distance;
+        this.strokeSeconds += seconds;
+    }
+
+    public void restRubbing(boolean worked) {
+
+        this.rubbedDistance = 0f;
+        this.strokeSeconds = 0f;
+        this.worked = worked;
     }
 
     // Accessible \\
@@ -256,7 +314,7 @@ public class InventorySessionInstance extends InstancePackage {
     }
 
     public boolean hasChest() {
-        return chestWorldItemInstance != null || chestVehicleCargoInstance != null;
+        return chestWorldItemInstance != null || chestVehicleCargoInstance != null || chestRemainsInstance != null;
     }
 
     public boolean isChestAboard() {
@@ -273,6 +331,10 @@ public class InventorySessionInstance extends InstancePackage {
 
     public VehicleInstance getChestVehicle() {
         return chestVehicleInstance;
+    }
+
+    public RemainsInstance getChestRemains() {
+        return chestRemainsInstance;
     }
 
     public InventoryDragMode getDragMode() {
@@ -359,6 +421,18 @@ public class InventorySessionInstance extends InstancePackage {
 
     public void setPreviewFocus(float previewFocus) {
         this.previewFocus = previewFocus;
+    }
+
+    public float getRubbedDistance() {
+        return rubbedDistance;
+    }
+
+    public float getStrokeSeconds() {
+        return strokeSeconds;
+    }
+
+    public boolean hasWorked() {
+        return worked;
     }
 
     public boolean isCloseArmed() {

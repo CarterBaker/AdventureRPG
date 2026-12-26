@@ -9,6 +9,7 @@ import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.pass.PassInstance;
 import application.bootstrap.shaderpipeline.passmanager.PassManager;
 import application.bootstrap.shaderpipeline.spritemanager.SpriteManager;
+import application.bootstrap.universepipeline.UniverseSetting;
 import application.bootstrap.universepipeline.spacemanager.SpaceManager;
 import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.cloudmanager.WeatherSystem;
@@ -103,6 +104,8 @@ public class SkySystem extends SystemPackage {
         matMaterialInstance.setUBO(gridInstance.getSpaceDataUBO());
         matMaterialInstance.setUniform(WeatherSetting.UNIFORM_SPACE_GLOBES, spaceManager.getGlobeTexture());
         matMaterialInstance.setUniform(WeatherSetting.UNIFORM_SPACE_GROUND, spaceManager.getGroundTexture());
+        matMaterialInstance.setUniform(
+                UniverseSetting.UNIFORM_STAR_SKY, spaceManager.resolveStarTexture(gridInstance.getSpaceFrame()));
         matMaterialInstance.setUniform(WeatherSetting.UNIFORM_SKY_NOISE, skyManager.getSkyNoiseTexture());
         matMaterialInstance.setUniform(WeatherSetting.UNIFORM_SKY_NOISE_CURVE, skyManager.getSkyNoiseCurveTexture());
     }

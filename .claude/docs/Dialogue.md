@@ -249,9 +249,17 @@ between two replies is strong.
     one activity. A **leg** is the walk from where the station before left the being to its next post, along the way
     `PathfindingManager.findWay` finds, which is the same for the same ground whoever looks. It sets out when the
     station begins and takes as long as the way is long, so where a being is at any second is read off its clock.
-  - Wandering is a leg to every window, to a column drawn by the identity among those the being can reach there, setting
+  - Wandering is a leg to every window, to a column drawn by the identity among those left to the being there, setting
     out a drawn while into the window. Standing somewhere is one leg. A thing carried in the hand is fetched on the way
     and set back on the way out.
+  - **Nobody stands, sits or lies where another does.** A place (home, workplace, inn, commons) is shared out once for
+    each activity slot to everybody whose stations have them there in it (`NpcSpotBranch`): first those by a thing,
+    then those who stand, then those who wander, each group in the order of their identities, everybody the free column
+    nearest to where the station points. Those who rest on one thing lie side by side, as many as it `serves`; one more
+    keeps the activity bare beside it. Wanderers divide the columns nobody stands on, so no two make for the same one.
+    A place with fewer columns than people takes in the ground just outside. It follows from who is there and the
+    ground alone, so it is the same for whoever looks. Two people may still pass through each other as they walk, and
+    one set by hand who wanders draws its own ground, so it may stand in another's spot for a window.
   - One coming into the world is stood at its place on the leg it is on, at once, before anybody can see it. While on
     screen it is only carried along the leg (`MovementManager.carry`): no physics, no steering, no search.
   - Whatever a player does lets it go (`NpcRoutineBranch.release`). Calm again it walks from where it was left to where
@@ -346,11 +354,20 @@ All of this is on `DispositionHandle` (per being) and read into a `DialogueProfi
 ## 6. Actions
 
 A reply's `action`: `none`, `leave` (ends the talk), `attack` (the resident turns on the speaker), `flee` (it runs
-from them for as long as they stay its foe) and `rename` (it calls the speaker by the name the speaker gave); in trade `pay`,
-`haggle`, `accept`, `refuse` and `browse`; at law `atone`, `dismiss` and `defy`; over what somebody needs `ask`,
-`receive`, `receive_gift` and `miss`; over rank and property `raise`, `sell_shop` and `hand_takings`.
-`DialogueAction` holds them; `NpcManager.act(resident, other, exchange)` is the one place they are carried out, for
-the player's talk, a chat between residents and a resident catching a listener alike. A bark's action (`noticed`, `struck`) is not acted on.
+from them for as long as they stay its foe) and `rename` (it calls the speaker by the name the speaker gave); in trade
+`pay`, `haggle`, `accept`, `refuse` and `browse`; at law `atone`, `dismiss` and `defy`, and over a killing it saw
+`bribe` and `hush`; over what somebody needs `ask`, `receive`, `receive_gift` and `miss`; over rank and property
+`raise`, `sell_shop` and `hand_takings`. `DialogueAction` holds them; `NpcManager.act(resident, other, exchange)` is
+the one place they are carried out, for the player's talk, a chat between residents and a resident catching a listener
+alike. A bark's action (`noticed`, `struck`) is not acted on.
+
+---
+
+### What a killing makes them say
+
+The intents `witnessed`, `cornered`, `reported`, `found_body` and `examined` are only ever barked (`Law.md`). A cornered
+witness is told apart by the matter `witness`, and `bribable`, `cowed` and `penniless` say what it would yield to; the
+player's `bribe` and `hush` are intents like any other, and `<hush>` is the price of its silence.
 
 ---
 
@@ -404,9 +421,15 @@ the player's talk, a chat between residents and a resident catching a listener a
 
 - **The talk board.** Facing a calm resident within `DIALOGUE_REACH_BLOCKS`, the activate binding opens the talk menu
   (`menus/Dialogue.arpg`, `Talk`): a wooden board in the game's planks holding two papers, the game's own note paper.
-  The upper paper holds what the resident says under its name, the lower what the player types (and, until it types
-  again, what it last said) under "You". Nothing earlier is shown. The resident stands and attends. Enter says what was typed; the pause binding closes the talk; a
-  reply that ends it lingers `DIALOGUE_END_SECONDS`.
+  The upper paper holds what the resident says under its name, the lower what the player types under "You". Until it
+  types again the lower paper keeps what it last said in fainter ink under "You said", or, before anything was said, a
+  line telling it to type. Nothing earlier is shown. The resident stands and attends. Enter says what was typed; the
+  pause binding closes the talk; a reply that ends it lingers `DIALOGUE_END_SECONDS`.
+- **Typing.** A thin caret stands where the next letter goes and never moves the words. Backspace, Delete, Left and
+  Right go on while held, Home and End go to either end, and Control takes or steps over a whole word. The first key
+  pressed after the one that opened the talk is the first typed, so holding that key types nothing. A line is at most
+  `DIALOGUE_TYPED_MAX_LENGTH` letters, wrapped by its real width.
+- **A keeper's goods** open in the board's place, and the board comes back once they are closed.
 - **Listening in.** Faced while it chats with another resident, the board shows the chat instead: the line last said
   on the upper paper and the line it answered on the lower, each under its speaker's name, rewritten as the chat goes
   on. Typing and Enter breaks in: the chat ends and the resident faced turns to the player's talk. A chat ending on its
@@ -425,7 +448,7 @@ the player's talk, a chat between residents and a resident catching a listener a
   falls under `NPC_BARK_CHANCE` times its sociability, raised by its regard for the player by up to
   `NPC_GREET_REGARD_SHARE` and lowered by its ill regard; then not again for `NPC_BARK_COOLDOWN_SECONDS`); a struck one cries out (`struck`, at most every `NPC_STRUCK_BARK_COOLDOWN_SECONDS`).
 - **Quick replies** (`quickreplies/`, `QuickReplyManager`, `DialogueManager.offer`). Instead of typing, the player
-  flips the lower paper, by its tab or Reply Down, to the best `QUICK_REPLY_OFFERED` lines for the talk as it stands,
+  flips the lower paper, by the button at the right of its name line or Reply Down, to the best `QUICK_REPLY_OFFERED` lines for the talk as it stands,
   two columns of three. The Reply bindings move the mark (up past the first row flips back), Say Reply or a click says
   the line marked, exactly as if it had been typed, and the paper flips back to show the answer; typing flips back too.
   A quick reply is at most `QUICK_REPLY_LENGTH_MAX` characters and may name `<player>`, `<name>`, `<title>` and

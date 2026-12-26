@@ -1,10 +1,13 @@
 package application.bootstrap.menupipeline.menueventsmanager.menus;
 
 import application.bootstrap.craftingpipeline.craftingmanager.CraftingManager;
+import application.bootstrap.craftingpipeline.workshop.StationStruct;
+import application.bootstrap.craftingpipeline.workshopmanager.WorkshopManager;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.entitypipeline.remainsmanager.RemainsManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.menu.MenuInstance;
@@ -16,6 +19,7 @@ import application.bootstrap.rankpipeline.holding.LandVerdict;
 import application.bootstrap.rankpipeline.holdingmanager.HoldingManager;
 import application.bootstrap.shoppipeline.shop.ShopInstance;
 import application.bootstrap.shoppipeline.shopmanager.ShopManager;
+import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
 import application.kernel.windowpipeline.window.WindowInstance;
 import engine.input.InputNameUtility;
@@ -31,9 +35,12 @@ public class HUDBranch extends BranchPackage {
      * decides, or a vehicle's helm, sails or anchor, or while it holds a helm it can let go. The key cap carries the
      * binding's current name, so a rebound key shows at once. While the player faces a shop's good, on its shelf or
      * wherever it was left, what it is and what the shop asks for it stand under the cursor, and while it holds a
-     * blueprint, whether its design is on the drafting table yet, or a deed to land, whether the ground it stands on
-     * may be claimed, each written once as it changes. For a while after something new was written in the notebook it
-     * says which key opens it, and after land was claimed that it is the player's. None of the menus ever takes input.
+     * blueprint, whether its design is on the drafting table yet, a recipe's paper, whether it is known, or a deed to
+     * land, whether the ground it stands on may be claimed, each written once as it changes. While it faces a workshop
+     * station, what is being made there and what to do next, looked at anew a few times a second. For a while after
+     * something new was written in the notebook it says which key opens it, and after land was claimed that it is the
+     * player's. Facing one of the dead it says which keys search and drag it, and while dragging one, which lets it go.
+     * None of the menus ever takes input.
      */
 
     // Internal
@@ -45,7 +52,10 @@ public class HUDBranch extends BranchPackage {
     private CraftingManager craftingManager;
     private QuestManager questManager;
     private HoldingManager holdingManager;
+    private VehicleManager vehicleManager;
     private NpcManager npcManager;
+    private RemainsManager remainsManager;
+    private WorkshopManager workshopManager;
 
     // State
     private MenuInstance crosshairMenuInstance;
@@ -54,13 +64,21 @@ public class HUDBranch extends BranchPackage {
     private MenuInstance noteMenuInstance;
     private ItemInstance notedItemInstance;
     private int notedCopiedCount;
+    private int notedDiscoveryRevision;
     private LandVerdict notedLandVerdict;
     private String notedNews;
     private String news;
     private float newsSeconds;
+    private String remainsActivateName;
+    private String remainsDragName;
+    private String remainsSearchNote;
+    private String remainsReleaseNote;
+    private String stationNote;
+    private float stationNoteSeconds;
 
     // Scratch
     private StringBuilder stringBuilder;
+    private StationStruct stationStruct;
 
     // Internal \\
 
@@ -69,6 +87,7 @@ public class HUDBranch extends BranchPackage {
 
         // Scratch
         this.stringBuilder = new StringBuilder();
+        this.stationStruct = new StationStruct();
     }
 
     @Override
@@ -83,7 +102,10 @@ public class HUDBranch extends BranchPackage {
         this.craftingManager = get(CraftingManager.class);
         this.questManager = get(QuestManager.class);
         this.holdingManager = get(HoldingManager.class);
+        this.vehicleManager = get(VehicleManager.class);
         this.npcManager = get(NpcManager.class);
+        this.remainsManager = get(RemainsManager.class);
+        this.workshopManager = get(WorkshopManager.class);
     }
 
     @Override
@@ -158,19 +180,36 @@ public class HUDBranch extends BranchPackage {
                 : null;
         String shownNews = playing ? findNews(playerEntityInstance) : null;
 
+        String shownStationNote = playing ? findStationNote(playerEntityInstance) : null;
+
+        if (shownStationNote != null) {
+            shownNews = shownStationNote;
+            itemInstance = null;
+        }
+
         if (itemInstance != null)
             shownNews = null;
+
+        if (playing && shopInstance == null)
+            shownNews = findRemainsNote(windowInstance, playerEntityInstance, shownNews);
+
+        if (shownNews != null)
+            itemInstance = null;
 
         this.noteMenuInstance = showMenu(
                 noteMenuInstance, MenuSetting.MENU_HUD_NOTE, itemInstance != null || shownNews != null,
                 windowInstance);
 
+        int discoveryRevision = playing ? playerEntityInstance.getDiscoveryHandle().getRevision() : 0;
+
         if (itemInstance == notedItemInstance && craftingManager.getCopiedCount() == notedCopiedCount
+                && discoveryRevision == notedDiscoveryRevision
                 && landVerdict == notedLandVerdict && shownNews == notedNews)
             return;
 
         this.notedItemInstance = itemInstance;
         this.notedCopiedCount = craftingManager.getCopiedCount();
+        this.notedDiscoveryRevision = discoveryRevision;
         this.notedLandVerdict = landVerdict;
         this.notedNews = shownNews;
 
@@ -192,6 +231,9 @@ public class HUDBranch extends BranchPackage {
         if (shopInstance != null)
             return describePrice(shopInstance, itemInstance, playerEntityInstance);
 
+        if (itemInstance.getItemDefinitionHandle().isRecipePaper())
+            return describeRecipePaper(itemInstance, playerEntityInstance);
+
         return landVerdict != null
                 ? String.format(landVerdict.getText(), InputNameUtility.getName(KeyBindings.ACTIVATE))
                 : describeBlueprint(itemInstance);
@@ -207,7 +249,61 @@ public class HUDBranch extends BranchPackage {
         if (holdingManager.takeClaimed())
             tell(MenuSetting.HUD_LAND_CLAIMED);
 
+        String vehicleNotice = vehicleManager.takeNotice(playerEntityInstance);
+
+        if (vehicleNotice != null)
+            tell(vehicleNotice);
+
         return newsSeconds > 0f ? news : null;
+    }
+
+    private String findRemainsNote(
+            WindowInstance windowInstance,
+            EntityInstance playerEntityInstance,
+            String shownNews) {
+
+        if (remainsManager.getDragged(playerEntityInstance) != null)
+            return resolveRemainsNote(false);
+
+        return playerManager.getTargetRemainsForWindow(windowInstance.getWindowID()) != null
+                ? resolveRemainsNote(true)
+                : shownNews;
+    }
+
+    private String resolveRemainsNote(boolean lying) {
+
+        String activateName = InputNameUtility.getName(KeyBindings.ACTIVATE);
+        String dragName = InputNameUtility.getName(KeyBindings.DRAG);
+
+        if (!activateName.equals(remainsActivateName) || !dragName.equals(remainsDragName)) {
+            this.remainsActivateName = activateName;
+            this.remainsDragName = dragName;
+            this.remainsSearchNote = String.format(MenuSetting.HUD_REMAINS_SEARCH_FORMAT, activateName, dragName);
+            this.remainsReleaseNote = String.format(MenuSetting.HUD_REMAINS_RELEASE_FORMAT, dragName);
+        }
+
+        return lying ? remainsSearchNote : remainsReleaseNote;
+    }
+
+    private String findStationNote(EntityInstance playerEntityInstance) {
+
+        if (!inventoryBranch.fillOpenableStation(stationStruct)
+                || !workshopManager.place(playerEntityInstance, stationStruct)) {
+            this.stationNote = null;
+            return null;
+        }
+
+        this.stationNoteSeconds += internal.getDeltaTime();
+
+        if (stationNote == null || stationNoteSeconds >= MenuSetting.WORKSHOP_REFRESH_SECONDS) {
+
+            String text = workshopManager.describe(playerEntityInstance, stationStruct, false);
+
+            this.stationNote = text.equals(stationNote) ? stationNote : text;
+            this.stationNoteSeconds = 0f;
+        }
+
+        return stationNote;
     }
 
     private void tell(String text) {
@@ -222,6 +318,7 @@ public class HUDBranch extends BranchPackage {
                 playerEntityInstance != null ? playerEntityInstance.getInventoryHandle().getMainHand() : null;
 
         return itemInstance != null && !itemInstance.isUnpaid() && (itemInstance.getItemDefinitionHandle().isBlueprint()
+                || itemInstance.getItemDefinitionHandle().isRecipePaper()
                 || itemInstance.getItemDefinitionHandle().isLandDeed()) ? itemInstance : null;
     }
 
@@ -237,6 +334,13 @@ public class HUDBranch extends BranchPackage {
                 shopManager.resolvePrice(shopInstance, itemInstance, playerEntityInstance), stringBuilder);
 
         return stringBuilder.toString();
+    }
+
+    private String describeRecipePaper(ItemInstance itemInstance, EntityInstance playerEntityInstance) {
+        return workshopManager.isLearned(
+                playerEntityInstance, itemInstance.getItemDefinitionHandle().getTaughtRecipeName())
+                ? MenuSetting.HUD_RECIPE_LEARNED
+                : String.format(MenuSetting.HUD_RECIPE_FORMAT, InputNameUtility.getName(KeyBindings.ACTIVATE));
     }
 
     private String describeBlueprint(ItemInstance itemInstance) {

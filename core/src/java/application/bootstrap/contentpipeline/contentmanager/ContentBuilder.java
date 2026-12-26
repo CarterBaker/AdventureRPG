@@ -6,9 +6,11 @@ import application.bootstrap.contentpipeline.ContentSetting;
 import application.bootstrap.contentpipeline.content.ContentData;
 import application.bootstrap.contentpipeline.content.ContentHandle;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
+import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import application.bootstrap.shaderpipeline.texture.TextureHandle;
 import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import application.bootstrap.universepipeline.substancemanager.SubstanceManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
@@ -31,13 +33,15 @@ class ContentBuilder extends BuilderPackage {
      * shader reads both from the one array it draws the host with, and must
      * show at least one texel. The break tier and durability are never
      * negative, and the most a cell holds runs from one to the amount's
-     * bits. Bootstrap only.
+     * bits. One that hands out pieces must say what it is made of. Bootstrap
+     * only.
      */
 
     // Internal
     private ContentManager contentManager;
     private BlockManager blockManager;
     private TextureManager textureManager;
+    private SubstanceManager substanceManager;
 
     // Internal \\
 
@@ -47,6 +51,7 @@ class ContentBuilder extends BuilderPackage {
         this.contentManager = get(ContentManager.class);
         this.blockManager = get(BlockManager.class);
         this.textureManager = get(TextureManager.class);
+        this.substanceManager = get(SubstanceManager.class);
     }
 
     // Build \\
@@ -94,7 +99,8 @@ class ContentBuilder extends BuilderPackage {
                 breakTier,
                 durability,
                 maxAmount,
-                itemTextureName);
+                itemTextureName,
+                parseMakeup(arpg, itemTextureName, contentName));
 
         ContentHandle contentHandle = create(ContentHandle.class);
 
@@ -205,5 +211,11 @@ class ContentBuilder extends BuilderPackage {
     private void validateItemTexture(String itemTextureName) {
         if (!itemTextureName.equals(ContentSetting.CONTENT_ITEM_TEXTURE_NONE))
             textureManager.getTileIDFromTextureName(itemTextureName);
+    }
+
+    private ValueMapStruct parseMakeup(ArpgObjectStruct arpg, String itemTextureName, String contentName) {
+        return itemTextureName.equals(ContentSetting.CONTENT_ITEM_TEXTURE_NONE)
+                ? ValueMapStruct.EMPTY
+                : substanceManager.parseMakeup(arpg, "Content \"" + contentName + "\" makeup");
     }
 }

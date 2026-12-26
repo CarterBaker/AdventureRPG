@@ -99,7 +99,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | glTF import and export | `docs/GLTF.md` |
 | Saves, anything under `Saves/`, what is saved | `docs/Save.md` (design), `docs/SavePipeline.md` (code) |
 | Worlds, blocks, coverings, liquids, grids, chunk streaming, ticks, world rendering, terrain generation, biomes, caves, rivers, trees | `docs/WorldPipeline.md` |
-| The universe, planets, moons, rings, atmospheres, atoms and particles, space and flight between planets | `docs/UniversePipeline.md` |
+| The universe, planets, moons, rings, atmospheres, atoms, particles and substances, what things are made of, space and flight between planets | `docs/UniversePipeline.md` |
 | The world map: tiles, views, overlays, markers | `docs/MapPipeline.md` |
 | Tides, turbulence, exposure, waves | `docs/OceanPipeline.md` |
 | Weathering, away lives, constructs, layouts, the drafting table and builder's bench | `docs/World.md` (design), `docs/WorldPipeline.md` (code) |
@@ -119,6 +119,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Character tool tabs, UV and Animation Editors, races, appearance | `docs/CharacterEditorPipeline.md` |
 | Levels, stats, gear, skills, professions, morality, health | `docs/ProgressionPipeline.md`, `docs/Progression.md` |
 | Movement, collision, swimming, ledges, hazards, raycasts | `docs/PhysicsPipeline.md` |
+| Bodies, dismemberment, searching and dragging the dead | `docs/Remains.md` (design), `docs/EntityPipeline.md`, `docs/PhysicsPipeline.md` (code) |
 | Weapons, attacks, guards, damage, projectiles | `docs/CombatPipeline.md` |
 | Item definitions, tool types, items, containers, worn models, item rotation | `docs/ItemPipeline.md` |
 | Block contents (ores, rocks, roots) | `docs/ContentPipeline.md` |
@@ -127,11 +128,11 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Clouds, climate, storms, weather, seasons, wind, temperature, precipitation, sky colour | `docs/Weather.md` (design), `docs/WeatherPipeline.md` (code) |
 | Snow, prints, melting, shade, warmth of clothes, cold and heat screens | `docs/Snow.md` (design), `docs/WeatherPipeline.md` (code) |
 | Vehicles, ships, Shipwright, riders | `docs/VehiclePipeline.md`, `docs/Vehicle.md` |
-| Recipes, crafting, station locks, drafting tables | `docs/Crafting.md` (design), `docs/CraftingPipeline.md` (code) |
+| Recipes, crafting, stations, kinds of work, repair, station locks, drafting tables | `docs/Crafting.md` (design), `docs/CraftingPipeline.md` (code) |
 | Furnishing tables and furnished places | `docs/FurnishingPipeline.md` |
 | Loot tables and draws | `docs/LootPipeline.md` |
 | Shops, prices, money, haggling, blueprint papers | `docs/Shop.md` (design), `docs/ShopPipeline.md` (code) |
-| Theft, crimes, fines, banishment, who has heard | `docs/Law.md` (design), `docs/LawPipeline.md` (code) |
+| Theft, crimes, killings, witnesses, investigations, fines, banishment, who has heard | `docs/Law.md` (design), `docs/LawPipeline.md` (code) |
 | What people ask for, directions, landmarks, the notebook | `docs/Quest.md` (design), `docs/QuestPipeline.md` (code) |
 | Ranks, titles, who rules where, buying shops and land | `docs/Rank.md` (design), `docs/RankPipeline.md` (code) |
 | Sounds, cues, voices, sound loading | `docs/SoundPipeline.md` |

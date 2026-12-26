@@ -468,6 +468,21 @@ class InfoValidationBranch extends BranchPackage {
             validateValue(infoFieldStruct.getElement(), map.get(key), null);
             segments.pop();
         }
+
+        if (infoFieldStruct.getRule().hasTotal())
+            validateTotal(infoFieldStruct.getRule().getTotal(), map);
+    }
+
+    private void validateTotal(float requiredTotal, ArpgObjectStruct map) {
+
+        double total = 0.0;
+
+        for (String key : map.keySet())
+            if (map.get(key).isValue() && map.get(key).getAsValue().isNumber())
+                total += map.get(key).getAsDouble();
+
+        if (Math.abs(total - requiredTotal) > InfoSetting.INFO_TOTAL_TOLERANCE)
+            addIssue(InfoSetting.INFO_PROBLEM_TOTAL + formatBound(requiredTotal, false));
     }
 
     private void validateNumber(InfoFieldStruct infoFieldStruct, ArpgValueStruct value, ArpgObjectStruct container) {

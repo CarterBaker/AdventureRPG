@@ -7,7 +7,7 @@ public class ElementData extends DataPackage {
     /*
      * Persistent element definition shared by every instance: layout, visuals, click and drag callbacks, hover and
      * parent hover colors, and an optional animation timeline sampled against the menu's clock. Masked stacked
-     * containers scroll along their stack direction.
+     * containers scroll along their stack direction, and a label of several lines wraps its text over them.
      */
 
     // Identity
@@ -31,6 +31,7 @@ public class ElementData extends DataPackage {
     private final StackDirection stackDirection;
     private final DimensionValueStruct spacingDimensionValueStruct;
     private final TextAlign textAlign;
+    private final int lineCount;
 
     // Expansion
     private final boolean startExpanded;
@@ -65,6 +66,7 @@ public class ElementData extends DataPackage {
             StackDirection stackDirection,
             DimensionValueStruct spacingDimensionValueStruct,
             TextAlign textAlign,
+            int lineCount,
             boolean startExpanded,
             ElementAnimationStruct elementAnimationStruct,
             String actionClass,
@@ -90,6 +92,7 @@ public class ElementData extends DataPackage {
         this.stackDirection = stackDirection;
         this.spacingDimensionValueStruct = spacingDimensionValueStruct;
         this.textAlign = textAlign;
+        this.lineCount = lineCount;
         this.startExpanded = startExpanded;
         this.animationElementAnimationStruct = elementAnimationStruct;
         this.actionClass = actionClass;
@@ -164,6 +167,10 @@ public class ElementData extends DataPackage {
 
     public TextAlign getTextAlign() {
         return textAlign;
+    }
+
+    public int getLineCount() {
+        return lineCount;
     }
 
     public boolean isStartExpanded() {

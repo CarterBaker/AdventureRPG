@@ -8,13 +8,13 @@ import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.menupipeline.textentry.TextEntryInstance;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import engine.input.Input;
 import engine.input.InputListener;
 import engine.input.Keys;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class SettingsQuickReplyBranch extends BranchPackage implements InputListener {
@@ -48,7 +48,7 @@ public class SettingsQuickReplyBranch extends BranchPackage implements InputList
     private SettingsSessionInstance writingSettingsSessionInstance;
     private String writingKey;
     private String writingOccasion;
-    private StringBuilder writingStringBuilder;
+    private TextEntryInstance writingTextEntryInstance;
     private ElementInstance writingLabelElementInstance;
     private Input writingInput;
 
@@ -62,7 +62,8 @@ public class SettingsQuickReplyBranch extends BranchPackage implements InputList
         this.writingMenuColorStruct = new MenuColorStruct(MenuSetting.SETTINGS_REPLY_WRITING_COLOR);
 
         // Writing
-        this.writingStringBuilder = new StringBuilder();
+        this.writingTextEntryInstance = create(TextEntryInstance.class);
+        writingTextEntryInstance.constructor(DialogueSetting.QUICK_REPLY_LENGTH_MAX);
     }
 
     @Override
@@ -291,8 +292,7 @@ public class SettingsQuickReplyBranch extends BranchPackage implements InputList
         this.writingOccasion = occasion;
         this.writingInput = inputManager.getRawInput(windowInstance);
 
-        writingStringBuilder.setLength(0);
-        writingStringBuilder.append(text);
+        writingTextEntryInstance.set(text);
         writingInput.addListener(this);
         settingsMenuBranch.refreshOptions(settingsSessionInstance);
     }
@@ -314,28 +314,20 @@ public class SettingsQuickReplyBranch extends BranchPackage implements InputList
             return;
         }
 
-        if (rawInput.isKeyClicked(Keys.BACKSPACE) && writingStringBuilder.length() > 0) {
-            writingStringBuilder.setLength(writingStringBuilder.length() - 1);
+        if (writingTextEntryInstance.edit(rawInput))
             showWriting(writingLabelElementInstance);
-        }
     }
 
     @Override
     public void onChar(char character) {
-
-        if (writingSettingsSessionInstance == null
-                || writingStringBuilder.length() >= DialogueSetting.QUICK_REPLY_LENGTH_MAX
-                || MenuSetting.FONT_DEFAULT_CHARSET.indexOf(character) == EngineSetting.INDEX_NOT_FOUND)
-            return;
-
-        writingStringBuilder.append(character);
-        showWriting(writingLabelElementInstance);
+        if (writingSettingsSessionInstance != null && writingTextEntryInstance.type(character))
+            showWriting(writingLabelElementInstance);
     }
 
     private void keepWriting() {
 
         SettingsSessionInstance settingsSessionInstance = writingSettingsSessionInstance;
-        String text = writingStringBuilder.toString();
+        String text = writingTextEntryInstance.getText().toString();
 
         if (writingKey != null)
             quickReplyManager.rewordLine(writingKey, text);
@@ -369,7 +361,8 @@ public class SettingsQuickReplyBranch extends BranchPackage implements InputList
 
         this.writingLabelElementInstance = labelElementInstance;
 
-        labelElementInstance.setFontText(writingStringBuilder + MenuSetting.DIALOGUE_CARET);
+        labelElementInstance.setCaret(writingTextEntryInstance.getCaret());
+        labelElementInstance.setFontText(writingTextEntryInstance.getText().toString());
         labelElementInstance.setColorOverride(writingMenuColorStruct);
     }
 }

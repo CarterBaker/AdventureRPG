@@ -14,12 +14,152 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
-- 234 (`CharactersToolsBuildings`) is applied: main read 234 when delivery 235 was built on it.
-- 235 joins several pieces of work, each with its section below. It replaces an earlier 235 (`BlockBevel`) that held
-  only the block bevel and was never applied: if both zips are at hand, run this one.
+- 236 (`WorldsShipsAndCrafting`), BASE 235, holds everything built after 235 in one zip. It takes the place of an
+  earlier 236 (`MenusAndCrowds`) that was sent but not run. Next is 237, BASE 236.
 - **Saves after 235:** a character saved by 234 or earlier is skipped with a logged error and its file left alone, since
   saves now keep the notebook, the professions granted and the honors (`PlayerRestoreBranch.isPlayerValid`). What was
   changed in the world is kept. Recordings made before 235 do not open.
+
+## Recent work (236, crafting step 2: metal and wood)
+
+- **Owner's words:** fully manual, hands-on crafting, and beside it an easy, obvious menu, as backpacks have both;
+  several stations to a craft; materials in reach of the station or in pockets, worked with a tool in the world or in
+  the menu. The plan was approved as written (`docs/Crafting.md`).
+- **Built:** seven stations, ten kinds of work, 103 recipes (planks of every tree, 21 metals and charcoal among them),
+  hammer, saw, tongs and knife, papers for seven finer recipes, repair, taking apart, the crafting panel, smithies
+  fitted out in both styles that have one, and the goods in the smith's, general store and draughtsman's. Code guide:
+  `docs/CraftingPipeline.md`.
+- **Changed for everything:** a lump of ore, rock or root is a fistful (0.15 l) and weighs like it; the plank is
+  `timber/Planks/oakPlank` now; snow's puffs are the shared `PuffManager`'s, which sparks, sawdust and steam use too.
+- **Seen in the game:** sawing by hand in the menu and with a swung saw, a sword from ingots stroke by stroke and from
+  the menu, smelting, repair, taking apart, Stop, a paper read and the Great Table built with it, a half-made sword
+  through a save, a restart and a load, and the bodies' and ships' work beside it. The editor starts with no errors.
+  **Not seen:** a fitted-out smithy in a town, a paper bought in a shop, a station aboard a ship, a furnace where
+  there is no air, the sounds (this machine has no audio device).
+- **Sounds** come from the owner's library by `COPY` (nine, `assets/sounds/crafting/`).
+- **Next, step 3, the shipyard:** the notes for it are in the ships' section below. Vehicles must be saved in the world
+  with it.
+
+## Recent work (236, stars with places, and two seeds)
+
+- **Every star has its own place** (`docs/UniversePipeline.md`, Stars), dealt from the universe's seed, never stored.
+  From every planet of a star system the sky stays the same; on a flight to another star the near ones slide, the far
+  ones hold still, and one is always there to steer by. The constellations changed once, with this.
+- **Star systems have a place** in light-years, and a ship flies from one to another as it does between planets: about
+  two minutes, no loading. One star system ships. Another is one more entry in `universes/Universe.arpg`.
+- **Two seeds in `universes/Universe.arpg`** (Seeds, same guide): `seed` draws the stars and the natural ground under
+  the painted maps, `history_seed` how the lives of its people went. Both are 0, which is the world as it was: the
+  corpus is identical block for block, and the benchmark base of this delivery holds.
+- **Saves keep the seeds** and are refused in a universe with others, with a message that says what to do.
+- **Seen, with a second star that is not shipped:** the crossing of 3.9 light-years, the change of system on the way,
+  the other star as the sun, and coming down into the sky of its planet; the stars at night from the ground.
+- **Not done:** what shops have out on a day does not differ with the history seed; the navigation table shows the star
+  system a ship is in and lays no course to another; star systems and seeds are edited with the ARPG tool alone.
+
+## Recent work (236, airships and spaceships)
+
+- **Owner's words:** airships fly and are not boats, one or the other; spaceships need thrusters, a gravity drive, air
+  to breathe, landing gear as a good idea, a ramp down to the surface, round hulls and plastic and aluminium looks; an
+  airship fitted with a shield and the space gear may leave the sky; a closed hull needs neither shield nor air made;
+  a 3D navigation table before the helm; space lasers; all in the ship builder already there.
+- **Three kinds** (`docs/Vehicle.md`, 2a), picked on the table's new Kind tab: Ship, Airship, Spaceship. The star drive
+  and the Star Skiff are gone; what lifts a ship is its gas and its thrusters against its true weight.
+- **Air is worked out** (`docs/Vehicle.md`, 8a): the outside runs in through whatever is open, so any hull drawn shut
+  keeps its air, and in flight a door that would let it out will not open.
+- **Flight** (5a), **the navigation table and its autopilot** (5b), **lasers, shields and damage** (5c).
+- **Ready made:** Saucer, Orbiter (a shuttle) and Aeronaut (a balloon ship that goes to space). The owner's
+  `AirshipBase` is an airship now and lost its inboard motor, a boat's.
+- **Seen in the game:** all four park, take off, fly and land softly, on a hillside too; Saucer, Orbiter and Aeronaut
+  flew from TerraArcana into space and landed on Mars, and Orbiter on Luna by its own autopilot; the ramp, air, weight,
+  floating without a gravity drive, both views of the table, a laser hitting the ground, every tab of the ship builder.
+  **Not seen:** a laser hitting a creature or another ship, a shield taking blows, two players' ships at once.
+- **Known:** round hulls are stepped in half blocks; 16 m is the widest the sheet allows; machines and lasers have no
+  sounds; nobody else flies a ship, so there is nobody to fight in space; between planets lasers have nothing to reach.
+- **For the shipyard (crafting step 3):** the metals and plastics a ship is weighed by are `SHIP_MATERIAL_TEXTURES`,
+  `SHIP_MATERIAL_DENSITIES` and `SHIPWRIGHT_VIEW_COLORS`, one index for the three. Vehicles are still not saved.
+
+## Recent work (236, bodies, witnesses and investigations)
+
+- **Owner's words:** bodies no longer burst into gear; they can be cut apart as in Fallout and are searched in this
+  game's own way, each separate part a container; what falls off lies on the floor; a body must be hidden or there is an
+  investigation; witnesses have to be dealt with or the murder is reported at once. Realistic.
+- **Bodies** (`docs/Remains.md`): whoever dies falls as a ragdoll in what they wear and stays, is searched and undressed
+  by taking things out, dragged with G (Drag in the controls), falls apart at the joints under severing blows, sinks in
+  water, and is saved as it lies. `RagdollManager` (physics), `RemainsManager` (entity). Children never come apart.
+- **Witnesses and investigations** (`docs/Law.md`, A killing): whoever saw it runs to tell and can be caught, paid,
+  frightened or killed first; a body somebody finds is looked into; one never seen starts nothing.
+- **A killing at one blow is charged now.** It never was: the dead one's regard fell first, which made them a foe.
+- **Seen in the game:** falling, dragging, letting go, parts coming off with their armor, search and drag notes, a
+  witness running to the captain and being believed, one refusing money, one taking it, one swearing silence, a
+  passer-by finding a body, somebody standing over it and suspecting the player, a body and a severed head after a save,
+  a restart and a load. **Not seen:** a body carried off after its day, one left in the open found days on, a body in
+  deep water, one aboard a sailing ship (it stays where it lay in the world), the fear that breaks days later.
+- **Known:** somebody sent to a body may be stopped by a wall; they give up after two minutes and the killing is kept
+  unsolved. Frame cost was not measured on a real graphics card.
+
+## Recent work (236, a moon to land on)
+
+- **Earth's moon is a world of its own** (`planets/Luna.arpg`; `docs/UniversePipeline.md`, Moons with a ground): map
+  with craters and dark seas placed as the moon looks from the ground, heights, Moon Dust and Dark Moon Dust, five
+  biomes, no air, a sixth of the gravity. Any other moon becomes one the same way: a planet file that says which planet
+  it `circles`, and a map. Phobos, Deimos, Titan, Charon and the rest are still lights in the sky.
+- **Its day lasts its month** (28 days) and one side always faces TerraArcana, which hangs there as a globe with phases
+  and lights the moon's night blue.
+- **Fixed on the way:** without air the cold system read thousands of degrees below zero (Mercury too, in 235), and high
+  in the air it fell below absolute zero, which killed anyone on a slow climb; far grey ground had yellow meadow
+  patches.
+- **Benchmark base** is now generation `09aab77209035595`, meshing `b4c8b09c574ae8fb` for the whole of 236. Generation
+  moved for the new blocks and biomes alone (by name the corpus is identical), and meshing for new texture, material
+  and biome numbers alone: every quad record compared with 235 has the same shape and place.
+- **Seen:** the flight there and landing with no loading, the ground by day and night, TerraArcana in its sky, the moon
+  from TerraArcana's ground, on the climb and from close by, Luna in the World Editor, the World Map and the star
+  system.
+- **Not decided:** a space suit. A human outside on the moon dies of the airlessness, as they should.
+
+## Recent work (236, crafting step 1: what everything is made of)
+
+- **One system for air and things.** The particles the air is mixed from now also make up solid things: 139 particles,
+  each with its formula, and 185 substances (iron, quartz, oak, leather). Every item, every block that breaks and every
+  ore says what it is made of, 579 in all, so an iron ingot is iron (Fe) and iron ore 53% iron, 35% oxygen, 12% silicon.
+- **Pointing at an item shows it:** a "Made of" line and the atoms that come to, in the inventory's details. Weight and
+  size share a line now, and long descriptions wrap instead of being cut.
+- **Pieces of blocks weigh what their material does:** stone 0.1 kg as before, wood and peat less, metal ores more.
+- **The editor** has a Substances tab in Info, and refuses shares that do not add up to 1.
+- **For step 2:** `SubstanceManager.resolveAtoms` tells how much iron an ore holds. Ship materials
+  (`ShipwrightSetting.SHIP_MATERIAL_DENSITIES`) become substances with the shipyard, step 3.
+- **Tested:** all 579 load and add up, the inventory's details seen in the running game, the editor starts with no
+  errors. World generation is untouched, so the benchmark was not run.
+
+## Recent work (236, menus: speech, quitting, photo mode, bag)
+
+- **Speech menu.** The cursor is a thin bar drawn where the next letter goes, so the words no longer jump as it blinks;
+  held Backspace, arrows, Home, End, Delete and Control work; holding the key that opened the talk types nothing; text
+  is larger and wraps by its real width; the button for the ready-made lines says Quick Replies and sits in the lower
+  paper's name line; names start with a capital; what was said stays in fainter ink under "You said".
+- **Quit warning.** Stay and Leave Anyway hang below the board instead of over its words, the pause menu steps aside
+  while it shows, and Stay lies where Quit was, so a double click never leaves.
+- **Found and fixed on the way:** photo mode's buttons lay over its rows and its hint fell off the board; the bag
+  screen's left slots ran into "Backpack" and their names were cut short; a keeper's list was laid over the talk.
+- **How:** labels of several lines and carets are the menu pipeline's own (`docs/MenuPipeline.md`), in place of
+  `SpeechLineUtility`; `TextEntryInstance` holds a line being typed.
+- **Seen in the game:** all of it at 1280 by 720, the speech menu, the bag and the warning at 1920 by 1080 too, with
+  real keys and clicks; also the main menu, load, settings, creator, notebook, songbook and shop. The editor starts
+  with no errors. **Not seen:** a trained talk in the editor's Preview, listening in on a chat, the tables of the
+  shipwright and builder with something on them.
+
+## Recent work (236, people have a spot of their own)
+
+- **People no longer stand, sit or sleep inside each other.** A home, workplace, inn or commons is shared out to all
+  its people at once for each two hours (`NpcSpotBranch`, `docs/Dialogue.md` 4): everybody has a spot of their own,
+  those in one bed lie side by side, and where a house is too full the rest stand just outside. It still follows from
+  seed, place and time alone.
+- **Checked in the same town of 233 as 235:** pairs closer than 0.6 m, at four times of day, fell from 45 to 111 down to
+  0 to 5, nearly all people passing each other. Staying against arriving: 230 of 230 in exactly the same place doing the
+  same thing. Frame time beside 235, run at once: medians of 14.9 to 19.3 ms against 14.9 to 16.4 ms (noisy).
+- **Known:** walkers may pass through each other; somebody set by hand in a building who wanders there (an inn, a
+  dungeon) draws its own ground and may stand in another's spot for a window; a farm dug right into a hill in that town
+  has its door buried, so its people go through the earth to it.
+- **Not seen:** other towns' insides, one by one.
 
 ## Recent work (235, block bevel)
 
@@ -74,9 +214,8 @@ this file before every delivery and send it with the zip.
 - **Checked in a tudor town of 233 with a castle:** staying against arriving, from two directions, after a clock jump
   and after a save and load: nobody does anything else, over 98 in 100 stand in the same spot, the rest within a few
   metres. Talk, attack and kill move only those concerned; they rejoin. Nobody jumps.
-- **Known, small:** about one leg in 500 finds no way and goes straight through what is between; a group at one
-  workplace may stand at other spots of it from visit to visit; after loading into the middle of a town it takes some
-  seconds until everybody stands in place.
+- **Known, small:** about one leg in 500 finds no way and goes straight through what is between; after loading into the
+  middle of a town it takes some seconds until everybody stands in place.
 - **Not seen:** the desert towns, a roamer walking for a whole day, other planets.
 
 ## Recent work (235, law and quests)
@@ -94,7 +233,6 @@ this file before every delivery and send it with the zip.
   honors and grants are saved with the character. Who rules where is worked out from the castles near a place.
 - **Property:** shops bought from their keepers and land claimed with a deed, kept in the world's memory with the day
   their takings were last handed over.
-- **The Blacksmith** profession still waits: the owner has yet to decide crafting.
 - **Not seen:** a lord ruling from a keep, the desert chapel's priest, ground nobody rules.
 
 ## Recent work (235, the canyon trial redone)
@@ -255,7 +393,7 @@ this file before every delivery and send it with the zip.
   small overview stands for the rest. The editor's world tools show the planet picked in the Hierarchy, none by
   default.
 - **One clock** a computer (`Saves/Universe.arpg`); each planet has its own seasons. Day and year length are shared.
-- **Flight between planets:** a star drive on any ship (`docs/Vehicle.md`, 5a). Flown from TerraArcana to Mars and
+- **Flight between planets:** `docs/Vehicle.md`, 5a; the star drive of then is gone. Flown from TerraArcana to Mars and
   landed, and back. The change of ground took 4 ms on the last crossing, because out in space the old planet's chunks
   and far hills are already let go a few a frame.
 - **Benchmark base** moved, for the planets alone, to generation `0828887542e70e93`, meshing `8063acd09669ad1c`: new
@@ -286,9 +424,9 @@ this file before every delivery and send it with the zip.
 
 ## Next
 
-1. **Crafting for the Blacksmith (owner's call).** Progression's missing systems were built in 235 (shops, the law,
-   quests, rank and property, blueprints). Only the Blacksmith profession still cannot be reached: it waits for crafting
-   to be designed with the owner.
+1. **Crafting, step 3: the shipyard**, ships and vehicles built in stages and saved in the world (`docs/Crafting.md`,
+   How crafting plays; the owner approved the whole plan). Steps 1 and 2 are built. Then houses in stages, cloth to
+   jewelry, and the space age.
 
 ## Standing decisions
 

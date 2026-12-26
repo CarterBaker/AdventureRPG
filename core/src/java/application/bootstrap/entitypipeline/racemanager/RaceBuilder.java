@@ -10,6 +10,7 @@ import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.inventory.EquipmentAnchorStruct;
 import application.bootstrap.entitypipeline.inventory.EquipmentBoard;
 import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
+import application.bootstrap.entitypipeline.race.BodyPartStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.entitypipeline.race.RaceHandle;
@@ -43,23 +44,30 @@ class RaceBuilder extends BuilderPackage {
      * that mesh is skinned to, the "material" it is drawn with and the
      * "animation_tree" it moves by, on that rig, beside the "shapes" and
      * "features" it starts with. Every gender must be on one rig, the race's,
-     * since its "equipment" boxes' anchors, its optional "appearance" and
-     * every clip it plays are laid out by those bones. Genders naming one
-     * material share one clone. "playable" (true unless it says otherwise)
-     * offers the race in the game's creator. "species" names what its bodies
-     * breathe and bear. "life" holds how long a being of the race lives: its
-     * "lifespan" and the "spread" a life strays from it either way, and the
-     * "adult" age it comes of age at, each in calendar years, the
-     * "child_scale" a newborn stands of a grown one's height, and the
-     * "age_shape", a slider of its appearance a child's youth is weighed on,
-     * the engine's defaults for any left out. "equipment" lists the body's
-     * equipment boxes in the order the board shows them: each its "name",
-     * "label", the body "slots" it stands for, whether it is a "hand" or the
-     * "pack", whether it is "hideable" (true unless it says otherwise), its
-     * "side", its "board" and the "anchors" a piece is fixed at, each a "bone"
-     * with a "position", "rotation", "size" and whether it is a "hold".
-     * Bootstrap only, apart from the unregistered preview builds an editor
-     * makes of a race it is changing.
+     * since its "equipment" boxes' anchors, its optional "appearance" and every
+     * clip it plays are laid out by those bones. Genders naming one material
+     * share one clone. "playable" (true unless it says otherwise) offers the
+     * race in the game's creator. "species" names what its bodies breathe and
+     * bear. "life" holds how long a being of the race lives: its "lifespan" and
+     * the "spread" a life strays from it either way, and the "adult" age it
+     * comes of age at, each in calendar years, the "child_scale" a newborn
+     * stands of a grown one's height, and the "age_shape", a slider of its
+     * appearance a child's youth is weighed on, the engine's defaults for any
+     * left out. "equipment" lists the body's equipment boxes in the order the
+     * board shows them: each its "name", "label", the body "slots" it stands
+     * for, whether it is a "hand" or the "pack", whether it is "hideable" (true
+     * unless it says otherwise), its "side", its "board" and the "anchors" a
+     * piece is fixed at, each a "bone" with a "position", "rotation", "size"
+     * and whether it is a "hold". "body" lists the parts a body of the race
+     * lies in once dead, the trunk first and every part after the one it hangs
+     * on: each its "name", the "bone" it hangs from, its share of the body's
+     * "mass", the "points" its flesh is felt at from that bone's joint, each
+     * with a "radius", and the "limits" its joint bends to, a "min" and a "max"
+     * in degrees about each axis. A part that comes off has a "toughness" and
+     * the radius it is "cut" across. Its "container" is the item it is searched
+     * as and its "equipment" the boxes whose gear goes with it. Bootstrap only,
+     * apart from the unregistered preview builds an editor makes of a race it
+     * is changing.
      */
 
     // Internal
@@ -144,6 +152,8 @@ class RaceBuilder extends BuilderPackage {
                 genders,
                 appearanceData,
                 equipmentBoxes,
+                parseBody(ArpgUtility.validateArray(arpg, EntitySetting.RACE_KEY_BODY), rigHandle, equipmentBoxes,
+                        raceName),
                 lifespanYears,
                 spreadYears,
                 adultYears,
@@ -425,5 +435,157 @@ class RaceBuilder extends BuilderPackage {
                 vectorArpg.get(EngineSetting.AXIS_X).getAsFloat(),
                 vectorArpg.get(EngineSetting.AXIS_Y).getAsFloat(),
                 vectorArpg.get(EngineSetting.AXIS_Z).getAsFloat());
+    }
+
+    // Body \\
+
+    private BodyPartStruct[] parseBody(
+            ArpgArrayStruct bodyArpg,
+            RigHandle rigHandle,
+            EquipmentBoxStruct[] equipmentBoxes,
+            String raceName) {
+
+        if (bodyArpg.isEmpty())
+            throwException("Race \"body\" lists no parts. Source: " + raceName);
+
+        BodyPartStruct[] bodyParts = new BodyPartStruct[bodyArpg.size()];
+
+        for (int i = 0; i < bodyParts.length; i++)
+            bodyParts[i] = parseBodyPart(bodyArpg.get(i).getAsObject(), bodyParts, i, rigHandle, equipmentBoxes,
+                    raceName);
+
+        return bodyParts;
+    }
+
+    private BodyPartStruct parseBodyPart(
+            ArpgObjectStruct partArpg,
+            BodyPartStruct[] bodyParts,
+            int partIndex,
+            RigHandle rigHandle,
+            EquipmentBoxStruct[] equipmentBoxes,
+            String raceName) {
+
+        String partName = ArpgUtility.validateString(partArpg, EntitySetting.RACE_KEY_PART_NAME);
+        String boneName = ArpgUtility.validateString(partArpg, EntitySetting.RACE_KEY_BONE);
+
+        if (!rigHandle.hasBone(boneName))
+            throwException("Race body part \"" + partName + "\" hangs from bone \"" + boneName
+                    + "\", which its rig does not have. Source: " + raceName);
+
+        int boneIndex = rigHandle.getBoneIndex(boneName);
+        int parentIndex = findParentPart(bodyParts, partIndex, rigHandle, boneIndex);
+
+        if (partIndex > 0 && parentIndex == EngineSetting.INDEX_NOT_FOUND)
+            throwException("Race body part \"" + partName
+                    + "\" hangs on no part listed before it. Source: " + raceName);
+
+        float mass = ArpgUtility.validateFloat(partArpg, EntitySetting.RACE_KEY_PART_MASS);
+        float toughness = ArpgUtility.getFloat(partArpg, EntitySetting.RACE_KEY_PART_TOUGHNESS,
+                EntitySetting.RACE_PART_TOUGHNESS_NONE);
+
+        if (mass <= 0f || toughness < 0f)
+            throwException("Race body part \"" + partName
+                    + "\" needs a \"mass\" above 0 and a \"toughness\" of at least 0. Source: " + raceName);
+
+        ArpgObjectStruct limitsArpg = partIndex > 0
+                ? ArpgUtility.validateObject(partArpg, EntitySetting.RACE_KEY_PART_LIMITS)
+                : null;
+
+        return new BodyPartStruct(
+                partName,
+                boneIndex,
+                parentIndex,
+                mass,
+                parsePoints(
+                        ArpgUtility.validateArray(partArpg, EntitySetting.RACE_KEY_PART_POINTS), partName, raceName),
+                parseLimit(limitsArpg, EntitySetting.RACE_KEY_PART_LIMIT_MIN),
+                parseLimit(limitsArpg, EntitySetting.RACE_KEY_PART_LIMIT_MAX),
+                toughness,
+                toughness > 0f ? ArpgUtility.validateFloat(partArpg, EntitySetting.RACE_KEY_PART_CUT) : 0f,
+                ArpgUtility.validateString(partArpg, EntitySetting.RACE_KEY_PART_CONTAINER),
+                parsePartEquipment(
+                        ArpgUtility.validateArray(partArpg, EntitySetting.RACE_KEY_PART_EQUIPMENT), equipmentBoxes,
+                        partName, raceName));
+    }
+
+    private static int findParentPart(
+            BodyPartStruct[] bodyParts,
+            int partCount,
+            RigHandle rigHandle,
+            int boneIndex) {
+
+        int bone = boneIndex;
+
+        while (!rigHandle.getBone(bone).isRoot()) {
+
+            bone = rigHandle.getBone(bone).getParentIndex();
+
+            for (int i = 0; i < partCount; i++)
+                if (bodyParts[i].getBoneIndex() == bone)
+                    return i;
+        }
+
+        return EngineSetting.INDEX_NOT_FOUND;
+    }
+
+    private float[] parsePoints(ArpgArrayStruct pointsArpg, String partName, String raceName) {
+
+        if (pointsArpg.isEmpty())
+            throwException("Race body part \"" + partName + "\" has no \"points\". Source: " + raceName);
+
+        float[] points = new float[pointsArpg.size() * EntitySetting.BODY_POINT_FLOATS];
+
+        for (int i = 0; i < pointsArpg.size(); i++) {
+
+            ArpgObjectStruct pointArpg = pointsArpg.get(i).getAsObject();
+            int base = i * EntitySetting.BODY_POINT_FLOATS;
+
+            points[base + EngineSetting.AXIS_X] = ArpgUtility.validateFloat(pointArpg, EntitySetting.RACE_KEY_X);
+            points[base + EngineSetting.AXIS_Y] = ArpgUtility.validateFloat(pointArpg, EntitySetting.RACE_KEY_Y);
+            points[base + EngineSetting.AXIS_Z] = ArpgUtility.validateFloat(pointArpg, EntitySetting.RACE_KEY_Z);
+            points[base + EntitySetting.BODY_POINT_RADIUS] = ArpgUtility.validateFloat(
+                    pointArpg, EntitySetting.RACE_KEY_PART_RADIUS);
+        }
+
+        return points;
+    }
+
+    private Vector3 parseLimit(ArpgObjectStruct limitsArpg, String key) {
+
+        if (limitsArpg == null)
+            return new Vector3();
+
+        ArpgObjectStruct limitArpg = ArpgUtility.validateObject(limitsArpg, key);
+
+        return new Vector3(
+                ArpgUtility.validateFloat(limitArpg, EntitySetting.RACE_KEY_X),
+                ArpgUtility.validateFloat(limitArpg, EntitySetting.RACE_KEY_Y),
+                ArpgUtility.validateFloat(limitArpg, EntitySetting.RACE_KEY_Z));
+    }
+
+    private int[] parsePartEquipment(
+            ArpgArrayStruct equipmentArpg,
+            EquipmentBoxStruct[] equipmentBoxes,
+            String partName,
+            String raceName) {
+
+        int[] boxIndexes = new int[equipmentArpg.size()];
+
+        for (int i = 0; i < boxIndexes.length; i++) {
+
+            String boxName = equipmentArpg.get(i).getAsString();
+
+            boxIndexes[i] = EngineSetting.INDEX_NOT_FOUND;
+
+            for (EquipmentBoxStruct equipmentBoxStruct : equipmentBoxes)
+                if (equipmentBoxStruct.getBoxName().equals(boxName))
+                    boxIndexes[i] = equipmentBoxStruct.getBoxIndex();
+
+            if (boxIndexes[i] == EngineSetting.INDEX_NOT_FOUND)
+                throwException("Race body part \"" + partName + "\" carries the equipment box \"" + boxName
+                        + "\", which the race does not have. Source: " + raceName);
+        }
+
+        return boxIndexes;
     }
 }

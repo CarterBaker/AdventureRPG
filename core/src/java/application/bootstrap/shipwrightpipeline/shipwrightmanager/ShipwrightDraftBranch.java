@@ -7,9 +7,9 @@ import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipFurnitureStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipMachine;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipMastStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipOctantGridStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipOpening;
@@ -187,6 +187,8 @@ class ShipwrightDraftBranch extends BranchPackage {
         drawPlacements(shipwrightSessionInstance, ShipwrightTool.STAIRS, ShipClimb.BOARDING.ordinal(),
                 shipBlueprintStruct.getBoardingLadders(),
                 deck);
+        drawPlacements(shipwrightSessionInstance, ShipwrightTool.STAIRS, ShipClimb.RAMP.ordinal(),
+                shipBlueprintStruct.getRamps(), deck);
         drawPlacements(shipwrightSessionInstance, ShipwrightTool.OPENINGS, ShipOpening.WINDOW.ordinal(),
                 shipBlueprintStruct.getWindows(), deck);
         drawPlacements(shipwrightSessionInstance, ShipwrightTool.OPENINGS, ShipOpening.DOOR.ordinal(),
@@ -199,12 +201,12 @@ class ShipwrightDraftBranch extends BranchPackage {
         drawItem(shipwrightSessionInstance, ShipwrightSetting.SHIPWRIGHT_ITEM_CAPSTAN, shipBlueprintStruct.getCapstan(),
                 deck);
 
-        for (int i = 0; i < ShipDrive.VALUES.length; i++) {
+        for (int i = 0; i < ShipMachine.VALUES.length; i++) {
 
-            IntArrayList drives = shipBlueprintStruct.getDrives(ShipDrive.VALUES[i]);
+            IntArrayList machines = shipBlueprintStruct.getMachines(ShipMachine.VALUES[i]);
 
-            for (int index = 0; index < drives.size(); index++)
-                drawItem(shipwrightSessionInstance, ShipDrive.VALUES[i].toItem(), drives.getInt(index), deck);
+            for (int index = 0; index < machines.size(); index++)
+                drawItem(shipwrightSessionInstance, ShipMachine.VALUES[i].toItem(), machines.getInt(index), deck);
         }
     }
 
@@ -391,7 +393,7 @@ class ShipwrightDraftBranch extends BranchPackage {
         if (x < 0 || x >= ShipwrightSetting.SHIP_SHEET_LENGTH || z < 0 || z >= ShipwrightSetting.SHIP_SHEET_BREADTH
                 || option == EngineSetting.INDEX_NOT_FOUND
                         && shipwrightSessionInstance.getTool() != ShipwrightTool.MASTS
-                || shipwrightSessionInstance.getTool() == ShipwrightTool.STYLES)
+                || shipwrightSessionInstance.getTool().isChosenAtOnce())
             return;
 
         int cell = shipwrightEditBranch.resolvePlacementCell(shipwrightSessionInstance, x, z);
@@ -416,7 +418,8 @@ class ShipwrightDraftBranch extends BranchPackage {
                 ? ShipwrightSetting.SHIPWRIGHT_INK_GHOST
                 : ShipwrightSetting.SHIPWRIGHT_INK_GHOST_BLOCKED;
 
-        if (tool == ShipwrightTool.STAIRS && option == ShipClimb.STAIR.ordinal()) {
+        if (tool == ShipwrightTool.STAIRS
+                && (option == ShipClimb.STAIR.ordinal() || option == ShipClimb.RAMP.ordinal())) {
             drawStair(shipwrightSessionInstance, footprintShipPickStruct, spin, ghost, ghostColor);
             return;
         }
@@ -472,11 +475,11 @@ class ShipwrightDraftBranch extends BranchPackage {
                 || option == ShipwrightSetting.SHIPWRIGHT_ITEM_CONSOLE)
             return ShipwrightSetting.SHIPWRIGHT_INK_FITTING;
 
-        if (option == ShipDrive.ENVELOPE.toItem())
+        if (option == ShipMachine.ENVELOPE.toItem())
             return ShipwrightSetting.SHIPWRIGHT_INK_ENVELOPE;
 
-        if (ShipDrive.ofItem(option) != null)
-            return ShipwrightSetting.SHIPWRIGHT_INK_DRIVE;
+        if (ShipMachine.ofItem(option) != null)
+            return ShipwrightSetting.SHIPWRIGHT_INK_MACHINE;
 
         if (option == shipwrightManager.findItemIndex(ShipwrightSetting.SHIP_CANNON_FURNISHING))
             return ShipwrightSetting.SHIPWRIGHT_INK_CANNON;
@@ -491,7 +494,8 @@ class ShipwrightDraftBranch extends BranchPackage {
         int scale = ShipwrightSetting.SHIPWRIGHT_INK_SCALE;
         int stepX = ShipCellUtility.stepX(spin);
         int stepZ = ShipCellUtility.stepZ(spin);
-        int run = Math.max(1, ShipwrightSetting.SHIP_DECK_HEIGHT - 1);
+        int run = Math.max(1, (stepX != 0 ? footprintShipPickStruct.getMaxX() - footprintShipPickStruct.getMinX()
+                : footprintShipPickStruct.getMaxZ() - footprintShipPickStruct.getMinZ()) - 1);
 
         for (int z = footprintShipPickStruct.getMinZ(); z < footprintShipPickStruct.getMaxZ(); z++)
             for (int x = footprintShipPickStruct.getMinX(); x < footprintShipPickStruct.getMaxX(); x++) {

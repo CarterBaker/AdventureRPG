@@ -13,7 +13,7 @@ public enum DialogueValue {
      * the one it is about, WAY the way to them and REWARD what is given for it, and PLACE what the speaker asked the
      * way to and ROUTE the way there. RANK is the rank talked of and WANTING what the speaker lacks for it, RULER
      * whoever rules here and SEAT the way to where they rule from, ASKING what the keeper would sell its shop for and
-     * TAKINGS what is waiting for its owner.
+     * TAKINGS what is waiting for its owner. HUSH is what a witness would take to hold its tongue.
      */
 
     PLAYER,
@@ -38,7 +38,8 @@ public enum DialogueValue {
     RULER,
     SEAT,
     ASKING,
-    TAKINGS;
+    TAKINGS,
+    HUSH;
 
     // Values
     public static final DialogueValue[] VALUES = values();

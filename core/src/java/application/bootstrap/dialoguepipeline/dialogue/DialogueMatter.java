@@ -19,7 +19,9 @@ public enum DialogueMatter {
      * speaker has all it asks, and RAISED when it was given already. RULED holds when somebody rules where the two
      * stand and RULER when it is the one replying. FOR_SALE holds when the keeper would sell the speaker its shop, DEAR
      * when the speaker has not the money for it, OWNED when the shop, or land under the ruler replying, is the
-     * speaker's already, and TAKINGS when something of its takings is waiting to be handed over.
+     * speaker's already, and TAKINGS when something of its takings is waiting to be handed over. WITNESS holds when the
+     * one replying saw the speaker do something it means to tell, BRIBABLE when it would keep quiet for money and COWED
+     * when it would out of fear.
      */
 
     TRADE,
@@ -54,7 +56,10 @@ public enum DialogueMatter {
     FOR_SALE,
     DEAR,
     OWNED,
-    TAKINGS;
+    TAKINGS,
+    WITNESS,
+    BRIBABLE,
+    COWED;
 
     // Values
     public static final DialogueMatter[] VALUES = values();

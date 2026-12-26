@@ -22,6 +22,7 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipOctantGridStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPiece;
 import application.bootstrap.shipwrightpipeline.util.ShipCellUtility;
 import application.bootstrap.shipwrightpipeline.util.ShipRopeUtility;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
@@ -61,6 +62,7 @@ class ShipwrightFittingBranch extends BranchPackage {
     // Internal
     private ShipwrightHullBranch shipwrightHullBranch;
     private ShipwrightDriveBranch shipwrightDriveBranch;
+    private ShipwrightSpaceBranch shipwrightSpaceBranch;
     private FurnishingManager furnishingManager;
     private LootTableManager lootTableManager;
     private ItemRotationBufferSystem itemRotationBufferSystem;
@@ -101,6 +103,7 @@ class ShipwrightFittingBranch extends BranchPackage {
 
         this.shipwrightHullBranch = get(ShipwrightHullBranch.class);
         this.shipwrightDriveBranch = get(ShipwrightDriveBranch.class);
+        this.shipwrightSpaceBranch = get(ShipwrightSpaceBranch.class);
         this.furnishingManager = get(FurnishingManager.class);
         this.lootTableManager = get(LootTableManager.class);
         this.itemRotationBufferSystem = get(ItemRotationBufferSystem.class);
@@ -587,9 +590,15 @@ class ShipwrightFittingBranch extends BranchPackage {
         if (shipBlueprintStruct.hasCapstan())
             addCapstan(shipLayoutStruct, shipBlueprintStruct.getCapstan());
 
-        shipwrightDriveBranch.addDrives(shipBlueprintStruct, shipLayoutStruct);
-        addRudder(shipLayoutStruct);
-        addAnchors(shipLayoutStruct);
+        shipwrightDriveBranch.addMachines(shipBlueprintStruct, shipLayoutStruct);
+
+        if (!shipBlueprintStruct.getCategory().isFlying())
+            addRudder(shipLayoutStruct);
+
+        if (!shipBlueprintStruct.getCategory().isFlying() || shipBlueprintStruct.hasCapstan())
+            addAnchors(shipLayoutStruct);
+
+        shipwrightSpaceBranch.addRamps(shipLayoutStruct);
         addHatchLids(shipLayoutStruct);
         addRoofs(shipLayoutStruct);
         addGrates(shipLayoutStruct);
@@ -640,7 +649,7 @@ class ShipwrightFittingBranch extends BranchPackage {
         int octant = ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
         VehiclePartStruct grateVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_GRATE, VehiclePartRole.STRUCTURE, ShipwrightSetting.SHIP_TEXTURE_DECK,
-                ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
 
         for (int i = 0; i < ShipLayoutStruct.countFittings(boxes); i++) {
 
@@ -670,11 +679,11 @@ class ShipwrightFittingBranch extends BranchPackage {
         VehiclePartStruct glassVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_GLASS_FLOOR, VehiclePartRole.STRUCTURE,
                 ShipwrightSetting.SHIP_TEXTURE_GLASS,
-                ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
         VehiclePartStruct frameVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_GLASS_FLOOR_FRAME, VehiclePartRole.STRUCTURE,
                 ShipwrightSetting.SHIP_TEXTURE_IRON,
-                ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
 
         for (int i = 0; i < ShipLayoutStruct.countFittings(boxes); i++) {
 
@@ -735,7 +744,7 @@ class ShipwrightFittingBranch extends BranchPackage {
         VehiclePartStruct liningsVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_PORT_LININGS, VehiclePartRole.STRUCTURE,
                 ShipwrightSetting.SHIP_TEXTURE_WALL,
-                ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
 
         for (int i = 0; i < ShipLayoutStruct.countFittings(boxes); i++) {
 
@@ -824,7 +833,7 @@ class ShipwrightFittingBranch extends BranchPackage {
                         : (panelMin[EngineSetting.AXIS_Z] + panelMax[EngineSetting.AXIS_Z]) * EngineSetting.HALF;
 
         return new VehiclePartStruct(
-                partName, VehiclePartRole.DOOR, textureName, ShipwrightSetting.SHIP_LINK_NONE,
+                partName, VehiclePartRole.DOOR, textureName, VehicleSetting.VEHICLE_LINK_NONE,
                 new Vector3(hingeX * scale, hingeY * scale, hingeZ * scale), axis, openAngle);
     }
 
@@ -925,10 +934,10 @@ class ShipwrightFittingBranch extends BranchPackage {
 
         VehiclePartStruct laddersVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_LADDERS, VehiclePartRole.LADDER, ShipwrightSetting.SHIP_TEXTURE_RUNGS,
-                ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
         VehiclePartStruct railsVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_LADDER_RAILS, VehiclePartRole.LADDER, ShipwrightSetting.SHIP_TEXTURE_SPAR,
-                ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
 
         for (int i = 0; i < ShipLayoutStruct.countFittings(boxes); i++)
             addLadder(boxes, i, laddersVehiclePartStruct, railsVehiclePartStruct);
@@ -991,10 +1000,10 @@ class ShipwrightFittingBranch extends BranchPackage {
         VehiclePartStruct backsVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_HULL_LADDER_BACKS, VehiclePartRole.HULL,
                 ShipwrightSetting.SHIP_TEXTURE_HULL,
-                ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
         VehiclePartStruct rungsVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_HULL_LADDERS, VehiclePartRole.LADDER, ShipwrightSetting.SHIP_TEXTURE_SPAR,
-                ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
 
         for (int i = 0; i < ShipLayoutStruct.countFittings(boxes); i++) {
 
@@ -1057,14 +1066,14 @@ class ShipwrightFittingBranch extends BranchPackage {
         VehiclePartStruct rungsVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_BOARDING_LADDERS, VehiclePartRole.LADDER,
                 ShipwrightSetting.SHIP_TEXTURE_RUNGS,
-                ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
         VehiclePartStruct ropesVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_BOARDING_ROPES, VehiclePartRole.LADDER, ShipwrightSetting.SHIP_TEXTURE_ROPE,
-                ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
         VehiclePartStruct stepsVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_BOARDING_STEPS, VehiclePartRole.STRUCTURE,
                 ShipwrightSetting.SHIP_TEXTURE_DECK,
-                ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
 
         for (int i = 0; i < ShipLayoutStruct.countFittings(boxes); i++)
             addBoardingLadder(boxes, i, rungsVehiclePartStruct, ropesVehiclePartStruct, stepsVehiclePartStruct);
@@ -1126,7 +1135,7 @@ class ShipwrightFittingBranch extends BranchPackage {
         int area = sizeX * ShipwrightSetting.SHIP_SHEET_BREADTH;
         VehiclePartStruct roofsVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_ROOFS, VehiclePartRole.STRUCTURE, ShipwrightSetting.SHIP_TEXTURE_ROOF,
-                ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
 
         if (roofTops.length < area) {
             this.roofTops = new int[area];
@@ -1326,7 +1335,7 @@ class ShipwrightFittingBranch extends BranchPackage {
         IntArrayList boxes = shipLayoutStruct.getPaneBoxes();
         VehiclePartStruct framesVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_PORTHOLES, VehiclePartRole.STRUCTURE, ShipwrightSetting.SHIP_TEXTURE_IRON,
-                ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
 
         for (int i = 0; i < ShipLayoutStruct.countFittings(boxes); i++) {
 
@@ -1446,7 +1455,7 @@ class ShipwrightFittingBranch extends BranchPackage {
 
         VehiclePartStruct anchorVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_ANCHOR + (anchorIndex + 1), VehiclePartRole.ANCHOR,
-                ShipwrightSetting.SHIP_TEXTURE_IRON, ShipwrightSetting.SHIP_LINK_NONE, new Vector3(),
+                ShipwrightSetting.SHIP_TEXTURE_IRON, VehicleSetting.VEHICLE_LINK_NONE, new Vector3(),
                 EngineSetting.AXIS_Y, 0f);
 
         int armThickness = ShipwrightSetting.SHIP_ANCHOR_ARM_THICKNESS_SUB_VOXELS;
@@ -1517,7 +1526,7 @@ class ShipwrightFittingBranch extends BranchPackage {
 
         VehiclePartStruct wheelVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_WHEEL, VehiclePartRole.HELM, ShipwrightSetting.SHIP_TEXTURE_SPAR,
-                ShipwrightSetting.SHIP_LINK_NONE,
+                VehicleSetting.VEHICLE_LINK_NONE,
                 new Vector3((wheelX + wheelEndX) * EngineSetting.HALF * scale, centerY * scale, centerZ * scale),
                 EngineSetting.AXIS_X, 0f);
 
@@ -1582,7 +1591,7 @@ class ShipwrightFittingBranch extends BranchPackage {
         float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
         VehiclePartStruct capstanVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_CAPSTAN, VehiclePartRole.CAPSTAN, ShipwrightSetting.SHIP_TEXTURE_SPAR,
-                ShipwrightSetting.SHIP_LINK_NONE, new Vector3(middleX * scale, floor * scale, middleZ * scale),
+                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(middleX * scale, floor * scale, middleZ * scale),
                 EngineSetting.AXIS_Y, 0f);
 
         int inset = ShipwrightSetting.SHIP_CAPSTAN_DRUM_INSET_SUB_VOXELS;
@@ -1616,7 +1625,7 @@ class ShipwrightFittingBranch extends BranchPackage {
 
         VehiclePartStruct rudderVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_RUDDER, VehiclePartRole.RUDDER, ShipwrightSetting.SHIP_TEXTURE_HULL,
-                ShipwrightSetting.SHIP_LINK_NONE,
+                VehicleSetting.VEHICLE_LINK_NONE,
                 new Vector3(hingeX * scale, keel * octant * scale, middleZ * scale),
                 EngineSetting.AXIS_Y, 0f);
 

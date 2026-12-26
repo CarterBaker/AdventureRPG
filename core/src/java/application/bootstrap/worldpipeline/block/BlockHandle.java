@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.block;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
+import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
 import engine.root.HandlePackage;
 import engine.util.mathematics.extras.Direction3Vector;
@@ -85,6 +86,10 @@ public class BlockHandle extends HandlePackage {
 
     public boolean hasPiece() {
         return blockData.hasPiece();
+    }
+
+    public ValueMapStruct getMakeup() {
+        return blockData.getMakeup();
     }
 
     public float getViscosity() {

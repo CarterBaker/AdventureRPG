@@ -4,15 +4,21 @@ import application.bootstrap.combatpipeline.combat.BlowOutcome;
 import application.bootstrap.combatpipeline.combat.BlowStruct;
 import application.bootstrap.combatpipeline.combatmanager.CombatManager;
 import application.bootstrap.craftingpipeline.craftingmanager.CraftingManager;
+import application.bootstrap.craftingpipeline.workshop.StationStruct;
+import application.bootstrap.craftingpipeline.workshopmanager.WorkshopManager;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
+import application.bootstrap.entitypipeline.remains.RemainsCastStruct;
+import application.bootstrap.entitypipeline.remains.RemainsInstance;
+import application.bootstrap.entitypipeline.remainsmanager.RemainsManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemActionTrigger;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.itempipeline.itemdefinition.ItemStation;
 import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.physicspipeline.raycastmanager.RaycastManager;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
@@ -51,11 +57,15 @@ public class PlacementManager extends ManagerPackage {
      * it. A vehicle's deck or cargo nearer than anything in the world takes the action instead, through
      * VehicleCargoSystem, by the same rules: cargo's own actions come first, then the primary action picks cargo up,
      * and the activate action sets the held item down aboard, unless it is a block piece or activating the cargo opens
-     * it in the runtime. findTargetVehicle() is the one place that decides whether a vehicle stands in front. Nothing
-     * happens here while the entity is caught up in a fight — attacking, reeling, aiming or guarding all belong to
-     * CombatManager. findTargetItem() is the one place that decides which world item an entity is aiming at, and where
-     * on it. previewPlacement() resolves what the actions would do without doing it, through the very rules they run,
-     * for the green, red and black preview over the world.
+     * it in the runtime. A workshop station takes what is held before anything else: one its tool works is left to
+     * CombatManager's blow, bare hands take back what lies on it, and layOnStation() lays a material in hand on it;
+     * only an empty one is picked up. findTargetStation() is the one place that decides which station is aimed at.
+     * findTargetVehicle() is the one place that decides whether a vehicle stands in front. Nothing happens here while
+     * the entity is caught up in a fight — attacking, reeling, aiming or guarding all belong to CombatManager.
+     * findTargetItem() is the one place that decides which world item an entity is aiming at, and where on it, a thing
+     * laid on a station being its station, and findTargetRemains() which of the dead, which nothing is placed on or
+     * picked up through. previewPlacement() resolves what the actions would do without doing it, through the very rules
+     * they run, for the green, red and black preview over the world.
      */
 
     // Internal
@@ -68,6 +78,8 @@ public class PlacementManager extends ManagerPackage {
     private ProgressionManager progressionManager;
     private CraftingManager craftingManager;
     private NpcManager npcManager;
+    private RemainsManager remainsManager;
+    private WorkshopManager workshopManager;
 
     // Branches
     private BlockBranch blockBranch;
@@ -83,6 +95,8 @@ public class PlacementManager extends ManagerPackage {
     private float timeSinceLastPlacement;
     private BlockCastStruct blockCastStruct;
     private WorldItemCastStruct worldItemCastStruct;
+    private RemainsCastStruct remainsCastStruct;
+    private StationStruct stationStruct;
 
     // Internal \\
 
@@ -103,6 +117,8 @@ public class PlacementManager extends ManagerPackage {
         // State
         this.blockCastStruct = new BlockCastStruct();
         this.worldItemCastStruct = new WorldItemCastStruct();
+        this.remainsCastStruct = new RemainsCastStruct();
+        this.stationStruct = new StationStruct();
         this.timeSinceLastPlacement = placementInterval;
     }
 
@@ -119,6 +135,8 @@ public class PlacementManager extends ManagerPackage {
         this.progressionManager = get(ProgressionManager.class);
         this.craftingManager = get(CraftingManager.class);
         this.npcManager = get(NpcManager.class);
+        this.remainsManager = get(RemainsManager.class);
+        this.workshopManager = get(WorkshopManager.class);
     }
 
     // Update \\
@@ -144,12 +162,19 @@ public class PlacementManager extends ManagerPackage {
             return;
         }
 
+        if (findTargetStation(entityInstance, origin, direction, stationStruct)
+                && handleStation(entityInstance, primaryAction))
+            return;
+
         WorldItemInstance worldItemInstance = findTargetItem(entityInstance, origin, direction);
 
         if (castVehicleBefore(entityInstance, origin, direction, worldItemInstance)) {
             handleVehicleAction(entityInstance, direction, primaryAction, activateAction);
             return;
         }
+
+        if (castRemainsBefore(entityInstance, origin, direction, worldItemInstance))
+            return;
 
         if (worldItemInstance != null) {
 
@@ -203,8 +228,73 @@ public class PlacementManager extends ManagerPackage {
         if (itemInstance.getItemDefinitionHandle().isBlueprint())
             return craftingManager.copyBlueprint(itemInstance.getItemDefinitionHandle().getBlueprint());
 
+        if (itemInstance.getItemDefinitionHandle().isRecipePaper())
+            return workshopManager.learn(
+                    entityInstance, itemInstance.getItemDefinitionHandle().getTaughtRecipeName());
+
         return itemInstance.getItemDefinitionHandle().isLandDeed()
                 && npcManager.claimLand(entityInstance, itemInstance);
+    }
+
+    // Station \\
+
+    private boolean handleStation(EntityInstance entityInstance, boolean primaryAction) {
+
+        ItemInstance itemInstance = entityInstance.getInventoryHandle().getMainHand();
+
+        if (!primaryAction || workshopManager.takesStroke(stationStruct, itemInstance))
+            return true;
+
+        if (!workshopManager.isLaden(stationStruct))
+            return false;
+
+        workshopManager.takeBack(entityInstance, stationStruct);
+        gestureAt(entityInstance, EntityAction.PICK_UP);
+
+        return true;
+    }
+
+    public boolean layOnStation(EntityInstance entityInstance, StationStruct stationStruct) {
+
+        if (!workshopManager.lay(entityInstance, stationStruct))
+            return false;
+
+        gestureAt(entityInstance, EntityAction.PLACE);
+
+        return true;
+    }
+
+    private void gestureAt(EntityInstance entityInstance, EntityAction action) {
+
+        timeSinceLastPlacement = 0;
+        combatManager.gesture(entityInstance, action);
+    }
+
+    public boolean findTargetStation(
+            EntityInstance entityInstance,
+            Vector3 origin,
+            Vector3 direction,
+            StationStruct stationStruct) {
+
+        WorldItemInstance worldItemInstance = findTargetItem(entityInstance, origin, direction);
+
+        if (castVehicleBefore(entityInstance, origin, direction, worldItemInstance)) {
+
+            if (!vehicleCargoSystem.isCargoHit() || vehicleCargoSystem.getCastCargo().getItemInstance()
+                    .getItemDefinitionHandle().getStation() != ItemStation.WORKSHOP)
+                return false;
+
+            stationStruct.setCargo(vehicleCargoSystem.getCastVehicle(), vehicleCargoSystem.getCastCargo());
+            return workshopManager.place(entityInstance, stationStruct);
+        }
+
+        if (worldItemInstance == null
+                || worldItemInstance.getItemDefinitionHandle().getStation() != ItemStation.WORKSHOP)
+            return false;
+
+        stationStruct.setWorldItem(worldItemInstance);
+
+        return workshopManager.place(entityInstance, stationStruct);
     }
 
     // Strike \\
@@ -297,12 +387,28 @@ public class PlacementManager extends ManagerPackage {
                 direction,
                 maxDistance,
                 worldItemCastStruct);
+        workshopManager.castLaid(entityInstance, origin, direction, maxDistance, worldItemCastStruct);
 
         return worldItemCastStruct.isHit() ? worldItemCastStruct.getWorldItemInstance() : null;
     }
 
     public boolean findTargetVehicle(EntityInstance entityInstance, Vector3 origin, Vector3 direction) {
         return castVehicleBefore(entityInstance, origin, direction, findTargetItem(entityInstance, origin, direction));
+    }
+
+    public RemainsInstance findTargetRemains(EntityInstance entityInstance, Vector3 origin, Vector3 direction) {
+        return castRemainsBefore(entityInstance, origin, direction, findTargetItem(entityInstance, origin, direction))
+                ? remainsCastStruct.getRemains()
+                : null;
+    }
+
+    private boolean castRemainsBefore(
+            EntityInstance entityInstance,
+            Vector3 origin,
+            Vector3 direction,
+            WorldItemInstance worldItemInstance) {
+        return remainsManager.cast(entityInstance, origin, direction,
+                resolveWorldDistance(entityInstance, worldItemInstance), remainsCastStruct);
     }
 
     private boolean castVehicleBefore(

@@ -31,8 +31,8 @@ public class CraftingManager extends ManagerPackage {
      * anything at or under that path. Recipes always decide where they exist,
      * so a great castle can ask for many of its rooms, a talk with an
      * architect or anything else a requirement reads. Nothing is locked for
-     * no being, as at the editor's table. How recipes are crafted is not
-     * decided yet. It also holds the core every drafting table shares
+     * no being, as at the editor's table. Making things is WorkshopManager's.
+     * It also holds the core every drafting table shares
      * (DraftingBranch), the ship's and the structure's alike, and copies the
      * design a blueprint carries into the library its table draws from.
      */

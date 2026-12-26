@@ -43,18 +43,19 @@ class NpcPerceptionBranch extends BranchPackage {
      * being its own words set it against, and frighten() sets it running from one instead, for as long as that being
      * stays its foe. relent() has everybody after a being give it up, once it has paid for what it did. bond() binds
      * two residents as either's definition binds the other's kind, through DialogueManager, when their homes stand
-     * within the bond's reach and a draw for the pair, by both identities and the world's seed, falls within its chance
-     * — never by where either has wandered or which came into the world first, so the same two are bound alike every
-     * time and a new generation makes bonds of its own — and overhear() moves a resident's regard for a speaker by what
-     * it heard said to one it thinks well of. findPlayer() finds the nearest player a resident sees within a reach,
-     * whom it greets or catches listening in, isPlayerWithin() whether any player stands within a reach of it,
+     * within the bond's reach and a draw for the pair, by both identities and the world's history, falls within its
+     * chance — never by where either has wandered or which came into the world first, so the same two are bound alike
+     * every time and a new generation makes bonds of its own — and overhear() moves a resident's regard for a speaker
+     * by what it heard said to one it thinks well of. findPlayer() finds the nearest player a resident sees within a
+     * reach, whom it greets or catches listening in, isPlayerWithin() whether any player stands within a reach of it,
      * isWatched() and isWatchedAt() whether any player could see it, or someone at a point — near enough to turn to it,
      * or drawn, looked toward and not hidden behind the world's blocks — so beings come, go and are stood where their
      * formula has them only out of every player's sight, and collectPlayers() every player there is, for whatever looks
      * about them. notices() is what a resident makes out unprompted: awake, it sees what lies before it and nothing
      * hides, nearer for one who walks softly and is good at it, and hears what moves close by behind its back;
      * findNoticing() finds the nearest who notices a being and isSomeoneAbout() whether anybody awake is near enough to
-     * have.
+     * have, and seesAt() is whether something lying at a point is before its eyes. One on an errand, running to tell
+     * what it saw or going to look at a body, keeps to it whatever else it perceives.
      */
 
     // Internal
@@ -117,7 +118,7 @@ class NpcPerceptionBranch extends BranchPackage {
 
     // Perceive \\
 
-    void perceive(int resident, float deltaTime) {
+    boolean perceive(int resident, float deltaTime) {
 
         npcTableStruct.advanceSenses(resident, deltaTime);
 
@@ -127,12 +128,16 @@ class NpcPerceptionBranch extends BranchPackage {
         if (npcTableStruct.hasFoe(resident) && isBeyondLeash(resident))
             giveUp(resident);
 
-        if (npcTableStruct.isPerceptionDue(resident)) {
+        boolean looked = npcTableStruct.isPerceptionDue(resident);
+
+        if (looked) {
             npcTableStruct.restPerception(resident, resolvePerceptionSeconds(resident));
             look(resident);
         }
 
         settleMind(resident);
+
+        return looked;
     }
 
     private void look(int resident) {
@@ -294,14 +299,7 @@ class NpcPerceptionBranch extends BranchPackage {
         if (directionScratch.dot(look) < EntitySetting.NPC_SEEN_VIEW_COSINE * look.length())
             return false;
 
-        raycastManager.castSolidBlock(
-                entityInstance.getWorldPositionStruct().getChunkCoordinate(),
-                eye,
-                directionScratch,
-                distance,
-                blockCastStruct);
-
-        return !blockCastStruct.isHit() || blockCastStruct.getDistance() >= distance;
+        return isClear(entityInstance, eye, distance);
     }
 
     boolean isHostile(int resident, EntityInstance entityInstance) {
@@ -328,6 +326,32 @@ class NpcPerceptionBranch extends BranchPackage {
             return true;
 
         directionScratch.set(offset.x / distance, rise / distance, offset.z / distance);
+
+        return isClear(entityInstance, eye, distance);
+    }
+
+    boolean seesAt(int resident, long chunkCoordinate, Vector3 position, float sight) {
+
+        if (!npcTableStruct.isPlaced(resident) || isAsleep(resident))
+            return false;
+
+        EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
+        Vector3 eye = entityInstance.getEyePosition(eyeScratch);
+        Vector3 offset = npcSteerBranch.resolveOffset(
+                entityInstance, chunkCoordinate, position.x, position.y, position.z, offsetScratch);
+        float rise = position.y - eye.y;
+        float distance = (float) Math.sqrt(offset.x * offset.x + rise * rise + offset.z * offset.z);
+
+        if (distance > sight || distance <= EngineSetting.DIVISION_EPSILON || !isBefore(entityInstance, distance))
+            return false;
+
+        directionScratch.set(offset.x / distance, rise / distance, offset.z / distance);
+
+        return isClear(entityInstance, eye, distance - EntitySetting.NPC_SIGHT_CLEARANCE_BLOCKS);
+    }
+
+    private boolean isClear(EntityInstance entityInstance, Vector3 eye, float distance) {
+
         raycastManager.castSolidBlock(
                 entityInstance.getWorldPositionStruct().getChunkCoordinate(),
                 eye,
@@ -359,6 +383,17 @@ class NpcPerceptionBranch extends BranchPackage {
             return false;
 
         return isSeen(entityInstance, otherEntityInstance);
+    }
+
+    boolean looksRound(int resident, EntityInstance otherEntityInstance, float cryBlocks) {
+
+        EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
+
+        return npcTableStruct.isPlaced(resident)
+                && !isAsleep(resident)
+                && otherEntityInstance.getWorldHandle() == entityInstance.getWorldHandle()
+                && resolveDistanceSquared(resident, otherEntityInstance) < cryBlocks * cryBlocks
+                && isSeen(entityInstance, otherEntityInstance);
     }
 
     private boolean isBefore(EntityInstance entityInstance, float distance) {
@@ -467,6 +502,11 @@ class NpcPerceptionBranch extends BranchPackage {
     // Mind \\
 
     private void settleMind(int resident) {
+
+        if (npcTableStruct.hasErrand(resident)) {
+            npcTableStruct.setMind(resident, npcTableStruct.getErrand(resident));
+            return;
+        }
 
         if (!npcTableStruct.hasFoe(resident)) {
 
@@ -594,7 +634,7 @@ class NpcPerceptionBranch extends BranchPackage {
 
         return BiomeFieldUtility.hash01(((low ^ EntitySetting.NPC_BOND_SALT) * EngineSetting.FNV64_PRIME)
                 ^ high
-                ^ entityInstance.getWorldHandle().getSeed()
+                ^ entityInstance.getWorldHandle().getHistorySeed()
                 ^ relationManager.getRelationHandleFromRelationID(relationID).getSeed());
     }
 

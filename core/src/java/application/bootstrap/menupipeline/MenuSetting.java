@@ -22,6 +22,12 @@ public class MenuSetting {
 
     // Font Instance
     public static final String FONT_ELLIPSIS = "...";
+    public static final float FONT_FLOW_SHRINK = 0.95f;
+    public static final float FONT_FLOW_BASELINE_DROP = 0.28f;
+    public static final char FONT_CARET = '|';
+    public static final float FONT_CARET_WIDEN = 1.8f;
+    public static final float CARET_BLINK_SECONDS = 0.5f;
+    public static final int CARET_BLINK_PHASES = 2;
     public static final float FONT_LETTER_SPACING_RATIO = 0.05f;
     public static final float FONT_SPACE_ADVANCE_RATIO = 0.25f;
     public static final int FONT_GLYPH_X = 0;
@@ -52,6 +58,7 @@ public class MenuSetting {
     public static final int MAX_MASK_DEPTH = 8;
     public static final Color SPRITE_DEFAULT_COLOR = new Color(1.0f, 1.0f, 1.0f, 1.0f);
     public static final String UNIFORM_TRANSFORM = "u_transform";
+    public static final String FONT_TEXT_NONE = "";
     public static final Color FONT_DEFAULT_COLOR = new Color(1.0f, 0.0f, 0.0f, 1.0f);
     public static final float FONT_FIT_PADDING_Y_PIXELS = 2f;
 
@@ -102,6 +109,7 @@ public class MenuSetting {
     public static final String MENU_KEY_STACK = "stack";
     public static final String MENU_KEY_SPACING = "spacing";
     public static final String MENU_KEY_ALIGN = "align";
+    public static final String MENU_KEY_LINES = "lines";
     public static final String MENU_KEY_START_EXPANDED = "start_expanded";
     public static final String MENU_KEY_ON_HOVER_ENTER = "on_hover_enter";
     public static final String MENU_KEY_ON_HOVER = "on_hover";
@@ -232,9 +240,7 @@ public class MenuSetting {
     // Pause Menu
     public static final String MENU_PAUSE = "PauseMenu/Pause";
     public static final String MENU_QUIT_WARNING = "PauseMenu/QuitWarning";
-    public static final int ENTRY_QUIT_WARNING_LINE = 0;
-    public static final int QUIT_WARNING_LINES = 4;
-    public static final int QUIT_WARNING_LINE_LENGTH = 46;
+    public static final int ENTRY_QUIT_WARNING_WORDS = 0;
 
     // Photo Mode
     public static final String MENU_PHOTO_MODE = "PhotoMode/PhotoMode";
@@ -268,7 +274,11 @@ public class MenuSetting {
     public static final String HUD_PRICE_SEPARATOR = ", ";
     public static final float HUD_NEWS_SECONDS = 8f;
     public static final String HUD_WRITTEN_FORMAT = "Written in your notebook (%s)";
+    public static final String HUD_REMAINS_SEARCH_FORMAT = "%s to search, %s to drag";
+    public static final String HUD_REMAINS_RELEASE_FORMAT = "%s to let go";
     public static final String HUD_LAND_CLAIMED = "This ground is yours. Whoever rules here keeps your rent.";
+    public static final String HUD_RECIPE_LEARNED = "You know how to make this.";
+    public static final String HUD_RECIPE_FORMAT = "%s: learn how to make this.";
     public static final String HUD_BLUEPRINT_COPIED = "This design is on your drafting table.";
     public static final String HUD_BLUEPRINT_FORMAT = "%s: copy this design for your drafting table.";
 
@@ -276,27 +286,24 @@ public class MenuSetting {
     public static final String MENU_DIALOGUE = "Dialogue/Talk";
     public static final int ENTRY_DIALOGUE_SAID_NAME = 0;
     public static final int ENTRY_DIALOGUE_SAID = 1;
-    public static final int ENTRY_DIALOGUE_HEARD_NAME = 4;
-    public static final int ENTRY_DIALOGUE_HEARD = 5;
-    public static final String DIALOGUE_CARET = "_";
-    public static final float DIALOGUE_CARET_BLINK_SECONDS = 0.5f;
-    public static final int CARET_BLINK_PHASES = 2;
+    public static final int ENTRY_DIALOGUE_HEARD_NAME = 2;
+    public static final int ENTRY_DIALOGUE_HEARD = 3;
     public static final float DIALOGUE_END_SECONDS = 2f;
-    public static final int DIALOGUE_HEARD_LINES = 3;
-    public static final int DIALOGUE_LINE_LENGTH = 58;
     public static final String DIALOGUE_PLAYER_NAME = "You";
+    public static final String DIALOGUE_PLAYER_SAID = "You said";
     public static final float DIALOGUE_REACH_BLOCKS = 3.5f;
-    public static final int DIALOGUE_SAID_LINES = 3;
-    public static final int DIALOGUE_TYPED_MAX_LENGTH = 96;
+    public static final int DIALOGUE_TYPED_MAX_LENGTH = 160;
+    public static final String DIALOGUE_PROMPT = "Type what you want to say, then press Enter.";
+    public static final Color DIALOGUE_PROMPT_COLOR = new Color(0.55f, 0.45f, 0.33f, 1f);
 
     // Dialogue Quick Replies
-    public static final int ENTRY_DIALOGUE_REPLIES = 8;
-    public static final int ENTRY_DIALOGUE_FLIP_LABEL = 10;
+    public static final int ENTRY_DIALOGUE_REPLIES = 4;
+    public static final int ENTRY_DIALOGUE_FLIP_LABEL = 6;
     public static final String MENU_DIALOGUE_REPLY_ROW = "Dialogue/reply_row";
     public static final String ELEMENT_DIALOGUE_REPLY_LABEL = "reply_label";
     public static final int DIALOGUE_REPLY_ROWS = 3;
-    public static final String DIALOGUE_FLIP_TO_REPLIES = "Replies";
-    public static final String DIALOGUE_FLIP_TO_TYPING = "Type";
+    public static final String DIALOGUE_FLIP_TO_REPLIES = "Quick Replies";
+    public static final String DIALOGUE_FLIP_TO_TYPING = "Type Instead";
     public static final Color DIALOGUE_REPLY_MARKED_COLOR = new Color(0.463f, 0.086f, 0.071f, 1f);
 
     // Shop
@@ -410,8 +417,6 @@ public class MenuSetting {
 
     // Character Creator Name
     public static final int CREATOR_NAME_MAX_LENGTH = 24;
-    public static final String CREATOR_NAME_CARET = "|";
-    public static final float CREATOR_CARET_BLINK_SECONDS = 0.5f;
     public static final String CREATOR_STATUS_NAME_EMPTY = "Give your character a name";
     public static final String CREATOR_STATUS_NAME_TAKEN = "That name is already taken";
 
@@ -584,6 +589,7 @@ public class MenuSetting {
     public static final String SETTINGS_BINDING_WALK = "Walk";
     public static final String SETTINGS_BINDING_SPRINT = "Sprint / Aim";
     public static final String SETTINGS_BINDING_ACTIVATE = "Activate / Place";
+    public static final String SETTINGS_BINDING_DRAG = "Drag Body";
     public static final String SETTINGS_BINDING_BLOCK = "Block";
     public static final String SETTINGS_BINDING_INVENTORY = "Inventory";
     public static final String SETTINGS_BINDING_NOTEBOOK = "Notebook";
@@ -654,6 +660,7 @@ public class MenuSetting {
     public static final String MENU_INVENTORY_BAG_LIST = "Inventory/BagList";
     public static final String MENU_INVENTORY_CHEST = "Inventory/Chest";
     public static final String MENU_INVENTORY_CHEST_LIST = "Inventory/ChestList";
+    public static final String MENU_INVENTORY_STATION = "Inventory/Station";
     public static final String MENU_INVENTORY_EQUIPMENT_SLOT = "Inventory/equipment_slot";
     public static final String MENU_INVENTORY_RING_SLOT = "Inventory/ring_slot";
     public static final String MENU_INVENTORY_LIST_HEADER = "Inventory/list_header";
@@ -663,6 +670,7 @@ public class MenuSetting {
     public static final String MENU_INVENTORY_STAT_ROW = "Inventory/stat_row";
     public static final String MENU_INVENTORY_DETAIL_TITLE = "Inventory/detail_title";
     public static final String MENU_INVENTORY_DETAIL_LINE = "Inventory/detail_line";
+    public static final String MENU_INVENTORY_DETAIL_TEXT = "Inventory/detail_text";
 
     // Inventory Entry Points
     public static final int ENTRY_INVENTORY_BACKPACK_SLOT = 0;
@@ -677,6 +685,7 @@ public class MenuSetting {
     public static final int ENTRY_CONTAINER_TITLE = 0;
     public static final int ENTRY_CONTAINER_WEIGHT = 1;
     public static final int ENTRY_CONTAINER_TOGGLE_LABEL = 2;
+    public static final int ENTRY_STATION_NOTE = 2;
     public static final int ENTRY_CONTAINER_HINT = 3;
     public static final int ENTRY_CONTAINER_AREA = 4;
     public static final int ENTRY_LIST_TITLE = 0;
@@ -711,10 +720,15 @@ public class MenuSetting {
     public static final String INVENTORY_FORMAT_ITEM_SKILL = "Trains %s";
     public static final String INVENTORY_FORMAT_ITEM_KIND = "%s  -  %s";
     public static final String INVENTORY_FORMAT_ITEM_SPACE = "Holds %d x %d x %d";
-    public static final String INVENTORY_FORMAT_ITEM_SIZE = "Size %d x %d x %d";
-    public static final String INVENTORY_FORMAT_ITEM_WEIGHT = "Weight %.1f kg";
+    public static final String INVENTORY_FORMAT_ITEM_WEIGHT = "Weight %.2f kg  -  size %d x %d x %d";
     public static final String INVENTORY_FORMAT_ITEM_STACK = "Stack %d / %d";
     public static final String INVENTORY_FORMAT_ITEM_TOOL = "%s  -  tier %d";
+    public static final String INVENTORY_FORMAT_ITEM_MAKEUP = "Made of %s";
+    public static final String INVENTORY_FORMAT_ITEM_ATOMS = "Atoms: %s";
+    public static final String INVENTORY_FORMAT_ITEM_PURE = "%s (%s)";
+    public static final int INVENTORY_ITEM_SHARES_LISTED = 3;
+    public static final String INVENTORY_ITEM_SHARE_SEPARATOR = ", ";
+    public static final String INVENTORY_FORMAT_ITEM_SHARE = "%.0f%% %s";
     public static final String INVENTORY_TEXT_NONE = "";
     public static final String INVENTORY_FORMAT_CLOSE_HINT = "%s or %s to close";
     public static final String INVENTORY_FORMAT_CHEST_HINT = "Drag beside it to tilt and turn it  -  scroll to zoom"
@@ -734,6 +748,77 @@ public class MenuSetting {
     public static final String INVENTORY_STAT_SECTION_LOAD = "Load";
     public static final String INVENTORY_STAT_CARRIED = "Carried";
     public static final String INVENTORY_STAT_ITEMS_WORN = "Items Worn";
+
+    // Workshop Menus
+    public static final String MENU_WORKSHOP = "Workshop/Workshop";
+    public static final String MENU_WORKSHOP_TAB = "Workshop/workshop_tab";
+    public static final String MENU_WORKSHOP_RECIPE_ROW = "Workshop/recipe_row";
+    public static final String MENU_WORKSHOP_ITEM_ROW = "Workshop/item_row";
+    public static final String MENU_WORKSHOP_NOTICE = "Workshop/workshop_notice";
+    public static final String MENU_WORKSHOP_TITLE_ROW = "Workshop/title_row";
+    public static final String MENU_WORKSHOP_MATERIAL_ROW = "Workshop/material_row";
+    public static final String MENU_WORKSHOP_STEP_ROW = "Workshop/step_row";
+    public static final String MENU_WORKSHOP_COUNT_ROW = "Workshop/count_row";
+    public static final String MENU_WORKSHOP_LOOK_ROW = "Workshop/look_row";
+
+    // Workshop Entry Points
+    public static final int ENTRY_WORKSHOP_TABS = 0;
+    public static final int ENTRY_WORKSHOP_LIST = 1;
+    public static final int ENTRY_WORKSHOP_DETAILS = 2;
+    public static final int ENTRY_WORKSHOP_MAIN_BUTTON = 3;
+    public static final int ENTRY_WORKSHOP_MAIN_LABEL = 4;
+    public static final int ENTRY_WORKSHOP_HAND_BUTTON = 5;
+    public static final int ENTRY_WORKSHOP_HAND_LABEL = 6;
+
+    // Workshop Elements
+    public static final String ELEMENT_WORKSHOP_TAB_LABEL = "tab_label";
+    public static final String ELEMENT_WORKSHOP_ROW_ICON = "row_icon";
+    public static final String ELEMENT_WORKSHOP_ROW_NAME = "row_name";
+    public static final String ELEMENT_WORKSHOP_ROW_STATE = "row_state";
+    public static final String ELEMENT_WORKSHOP_ROW_LOWER = "row_lower";
+    public static final String ELEMENT_WORKSHOP_ROW_RAISE = "row_raise";
+
+    // Workshop Values
+    public static final float WORKSHOP_REFRESH_SECONDS = 0.25f;
+    public static final long WORKSHOP_SIGNATURE_PRIME = 1_000_003L;
+    public static final float WORKSHOP_RUB_DISTANCE = 0.05f;
+    public static final float WORKSHOP_RUB_SECONDS = 0.28f;
+    public static final String WORKSHOP_LOOK_BACK = "-";
+
+    // Workshop Colors
+    public static final Color WORKSHOP_TAB_ACTIVE_COLOR = new Color(1f, 1f, 1f, 1f);
+    public static final Color WORKSHOP_TAB_ACTIVE_LABEL_COLOR = new Color(0.463f, 0.086f, 0.071f, 1f);
+    public static final Color WORKSHOP_IDLE_COLOR = new Color(0.5f, 0.5f, 0.5f, 0.8f);
+    public static final Color WORKSHOP_CHOSEN_COLOR = new Color(1f, 0.86f, 0.55f, 1f);
+    public static final Color WORKSHOP_LACKING_ROW_COLOR = new Color(0.62f, 0.62f, 0.62f, 1f);
+    public static final Color WORKSHOP_LACKING_COLOR = new Color(1f, 0.45f, 0.36f, 1f);
+
+    // Workshop Text
+    public static final String WORKSHOP_TAB_MAKE = "Make";
+    public static final String WORKSHOP_TAB_MEND = "Repair";
+    public static final String WORKSHOP_TAB_PART = "Take Apart";
+    public static final String WORKSHOP_ACTION_MAKE = "Make";
+    public static final String WORKSHOP_ACTION_MEND = "Repair";
+    public static final String WORKSHOP_ACTION_PART = "Take Apart";
+    public static final String WORKSHOP_ACTION_STOP = "Stop";
+    public static final String WORKSHOP_ACTION_BY_HAND = "By Hand";
+    public static final String WORKSHOP_ACTION_FOR_ME = "Do It for Me";
+    public static final String WORKSHOP_HEADER_READY = "Ready to Make";
+    public static final String WORKSHOP_HEADER_LACKING = "Something Missing";
+    public static final String WORKSHOP_HEADER_LOCKED = "Not Learned Yet";
+    public static final String WORKSHOP_HEADER_NOTHING_WORN = "Nothing here is worn.";
+    public static final String WORKSHOP_HEADER_NOTHING_TO_PART = "Nothing here to take apart.";
+    public static final String WORKSHOP_TEXT_READY = "Ready";
+    public static final String WORKSHOP_TEXT_CHOOSE = "Pick something from the list.";
+    public static final String WORKSHOP_TEXT_HINT = "Drag materials onto it, then drag the tool across them";
+    public static final String WORKSHOP_FORMAT_TIMES = "x%d";
+    public static final String WORKSHOP_FORMAT_NEEDS = "Needs %s";
+    public static final String WORKSHOP_FORMAT_CONDITION = "%.0f%%";
+    public static final String WORKSHOP_FORMAT_BACK = "%d back";
+    public static final String WORKSHOP_FORMAT_KILOGRAMS = "%.1f of %.1f kg";
+    public static final String WORKSHOP_FORMAT_COUNT = "%d of %d";
+    public static final String WORKSHOP_FORMAT_TOOL_STEP = "%d. %s at the %s with the %s";
+    public static final String WORKSHOP_FORMAT_STEP = "%d. %s at the %s";
 
     // Character Sheet Menus
     public static final String MENU_CHARACTER = "Character/Sheet";

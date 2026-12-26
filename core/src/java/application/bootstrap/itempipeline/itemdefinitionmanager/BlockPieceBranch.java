@@ -18,6 +18,7 @@ import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
+import application.bootstrap.universepipeline.substancemanager.SubstanceManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import engine.root.BranchPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -26,10 +27,11 @@ class BlockPieceBranch extends BranchPackage {
 
     /*
      * Builds the block piece of a breakable block: the small item a broken sub-block becomes, a cube BLOCK_PIECE_SIZE
-     * sub-voxels wide drawn with the block's item texture, stacking up to BLOCK_PIECE_STACK_SIZE. A piece only ever
-     * lives in a container; in the world it is a sub-block again. A content piece — the ore, rock or root a whole block
-     * hands out in place of its own pieces — is built the same way from the content's item texture, but builds nothing
-     * back. Every model is generated here and registered as a mesh under the piece's own item name.
+     * sub-voxels wide drawn with the block's item texture, stacking up to BLOCK_PIECE_STACK_SIZE. It is made of what
+     * the block is and weighs by how dense that is. A piece only ever lives in a container; in the world it is a
+     * sub-block again. A content piece — the ore, rock or root a whole block hands out in place of its own pieces — is
+     * built the same way from the content's item texture, only a fist-sized lump of it, and builds nothing back. Every
+     * model is generated here and registered as a mesh under the piece's own item name.
      */
 
     // Internal
@@ -37,6 +39,7 @@ class BlockPieceBranch extends BranchPackage {
     private SubVoxelManager subVoxelManager;
     private MaterialManager materialManager;
     private ItemCategoryManager itemCategoryManager;
+    private SubstanceManager substanceManager;
 
     // Internal \\
 
@@ -48,6 +51,7 @@ class BlockPieceBranch extends BranchPackage {
         this.subVoxelManager = get(SubVoxelManager.class);
         this.materialManager = get(MaterialManager.class);
         this.itemCategoryManager = get(ItemCategoryManager.class);
+        this.substanceManager = get(SubstanceManager.class);
     }
 
     // Build \\
@@ -63,6 +67,8 @@ class BlockPieceBranch extends BranchPackage {
                 blockHandle.getLocalName(),
                 blockHandle.getItemTextureName(),
                 ItemSetting.BLOCK_PIECE_DESCRIPTION,
+                blockHandle.getMakeup(),
+                ItemSetting.BLOCK_PIECE_VOLUME_LITERS,
                 blockHandle.getBlockID());
     }
 
@@ -77,6 +83,8 @@ class BlockPieceBranch extends BranchPackage {
                 contentHandle.getDisplayName(),
                 contentHandle.getItemTextureName(),
                 ContentSetting.CONTENT_PIECE_DESCRIPTION,
+                contentHandle.getMakeup(),
+                ItemSetting.CONTENT_PIECE_VOLUME_LITERS,
                 ItemSetting.BLOCK_PIECE_NONE);
     }
 
@@ -85,6 +93,8 @@ class BlockPieceBranch extends BranchPackage {
             String localName,
             String itemTextureName,
             String description,
+            ValueMapStruct makeupValueMapStruct,
+            float volumeLiters,
             short blockID) {
 
         SubVoxelModelStruct subVoxelModelStruct = buildModel(itemTextureName);
@@ -98,7 +108,8 @@ class BlockPieceBranch extends BranchPackage {
                 localName,
                 description,
                 itemCategoryManager.getItemCategoryIDFromItemCategoryName(ItemSetting.ITEM_CATEGORY_MATERIAL),
-                ItemSetting.BLOCK_PIECE_WEIGHT,
+                volumeLiters * substanceManager.resolveDensity(makeupValueMapStruct),
+                makeupValueMapStruct,
                 true,
                 ItemSetting.ITEM_SHATTERS_NONE,
                 null,
@@ -128,7 +139,8 @@ class BlockPieceBranch extends BranchPackage {
                 ItemSetting.ITEM_COIN_NONE,
                 new ObjectArrayList<>(),
                 null,
-                ItemSetting.ITEM_CLAIM_NONE);
+                ItemSetting.ITEM_CLAIM_NONE,
+                ItemSetting.ITEM_TEACHES_NONE);
 
         ItemDefinitionHandle itemDefinitionHandle = create(ItemDefinitionHandle.class);
 

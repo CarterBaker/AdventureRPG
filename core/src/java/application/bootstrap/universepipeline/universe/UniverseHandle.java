@@ -35,6 +35,18 @@ public class UniverseHandle extends HandlePackage {
         return universeData.getScale();
     }
 
+    public long getSeed() {
+        return universeData.getSeed();
+    }
+
+    public long getHistorySeed() {
+        return universeData.getHistorySeed();
+    }
+
+    public ObjectArrayList<StarSystemStruct> getStarSystems() {
+        return universeData.getStarSystems();
+    }
+
     public ObjectArrayList<String> getPlanetNames() {
         return universeData.getPlanetNames();
     }

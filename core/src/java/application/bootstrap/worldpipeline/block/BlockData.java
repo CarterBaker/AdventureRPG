@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.block;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
+import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
 import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.DataPackage;
@@ -12,8 +13,8 @@ public class BlockData extends DataPackage {
      * Immutable block definition. Viscosity is required for liquid blocks, and
      * natural marks blocks that receive the edge bevel and vertex jitter;
      * artificial blocks always meet their neighbors flat. A breakable solid
-     * block names the tool that breaks it and the item texture its block
-     * piece is drawn with. Every face also carries its texture's average
+     * block names the tool that breaks it, the item texture its block piece is
+     * drawn with and the substances it is made of. Every face also carries its texture's average
      * albedo, the color terrain drawn without textures stands in with. A block
      * that melts names the warmth it melts above and how many eighths of it go
      * for every degree over a day.
@@ -39,6 +40,7 @@ public class BlockData extends DataPackage {
 
     // Piece
     private final String itemTextureName;
+    private final ValueMapStruct makeupValueMapStruct;
 
     // Physics
     private final float viscosity;
@@ -65,6 +67,7 @@ public class BlockData extends DataPackage {
             short requiredToolTypeID,
             int durability,
             String itemTextureName,
+            ValueMapStruct makeupValueMapStruct,
             float viscosity,
             float meltTemperature,
             float meltRate,
@@ -92,6 +95,7 @@ public class BlockData extends DataPackage {
         this.durability = durability;
 
         this.itemTextureName = itemTextureName;
+        this.makeupValueMapStruct = makeupValueMapStruct;
 
         this.viscosity = viscosity;
         this.meltTemperature = meltTemperature;
@@ -164,6 +168,10 @@ public class BlockData extends DataPackage {
 
     public boolean hasPiece() {
         return !itemTextureName.isEmpty();
+    }
+
+    public ValueMapStruct getMakeup() {
+        return makeupValueMapStruct;
     }
 
     public float getViscosity() {

@@ -204,7 +204,8 @@ Code fires a deed by name. The data decides what it is worth.
   `threatened`; by seeing to what somebody asked for, `quest_complete`, and wanting nothing for it, `favor_earned` and
   `charity`; by buying a shop or land (`shop_bought`, `land_bought`), being raised by somebody (`recruited`, `knighted`,
   `title_granted`, `ordained`, `crowned`), and killing a king with nobody noticing (`king_slain_unseen`) (`Rank.md`).
-- **Defined, waiting for crafting:** `crafted_item_sold`.
+- **By crafting:** `item_crafted` for each thing finished, `crafted_item_sold` in place of `item_sold` for gear of one's
+  own making.
 - **Kills shift morality against the victim's.** Killing the good darkens you, and killing the wicked lightens you.
 
 ---
@@ -275,7 +276,7 @@ through the race's genders, and an NPC's gender is drawn from its spawn.
 
 - **Health is hidden.** It is kept as a share of full health, so max health can change without healing or hurting.
 - **Damage types.** `assets/damagetypes/DamageTypes.arpg` lists them, and each says whether armor applies and whether
-  it bleeds. Weapons name each attack's `damage_type`; thrown items hit blunt.
+  it bleeds, and how well it severs (`Remains.md`). Weapons name each attack's `damage_type`; thrown items hit blunt.
 
 | Type | Armor | Bleeds |
 |---|---|---|
@@ -412,7 +413,7 @@ being of the world feels for a player is the world's memory's (`Save.md`).
 
 ## 17. Not yet built
 
-Crafting and repair; the Blacksmith's profession waits for them. Hard and easy mode, marriage and houses come later.
+Hard and easy mode, marriage and houses come later.
 
 ---
 

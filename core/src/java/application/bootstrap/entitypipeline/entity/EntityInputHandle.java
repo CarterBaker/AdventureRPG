@@ -39,6 +39,7 @@ public class EntityInputHandle extends HandlePackage {
     // Actions
     private boolean primaryAction;
     private boolean activateAction;
+    private boolean dragAction;
     private boolean aimAction;
     private boolean throwAction;
     private boolean blockAction;
@@ -86,7 +87,7 @@ public class EntityInputHandle extends HandlePackage {
 
         forward = back = left = right = false;
         jump = walk = sprint = strafe = false;
-        primaryAction = activateAction = false;
+        primaryAction = activateAction = dragAction = false;
         aimAction = throwAction = blockAction = attackAction = false;
         attackDirection = guardDirection = CombatDirection.NEUTRAL;
     }
@@ -171,6 +172,14 @@ public class EntityInputHandle extends HandlePackage {
 
     public void setActivateAction(boolean v) {
         activateAction = v;
+    }
+
+    public boolean isDragAction() {
+        return dragAction;
+    }
+
+    public void setDragAction(boolean v) {
+        dragAction = v;
     }
 
     public boolean isAimAction() {

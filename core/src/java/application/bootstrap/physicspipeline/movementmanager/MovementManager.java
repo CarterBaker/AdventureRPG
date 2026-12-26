@@ -139,6 +139,8 @@ public class MovementManager extends ManagerPackage {
             swimBranch.calculate(movement, entityInstance);
         else if (climbing)
             vehicleRiderSystem.climb(movement, entityInstance);
+        else if (vehicleRiderSystem.isWeightless(entityInstance))
+            vehicleRiderSystem.drift(movement, entityInstance);
         else
             gravityBranch.calculate(movement, entityInstance, jumpHeight);
 
@@ -199,6 +201,10 @@ public class MovementManager extends ManagerPackage {
         hazardBranch.update(entityInstance, false, false, true, false);
         exposureBranch.update(entityInstance, false, false);
         movementSoundBranch.update(entityInstance, false, false, true, false);
+    }
+
+    public boolean isUnderwater(EntityInstance entityInstance) {
+        return swimBranch.refresh(entityInstance) && swimBranch.isEyeSubmerged(entityInstance);
     }
 
     public void fly(EntityInstance entityInstance) {

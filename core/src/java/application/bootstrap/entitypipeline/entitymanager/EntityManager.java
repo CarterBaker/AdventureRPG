@@ -35,20 +35,21 @@ public class EntityManager extends ManagerPackage {
     /*
      * Owns the entity template palette and drives the entity bootstrap
      * pipeline. Handles on-demand template loading and provides the
-     * spawnEntity() factory for creating runtime EntityInstances from
-     * template handles, in a random chunk of the world given or at a place
-     * given, each one entering combat and progression as it spawns, starting
-     * at the first level, and despawnEntity(), its mirror, which takes the
-     * entity out of both and off every vehicle. rerollEntity() rolls an
-     * existing instance again in place — a new random chunk where people
-     * could live and the sun is up, size, weight, progression started over,
-     * nothing carried but its template's outfit, its template's race in its
-     * default gender and appearance — for anything that holds the instance by
-     * reference and cannot swap in a new one. dressEntity() puts on whatever
-     * its loot tables draw. createPuppet() makes an entity that is only ever
-     * drawn — a recording's actor — and never enters combat or progression.
-     * Owns EntityRenderSystem, the one way characters are drawn, so rendering
-     * itself never reaches into entities or items.
+     * spawnEntity() factory for creating runtime EntityInstances from template
+     * handles, in a random chunk of the world given or at a place given, each
+     * one entering combat and progression as it spawns, starting at the first
+     * level, and despawnEntity(), its mirror, which takes the entity out of
+     * both and off every vehicle. rerollEntity() rolls an existing instance
+     * again in place — a new random chunk where people could live and the sun
+     * is up, size, weight, progression started over, nothing carried but its
+     * template's outfit, its template's race in its default gender and
+     * appearance — for anything that holds the instance by reference and cannot
+     * swap in a new one. dressEntity() puts on whatever its loot tables draw.
+     * createPuppet() makes an entity that is only ever drawn — a recording's
+     * actor — and never enters combat or progression, and createLikeness() one
+     * that looks just like another, as each piece of a body that has come apart
+     * does. Owns EntityRenderSystem, the one way characters are drawn, so
+     * rendering itself never reaches into entities or items.
      */
 
     // Internal
@@ -204,13 +205,27 @@ public class EntityManager extends ManagerPackage {
         progressionManager.addBeing(entityInstance);
         progressionManager.resetBeing(entityInstance, ProgressionSetting.IDENTITY_NONE);
 
+        registerTextures(entityInstance);
+
+        return entityInstance;
+    }
+
+    public void registerTextures(EntityInstance entityInstance) {
+
+        long chunkCoordinate = entityInstance.getWorldPositionStruct().getChunkCoordinate();
+        Vector3 position = entityInstance.getWorldPositionStruct().getPosition();
         float x = Coordinate2Long.unpackX(chunkCoordinate) * (float) EngineSetting.CHUNK_SIZE + position.x;
         float z = Coordinate2Long.unpackY(chunkCoordinate) * (float) EngineSetting.CHUNK_SIZE + position.z;
 
         entityInstance.setTextureUser(
                 textureManager.registerTextureUser(entityInstance.getTextureTiles().getTileIDs(), x, z, x, z));
+    }
 
-        return entityInstance;
+    public void releaseTextures(EntityInstance entityInstance) {
+
+        textureManager.removeTextureUser(entityInstance.getTextureUser());
+        entityInstance.getTextureTiles().clear();
+        entityInstance.setTextureUser(EngineSetting.INDEX_NOT_FOUND);
     }
 
     public EntityInstance createPuppet(
@@ -218,8 +233,15 @@ public class EntityManager extends ManagerPackage {
             WorldHandle worldHandle,
             long chunkCoordinate,
             Vector3 position) {
+        return createPuppet(entityHandle.getEntityData(), worldHandle, chunkCoordinate, position);
+    }
 
-        EntityData entityData = entityHandle.getEntityData();
+    public EntityInstance createPuppet(
+            EntityData entityData,
+            WorldHandle worldHandle,
+            long chunkCoordinate,
+            Vector3 position) {
+
         EntityInstance entityInstance = create(EntityInstance.class);
 
         entityInstance.constructor(
@@ -234,13 +256,31 @@ public class EntityManager extends ManagerPackage {
         return entityInstance;
     }
 
+    public EntityInstance createLikeness(EntityInstance sourceEntityInstance) {
+
+        EntityInstance entityInstance = createPuppet(
+                sourceEntityInstance.getEntityData(),
+                sourceEntityInstance.getWorldHandle(),
+                sourceEntityInstance.getWorldPositionStruct().getChunkCoordinate(),
+                new Vector3(sourceEntityInstance.getWorldPositionStruct().getPosition()));
+
+        entityInstance.setRaceData(sourceEntityInstance.getRaceData());
+        entityInstance.setSize(new Vector3(sourceEntityInstance.getSize()));
+        entityInstance.setWeight(sourceEntityInstance.getWeight());
+        entityInstance.setGenderID(sourceEntityInstance.getGenderID());
+
+        if (entityInstance.hasAppearance())
+            entityInstance.getAppearanceHandle().copyLook(sourceEntityInstance.getAppearanceHandle());
+
+        return entityInstance;
+    }
+
     public void despawnEntity(EntityInstance entityInstance) {
 
         combatManager.removeCombatant(entityInstance);
         progressionManager.removeBeing(entityInstance);
         vehicleManager.releaseEntity(entityInstance);
-        textureManager.removeTextureUser(entityInstance.getTextureUser());
-        entityInstance.setTextureUser(EngineSetting.INDEX_NOT_FOUND);
+        releaseTextures(entityInstance);
     }
 
     public void rerollEntity(EntityInstance entityInstance) {

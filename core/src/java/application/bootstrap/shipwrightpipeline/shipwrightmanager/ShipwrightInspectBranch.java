@@ -3,9 +3,9 @@ package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipFurnitureStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipMachine;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipOpening;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPickStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
@@ -72,9 +72,9 @@ class ShipwrightInspectBranch extends BranchPackage {
                         shipPickStruct))
             return;
 
-        for (int i = 0; i < ShipDrive.VALUES.length; i++)
-            if (pickCells(shipwrightSessionInstance, ShipwrightTool.FURNITURE, ShipDrive.VALUES[i].toItem(),
-                    shipBlueprintStruct.getDrives(ShipDrive.VALUES[i]), deck, x, z, shipPickStruct))
+        for (int i = 0; i < ShipMachine.VALUES.length; i++)
+            if (pickCells(shipwrightSessionInstance, ShipwrightTool.FURNITURE, ShipMachine.VALUES[i].toItem(),
+                    shipBlueprintStruct.getMachines(ShipMachine.VALUES[i]), deck, x, z, shipPickStruct))
                 return;
 
         if (pickCells(shipwrightSessionInstance, ShipwrightTool.OPENINGS, ShipOpening.DOOR.ordinal(),
@@ -91,6 +91,8 @@ class ShipwrightInspectBranch extends BranchPackage {
                 || pickCells(shipwrightSessionInstance, ShipwrightTool.STAIRS, ShipClimb.STAIR.ordinal(),
                         shipBlueprintStruct.getStairs(), deck,
                         x, z, shipPickStruct)
+                || pickCells(shipwrightSessionInstance, ShipwrightTool.STAIRS, ShipClimb.RAMP.ordinal(),
+                        shipBlueprintStruct.getRamps(), deck, x, z, shipPickStruct)
                 || pickCells(shipwrightSessionInstance, ShipwrightTool.OPENINGS, ShipOpening.HATCH.ordinal(),
                         shipBlueprintStruct.getHatches(),
                         deck, x, z, shipPickStruct)
@@ -238,15 +240,15 @@ class ShipwrightInspectBranch extends BranchPackage {
     private void resolveItemFootprint(int item, int x, int z, int spin, ShipPickStruct outShipPickStruct) {
 
         int fittings = ShipwrightSetting.SHIP_FITTING_OCTANTS;
-        ShipDrive drive = ShipDrive.ofItem(item);
+        ShipMachine shipMachine = ShipMachine.ofItem(item);
 
         if (item == ShipwrightSetting.SHIPWRIGHT_ITEM_HELM || item == ShipwrightSetting.SHIPWRIGHT_ITEM_CONSOLE) {
             outShipPickStruct.setFootprint(x, z, x + 1, z + fittings);
             return;
         }
 
-        if (drive != null) {
-            outShipPickStruct.setFootprint(x, z, x + drive.getSize(), z + drive.getSize());
+        if (shipMachine != null) {
+            outShipPickStruct.setFootprint(x, z, x + shipMachine.getSpanX(spin), z + shipMachine.getSpanZ(spin));
             return;
         }
 
@@ -320,6 +322,12 @@ class ShipwrightInspectBranch extends BranchPackage {
 
         if (option == ShipClimb.BOARDING.ordinal()) {
             outShipPickStruct.setFootprint(x, z, x + width, z + 1);
+            return;
+        }
+
+        if (option == ShipClimb.RAMP.ordinal()) {
+            outShipPickStruct.setFootprint(x, z, x + ShipwrightHullBranch.resolveRampSpanX(spin),
+                    z + ShipwrightHullBranch.resolveRampSpanZ(spin));
             return;
         }
 

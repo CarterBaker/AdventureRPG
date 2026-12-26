@@ -15,6 +15,7 @@ import application.bootstrap.worldpipeline.grid.GridInstance;
 import engine.assets.image.Pixmap;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.matrices.Matrix3Double;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector3Double;
@@ -24,14 +25,17 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class SpaceBufferSystem extends SystemPackage {
 
     /*
-     * Hands the sky every planet of the star system as a grid's camera sees
-     * it. Each body goes into the grid's SpaceData UBO, the farthest first so
-     * a nearer one covers it: where it stands in its own radii, which way its
-     * sun lies, how bright a point it makes from afar, the color of its air
-     * and the turn that finds a place on its ground. With them go the rings of
+     * Hands the sky every planet of the star system, and every moon with a
+     * ground of its own, as a grid's camera sees it. Each body goes into the
+     * grid's SpaceData UBO, the farthest first so a nearer one covers it:
+     * where it stands in its own radii, those swollen while it is far, which
+     * way its sun lies, how bright a point it makes from afar, none at all
+     * from out among the stars, the color of its air and the turn that finds a
+     * place on its ground, marked on a moon of the planet the grid stands on,
+     * whose picture its globe gives way to there. With them go the rings of
      * whichever ringed planet stands largest and the ground painted under a
      * ship near one. The overviews of every planet share one texture, a row to
-     * a planet, its six faces side by side.
+     * a body, its six faces side by side, made anew for each star system.
      */
 
     // Internal
@@ -105,10 +109,11 @@ class SpaceBufferSystem extends SystemPackage {
         int side = WorldSetting.WORLD_MAP_PAGE_TEXELS;
         int width = side * WorldSetting.GLOBE_FACE_COUNT;
 
-        if (globeTexture == EngineSetting.GL_HANDLE_NONE)
-            this.globeTexture = textureManager.createTexture2D(
-                    width, side * UniverseSetting.SPACE_MAX_BODIES,
-                    EngineSetting.GL_CLAMP_TO_EDGE, EngineSetting.GL_LINEAR);
+        if (globeTexture != EngineSetting.GL_HANDLE_NONE)
+            textureManager.deleteTexture2D(globeTexture);
+
+        this.globeTexture = textureManager.createTexture2D(
+                width, side * spaceBodyStructs.size(), EngineSetting.GL_CLAMP_TO_EDGE, EngineSetting.GL_LINEAR);
 
         for (int i = 0; i < spaceBodyStructs.size(); i++) {
 
@@ -126,11 +131,15 @@ class SpaceBufferSystem extends SystemPackage {
             ObjectArrayList<SpaceBodyStruct> spaceBodyStructs,
             SpaceFrameStruct spaceFrameStruct,
             SpaceBodyStruct homeSpaceBodyStruct,
-            SpaceGroundBranch spaceGroundBranch) {
+            SpaceGroundBranch spaceGroundBranch,
+            double lightYear) {
 
         sort(spaceBodyStructs, spaceFrameStruct);
         ringPlace.set(0f, 0f, 0f, UniverseSetting.SPACE_BODY_NONE);
 
+        float shown = 1f - CurveUtility.smoothstep(
+                UniverseSetting.STAR_SIGHT_FIRST_LIGHT_YEARS, UniverseSetting.STAR_SIGHT_LAST_LIGHT_YEARS,
+                (float) (spaceFrameStruct.getPlace().length() / lightYear));
         double ringReach = UniverseSetting.SPACE_RING_FARTHEST_RADII;
         int homeSlot = 0;
         int groundSlot = UniverseSetting.SPACE_BODY_NONE;
@@ -142,7 +151,8 @@ class SpaceBufferSystem extends SystemPackage {
             PlanetRingStruct[] planetRingStructs = spaceBodyStruct.getWorldHandle().getRings();
             double reach = sortedDistances[slot] / spaceBodyStruct.getRadius();
 
-            packBody(slot, spaceBodyStruct, spaceFrameStruct);
+            packBody(slot, spaceBodyStruct, spaceFrameStruct, spaceBodyStruct.getParent() == homeSpaceBodyStruct,
+                    shown);
 
             if (spaceBodyStruct == homeSpaceBodyStruct)
                 homeSlot = slot;
@@ -182,17 +192,23 @@ class SpaceBufferSystem extends SystemPackage {
         }
     }
 
-    private void packBody(int slot, SpaceBodyStruct spaceBodyStruct, SpaceFrameStruct spaceFrameStruct) {
+    private void packBody(
+            int slot,
+            SpaceBodyStruct spaceBodyStruct,
+            SpaceFrameStruct spaceFrameStruct,
+            boolean homeMoon,
+            float shown) {
 
         Matrix3Double basis = spaceFrameStruct.getBasis();
-        double radius = spaceBodyStruct.getRadius();
+        double radius = spaceBodyStruct.getRadius()
+                * SpaceFrameUtility.resolveSwell(sortedDistances[slot] / spaceBodyStruct.getRadius());
         Vector3Double place = spaceBodyStruct.getPlace();
         PlanetAtmosphereStruct planetAtmosphereStruct = spaceBodyStruct.getWorldHandle().getAtmosphere();
 
         offsetScratch.set(place).subtract(spaceFrameStruct.getPlace());
         turnInto(basis, offsetScratch, 1.0 / radius, spaceBodyStruct.getBodyIndex(), places[slot]);
         turnInto(basis, place, -1.0 / spaceBodyStruct.getStarDistance(),
-                resolvePointLight(sortedDistances[slot], spaceBodyStruct), suns[slot]);
+                resolvePointLight(sortedDistances[slot], spaceBodyStruct, shown), suns[slot]);
 
         Vector3 scattering = planetAtmosphereStruct.getScattering();
         float strongest = Math.max(
@@ -201,19 +217,19 @@ class SpaceBufferSystem extends SystemPackage {
 
         airs[slot].set(scattering.x / strongest, scattering.y / strongest, scattering.z / strongest,
                 Math.min(1f, planetAtmosphereStruct.getSkyThickness()));
-        packTurn(slot * EngineSetting.AXIS_COUNT, basis, spaceBodyStruct.getGlobe());
+        packTurn(slot * EngineSetting.AXIS_COUNT, basis, spaceBodyStruct.getGlobe(), homeMoon ? 1f : 0f);
     }
 
-    private float resolvePointLight(double distance, SpaceBodyStruct spaceBodyStruct) {
+    private float resolvePointLight(double distance, SpaceBodyStruct spaceBodyStruct, float shown) {
 
         double seen = spaceBodyStruct.getRadius() / (distance * spaceBodyStruct.getStarDistance());
 
-        return (float) Math.clamp(
+        return shown * (float) Math.clamp(
                 Math.pow(seen * UniverseSetting.SPACE_POINT_REFERENCE_METERS, UniverseSetting.SPACE_POINT_EXPONENT),
                 UniverseSetting.SPACE_POINT_FAINTEST, UniverseSetting.SPACE_POINT_BRIGHTEST);
     }
 
-    private void packTurn(int row, Matrix3Double basis, Matrix3Double globe) {
+    private void packTurn(int row, Matrix3Double basis, Matrix3Double globe, float mark) {
         for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
 
             int column = axis * EngineSetting.AXIS_COUNT;
@@ -221,7 +237,7 @@ class SpaceBufferSystem extends SystemPackage {
             offsetScratch.set(
                     globe.val[column], globe.val[column + EngineSetting.AXIS_Y],
                     globe.val[column + EngineSetting.AXIS_Z]);
-            turnInto(basis, offsetScratch, 1.0, 0f, turns[row + axis]);
+            turnInto(basis, offsetScratch, 1.0, mark, turns[row + axis]);
         }
     }
 

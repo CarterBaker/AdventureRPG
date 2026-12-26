@@ -102,6 +102,11 @@ public class DialogueSetting {
     public static final String DIALOGUE_INTENT_STRUCK = "struck";
     public static final String DIALOGUE_INTENT_CAUGHT = "caught";
     public static final String DIALOGUE_INTENT_CHARGED = "charged";
+    public static final String DIALOGUE_INTENT_WITNESSED = "witnessed";
+    public static final String DIALOGUE_INTENT_CORNERED = "cornered";
+    public static final String DIALOGUE_INTENT_REPORTED = "reported";
+    public static final String DIALOGUE_INTENT_FOUND_BODY = "found_body";
+    public static final String DIALOGUE_INTENT_EXAMINED = "examined";
 
     // Quick Reply Manager
     public static final String QUICK_REPLY_OCCASION_OPENING = "opening";

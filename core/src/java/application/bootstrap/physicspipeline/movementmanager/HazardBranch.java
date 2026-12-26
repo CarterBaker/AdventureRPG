@@ -73,7 +73,7 @@ class HazardBranch extends BranchPackage {
     private void land(EntityInstance entityInstance, float speed) {
 
         float pull = PhysicsSetting.FALL_SPEED_SQUARED_FACTOR * PhysicsSetting.GRAVITY_FORCE
-                * entityInstance.getWorldHandle().getGravityMultiplier();
+                * vehicleRiderSystem.resolveGravityMultiplier(entityInstance);
         float safe = pull * PhysicsSetting.FALL_SAFE_BLOCKS;
         float lethal = pull * PhysicsSetting.FALL_LETHAL_BLOCKS;
         float energy = speed * speed;

@@ -40,13 +40,22 @@ place real items are made) and
 - **Turning an item:** only `ItemRotationBufferSystem`: the matrices, the whole-quarter-turn cell rotations (packed
   row by row, `AXIS_COUNT` to a row), the shape bounds, the flush corner, the placement orientation and an item's
   transform, so world items, cargo and furniture are placed alike.
+- **What an item is made of:** its required `"made_of"`, read by `SubstanceManager.parseMakeup`
+  (`UniversePipeline.md`), and held as `getMakeup()`. A block piece and a content piece take the makeup of what they
+  broke from, and weigh by its density (`ItemSetting.BLOCK_PIECE_VOLUME_LITERS`, `CONTENT_PIECE_VOLUME_LITERS`: a lump of ore is a
+  fistful). The inventory shows it, and its atoms.
 - **What an item is worth:** its `"value"` in silver, for one of it; a `"coin"` is money of that name. `"surfaces"` are
-  the boards of a piece of furniture a shop sets goods out on, `"blueprint"` the design a paper holds, and `"claim_blocks"`
+  the boards of a piece of furniture a shop sets goods out on, `"blueprint"` the design a paper holds, `"teaches"` the recipe one does, and `"claim_blocks"`
   makes it the deed to a square of land that wide (`RankPipeline.md`). Whose an item
   is (`getOwnerIdentity`) is its own, none for most: the shop pipeline sets it on goods and clears it on a sale
   (`ShopPipeline.md`), a home's things take theirs as they are picked up, and the law marks one stolen (`isStolen`,
   `LawPipeline.md`).
-- **Packing a container:** only `ContainerInstance`; its ray test uses scratch arrays made once in `constructor`.
+- **A workshop station** is an item with `"station": "workshop"` and an open container; the work begun on it is its own
+  (`ItemInstance.getWork`) and saved with it (`CraftingPipeline.md`). `isCrafted` marks gear a being made, until it is sold.
+- **Packing a container:** only `ContainerInstance`; `placeCentered` lays a thing in the middle or as near as there is
+  room; its ray test uses scratch arrays made once in `constructor`.
+- **A body as a container:** a body part's space is an item of `assets/items/remains/Remains.arpg` its race names; it is
+  never given, sold or laid down, only searched (`Remains.md`).
 - **How a piece is worn:** an item names a fit (`"fit"`, none when it is only ever carried). A fit's options are the
   ways it can be worn, one at a time, each the body slots it takes up together and the slots it covers without taking
   (`"hides"`, as a bulky glove covers rings); `FitHandle.findOption` picks the first option that takes up every slot an

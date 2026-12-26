@@ -18,10 +18,11 @@ public class MoonLightSystem extends SystemPackage {
      * beside it when new and opposite it when full, so it rises later every
      * day, riding above or below the sun's path, as the grid's clock turned it
      * onto its horizon. Its light grows with how much of its face is lit and
-     * with how large it stands in the sky, and dims by the air it crosses.
-     * Moons up together shine as one light, from between them and nearer the
-     * brighter, so the light never jumps as one rises; a planet with no moon
-     * has none.
+     * with how large it stands in the sky, up to a limit, so the planet over a
+     * moon's ground lights its night without making a day of it, and dims by
+     * the air it crosses. Moons up together shine as one light, from between
+     * them and nearer the brighter, so the light never jumps as one rises; a
+     * planet with no moon has none.
      */
 
     // Output
@@ -41,6 +42,8 @@ public class MoonLightSystem extends SystemPackage {
     private float MOON_PHASE_MIN;
     private float MOON_PHASE_MAX;
     private float MOON_MAX_INTENSITY;
+    private float MOON_INTENSITY_CEILING;
+    private float MOON_MAX_SIZE_SHARE;
 
     // Internal \\
 
@@ -60,6 +63,8 @@ public class MoonLightSystem extends SystemPackage {
         this.MOON_PHASE_MIN = LightingSetting.MOON_PHASE_MIN;
         this.MOON_PHASE_MAX = LightingSetting.MOON_PHASE_MAX;
         this.MOON_MAX_INTENSITY = LightingSetting.MOON_MAX_INTENSITY;
+        this.MOON_INTENSITY_CEILING = LightingSetting.MOON_INTENSITY_CEILING;
+        this.MOON_MAX_SIZE_SHARE = LightingSetting.MOON_MAX_SIZE_SHARE;
     }
 
     @Override
@@ -93,8 +98,10 @@ public class MoonLightSystem extends SystemPackage {
     private void addMoon(Vector3 moonDirection, float illumination, float sizeScale, float skyThickness) {
 
         float phaseScale = MOON_PHASE_MIN + illumination * MOON_PHASE_MAX;
-        float moonIntensity = CelestialUtility.resolveAirTransmittance(moonDirection, skyThickness) * phaseScale
-                * MOON_MAX_INTENSITY * sizeScale * sizeScale;
+        float moonIntensity = Math.min(
+                MOON_INTENSITY_CEILING,
+                CelestialUtility.resolveAirTransmittance(moonDirection, skyThickness) * phaseScale
+                * MOON_MAX_INTENSITY) * Math.min(MOON_MAX_SIZE_SHARE, sizeScale * sizeScale);
         float brightness = (MOON_BRIGHTNESS_BASE + illumination * MOON_BRIGHTNESS_LUNAR_SCALE) * moonIntensity;
 
         direction.x += moonDirection.x * moonIntensity;

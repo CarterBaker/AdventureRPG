@@ -1,15 +1,16 @@
 package application.bootstrap.craftingpipeline.recipe;
 
+import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.progressionpipeline.profession.RequirementGroupStruct;
 import engine.root.DataPackage;
 
 public class RecipeData extends DataPackage {
 
     /*
-     * Immutable recipe: its name and the name it is shown by, the station it
-     * belongs to (the item name of the table it is listed at) and the section
-     * it is listed under there, the options of that station it unlocks, and
-     * the requirement groups that unlock it, any one group in full. Owned by
+     * Immutable recipe: its name and the name it is shown by, the section it is listed under, and the requirement
+     * groups that unlock it, any one group in full. A recipe either unlocks options of the station it belongs to, the
+     * item name of the table they are drawn at, or makes a thing: an item, so many of it from the materials it takes
+     * and as many times over at once as it allows, through its steps in order, trained by its trade. Owned by
      * RecipeHandle.
      */
 
@@ -25,6 +26,14 @@ public class RecipeData extends DataPackage {
     // Unlocks
     private final String[] unlocks;
 
+    // Product
+    private final ItemDefinitionHandle productItemDefinitionHandle;
+    private final int productCount;
+    private final RecipeMaterialStruct[] materials;
+    private final RecipeStepStruct[] steps;
+    private final short tradeID;
+    private final int batchLimit;
+
     // Requirements
     private final RequirementGroupStruct[] requirementGroups;
 
@@ -37,6 +46,12 @@ public class RecipeData extends DataPackage {
             String stationName,
             String section,
             String[] unlocks,
+            ItemDefinitionHandle productItemDefinitionHandle,
+            int productCount,
+            RecipeMaterialStruct[] materials,
+            RecipeStepStruct[] steps,
+            short tradeID,
+            int batchLimit,
             RequirementGroupStruct[] requirementGroups) {
 
         // Identity
@@ -50,6 +65,14 @@ public class RecipeData extends DataPackage {
 
         // Unlocks
         this.unlocks = unlocks;
+
+        // Product
+        this.productItemDefinitionHandle = productItemDefinitionHandle;
+        this.productCount = productCount;
+        this.materials = materials;
+        this.steps = steps;
+        this.tradeID = tradeID;
+        this.batchLimit = batchLimit;
 
         // Requirements
         this.requirementGroups = requirementGroups;
@@ -79,6 +102,30 @@ public class RecipeData extends DataPackage {
 
     public String[] getUnlocks() {
         return unlocks;
+    }
+
+    public ItemDefinitionHandle getProduct() {
+        return productItemDefinitionHandle;
+    }
+
+    public int getProductCount() {
+        return productCount;
+    }
+
+    public RecipeMaterialStruct[] getMaterials() {
+        return materials;
+    }
+
+    public RecipeStepStruct[] getSteps() {
+        return steps;
+    }
+
+    public short getTradeID() {
+        return tradeID;
+    }
+
+    public int getBatchLimit() {
+        return batchLimit;
     }
 
     public RequirementGroupStruct[] getRequirementGroups() {

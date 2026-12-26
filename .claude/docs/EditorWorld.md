@@ -33,7 +33,8 @@ table and the builder's bench is in `World.md`.
   restreams. Blocks and image positions meet only through `WorldImagePointStruct`.
 - **A globe in space.** On a globe the World Editor and World Map list Stars, Sun and Moons under the world and
   Atmosphere over it (eyes only), drawn to scale by the one `GlobeSpaceRenderSystem` (`editor.runtime.globespace`,
-  `editor/globespace/GlobeSpaceShader`) with the globe's rays: the game's stars (`sky/util/StarField.glsl`), the sun at
+  `editor/globespace/GlobeSpaceShader`) with the globe's rays: the game's stars from the planet's star system
+  (`sky/util/StarField.glsl`, `StarManager`), the sun at
   its true direction and size, every moon at the planet's `distance` and `radius`, tidally locked, phased and eclipsed,
   its rings, and single-scattered air (Rayleigh and Mie, from the planet's own atmosphere). Places come from the game
   clock through `CelestialUtility.resolveGlobeDirection`. A new body draws through it, never a renderer of its own.
@@ -48,8 +49,9 @@ table and the builder's bench is in `World.md`.
 - **The star system** (`StarMapSystem`, `StarMapRenderSystem`, `StarMapLabelSystem`). The wheel zoomed out past the
   farthest globe opens it, zoomed in again closes it, and a followed player out in space is always shown on it, in the
   middle. Distances are true; a planet or star too small to see is held at a few pixels, larger for a larger one. Paths
-  are the true ellipses (`SpaceBodyStruct.getPath`), the planet in the middle has the bright one, crowded names hide,
-  and a click on a planet shows its globe and picks it in the Hierarchy. The Stars, Sun and Player eyes work on it.
+  are the true ellipses (`SpaceBodyStruct.getPath`), a moon with a ground is held just clear of its planet on the side
+  it stands, the planet in the middle has the bright one, crowded names hide, and a click on a planet shows its globe
+  and picks it in the Hierarchy. The Stars, Sun and Player eyes work on it.
 
 ## Planners
 

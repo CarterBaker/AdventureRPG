@@ -48,6 +48,7 @@ The settled design (the owner agreed it on 2026-12-25). The code is in `ShopPipe
 - A blueprint is a paper found or bought, mostly at a draughtsman's. Reading one copies its design into the player's own
   library, where the drafting table, the bench or the shipwright's table opens it like a design of their own. It is not
   used up, so it can be lent or sold on; read again, it says the design is known.
+- A recipe's paper teaches one of the finer recipes the same way (`Crafting.md`).
 
 ## Elsewhere
 

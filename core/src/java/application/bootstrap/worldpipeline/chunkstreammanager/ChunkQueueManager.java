@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.chunkstreammanager;
 
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
+import application.bootstrap.entitypipeline.remainsmanager.RemainsManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
@@ -70,6 +71,7 @@ class ChunkQueueManager extends ManagerPackage {
     private WorldRenderManager worldRenderManager;
     private WorldItemPlacementSystem worldItemPlacementSystem;
     private NpcManager npcManager;
+    private RemainsManager remainsManager;
     private ThreadHandle worldStreamingThreadHandle;
 
     // Branches
@@ -191,6 +193,7 @@ class ChunkQueueManager extends ManagerPackage {
         this.worldRenderManager = get(WorldRenderManager.class);
         this.worldItemPlacementSystem = get(WorldItemPlacementSystem.class);
         this.npcManager = get(NpcManager.class);
+        this.remainsManager = get(RemainsManager.class);
         this.worldStreamingThreadHandle = getThreadHandleFromThreadName(EngineSetting.WORLD_STREAMING_THREAD_NAME);
     }
 
@@ -594,8 +597,10 @@ class ChunkQueueManager extends ManagerPackage {
 
         boolean[] data = chunkInstance.getChunkDataSyncContainer().getData();
 
-        if (data[itemStandDataIndex])
+        if (data[itemStandDataIndex]) {
             npcManager.despawnResidents(chunkCoordinate);
+            remainsManager.foldRemains(chunkInstance);
+        }
 
         if (data[itemRenderDataIndex])
             worldItemPlacementSystem.pullChunkFromRenderer(chunkCoordinate);

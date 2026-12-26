@@ -288,7 +288,7 @@ float resolveSnowFlake(
 float integratePrecipitationBand(
     PrecipitationKind kind, int band, vec3 dir, vec2 lean, vec3 lineDir, float pixelAngle, float intensity,
     float sceneDistance, float coverage) {
-    float tStart = resolveBandStart(band);
+    float tStart = max(resolveBandStart(band), u_precipitationShelter);
     float tEnd   = min(resolveBandEnd(band), sceneDistance);
 
     if (tStart >= tEnd)

@@ -145,6 +145,7 @@ public class GeometrySetting {
     public static final int SKINNED_MASK_NONE = 0;
     public static final int SKINNED_MASK_HIDE = 1;
     public static final int SKINNED_MASK_SHOW = 2;
+    public static final int SKINNED_MASK_SEVERED = 3;
     public static final int SKINNED_INPUT_COLOR_SKIN = 0;
     public static final int SKINNED_INPUT_COLOR_EYE = 1;
     public static final int SKINNED_INPUT_COLOR_HAIR = 2;
@@ -186,6 +187,10 @@ public class GeometrySetting {
     public static final int SKINNED_BONE_MASK_CAPACITY = SKINNED_BONE_MASK_TEXELS * EngineSetting.COLOR_CHANNEL_COUNT
             * SKINNED_BONE_MASK_BITS;
     public static final int SKINNED_VARIANT_TEXELS = 1;
+    public static final int SKINNED_CUT_COUNT_CHANNEL = 2;
+    public static final int SKINNED_CUT_MAX = 6;
+    public static final int SKINNED_CUT_TEXELS = 2;
+    public static final int SKINNED_CUT_RADIUS_CHANNEL = 3;
     public static final int SKINNED_MORPH_WEIGHTS_PER_TEXEL = 4;
     public static final float BONE_WEIGHT_SUM_EPSILON = 0.001f;
 

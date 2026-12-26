@@ -2,7 +2,9 @@ package application.bootstrap.universepipeline.particlemanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import application.bootstrap.universepipeline.UniverseSetting;
+import application.bootstrap.universepipeline.atom.AtomHandle;
 import application.bootstrap.universepipeline.atommanager.AtomManager;
 import application.bootstrap.universepipeline.particle.ParticleData;
 import application.bootstrap.universepipeline.particle.ParticleHandle;
@@ -20,8 +22,9 @@ class ParticleBuilder extends BuilderPackage {
      * Parses particle ARPG files and builds ParticleHandle instances. Each
      * file lists its particles under a "particles" array, each named by its
      * "name" field with the "atoms" it is built from, each an "atom" and its
-     * "count", whose masses add up to its own, and how strongly it scatters
-     * red, green and blue light. Bootstrap-only.
+     * "count", whose masses add up to its own and whose symbols, in the order
+     * listed, spell its formula. A gas also names its "scattering", how
+     * strongly it throws red, green and blue light aside. Bootstrap-only.
      */
 
     // Internal
@@ -58,30 +61,43 @@ class ParticleBuilder extends BuilderPackage {
 
         String particleName = ArpgUtility.validateString(particleArpg, UniverseSetting.PARTICLE_KEY_NAME);
         short particleID = particleManager.registerParticleName(particleName);
-        Vector3 scattering = PlanetArpgUtility.parseColor(particleArpg, UniverseSetting.PARTICLE_KEY_SCATTERING);
+        ArpgArrayStruct atomsArpg = ArpgUtility.validateArray(particleArpg, UniverseSetting.PARTICLE_KEY_ATOMS);
+        short[] atomIDs = new short[atomsArpg.size()];
+        float[] shares = new float[atomsArpg.size()];
+        StringBuilder stringBuilder = new StringBuilder();
+        float molarMass = 0f;
+
+        for (int i = 0; i < atomIDs.length; i++) {
+
+            ArpgObjectStruct atomArpg = atomsArpg.get(i).getAsObject();
+            AtomHandle atomHandle = atomManager.getAtomHandleFromAtomID(atomManager.getAtomIDFromAtomName(
+                    ArpgUtility.validateString(atomArpg, UniverseSetting.PARTICLE_KEY_ATOM)));
+            int count = ArpgUtility.validateInt(atomArpg, UniverseSetting.PARTICLE_KEY_COUNT);
+
+            atomIDs[i] = atomHandle.getAtomID();
+            shares[i] = atomHandle.getMass() * count;
+            molarMass += shares[i];
+            stringBuilder.append(atomHandle.getSymbol());
+
+            if (count > 1)
+                stringBuilder.append(count);
+        }
+
+        for (int i = 0; i < shares.length; i++)
+            shares[i] /= molarMass;
+
         ParticleHandle particleHandle = create(ParticleHandle.class);
 
         particleHandle.constructor(new ParticleData(
-                particleName, particleID, parseMolarMass(particleArpg), scattering));
+                particleName, particleID, new ValueMapStruct(atomIDs, shares), stringBuilder.toString(), molarMass,
+                parseScattering(particleArpg)));
 
         return particleHandle;
     }
 
-    private float parseMolarMass(ArpgObjectStruct particleArpg) {
-
-        ArpgArrayStruct atomsArpg = ArpgUtility.validateArray(particleArpg, UniverseSetting.PARTICLE_KEY_ATOMS);
-        float molarMass = 0f;
-
-        for (int i = 0; i < atomsArpg.size(); i++) {
-
-            ArpgObjectStruct atomArpg = atomsArpg.get(i).getAsObject();
-            short atomID = atomManager.getAtomIDFromAtomName(
-                    ArpgUtility.validateString(atomArpg, UniverseSetting.PARTICLE_KEY_ATOM));
-
-            molarMass += atomManager.getAtomHandleFromAtomID(atomID).getMass()
-                    * ArpgUtility.validateInt(atomArpg, UniverseSetting.PARTICLE_KEY_COUNT);
-        }
-
-        return molarMass;
+    private Vector3 parseScattering(ArpgObjectStruct particleArpg) {
+        return particleArpg.has(UniverseSetting.PARTICLE_KEY_SCATTERING)
+                ? PlanetArpgUtility.parseColor(particleArpg, UniverseSetting.PARTICLE_KEY_SCATTERING)
+                : new Vector3();
     }
 }

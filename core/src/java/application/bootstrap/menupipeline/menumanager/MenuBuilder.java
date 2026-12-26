@@ -394,6 +394,7 @@ class MenuBuilder extends BuilderPackage {
         TextAlign textAlign = arpg.has(MenuSetting.MENU_KEY_ALIGN)
                 ? TextAlign.fromString(arpg.get(MenuSetting.MENU_KEY_ALIGN).getAsString())
                 : TextAlign.CENTER;
+        int lineCount = ArpgUtility.getInt(arpg, MenuSetting.MENU_KEY_LINES, 1);
         boolean startExpanded = ArpgUtility.getBoolean(arpg, MenuSetting.MENU_KEY_START_EXPANDED, false);
         ElementAnimationStruct elementAnimationStruct = MenuFileParserUtility.parseAnimation(arpg);
         String spriteName = resolveSpriteName(id, spritePath);
@@ -409,7 +410,7 @@ class MenuBuilder extends BuilderPackage {
         ElementData elementData = new ElementData(
                 id, type, spriteName, text, fontName, materialName, fontSizeDimensionValueStruct, explicitFontSize,
                 menuColorStruct, hoverMenuColorStruct, parentHoverMenuColorStruct, layoutStruct, mask, stackDirection,
-                spacingDimensionValueStruct, textAlign, startExpanded,
+                spacingDimensionValueStruct, textAlign, lineCount, startExpanded,
                 elementAnimationStruct,
                 onClick != null ? onClick[MenuSetting.MENU_CALLBACK_CLASS] : null,
                 onClick != null ? onClick[MenuSetting.MENU_CALLBACK_METHOD] : null,

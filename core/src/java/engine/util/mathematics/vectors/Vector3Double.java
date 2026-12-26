@@ -137,6 +137,10 @@ public class Vector3Double extends EngineUtility {
         return Math.sqrt(x * x + y * y + z * z);
     }
 
+    public double distance(Vector3Double other) {
+        return Math.sqrt((x - other.x) * (x - other.x) + (y - other.y) * (y - other.y) + (z - other.z) * (z - other.z));
+    }
+
     public Vector3Double normalize() {
 
         double len = length();
@@ -234,5 +238,4 @@ public class Vector3Double extends EngineUtility {
     public String toString() {
         return "Vector3Double(" + x + ", " + y + ", " + z + ")";
     }
-
 }

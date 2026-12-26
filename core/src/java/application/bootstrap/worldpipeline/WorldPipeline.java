@@ -11,8 +11,9 @@ import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
 import application.bootstrap.worldpipeline.gridmanager.GridManager;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
 import application.bootstrap.worldpipeline.liquidmanager.LiquidManager;
-import application.bootstrap.worldpipeline.rivermanager.RiverManager;
+import application.bootstrap.worldpipeline.particlemanager.PuffManager;
 import application.bootstrap.worldpipeline.passagemanager.PassageManager;
+import application.bootstrap.worldpipeline.rivermanager.RiverManager;
 import application.bootstrap.worldpipeline.roadmanager.RoadManager;
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
@@ -79,5 +80,6 @@ public class WorldPipeline extends PipelinePackage {
         create(WorldTickManager.class);
         create(WorldRenderManager.class);
         create(WorldItemManager.class);
+        create(PuffManager.class);
     }
 }

@@ -2,6 +2,7 @@ package application.bootstrap.contentpipeline.content;
 
 import application.bootstrap.contentpipeline.ContentSetting;
 import application.bootstrap.contentpipeline.util.ContentUtility;
+import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
 import engine.root.DataPackage;
 import engine.util.registry.RegistryUtility;
@@ -19,7 +20,7 @@ public class ContentData extends DataPackage {
      * from one to the content's most, which its share of the tile shows by,
      * and when the cell's block breaks whole to the right tool a content with
      * an item texture hands out one piece for each it held beside the block's
-     * own.
+     * own, made of the substances the content names.
      */
 
     // Identity
@@ -43,6 +44,7 @@ public class ContentData extends DataPackage {
 
     // Pieces
     private final String itemTextureName;
+    private final ValueMapStruct makeupValueMapStruct;
 
     // Constructor \\
 
@@ -56,7 +58,8 @@ public class ContentData extends DataPackage {
             int breakTier,
             int durability,
             int maxAmount,
-            String itemTextureName) {
+            String itemTextureName,
+            ValueMapStruct makeupValueMapStruct) {
 
         // Identity
         this.contentName = contentName;
@@ -79,6 +82,7 @@ public class ContentData extends DataPackage {
 
         // Pieces
         this.itemTextureName = itemTextureName;
+        this.makeupValueMapStruct = makeupValueMapStruct;
     }
 
     // Accessible \\
@@ -129,5 +133,9 @@ public class ContentData extends DataPackage {
 
     public boolean hasPiece() {
         return !itemTextureName.equals(ContentSetting.CONTENT_ITEM_TEXTURE_NONE);
+    }
+
+    public ValueMapStruct getMakeup() {
+        return makeupValueMapStruct;
     }
 }

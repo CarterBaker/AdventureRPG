@@ -1,14 +1,15 @@
 package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
-import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipMachine;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipOctantGridStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPiece;
 import application.bootstrap.shipwrightpipeline.util.ShipCellUtility;
 import application.bootstrap.shipwrightpipeline.util.ShipRopeUtility;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
+import application.bootstrap.vehiclepipeline.util.VehicleEllipsoidUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import engine.root.BranchPackage;
@@ -20,29 +21,24 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class ShipwrightDriveBranch extends BranchPackage {
 
     /*
-     * The console a powered ship is steered from and every drive besides its
-     * sails, each built as parts of its own once the hull is laid. The console
-     * is a pedestal with a slanted desk, steering as a helm does. An inboard
-     * motor is an engine on the bottom deck turning a screw under the stern,
-     * just aft of the rudder, the second and third to either side of the
-     * first. An outboard motor clamps over an open deck's edge, its shaft
-     * hanging clear of the widest the side reaches below it down to the keel,
-     * its propeller at the foot. A fan is a great airscrew on a pylon standing
-     * on an open deck. Every screw, propeller and fan is a motor part, its
-     * blades crossed in the plane across the length so it spins about its hub
-     * and drives along it. The envelope is built once the rig stands, over
-     * everything aboard: a gas bag drawn as a smooth ellipsoid of revolution
-     * about the length in rings of quads, as long and as broad as shares of
-     * the hull, centred over the mooring post it is set down as, and tethered
-     * to the edge of the highest deck under it either side by at least two
-     * pairs of ropes. The star drive is a glass core in an iron cage. Every
-     * rule is one findDriveProblem query, asked by the table before setting a
-     * drive down and by the compile before building it.
+     * The console a powered ship is steered from and every machine that drives her through the water or holds her up by
+     * gas, each built as parts of its own once the hull is laid. The console is a pedestal with a slanted desk,
+     * steering as a helm does. An inboard motor is an engine on the bottom deck turning a screw under the stern, just
+     * aft of the rudder, the second and third to either side of the first. An outboard motor clamps over an open deck's
+     * edge, its shaft hanging clear of the widest the side reaches below it down to the keel, its propeller at the
+     * foot. A fan is a great airscrew on a pylon standing on an open deck. Every screw, propeller and fan is a motor
+     * part, its blades crossed in the plane across the length so it spins about its hub and drives along it. The
+     * envelope is built once the rig stands, over everything aboard: a gas bag drawn as a smooth ellipsoid of
+     * revolution about the length in rings of quads, as long and as broad as shares of the hull, centred over the
+     * mooring post it is set down as, and tethered to the edge of the highest deck under it either side by at least two
+     * pairs of ropes. The machines of flight and space are ShipwrightSpaceBranch's. Every rule is one
+     * findMachineProblem query, asked by the table before setting a machine down and by the compile before building it.
      */
 
     // Internal
     private ShipwrightHullBranch shipwrightHullBranch;
     private ShipwrightFittingBranch shipwrightFittingBranch;
+    private ShipwrightSpaceBranch shipwrightSpaceBranch;
 
     // Extent
     private int[] extent;
@@ -61,21 +57,28 @@ class ShipwrightDriveBranch extends BranchPackage {
 
         this.shipwrightHullBranch = get(ShipwrightHullBranch.class);
         this.shipwrightFittingBranch = get(ShipwrightFittingBranch.class);
+        this.shipwrightSpaceBranch = get(ShipwrightSpaceBranch.class);
     }
 
     // Rules \\
 
-    String findDriveProblem(
+    String findMachineProblem(
             ShipBlueprintStruct shipBlueprintStruct,
             ShipLayoutStruct shipLayoutStruct,
-            ShipDrive drive,
+            ShipMachine shipMachine,
             int cell,
             int index) {
 
-        int count = index == EngineSetting.INDEX_NOT_FOUND ? shipBlueprintStruct.getDrives(drive).size() : index;
+        int count = index == EngineSetting.INDEX_NOT_FOUND
+                ? shipBlueprintStruct.getMachines(shipMachine).size()
+                : index;
 
-        return switch (drive) {
-            case INBOARD -> ShipCellUtility.unpackLevel(cell) != 0 || !isOpenFloor(shipLayoutStruct, cell, drive, false)
+        if (shipMachine.isSingle() && count >= 1)
+            return ShipwrightSetting.SHIPWRIGHT_PROBLEM_ONE_PREFIX + shipMachine.getTitle();
+
+        return switch (shipMachine) {
+            case INBOARD -> ShipCellUtility.unpackLevel(cell) != 0
+                    || !isOpenFloor(shipLayoutStruct, cell, shipMachine, false)
                     ? ShipwrightSetting.SHIPWRIGHT_PROBLEM_INBOARD_FLOOR
                     : count >= ShipwrightSetting.SHIP_MAX_SCREWS
                             || shipwrightFittingBranch.findSternPost(shipLayoutStruct,
@@ -85,36 +88,32 @@ class ShipwrightDriveBranch extends BranchPackage {
             case OUTBOARD -> isDeckEdge(shipLayoutStruct, cell)
                     ? ShipwrightSetting.SHIP_PROBLEM_NONE
                     : ShipwrightSetting.SHIPWRIGHT_PROBLEM_OUTBOARD_EDGE;
-            case FAN -> isOpenFloor(shipLayoutStruct, cell, drive, true)
+            case FAN -> isOpenFloor(shipLayoutStruct, cell, shipMachine, true)
                     ? ShipwrightSetting.SHIP_PROBLEM_NONE
                     : ShipwrightSetting.SHIPWRIGHT_PROBLEM_FAN_FLOOR;
-            case ENVELOPE -> count >= 1
-                    ? ShipwrightSetting.SHIPWRIGHT_PROBLEM_ENVELOPE_ONE
-                    : isOpenFloor(shipLayoutStruct, cell, drive, true)
-                            ? ShipwrightSetting.SHIP_PROBLEM_NONE
-                            : ShipwrightSetting.SHIPWRIGHT_PROBLEM_ENVELOPE_DECK;
-            case STAR -> count >= 1
-                    ? ShipwrightSetting.SHIPWRIGHT_PROBLEM_STAR_ONE
-                    : isOpenFloor(shipLayoutStruct, cell, drive, false)
-                            ? ShipwrightSetting.SHIP_PROBLEM_NONE
-                            : ShipwrightSetting.SHIPWRIGHT_PROBLEM_STAR_FLOOR;
+            case ENVELOPE -> isOpenFloor(shipLayoutStruct, cell, shipMachine, true)
+                    ? ShipwrightSetting.SHIP_PROBLEM_NONE
+                    : ShipwrightSetting.SHIPWRIGHT_PROBLEM_ENVELOPE_DECK;
+            default -> shipwrightSpaceBranch.findMachineProblem(shipBlueprintStruct, shipLayoutStruct, shipMachine,
+                    cell);
         };
     }
 
-    private boolean isOpenFloor(ShipLayoutStruct shipLayoutStruct, int cell, ShipDrive drive, boolean underSky) {
+    boolean isOpenFloor(ShipLayoutStruct shipLayoutStruct, int cell, ShipMachine shipMachine, boolean underSky) {
 
         ShipOctantGridStruct shipOctantGridStruct = shipLayoutStruct.getGrid();
         int floor = ShipCellUtility.unpackLevel(cell) * ShipwrightSetting.SHIP_DECK_HEIGHT;
         int gridX = shipLayoutStruct.getOriginX() + ShipCellUtility.unpackX(cell);
         int z = ShipCellUtility.unpackZ(cell);
-        int size = drive.getSize();
+        int spanX = shipMachine.getSpanX(ShipCellUtility.unpackSpin(cell));
+        int spanZ = shipMachine.getSpanZ(ShipCellUtility.unpackSpin(cell));
 
         if (shipLayoutStruct.getSectionLayers() == 0
-                || !shipwrightHullBranch.isOpenFloor(shipOctantGridStruct, gridX, floor, z, size, size))
+                || !shipwrightHullBranch.isOpenFloor(shipOctantGridStruct, gridX, floor, z, spanX, spanZ))
             return false;
 
-        for (int dz = 0; dz < size && underSky; dz++)
-            for (int dx = 0; dx < size; dx++)
+        for (int dz = 0; dz < spanZ && underSky; dz++)
+            for (int dx = 0; dx < spanX; dx++)
                 if (shipOctantGridStruct.get(gridX + dx, floor, z + dz) != ShipPiece.WEATHER_DECK)
                     return false;
 
@@ -164,7 +163,7 @@ class ShipwrightDriveBranch extends BranchPackage {
 
         VehiclePartStruct consoleVehiclePartStruct = new VehiclePartStruct(
                 ShipwrightSetting.SHIP_PART_CONSOLE, VehiclePartRole.CONSOLE, ShipwrightSetting.SHIP_TEXTURE_IRON,
-                ShipwrightSetting.SHIP_LINK_NONE,
+                VehicleSetting.VEHICLE_LINK_NONE,
                 new Vector3(centerX * scale, (floor + height) * scale, centerZ * scale),
                 EngineSetting.AXIS_Y, 0f);
 
@@ -184,9 +183,9 @@ class ShipwrightDriveBranch extends BranchPackage {
         parts.add(consoleVehiclePartStruct);
     }
 
-    // Drives \\
+    // Machines \\
 
-    void addDrives(ShipBlueprintStruct shipBlueprintStruct, ShipLayoutStruct shipLayoutStruct) {
+    void addMachines(ShipBlueprintStruct shipBlueprintStruct, ShipLayoutStruct shipLayoutStruct) {
 
         VehiclePartStruct enginesVehiclePartStruct = createPart(
                 ShipwrightSetting.SHIP_PART_ENGINES, VehiclePartRole.STRUCTURE, ShipwrightSetting.SHIP_TEXTURE_IRON);
@@ -195,31 +194,29 @@ class ShipwrightDriveBranch extends BranchPackage {
                 ShipwrightSetting.SHIP_TEXTURE_IRON);
         VehiclePartStruct pylonsVehiclePartStruct = createPart(
                 ShipwrightSetting.SHIP_PART_FAN_PYLONS, VehiclePartRole.STRUCTURE, ShipwrightSetting.SHIP_TEXTURE_SPAR);
-        VehiclePartStruct cageVehiclePartStruct = createPart(
-                ShipwrightSetting.SHIP_PART_STAR_CAGE, VehiclePartRole.STRUCTURE, ShipwrightSetting.SHIP_TEXTURE_IRON);
 
-        for (int i = 0; i < ShipDrive.VALUES.length; i++) {
+        for (int i = 0; i < ShipMachine.VALUES.length; i++) {
 
-            ShipDrive drive = ShipDrive.VALUES[i];
-            IntArrayList cells = shipBlueprintStruct.getDrives(drive);
+            ShipMachine shipMachine = ShipMachine.VALUES[i];
+            IntArrayList cells = shipBlueprintStruct.getMachines(shipMachine);
 
             for (int index = 0; index < cells.size(); index++) {
 
                 int cell = cells.getInt(index);
-                String problem = findDriveProblem(shipBlueprintStruct, shipLayoutStruct, drive, cell, index);
+                String problem = findMachineProblem(shipBlueprintStruct, shipLayoutStruct, shipMachine, cell, index);
 
                 if (!problem.isEmpty()) {
                     shipLayoutStruct.reportBuildProblem(problem);
                     continue;
                 }
 
-                switch (drive) {
+                switch (shipMachine) {
                     case INBOARD -> addInboard(shipLayoutStruct, cell, index, enginesVehiclePartStruct);
                     case OUTBOARD -> addOutboard(shipLayoutStruct, cell, index, mountsVehiclePartStruct);
                     case FAN -> addFan(shipLayoutStruct, cell, index, pylonsVehiclePartStruct);
                     case ENVELOPE -> {
                     }
-                    case STAR -> addStarDrive(shipLayoutStruct, cell, cageVehiclePartStruct);
+                    default -> shipwrightSpaceBranch.addMachine(shipLayoutStruct, shipMachine, cell, index);
                 }
             }
         }
@@ -227,7 +224,6 @@ class ShipwrightDriveBranch extends BranchPackage {
         addIfBuilt(shipLayoutStruct, enginesVehiclePartStruct);
         addIfBuilt(shipLayoutStruct, mountsVehiclePartStruct);
         addIfBuilt(shipLayoutStruct, pylonsVehiclePartStruct);
-        addIfBuilt(shipLayoutStruct, cageVehiclePartStruct);
     }
 
     private void addInboard(
@@ -350,7 +346,7 @@ class ShipwrightDriveBranch extends BranchPackage {
             int floor,
             int minZ) {
 
-        int size = ShipDrive.FAN.getSize() * ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
+        int size = ShipwrightSetting.SHIP_FITTING_OCTANTS * ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
         int hub = ShipwrightSetting.SHIP_FAN_HUB_SUB_VOXELS;
         int centerX = minX + size / EngineSetting.HALVES_PER_WHOLE;
         int centerZ = minZ + size / EngineSetting.HALVES_PER_WHOLE;
@@ -376,7 +372,7 @@ class ShipwrightDriveBranch extends BranchPackage {
         float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
 
         VehiclePartStruct propellerVehiclePartStruct = new VehiclePartStruct(
-                partName, VehiclePartRole.MOTOR, ShipwrightSetting.SHIP_TEXTURE_IRON, ShipwrightSetting.SHIP_LINK_NONE,
+                partName, VehiclePartRole.MOTOR, ShipwrightSetting.SHIP_TEXTURE_IRON, VehicleSetting.VEHICLE_LINK_NONE,
                 new Vector3(hubX * scale, hubY * scale, hubZ * scale), EngineSetting.AXIS_X, 0f);
 
         propellerVehiclePartStruct.addBox(hubX - blade, hubY - blade, hubZ - blade, hubX + blade, hubY + blade,
@@ -391,55 +387,11 @@ class ShipwrightDriveBranch extends BranchPackage {
         return propellerVehiclePartStruct;
     }
 
-    private void addStarDrive(
-            ShipLayoutStruct shipLayoutStruct,
-            int cell,
-            VehiclePartStruct cageVehiclePartStruct) {
-
-        int octant = ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
-        int floor = ShipCellUtility.unpackLevel(cell) * ShipwrightSetting.SHIP_DECK_HEIGHT;
-
-        shipLayoutStruct.addPart(buildStarDrive(
-                cageVehiclePartStruct,
-                (shipLayoutStruct.getOriginX() + ShipCellUtility.unpackX(cell)) * octant,
-                (floor + 1) * octant,
-                ShipCellUtility.unpackZ(cell) * octant));
-    }
-
-    VehiclePartStruct buildStarDrive(VehiclePartStruct cageVehiclePartStruct, int minX, int floor, int minZ) {
-
-        int size = ShipDrive.STAR.getSize() * ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
-        int plate = ShipwrightSetting.SHIP_STAR_DRIVE_PLATE_SUB_VOXELS;
-        int inset = ShipwrightSetting.SHIP_STAR_DRIVE_CORE_INSET_SUB_VOXELS;
-        int top = floor + ShipwrightSetting.SHIP_STAR_DRIVE_HEIGHT_SUB_VOXELS;
-        VehiclePartStruct coreVehiclePartStruct = createPart(
-                ShipwrightSetting.SHIP_PART_STAR_DRIVE, VehiclePartRole.STAR_DRIVE,
-                ShipwrightSetting.SHIP_TEXTURE_GLASS);
-
-        cageVehiclePartStruct.addBox(minX, floor, minZ, minX + size, floor + plate, minZ + size);
-        cageVehiclePartStruct.addBox(minX, top - plate, minZ, minX + size, top, minZ + size);
-        addCagePost(cageVehiclePartStruct, minX, floor, minZ, top);
-        addCagePost(cageVehiclePartStruct, minX + size - plate, floor, minZ, top);
-        addCagePost(cageVehiclePartStruct, minX, floor, minZ + size - plate, top);
-        addCagePost(cageVehiclePartStruct, minX + size - plate, floor, minZ + size - plate, top);
-        coreVehiclePartStruct.addBox(minX + inset, floor + plate, minZ + inset, minX + size - inset, top - plate,
-                minZ + size - inset);
-
-        return coreVehiclePartStruct;
-    }
-
-    private void addCagePost(VehiclePartStruct cageVehiclePartStruct, int minX, int floor, int minZ, int top) {
-
-        int plate = ShipwrightSetting.SHIP_STAR_DRIVE_PLATE_SUB_VOXELS;
-
-        cageVehiclePartStruct.addBox(minX, floor + plate, minZ, minX + plate, top - plate, minZ + plate);
-    }
-
     // Envelope \\
 
     void addEnvelope(ShipBlueprintStruct shipBlueprintStruct, ShipLayoutStruct shipLayoutStruct) {
 
-        IntArrayList cells = shipBlueprintStruct.getDrives(ShipDrive.ENVELOPE);
+        IntArrayList cells = shipBlueprintStruct.getMachines(ShipMachine.ENVELOPE);
 
         if (cells.isEmpty() || !shipBlueprintStruct.resolveExtent(extent))
             return;
@@ -449,7 +401,7 @@ class ShipwrightDriveBranch extends BranchPackage {
         int floor = ShipCellUtility.unpackLevel(cell) * ShipwrightSetting.SHIP_DECK_HEIGHT;
         int gridX = shipLayoutStruct.getOriginX() + ShipCellUtility.unpackX(cell);
         int z = ShipCellUtility.unpackZ(cell);
-        int size = ShipDrive.ENVELOPE.getSize() * octant;
+        int size = ShipwrightSetting.SHIP_FITTING_OCTANTS * octant;
         int halfLength = Math.round((extent[1] - extent[0] + 1) * octant * ShipwrightSetting.SHIP_ENVELOPE_LENGTH_SHARE
                 * EngineSetting.HALF);
         int middleX = gridX * octant + size / EngineSetting.HALVES_PER_WHOLE;
@@ -531,59 +483,12 @@ class ShipwrightDriveBranch extends BranchPackage {
 
     VehiclePartStruct buildEnvelope(int minX, int maxX, int middleY, int middleZ, int radius) {
 
-        int rings = ShipwrightSetting.SHIP_ENVELOPE_RINGS;
-        int segments = ShipwrightSetting.SHIP_ENVELOPE_SEGMENTS;
-        float middleX = (minX + maxX) * EngineSetting.HALF;
-        float halfLength = (maxX - minX) * EngineSetting.HALF;
         VehiclePartStruct envelopeVehiclePartStruct = createPart(
                 ShipwrightSetting.SHIP_PART_ENVELOPE, VehiclePartRole.ENVELOPE, ShipwrightSetting.SHIP_TEXTURE_SAIL);
 
-        for (int ring = 0; ring < rings; ring++) {
-
-            double fore = Math.PI * ring / rings;
-            double aft = Math.PI * (ring + 1) / rings;
-            int foreX = Math.round(middleX - halfLength * (float) Math.cos(fore));
-            int aftX = Math.round(middleX - halfLength * (float) Math.cos(aft));
-            float foreReach = radius * (float) Math.sin(fore);
-            float aftReach = radius * (float) Math.sin(aft);
-            float along = (float) -Math.cos((fore + aft) * EngineSetting.HALF_DOUBLE) * radius
-                    / Math.max(1f, halfLength);
-
-            for (int segment = 0; segment < segments; segment++) {
-
-                double from = EngineSetting.FULL_TURN_RADIANS_DOUBLE * segment / segments;
-                double to = EngineSetting.FULL_TURN_RADIANS_DOUBLE * (segment + 1) / segments;
-                float acrossY = (float) Math.cos((from + to) * EngineSetting.HALF_DOUBLE);
-                float acrossZ = (float) Math.sin((from + to) * EngineSetting.HALF_DOUBLE);
-
-                envelopeVehiclePartStruct.addQuad(resolveFacing(along, acrossY, acrossZ),
-                        foreX, middleY + Math.round(foreReach * (float) Math.cos(from)),
-                        middleZ + Math.round(foreReach * (float) Math.sin(from)),
-                        aftX, middleY + Math.round(aftReach * (float) Math.cos(from)),
-                        middleZ + Math.round(aftReach * (float) Math.sin(from)),
-                        aftX, middleY + Math.round(aftReach * (float) Math.cos(to)),
-                        middleZ + Math.round(aftReach * (float) Math.sin(to)),
-                        foreX, middleY + Math.round(foreReach * (float) Math.cos(to)),
-                        middleZ + Math.round(foreReach * (float) Math.sin(to)));
-            }
-        }
+        VehicleEllipsoidUtility.addEllipsoid(envelopeVehiclePartStruct, minX, maxX, middleY, middleZ, radius, radius);
 
         return envelopeVehiclePartStruct;
-    }
-
-    private static int resolveFacing(float x, float y, float z) {
-
-        float absX = Math.abs(x);
-        float absY = Math.abs(y);
-        float absZ = Math.abs(z);
-
-        if (absX >= absY && absX >= absZ)
-            return x >= 0f ? GeometrySetting.SUB_VOXEL_FACE_POSITIVE_X : GeometrySetting.SUB_VOXEL_FACE_NEGATIVE_X;
-
-        if (absY >= absZ)
-            return y >= 0f ? GeometrySetting.SUB_VOXEL_FACE_POSITIVE_Y : GeometrySetting.SUB_VOXEL_FACE_NEGATIVE_Y;
-
-        return z >= 0f ? GeometrySetting.SUB_VOXEL_FACE_POSITIVE_Z : GeometrySetting.SUB_VOXEL_FACE_NEGATIVE_Z;
     }
 
     private static int findTop(ShipLayoutStruct shipLayoutStruct) {
@@ -604,8 +509,8 @@ class ShipwrightDriveBranch extends BranchPackage {
             shipLayoutStruct.addPart(vehiclePartStruct);
     }
 
-    private static VehiclePartStruct createPart(String partName, VehiclePartRole role, String textureName) {
+    static VehiclePartStruct createPart(String partName, VehiclePartRole role, String textureName) {
         return new VehiclePartStruct(
-                partName, role, textureName, ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+                partName, role, textureName, VehicleSetting.VEHICLE_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
     }
 }

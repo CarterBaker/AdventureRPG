@@ -6,6 +6,7 @@ import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
 import application.bootstrap.weatherpipeline.snow.SnowHandle;
 import application.bootstrap.weatherpipeline.snow.SnowPressStruct;
 import application.bootstrap.weatherpipeline.snowmanager.SnowManager;
+import application.bootstrap.worldpipeline.particlemanager.PuffManager;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -26,6 +27,7 @@ class SnowTreadBranch extends BranchPackage {
 
     // Internal
     private SnowManager snowManager;
+    private PuffManager puffManager;
 
     // Underfoot
     private float depth;
@@ -50,6 +52,7 @@ class SnowTreadBranch extends BranchPackage {
 
         // Internal
         this.snowManager = get(SnowManager.class);
+        this.puffManager = get(PuffManager.class);
     }
 
     // Sense \\
@@ -131,9 +134,9 @@ class SnowTreadBranch extends BranchPackage {
         snowManager.press(
                 entityInstance.getWorldHandle(),
                 entityInstance.getWorldPositionStruct().getChunkCoordinate(), snowPressStruct);
-        snowManager.puff(
+        puffManager.puff(
                 entityInstance.getWorldHandle(),
-                snowHandle,
+                snowHandle.getPuffStyle(),
                 entityInstance.getWorldPositionStruct().getChunkCoordinate(),
                 snowPressStruct.getPlace().x,
                 snowPressStruct.getPlace().y + standing,

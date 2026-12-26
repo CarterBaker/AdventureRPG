@@ -19,11 +19,11 @@ class VehicleMotionBranch extends BranchPackage {
      * its spin through its inertia turned into world axes, gyroscopic term
      * included, then its position and its orientation along what they have
      * become. Speed and spin are capped so no stiff contact can ever fling it,
-     * a star drive's speed higher than any other's.
+     * a vehicle with thrusters faster than any other.
      */
 
     // Internal
-    private VehicleStarDriveBranch vehicleStarDriveBranch;
+    private VehicleFlightBranch vehicleFlightBranch;
 
     // Scratch
     private Vector3 bodyScratch;
@@ -41,7 +41,7 @@ class VehicleMotionBranch extends BranchPackage {
 
     @Override
     protected void get() {
-        this.vehicleStarDriveBranch = get(VehicleStarDriveBranch.class);
+        this.vehicleFlightBranch = get(VehicleFlightBranch.class);
     }
 
     // Gravity \\
@@ -77,7 +77,7 @@ class VehicleMotionBranch extends BranchPackage {
         float inverseMass = 1f / vehicleInstance.getVehicleHandle().getHull().getMass();
 
         velocity.add(force.x * inverseMass * subStep, force.y * inverseMass * subStep, force.z * inverseMass * subStep);
-        clampLength(velocity, vehicleStarDriveBranch.resolveSpeedLimit(vehicleInstance));
+        clampLength(velocity, vehicleFlightBranch.resolveSpeedLimit(vehicleInstance));
     }
 
     private void integrateSpin(VehicleInstance vehicleInstance, float subStep) {

@@ -2,6 +2,7 @@ package application.bootstrap.itempipeline.item;
 
 import java.util.Arrays;
 
+import application.bootstrap.craftingpipeline.work.WorkInstance;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
@@ -27,7 +28,8 @@ public class ItemInstance extends InstancePackage {
      * belongs to another, as a shop's goods do until they are paid for: it
      * then names its owner by identity, and stacks only with that owner's.
      * Carried out of that owner's place unpaid it is stolen, and whoever has it may use it as its own, though it names
-     * its owner still.
+     * its owner still. One made by a being's own hands is marked so, and a workshop station carries the work lying on
+     * it.
      */
 
     // Internal
@@ -50,6 +52,10 @@ public class ItemInstance extends InstancePackage {
     // Owner
     private long ownerIdentity;
     private boolean stolen;
+
+    // Craft
+    private boolean crafted;
+    private WorkInstance workInstance;
 
     // Constructor \\
 
@@ -88,6 +94,7 @@ public class ItemInstance extends InstancePackage {
                 && itemInstance.getItemDefinitionHandle() == itemDefinitionHandle
                 && itemInstance.ownerIdentity == ownerIdentity
                 && itemInstance.stolen == stolen
+                && itemInstance.crafted == crafted
                 && isSameGear(itemInstance);
     }
 
@@ -133,6 +140,7 @@ public class ItemInstance extends InstancePackage {
         forge(itemInstance.level, itemInstance.tierID, itemInstance.look, itemInstance.bonusStatIDs,
                 itemInstance.bonusValues);
         this.condition = itemInstance.condition;
+        this.crafted = itemInstance.crafted;
     }
 
     private boolean isSameGear(ItemInstance itemInstance) {
@@ -222,6 +230,24 @@ public class ItemInstance extends InstancePackage {
 
         this.ownerIdentity = itemInstance.ownerIdentity;
         this.stolen = itemInstance.stolen;
+    }
+
+    // Craft \\
+
+    public boolean isCrafted() {
+        return crafted;
+    }
+
+    public void setCrafted(boolean crafted) {
+        this.crafted = crafted;
+    }
+
+    public WorkInstance getWork() {
+        return workInstance;
+    }
+
+    public void setWork(WorkInstance workInstance) {
+        this.workInstance = workInstance;
     }
 
     // Accessible \\

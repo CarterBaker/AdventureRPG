@@ -16,8 +16,8 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDesignTarget;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDraftStruct;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipMachine;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipOctantGridStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipOpening;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPreviewStruct;
@@ -28,6 +28,7 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTool;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -94,6 +95,7 @@ public class ShipwrightManager extends ManagerPackage {
         this.shipwrightRigBranch = create(ShipwrightRigBranch.class);
         create(ShipwrightFittingBranch.class);
         create(ShipwrightDriveBranch.class);
+        create(ShipwrightSpaceBranch.class);
         create(ShipwrightStyleBranch.class);
         this.shipwrightInspectBranch = create(ShipwrightInspectBranch.class);
         this.shipwrightCompileBranch = create(ShipwrightCompileBranch.class);
@@ -288,7 +290,7 @@ public class ShipwrightManager extends ManagerPackage {
         shipwrightInspectBranch.pick(shipwrightSessionInstance, x, z, shipwrightSessionInstance.getHover());
 
         if (shipwrightEditBranch.isMounting(shipwrightSessionInstance, shipwrightSessionInstance.getHover())
-                || shipwrightSessionInstance.getTool() == ShipwrightTool.STYLES)
+                || shipwrightSessionInstance.getTool().isChosenAtOnce())
             shipwrightSessionInstance.getHover().clear();
 
         shipwrightSessionInstance.setPlacementProblem(shipwrightSessionInstance.getHover().isEmpty()
@@ -386,8 +388,12 @@ public class ShipwrightManager extends ManagerPackage {
         if (!shipBlueprintStruct.isSteered())
             return ShipwrightSetting.SHIPWRIGHT_REFUSAL_HELM;
 
-        if (shipBlueprintStruct.hasDrives() && !shipBlueprintStruct.hasConsole())
+        if (shipBlueprintStruct.hasMachines() && !shipBlueprintStruct.hasConsole())
             return ShipwrightSetting.SHIPWRIGHT_REFUSAL_CONSOLE;
+
+        if (shipBlueprintStruct.getCategory().isFlying())
+            return shipwrightSessionInstance.getSurvey().isLifted() ? CraftingSetting.DRAFTING_STATUS_NONE
+                    : ShipwrightSetting.SHIPWRIGHT_REFUSAL_LIFT;
 
         if (!shipBlueprintStruct.hasCapstan())
             return ShipwrightSetting.SHIPWRIGHT_REFUSAL_CAPSTAN;
@@ -588,6 +594,7 @@ public class ShipwrightManager extends ManagerPackage {
             return tool == ShipwrightTool.FURNITURE ? ShipwrightSetting.SHIPWRIGHT_TEXT_UNKNOWN_ITEM : tool.getTitle();
 
         return switch (tool) {
+            case KIND -> VehicleCategory.VALUES[option].getTitle();
             case WALLS -> ShipWall.VALUES[option].getTitle();
             case OPENINGS -> ShipOpening.VALUES[option].getTitle();
             case STAIRS -> ShipClimb.VALUES[option].getTitle();
@@ -601,7 +608,7 @@ public class ShipwrightManager extends ManagerPackage {
     public String getItemName(int itemIndex) {
 
         int item = Math.floorMod(itemIndex, ShipwrightSetting.SHIPWRIGHT_ITEM_FURNISHINGS + furnishingNames.size());
-        ShipDrive drive = ShipDrive.ofItem(item);
+        ShipMachine shipMachine = ShipMachine.ofItem(item);
 
         if (item == ShipwrightSetting.SHIPWRIGHT_ITEM_HELM)
             return ShipwrightSetting.SHIPWRIGHT_TEXT_HELM;
@@ -612,8 +619,8 @@ public class ShipwrightManager extends ManagerPackage {
         if (item == ShipwrightSetting.SHIPWRIGHT_ITEM_CONSOLE)
             return ShipwrightSetting.SHIPWRIGHT_TEXT_CONSOLE;
 
-        if (drive != null)
-            return drive.getTitle();
+        if (shipMachine != null)
+            return shipMachine.getTitle();
 
         return resolveDisplayName(getItemFurnishingName(item));
     }
@@ -654,6 +661,7 @@ public class ShipwrightManager extends ManagerPackage {
             case DECK, WAIST, ROOF -> option == ShipwrightSetting.SHIPWRIGHT_OPTION_ONE_SIDE
                     ? ShipwrightSetting.SHIPWRIGHT_UNLOCK_ONE_SIDE
                     : ShipwrightSetting.SHIPWRIGHT_UNLOCK_MIRRORED;
+            case KIND -> ArpgUtility.toEnumName(VehicleCategory.VALUES[option]);
             case WALLS -> ArpgUtility.toEnumName(ShipWall.VALUES[option]);
             case OPENINGS -> ArpgUtility.toEnumName(ShipOpening.VALUES[option]);
             case STAIRS -> ArpgUtility.toEnumName(ShipClimb.VALUES[option]);
@@ -672,10 +680,10 @@ public class ShipwrightManager extends ManagerPackage {
 
     private String resolveItemUnlockName(int item) {
 
-        ShipDrive drive = ShipDrive.ofItem(item);
+        ShipMachine shipMachine = ShipMachine.ofItem(item);
 
-        if (drive != null)
-            return ArpgUtility.toEnumName(drive);
+        if (shipMachine != null)
+            return ArpgUtility.toEnumName(shipMachine);
 
         return item == ShipwrightSetting.SHIPWRIGHT_ITEM_HELM ? ShipwrightSetting.SHIPWRIGHT_UNLOCK_HELM
                 : item == ShipwrightSetting.SHIPWRIGHT_ITEM_CAPSTAN ? ShipwrightSetting.SHIPWRIGHT_UNLOCK_CAPSTAN

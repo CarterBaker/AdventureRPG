@@ -6,8 +6,8 @@ import application.bootstrap.shipwrightpipeline.shipstyle.ShipStyleHandle;
 import application.bootstrap.shipwrightpipeline.shipstyle.ShipStyleSlot;
 import application.bootstrap.shipwrightpipeline.shipstylemanager.ShipStyleManager;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipMachine;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipOctantGridStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipOpening;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPiece;
@@ -15,6 +15,7 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipPreviewStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipWall;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTool;
 import application.bootstrap.shipwrightpipeline.util.ShipRopeUtility;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
@@ -44,6 +45,7 @@ class ShipwrightPreviewBranch extends BranchPackage {
     private ShipwrightFittingBranch shipwrightFittingBranch;
     private ShipwrightCompileBranch shipwrightCompileBranch;
     private ShipwrightDriveBranch shipwrightDriveBranch;
+    private ShipwrightSpaceBranch shipwrightSpaceBranch;
     private ShipwrightManager shipwrightManager;
     private ShipStyleManager shipStyleManager;
     private MeshManager meshManager;
@@ -57,7 +59,8 @@ class ShipwrightPreviewBranch extends BranchPackage {
     private ShipPreviewStruct helmShipPreviewStruct;
     private ShipPreviewStruct capstanShipPreviewStruct;
     private ShipPreviewStruct consoleShipPreviewStruct;
-    private ShipPreviewStruct[] drivePreviews;
+    private ShipPreviewStruct[] machinePreviews;
+    private ShipPreviewStruct[] kindPreviews;
 
     // Style Previews
     private ObjectArrayList<ShipPreviewStruct> stylePreviews;
@@ -82,7 +85,8 @@ class ShipwrightPreviewBranch extends BranchPackage {
         this.wallPreviews = new ShipPreviewStruct[ShipWall.VALUES.length];
         this.openingPreviews = new ShipPreviewStruct[ShipOpening.VALUES.length];
         this.climbPreviews = new ShipPreviewStruct[ShipClimb.VALUES.length];
-        this.drivePreviews = new ShipPreviewStruct[ShipDrive.VALUES.length];
+        this.machinePreviews = new ShipPreviewStruct[ShipMachine.VALUES.length];
+        this.kindPreviews = new ShipPreviewStruct[VehicleCategory.VALUES.length];
         this.stylePreviews = new ObjectArrayList<>();
 
         // Scratch
@@ -95,6 +99,7 @@ class ShipwrightPreviewBranch extends BranchPackage {
         this.shipwrightFittingBranch = get(ShipwrightFittingBranch.class);
         this.shipwrightCompileBranch = get(ShipwrightCompileBranch.class);
         this.shipwrightDriveBranch = get(ShipwrightDriveBranch.class);
+        this.shipwrightSpaceBranch = get(ShipwrightSpaceBranch.class);
         this.shipwrightManager = get(ShipwrightManager.class);
         this.shipStyleManager = get(ShipStyleManager.class);
         this.meshManager = get(MeshManager.class);
@@ -119,11 +124,16 @@ class ShipwrightPreviewBranch extends BranchPackage {
         this.helmShipPreviewStruct = buildHelm();
         this.capstanShipPreviewStruct = buildCapstan();
         this.consoleShipPreviewStruct = buildConsole();
-        drivePreviews[ShipDrive.INBOARD.ordinal()] = buildInboard();
-        drivePreviews[ShipDrive.OUTBOARD.ordinal()] = buildOutboard();
-        drivePreviews[ShipDrive.FAN.ordinal()] = buildFan();
-        drivePreviews[ShipDrive.ENVELOPE.ordinal()] = buildEnvelope();
-        drivePreviews[ShipDrive.STAR.ordinal()] = buildStarDrive();
+        machinePreviews[ShipMachine.INBOARD.ordinal()] = buildInboard();
+        machinePreviews[ShipMachine.OUTBOARD.ordinal()] = buildOutboard();
+        machinePreviews[ShipMachine.FAN.ordinal()] = buildFan();
+        machinePreviews[ShipMachine.ENVELOPE.ordinal()] = buildEnvelope();
+        kindPreviews[VehicleCategory.SHIP.ordinal()] = mastShipPreviewStruct;
+        kindPreviews[VehicleCategory.AIRSHIP.ordinal()] = machinePreviews[ShipMachine.ENVELOPE.ordinal()];
+        kindPreviews[VehicleCategory.SPACESHIP.ordinal()] = buildSaucer();
+
+        for (int i = ShipMachine.THRUSTER.ordinal(); i < ShipMachine.VALUES.length; i++)
+            machinePreviews[i] = buildSpaceMachine(ShipMachine.VALUES[i]);
 
         for (int i = 0; i < ShipWall.VALUES.length; i++)
             wallPreviews[i] = buildWall(ShipWall.VALUES[i]);
@@ -136,6 +146,7 @@ class ShipwrightPreviewBranch extends BranchPackage {
         climbPreviews[ShipClimb.STAIR.ordinal()] = buildStair();
         climbPreviews[ShipClimb.LADDER.ordinal()] = buildLadder();
         climbPreviews[ShipClimb.BOARDING.ordinal()] = buildBoardingLadder();
+        climbPreviews[ShipClimb.RAMP.ordinal()] = buildRamp();
     }
 
     // A square of floor
@@ -269,6 +280,32 @@ class ShipwrightPreviewBranch extends BranchPackage {
         return finish();
     }
 
+    private ShipPreviewStruct buildRamp() {
+
+        int width = ShipwrightSetting.SHIP_RAMP_WIDTH_OCTANTS;
+        int length = ShipwrightSetting.SHIP_RAMP_LENGTH_OCTANTS;
+        int landing = length / EngineSetting.HALVES_PER_WHOLE;
+        int octant = ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
+        VehiclePartStruct rampVehiclePartStruct = ShipwrightDriveBranch.createPart(ShipwrightSetting.SHIP_PART_RAMP,
+                VehiclePartRole.STRUCTURE, ShipwrightSetting.SHIP_TEXTURE_ALUMINIUM);
+
+        begin();
+        fill(ShipPiece.DECKS, 0, landing, 0, landing, landing + 1, width);
+
+        for (int step = 0; step < length; step++) {
+
+            int top = (landing + 1) * octant - (step + 1) * octant / EngineSetting.HALVES_PER_WHOLE;
+
+            rampVehiclePartStruct.addBox((landing + step) * octant,
+                    top - ShipwrightSetting.SHIP_RAMP_THICKNESS_SUB_VOXELS, 0, (landing + step + 1) * octant, top,
+                    width * octant);
+        }
+
+        shipLayoutStruct.addPart(rampVehiclePartStruct);
+
+        return finish();
+    }
+
     private ShipPreviewStruct buildLadder() {
 
         int size = ShipwrightSetting.SHIP_HATCH_OCTANTS;
@@ -304,14 +341,16 @@ class ShipwrightPreviewBranch extends BranchPackage {
 
         begin();
 
-        VehiclePartStruct mastVehiclePartStruct = createPart(ShipwrightSetting.SHIP_MAST_NAME_SINGLE,
+        VehiclePartStruct mastVehiclePartStruct = ShipwrightDriveBranch.createPart(
+                ShipwrightSetting.SHIP_MAST_NAME_SINGLE,
                 VehiclePartRole.MAST,
                 ShipwrightSetting.SHIP_TEXTURE_SPAR);
-        VehiclePartStruct yardVehiclePartStruct = createPart(
+        VehiclePartStruct yardVehiclePartStruct = ShipwrightDriveBranch.createPart(
                 ShipwrightSetting.SHIP_MAST_NAME_SINGLE + ShipwrightSetting.SHIP_PART_YARD_SUFFIX,
                 VehiclePartRole.STRUCTURE,
                 ShipwrightSetting.SHIP_TEXTURE_SPAR);
-        VehiclePartStruct sailVehiclePartStruct = createPart(ShipwrightSetting.SHIP_SAIL_TIER_NAMES[0],
+        VehiclePartStruct sailVehiclePartStruct = ShipwrightDriveBranch.createPart(
+                ShipwrightSetting.SHIP_SAIL_TIER_NAMES[0],
                 VehiclePartRole.STRUCTURE,
                 ShipwrightSetting.SHIP_TEXTURE_SAIL);
 
@@ -363,7 +402,8 @@ class ShipwrightPreviewBranch extends BranchPackage {
         int octant = ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
         int size = ShipwrightSetting.SHIP_ENGINE_OCTANTS;
         int radius = ShipwrightSetting.SHIP_SCREW_RADIUS_SUB_VOXELS;
-        VehiclePartStruct enginesVehiclePartStruct = createPart(ShipwrightSetting.SHIP_PART_ENGINES,
+        VehiclePartStruct enginesVehiclePartStruct = ShipwrightDriveBranch.createPart(
+                ShipwrightSetting.SHIP_PART_ENGINES,
                 VehiclePartRole.STRUCTURE,
                 ShipwrightSetting.SHIP_TEXTURE_IRON);
 
@@ -388,7 +428,8 @@ class ShipwrightPreviewBranch extends BranchPackage {
         int shaftZ = ShipwrightSetting.SHIPWRIGHT_PREVIEW_OUTBOARD_DECK_OCTANTS * octant
                 + ShipwrightSetting.SHIP_OUTBOARD_SHAFT_SUB_VOXELS
                         * ShipwrightSetting.SHIP_OUTBOARD_SHAFT_CLEARANCE_SHAFTS;
-        VehiclePartStruct mountsVehiclePartStruct = createPart(ShipwrightSetting.SHIP_PART_OUTBOARD_MOUNTS,
+        VehiclePartStruct mountsVehiclePartStruct = ShipwrightDriveBranch.createPart(
+                ShipwrightSetting.SHIP_PART_OUTBOARD_MOUNTS,
                 VehiclePartRole.STRUCTURE,
                 ShipwrightSetting.SHIP_TEXTURE_IRON);
 
@@ -409,10 +450,11 @@ class ShipwrightPreviewBranch extends BranchPackage {
     private ShipPreviewStruct buildFan() {
 
         int octant = ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
-        int size = ShipDrive.FAN.getSize();
+        int size = ShipwrightSetting.SHIP_FITTING_OCTANTS;
         int middle = ShipwrightSetting.SHIPWRIGHT_PREVIEW_SPAN_OCTANTS / EngineSetting.HALVES_PER_WHOLE
                 - size / EngineSetting.HALVES_PER_WHOLE;
-        VehiclePartStruct pylonsVehiclePartStruct = createPart(ShipwrightSetting.SHIP_PART_FAN_PYLONS,
+        VehiclePartStruct pylonsVehiclePartStruct = ShipwrightDriveBranch.createPart(
+                ShipwrightSetting.SHIP_PART_FAN_PYLONS,
                 VehiclePartRole.STRUCTURE,
                 ShipwrightSetting.SHIP_TEXTURE_SPAR);
 
@@ -433,7 +475,8 @@ class ShipwrightPreviewBranch extends BranchPackage {
         int radius = span * octant / ShipwrightSetting.SHIPWRIGHT_PREVIEW_ENVELOPE_RADIUS_DIVISOR;
         int middleY = ShipwrightSetting.SHIP_DECK_HEIGHT * octant + radius;
         int middleZ = span * octant / EngineSetting.HALVES_PER_WHOLE;
-        VehiclePartStruct tethersVehiclePartStruct = createPart(ShipwrightSetting.SHIP_PART_TETHERS,
+        VehiclePartStruct tethersVehiclePartStruct = ShipwrightDriveBranch.createPart(
+                ShipwrightSetting.SHIP_PART_TETHERS,
                 VehiclePartRole.RIGGING,
                 ShipwrightSetting.SHIP_TEXTURE_ROPE);
 
@@ -455,19 +498,43 @@ class ShipwrightPreviewBranch extends BranchPackage {
         return finish();
     }
 
-    private ShipPreviewStruct buildStarDrive() {
+    private ShipPreviewStruct buildSpaceMachine(ShipMachine shipMachine) {
 
         int octant = ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
-        int size = ShipDrive.STAR.getSize();
-        VehiclePartStruct cageVehiclePartStruct = createPart(ShipwrightSetting.SHIP_PART_STAR_CAGE,
-                VehiclePartRole.STRUCTURE, ShipwrightSetting.SHIP_TEXTURE_IRON);
+        int setback = shipMachine == ShipMachine.THRUSTER ? ShipwrightSetting.SHIP_NOZZLE_RINGS : 0;
 
         begin();
-        fill(ShipPiece.DECKS, 0, 0, 0, size, 1, size);
-        shipLayoutStruct.addPart(shipwrightDriveBranch.buildStarDrive(cageVehiclePartStruct, 0, octant, 0));
-        shipLayoutStruct.addPart(cageVehiclePartStruct);
+        fill(ShipPiece.DECKS, setback, 0, 0, setback + shipMachine.getSpanX(0), 1, shipMachine.getSpanZ(0));
+        shipwrightSpaceBranch.buildMachine(shipLayoutStruct, shipMachine, 0, setback * octant, octant, 0, 0);
 
         return finish();
+    }
+
+    // Kinds \\
+
+    private ShipPreviewStruct buildSaucer() {
+
+        int half = ShipwrightSetting.SHIPWRIGHT_PREVIEW_SAUCER_HALF_OCTANTS;
+        int dome = half / EngineSetting.HALVES_PER_WHOLE;
+
+        begin();
+        fillDisc(ShipPiece.HULL, half, dome, 0);
+        fillDisc(ShipPiece.HULL, half, half, 1);
+        fillDisc(ShipPiece.PANES, half, dome, ShipwrightSetting.SHIPWRIGHT_PREVIEW_SAUCER_DOME_LAYER);
+
+        return finish();
+    }
+
+    private void fillDisc(ShipPiece piece, int middle, int radius, int y) {
+        for (int z = 0; z < middle * ShipwrightSetting.SHIP_SIDES; z++)
+            for (int x = 0; x < middle * ShipwrightSetting.SHIP_SIDES; x++) {
+
+                float offX = x + EngineSetting.HALF - middle;
+                float offZ = z + EngineSetting.HALF - middle;
+
+                if (offX * offX + offZ * offZ < radius * radius)
+                    fill(piece, x, y, z, x + 1, y + 1, z + 1);
+            }
     }
 
     // Styles \\
@@ -521,7 +588,8 @@ class ShipwrightPreviewBranch extends BranchPackage {
         for (int band = 0; band < ShipwrightSetting.SHIP_STYLE_HULL_BANDS; band++) {
 
             ShipStyleSlot slot = ShipStyleSlot.VALUES[band];
-            VehiclePartStruct vehiclePartStruct = createPart(ShipwrightSetting.SHIP_PART_HULL + slot.getPartSuffix(),
+            VehiclePartStruct vehiclePartStruct = ShipwrightDriveBranch.createPart(
+                    ShipwrightSetting.SHIP_PART_HULL + slot.getPartSuffix(),
                     VehiclePartRole.HULL, resolveTexture(shipStyleHandle, slot));
 
             vehiclePartStruct.addBox(0, y, 0, span, y + heights[band], span / EngineSetting.HALVES_PER_WHOLE);
@@ -529,12 +597,15 @@ class ShipwrightPreviewBranch extends BranchPackage {
             y += heights[band];
         }
 
-        VehiclePartStruct deckVehiclePartStruct = createPart(ShipwrightSetting.SHIP_PART_DECKS, VehiclePartRole.DECK,
+        VehiclePartStruct deckVehiclePartStruct = ShipwrightDriveBranch.createPart(
+                ShipwrightSetting.SHIP_PART_DECKS, VehiclePartRole.DECK,
                 resolveTexture(shipStyleHandle, ShipStyleSlot.DECKS));
-        VehiclePartStruct sparVehiclePartStruct = createPart(ShipwrightSetting.SHIP_MAST_NAME_SINGLE,
+        VehiclePartStruct sparVehiclePartStruct = ShipwrightDriveBranch.createPart(
+                ShipwrightSetting.SHIP_MAST_NAME_SINGLE,
                 VehiclePartRole.STRUCTURE,
                 resolveTexture(shipStyleHandle, ShipStyleSlot.SPARS));
-        VehiclePartStruct sailVehiclePartStruct = createPart(ShipwrightSetting.SHIP_SAIL_TIER_NAMES[0],
+        VehiclePartStruct sailVehiclePartStruct = ShipwrightDriveBranch.createPart(
+                ShipwrightSetting.SHIP_SAIL_TIER_NAMES[0],
                 VehiclePartRole.STRUCTURE,
                 resolveTexture(shipStyleHandle, ShipStyleSlot.SAILS));
 
@@ -563,7 +634,8 @@ class ShipwrightPreviewBranch extends BranchPackage {
 
         begin();
 
-        VehiclePartStruct clothVehiclePartStruct = createPart(ShipwrightSetting.SHIP_SAIL_TIER_NAMES[0],
+        VehiclePartStruct clothVehiclePartStruct = ShipwrightDriveBranch.createPart(
+                ShipwrightSetting.SHIP_SAIL_TIER_NAMES[0],
                 VehiclePartRole.STRUCTURE,
                 designName.isEmpty() ? ShipwrightSetting.SHIP_TEXTURE_SAIL : designName);
 
@@ -591,7 +663,7 @@ class ShipwrightPreviewBranch extends BranchPackage {
 
     private ShipPreviewStruct finish() {
 
-        shipwrightCompileBranch.mergePieces(shipLayoutStruct);
+        shipwrightCompileBranch.mergePieces(shipLayoutStruct, false);
 
         ObjectArrayList<VehiclePartStruct> parts = new ObjectArrayList<>(shipLayoutStruct.getParts());
 
@@ -618,19 +690,14 @@ class ShipwrightPreviewBranch extends BranchPackage {
                     shipOctantGridStruct.clear(x, y, z);
     }
 
-    private VehiclePartStruct createPart(String partName, VehiclePartRole role, String textureName) {
-        return new VehiclePartStruct(
-                partName, role, textureName, ShipwrightSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
-    }
-
     // Accessible \\
 
     private ShipPreviewStruct resolveItemPreview(int item) {
 
-        ShipDrive drive = ShipDrive.ofItem(item);
+        ShipMachine shipMachine = ShipMachine.ofItem(item);
 
-        if (drive != null)
-            return drivePreviews[drive.ordinal()];
+        if (shipMachine != null)
+            return machinePreviews[shipMachine.ordinal()];
 
         return item == ShipwrightSetting.SHIPWRIGHT_ITEM_HELM ? helmShipPreviewStruct
                 : item == ShipwrightSetting.SHIPWRIGHT_ITEM_CAPSTAN ? capstanShipPreviewStruct
@@ -645,6 +712,7 @@ class ShipwrightPreviewBranch extends BranchPackage {
             case WALLS -> wallPreviews[option];
             case OPENINGS -> openingPreviews[option];
             case STAIRS -> climbPreviews[option];
+            case KIND -> kindPreviews[option];
             case STYLES -> resolveStylePreview(option);
             case MASTS -> mastShipPreviewStruct;
             case FURNITURE -> resolveItemPreview(option);

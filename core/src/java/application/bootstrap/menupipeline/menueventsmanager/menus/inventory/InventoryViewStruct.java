@@ -3,6 +3,7 @@ package application.bootstrap.menupipeline.menueventsmanager.menus.inventory;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.itempipeline.itemdefinition.ItemStation;
 import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
@@ -28,7 +29,8 @@ public class InventoryViewStruct extends StructPackage {
      * yaw, tilts by its pitch and closes in by its zoom. A container opened
      * where it lies also keeps its item's world matrix, so it can be drawn
      * open where it stands. The listed revision says which state of the
-     * container the list and its weight show.
+     * container the list and its weight show. A workshop station is a
+     * container too, its space being its open top.
      */
 
     // Identity
@@ -175,6 +177,11 @@ public class InventoryViewStruct extends StructPackage {
 
     public ContainerInstance getContainerInstance() {
         return containerItemInstance.getContainerInstance();
+    }
+
+    public boolean isStation() {
+        return containerItemInstance != null
+                && containerItemInstance.getItemDefinitionHandle().getStation() == ItemStation.WORKSHOP;
     }
 
     public boolean isInWorld() {

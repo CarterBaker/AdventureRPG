@@ -24,7 +24,6 @@ const float CLOUD_VISUAL_EPSILON = 0.001;
 
 const float CLOUD_VISUAL_LOW_SUN_FLOOR      = 1.0;
 const float CLOUD_VISUAL_SKY_TINT_STRENGTH  = 0.35;
-const float CLOUD_VISUAL_MOON_INTENSITY_MAX = 0.18;
 const float CLOUD_VISUAL_AMBIENT_SHARE      = 0.12;
 const float CLOUD_VISUAL_HAZE_START         = 0.3;
 const float CLOUD_VISUAL_HAZE_STRENGTH      = 1.0;
@@ -77,7 +76,7 @@ CloudLight resolveCloudLight(vec3 rayDir) {
     float daylight     = max(u_sunIntensity, u_skyBlend.z);
     float sunIntensity = max(daylight, CLOUD_VISUAL_LOW_SUN_FLOOR * clamp(u_skyBlend.x, 0.0, 1.0));
     vec3  sunlight     = u_sunColor * u_skyCloudLightColor * sunIntensity;
-    vec3  moonlight    = u_moonColor * MOON_LIGHT_TINT * min(u_moonIntensity, CLOUD_VISUAL_MOON_INTENSITY_MAX);
+    vec3  moonlight    = u_moonColor * MOON_LIGHT_TINT * u_moonIntensity;
     vec3  twilight     = (u_skyGlowColor * clamp(resolveSkyGlowMask(rayDir, light.sunDir) * u_skyBlend.x, 0.0, 1.0)
         + u_skyBeltColor * clamp(resolveSkyBeltMask(rayDir, light.sunDir) * u_skyBlend.y, 0.0, 1.0))
         * CLOUD_VISUAL_TWILIGHT_WEIGHT;
