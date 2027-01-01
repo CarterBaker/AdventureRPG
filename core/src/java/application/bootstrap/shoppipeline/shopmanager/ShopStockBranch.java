@@ -2,6 +2,7 @@ package application.bootstrap.shoppipeline.shopmanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.kingdompipeline.kingdommanager.KingdomManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
@@ -79,13 +80,16 @@ class ShopStockBranch extends BranchPackage {
                         * resolvePlenty(shopInstance, replacedDay - shopLineStruct.getDays()))
             return replacedDay;
 
+        ItemDefinitionHandle itemDefinitionHandle = shopLineStruct.drawItem(
+                BiomeFieldUtility.hash01(seed ^ ShopSetting.SHOP_GOOD_SALT));
+
         shopInstance.getGoods().add(new ShopGoodStruct(
                 identity,
                 replacedDay,
-                shopLineStruct.getItemDefinitionHandle(),
+                itemDefinitionHandle,
                 isGone(shopInstance.getWorldHandle(), identity, day)
                         ? null
-                        : createGood(shopInstance, shopLineStruct, seed)));
+                        : createGood(shopInstance, itemDefinitionHandle, shopLineStruct.getStack(), seed)));
 
         return replacedDay;
     }
@@ -105,11 +109,14 @@ class ShopStockBranch extends BranchPackage {
         return false;
     }
 
-    private ItemInstance createGood(ShopInstance shopInstance, ShopLineStruct shopLineStruct, long seed) {
+    private ItemInstance createGood(
+            ShopInstance shopInstance,
+            ItemDefinitionHandle itemDefinitionHandle,
+            int stack,
+            long seed) {
 
         ShopHandle shopHandle = shopInstance.getShopHandle();
-        ItemInstance itemInstance = itemManager.createStack(
-                shopLineStruct.getItemDefinitionHandle(), shopLineStruct.getStack());
+        ItemInstance itemInstance = itemManager.createStack(itemDefinitionHandle, stack);
 
         progressionManager.forgeGear(
                 itemInstance,

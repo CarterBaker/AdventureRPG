@@ -22,6 +22,7 @@ import application.bootstrap.worldpipeline.worlditemmanager.WorldItemSpaceSystem
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.extras.Coordinate4Long;
 import engine.util.mathematics.extras.Direction3Vector;
 import engine.util.mathematics.vectors.Vector3;
 
@@ -32,9 +33,10 @@ class ItemBranch extends BranchPackage {
      * the main-hand item against the face the ray met — a block's, a
      * sub-block's or another item's, containers included — oriented by the
      * camera, one at a time from a stack, and leaves it in hand when no spot
-     * by that face is free; pickup hands the world item's real item, contents
+     * by that face is free; a thing with a spine
+     * stands on end on a shelf's board, or beside one that does; pickup hands the world item's real item, contents
      * included, to the entity as the item it is carried as, and removes it
-     * from the world only once it fits, a thing a household kept taken from
+     * from the world only once it fits and nothing stands on it, a thing a household kept taken from
      * it as NpcManager hears, and a shop's good taken off its shelf as
      * ShopManager does, who also hears what is set down in a shop; both are
      * kept in the world's saves. Its preview resolves the very spot placing
@@ -153,7 +155,7 @@ class ItemBranch extends BranchPackage {
 
         return resolveSpot(
                 entityInstance,
-                direction,
+                itemRotationBufferSystem.resolvePlacementOrientation(hitFace, direction),
                 blockCastStruct.getChunkCoordinate(),
                 resolveAnchor(blockCastStruct.getBlockX(), SubBlockUtility.getOctantX(hitOctant),
                         blockCastStruct.getHitSubX(), hitFace.x),
@@ -168,9 +170,18 @@ class ItemBranch extends BranchPackage {
             EntityInstance entityInstance,
             Vector3 direction,
             WorldItemCastStruct worldItemCastStruct) {
+
+        ItemInstance itemInstance = entityInstance.getInventoryHandle().getMainHand();
+
+        if (itemInstance != null && itemInstance.getItemDefinitionHandle().isSpined()
+                && worldItemSpaceSystem.resolveBoardPlacement(
+                        entityInstance.getWorldHandle(), worldItemCastStruct, itemInstance.getItemDefinitionHandle(),
+                        worldItemPlacementStruct))
+            return true;
+
         return resolveSpot(
                 entityInstance,
-                direction,
+                resolveOrientation(itemInstance, direction, worldItemCastStruct),
                 worldItemCastStruct.getChunkCoordinate(),
                 worldItemCastStruct.getAnchorX(),
                 worldItemCastStruct.getAnchorY(),
@@ -178,9 +189,25 @@ class ItemBranch extends BranchPackage {
                 worldItemCastStruct.getHitFace());
     }
 
+    private int resolveOrientation(
+            ItemInstance itemInstance,
+            Vector3 direction,
+            WorldItemCastStruct worldItemCastStruct) {
+
+        WorldItemInstance worldItemInstance = worldItemCastStruct.getWorldItemInstance();
+        int orientation = Coordinate4Long.unpackW(worldItemInstance.getPackedPosition());
+
+        return itemInstance != null && itemInstance.getItemDefinitionHandle().isSpined()
+                && worldItemInstance.getItemDefinitionHandle().isSpined()
+                && !itemRotationBufferSystem.isUpright(orientation)
+                && worldItemCastStruct.getHitFace() != Direction3Vector.UP
+                ? orientation
+                : itemRotationBufferSystem.resolvePlacementOrientation(worldItemCastStruct.getHitFace(), direction);
+    }
+
     private boolean resolveSpot(
             EntityInstance entityInstance,
-            Vector3 direction,
+            int orientation,
             long frameChunk,
             int anchorX,
             int anchorY,
@@ -196,7 +223,7 @@ class ItemBranch extends BranchPackage {
                 entityInstance.getWorldHandle(),
                 frameChunk,
                 inventoryHandle.getMainHand().getItemDefinitionHandle(),
-                itemRotationBufferSystem.resolvePlacementOrientation(hitFace, direction),
+                orientation,
                 anchorX,
                 anchorY,
                 anchorZ,
@@ -236,7 +263,7 @@ class ItemBranch extends BranchPackage {
 
         ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(worldItemInstance.getChunkCoordinate());
 
-        if (chunkInstance == null)
+        if (chunkInstance == null || !worldItemSpaceSystem.isBare(chunkInstance.getWorldHandle(), worldItemInstance))
             return false;
 
         ItemInstance itemInstance = itemManager.toCarried(

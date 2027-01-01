@@ -25,8 +25,8 @@ class LoreItemBranch extends LoreSourceBranch {
      * Tells of every item in the game, for LoreManager: what it is by its own description, what it is made of and where
      * by its recipe, what it is worth, which shops sell it and what it is needed for. How a thing is made is known only
      * to those whose profession learns the trade it takes, and the rest name whoever would know. An item is spoken of
-     * by its name, or by its name less the first word where it is worth anything and nothing else goes by that. Each
-     * fact is worked out when it is asked for, once in a turn of talk.
+     * by its name, or by its name less the first word where it is worth anything and nothing else goes by that, but a
+     * book only by its whole title. Each fact is worked out when it is asked for, once in a turn of talk.
      */
 
     // Internal
@@ -91,7 +91,7 @@ class LoreItemBranch extends LoreSourceBranch {
                     itemHandles.get(i).getDisplayName(), LoreSetting.LORE_SOURCE_ITEMS, itemHandles.get(i).getItemID());
 
         for (int i = 0; i < itemHandles.size(); i++)
-            if (itemHandles.get(i).getValue() > 0f)
+            if (itemHandles.get(i).getValue() > 0f && !itemHandles.get(i).isBook())
                 loreIndexBranch.addShortened(
                         itemHandles.get(i).getDisplayName(), LoreSetting.LORE_SOURCE_ITEMS,
                         itemHandles.get(i).getItemID());
@@ -273,7 +273,7 @@ class LoreItemBranch extends LoreSourceBranch {
         ShopLineStruct[] shopLineStructs = shopHandle.getLines();
 
         for (int i = 0; i < shopLineStructs.length; i++)
-            if (shopLineStructs[i].getItemDefinitionHandle() == itemDefinitionHandle)
+            if (shopLineStructs[i].sells(itemDefinitionHandle))
                 return true;
 
         return false;

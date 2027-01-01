@@ -13,6 +13,7 @@ import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.menupipeline.element.StackDirection;
 import application.bootstrap.menupipeline.element.TextAlign;
 import application.bootstrap.menupipeline.font.FontInstance;
+import application.bootstrap.menupipeline.font.TextFlowStruct;
 import application.bootstrap.menupipeline.fontmanager.FontRenderSystem;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
@@ -456,6 +457,11 @@ public class MenuRenderSystem extends SystemPackage {
 
         fontInstance.setColor(tint.x, tint.y, tint.z, tint.w);
 
+        if (elementInstance.getTextFlow() != null) {
+            pushPageFontRenderCall(elementInstance, fontInstance);
+            return;
+        }
+
         String text = activeElementStateStruct != null && activeElementStateStruct.getTextOverride() != null
                 ? activeElementStateStruct.getTextOverride()
                 : elementInstance.getText();
@@ -511,6 +517,27 @@ public class MenuRenderSystem extends SystemPackage {
         fontRenderSystem.submit(
                 fontInstance,
                 elementInstance.getComputedLeft() + MenuSetting.FONT_FIT_PADDING_X_PIXELS,
+                elementInstance.getComputedTop() + elementInstance.getComputedH(),
+                scale,
+                currentMask(),
+                targetFboFBOInstance,
+                currentWindowInstance);
+    }
+
+    private void pushPageFontRenderCall(ElementInstance elementInstance, FontInstance fontInstance) {
+
+        TextFlowStruct textFlowStruct = elementInstance.getTextFlow();
+        float scale = elementInstance.getComputedW() / textFlowStruct.getPageWidth();
+
+        fontInstance.layPage(textFlowStruct, elementInstance.getPage());
+        fontInstance.setFontSize(scale * fontInstance.getHandle().getRasterPixelSize());
+
+        if (!fontInstance.hasGlyphs())
+            return;
+
+        fontRenderSystem.submit(
+                fontInstance,
+                elementInstance.getComputedLeft(),
                 elementInstance.getComputedTop() + elementInstance.getComputedH(),
                 scale,
                 currentMask(),

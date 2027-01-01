@@ -17,19 +17,15 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class SettlementLotsBranch extends BranchPackage implements SettlementStep {
 
     /*
-     * Async — the lots part: lines every street laid before it with lots, in
-     * the order the streets were laid, on both sides, each facing its street
-     * across its setback, within its band of distances from the hub, out to the
-     * layout's radius unless it names less, and only where the street runs on
-     * the ground. Each leading role goes down the
-     * streets from the start first, as many times as its count draws, or from
-     * a street drawn at random where the band leaves the heart out, so a
-     * city's quarters each have their own tavern and chapel, and
-     * its fill role goes down them last, up to its lot limit, so ground too
-     * tight or steep for an inn still takes a smithy or a house; a role that
-     * finds no ground after many tries is passed over. A terraced step lets
-     * each lot stand on its own ground a few blocks off its street's level,
-     * so houses step up and down a slope instead of keeping to the street's.
+     * Async — the lots part: lines every street laid before it with lots, in the order the streets were laid, on both
+     * sides, each facing its street across its setback, within its band of distances from the hub, out to the layout's
+     * radius unless it names less, and only where the street runs on the ground. Each leading role goes down the
+     * streets from the start first, as many times as its count draws, or from a street drawn at random where the band
+     * leaves the heart out, so a city's quarters each have their own tavern and chapel, and its fill role goes down
+     * them last, up to its lot limit, so ground too tight or steep for an inn still takes a smithy or a house; a fill
+     * role that finds no ground after many tries is passed over, while a leading role is tried on every street of its
+     * band. A terraced step lets each lot stand on its own ground a few blocks off its street's level, so houses step
+     * up and down a slope instead of keeping to the street's.
      */
 
     // Internal
@@ -108,7 +104,8 @@ class SettlementLotsBranch extends BranchPackage implements SettlementStep {
                             roadQueryStruct.getHeadingX(), roadQueryStruct.getHeadingZ(), side, frontDistance,
                             layoutStepStruct.isTerrace()) != null;
 
-                    if (placed || constructHandle == null || ++attempts >= WorldSetting.SETTLEMENT_ROLE_ATTEMPTS) {
+                    if (placed || constructHandle == null
+                            || firstRole >= leading && ++attempts >= WorldSetting.SETTLEMENT_ROLE_ATTEMPTS) {
                         queued++;
                         attempts = 0;
                     }

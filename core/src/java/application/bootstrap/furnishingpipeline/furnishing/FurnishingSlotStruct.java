@@ -6,13 +6,11 @@ import engine.root.StructPackage;
 public class FurnishingSlotStruct extends StructPackage {
 
     /*
-     * One place an owner comes furnished: the furnishing table that may stand
-     * there, by name and resolved ID, the corner of the chosen item's model
-     * grid in its owner's sub-voxels, its packed orientation, the chance the
-     * place is furnished at all, and the loot table a container standing
-     * there is found filled from, by name and resolved ID. A vehicle and a
-     * construct list their places alike and draw one item from the table for
-     * each place furnished.
+     * One place an owner comes furnished: the furnishing table that may stand there, by name and resolved ID, the
+     * corner of the chosen item's model grid in its owner's sub-voxels, its packed orientation, the chance the place is
+     * furnished at all, and the loot table a container standing there is found filled from, by name and resolved ID,
+     * and the filling the generated world lays on what stands there. A vehicle and a construct list their places alike
+     * and draw one item from the table for each place furnished.
      */
 
     // Table
@@ -32,6 +30,9 @@ public class FurnishingSlotStruct extends StructPackage {
     private final String lootTableName;
     private final short lootTableID;
 
+    // Filling
+    private final short fillingID;
+
     // Constructor \\
 
     public FurnishingSlotStruct(
@@ -43,7 +44,8 @@ public class FurnishingSlotStruct extends StructPackage {
             int orientation,
             float chance,
             String lootTableName,
-            short lootTableID) {
+            short lootTableID,
+            short fillingID) {
 
         // Table
         this.furnishingName = furnishingName;
@@ -61,6 +63,9 @@ public class FurnishingSlotStruct extends StructPackage {
         // Loot
         this.lootTableName = lootTableName;
         this.lootTableID = lootTableID;
+
+        // Filling
+        this.fillingID = fillingID;
     }
 
     // Accessible \\
@@ -95,6 +100,10 @@ public class FurnishingSlotStruct extends StructPackage {
 
     public short getLootTableID() {
         return lootTableID;
+    }
+
+    public short getFillingID() {
+        return fillingID;
     }
 
     public boolean hasLoot() {

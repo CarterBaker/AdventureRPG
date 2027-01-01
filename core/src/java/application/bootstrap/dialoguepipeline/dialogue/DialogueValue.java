@@ -19,8 +19,10 @@ public enum DialogueValue {
      * would take to hold its tongue. HOUR is the part of the day it is, DATE the day itself, SEASON the season, LAND
      * the world they stand on and TOWN the town they stand in, DOING what the one replying is busy with, AGE how many
      * years old it is, and SAID what it said last. KNOWN is everything it knows of the thing it was asked about and
-     * LORE the part of it that answers what was asked. OWN is the speaker's own name, whatever it is called here, GUISE
-     * who it passes for, BOUNTY what is offered for it and DUE what it is owed for the outlaws it felled.
+     * LORE the part of it that answers what was asked. OWN is the speaker's own name, whatever it is called here,
+     * GUISE who it passes for, BOUNTY what is offered for it and DUE what it is owed for the outlaws it felled. COURSE
+     * is what the one replying teaches, LESSONS the hours it does, TUITION what the rest of the term costs and TERM
+     * the days left of it.
      */
 
     PLAYER,
@@ -67,7 +69,11 @@ public enum DialogueValue {
     OWN,
     GUISE,
     BOUNTY,
-    DUE;
+    DUE,
+    COURSE,
+    LESSONS,
+    TUITION,
+    TERM;
 
     // Values
     public static final DialogueValue[] VALUES = values();

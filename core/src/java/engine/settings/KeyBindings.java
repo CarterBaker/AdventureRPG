@@ -62,6 +62,10 @@ public final class KeyBindings {
     public static Binding TALK_RIGHT = new Binding(InputCode.key(Keys.RIGHT));
     public static Binding TALK_SAY = new Binding(InputCode.key(Keys.ENTER));
 
+    // Reading
+    public static Binding PAGE_BACK = new Binding(InputCode.key(Keys.LEFT));
+    public static Binding PAGE_FORWARD = new Binding(InputCode.key(Keys.RIGHT));
+
     // Music
     public static Binding PLAY_INSTRUMENT = new Binding(InputCode.key(Keys.B));
     public static Binding SONGBOOK = new Binding(InputCode.key(Keys.N));

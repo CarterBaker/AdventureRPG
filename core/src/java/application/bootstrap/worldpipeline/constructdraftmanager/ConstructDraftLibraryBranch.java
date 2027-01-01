@@ -7,6 +7,7 @@ import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftAssetWriter;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.craftingpipeline.util.DraftNameUtility;
+import application.bootstrap.furnishingpipeline.FurnishingSetting;
 import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.savepipeline.library.SaveLibrary;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
@@ -231,7 +232,9 @@ class ConstructDraftLibraryBranch extends BranchPackage {
                         ArpgUtility.getFloat(pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_CHANCE,
                         WorldSetting.CONSTRUCT_DRAFT_DEFAULT_CHANCE),
                         ArpgUtility.getString(pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_LOOT,
-                        LootSetting.LOOT_TABLE_NAME_NONE)));
+                        LootSetting.LOOT_TABLE_NAME_NONE),
+                        ArpgUtility.getString(pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_FILLING,
+                        FurnishingSetting.FILLING_NAME_NONE)));
             }
     }
 
@@ -357,6 +360,10 @@ class ConstructDraftLibraryBranch extends BranchPackage {
                 if (!constructDraftFurnitureStruct.getLootName().equals(LootSetting.LOOT_TABLE_NAME_NONE))
                     pieceArpg.addProperty(WorldSetting.CONSTRUCT_DRAWING_KEY_LOOT,
                             constructDraftFurnitureStruct.getLootName());
+
+                if (!constructDraftFurnitureStruct.getFillingName().equals(FurnishingSetting.FILLING_NAME_NONE))
+                    pieceArpg.addProperty(WorldSetting.CONSTRUCT_DRAWING_KEY_FILLING,
+                            constructDraftFurnitureStruct.getFillingName());
 
                 furnitureArpg.add(pieceArpg);
             }

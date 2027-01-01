@@ -88,7 +88,7 @@ public class ConstructDraftStoreyStruct extends StructPackage {
             furniture.set(i, new ConstructDraftFurnitureStruct(constructDraftFurnitureStruct.getFurnishingName(),
                     shiftCell(constructDraftFurnitureStruct.getCell(), stepU, stepV),
                     constructDraftFurnitureStruct.getSpin(), constructDraftFurnitureStruct.getChance(),
-                    constructDraftFurnitureStruct.getLootName()));
+                    constructDraftFurnitureStruct.getLootName(), constructDraftFurnitureStruct.getFillingName()));
         }
     }
 

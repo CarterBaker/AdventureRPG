@@ -624,6 +624,7 @@ public class WorldSetting {
     public static final float DEFAULT_CONSTRUCT_WEIGHT = 1f;
     public static final int DEFAULT_CONSTRUCT_Y_OFFSET_BLOCKS = 0;
     public static final String CONSTRUCT_HOUSEHOLD_NONE = "";
+    public static final int CONSTRUCT_TEACHER_NONE = 0;
     public static final int[] CONSTRUCT_DWELLING_MIN = { Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE };
     public static final int[] CONSTRUCT_DWELLING_END = { Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE };
     public static final float ROAD_MAX_WIDTH_BLOCKS = 12f;
@@ -666,6 +667,8 @@ public class WorldSetting {
     public static final String CONSTRUCT_KEY_DWELLINGS = "dwellings";
     public static final String CONSTRUCT_KEY_SHOPS = "shops";
     public static final String CONSTRUCT_KEY_LODGING = "lodging";
+    public static final String CONSTRUCT_KEY_STUDENTS = "students";
+    public static final String CONSTRUCT_KEY_TEACHER = "teacher";
     public static final String CONSTRUCT_KEY_COMMONS = "commons";
     public static final String CONSTRUCT_KEY_TAGS = "tags";
     public static final String CONSTRUCT_KEY_ARCHITECTURES = "architectures";
@@ -774,12 +777,14 @@ public class WorldSetting {
     public static final int CONSTRUCT_DRAFT_MAX_CELL = CONSTRUCT_DRAWING_CELL_MASK - CONSTRUCT_DRAFT_BORDER_CELLS;
     public static final String CONSTRUCT_DRAFT_REFUSAL_EDGE = "The sheet ends here";
     public static final String CONSTRUCT_DRAFT_PROBLEM_NO_FURNITURE = "No furniture to set down";
+    public static final String CONSTRUCT_DRAFT_PROBLEM_NO_FILLING = "No filling to mark furniture with";
+    public static final String CONSTRUCT_DRAFT_PROBLEM_NOTHING_TO_FILL = "No furniture stands here";
     public static final String CONSTRUCT_DRAFT_PROBLEM_OCCUPIED = "Something already stands here";
     public static final String CONSTRUCT_DRAFT_UNLOCK_FURNITURE = "structure/furniture/";
     public static final String CONSTRUCT_DRAFT_PROBLEM_LOCKED = "Locked: needs ";
     public static final String CONSTRUCT_DRAFT_REFUSAL_STOREYS = "No more storeys fit";
     public static final String CONSTRUCT_DRAFT_REFUSAL_LAST_STOREY = "A structure keeps at least one storey";
-    public static final String CONSTRUCT_DRAFT_REFUSAL_EDITOR_ONLY = "Only the editor's table lays wear";
+    public static final String CONSTRUCT_DRAFT_REFUSAL_EDITOR_ONLY = "Only the editor's table has this tool";
     public static final float CONSTRUCT_DRAWING_MIN_PITCH = 0.25f;
     public static final float CONSTRUCT_DRAWING_MAX_PITCH = 4f;
     public static final float CONSTRUCT_DRAFT_PITCH_STEP = 0.25f;
@@ -815,6 +820,7 @@ public class WorldSetting {
     public static final int CONSTRUCT_DRAFT_MIN_VIEW_CELLS = 8;
     public static final int CONSTRUCT_DRAFT_COLOR_BORDER = 0xC9B994FF;
     public static final int CONSTRUCT_DRAFT_COLOR_FURNITURE = 0x2F6B3AFF;
+    public static final int CONSTRUCT_DRAFT_COLOR_FURNITURE_FILLED = 0x2F5F8FFF;
     public static final int CONSTRUCT_DRAFT_COLOR_STAIR_STEP = 0x3A2A1AFF;
     public static final int[] CONSTRUCT_DRAFT_LAYER_COLORS = {
             0xA88B5EFF, 0x3B3F4AFF, 0x5D6474FF, 0x7E8696FF, 0x6FA8D6FF, 0xE8DCC0FF, 0x6B4A2BFF, 0x00000000 };
@@ -849,6 +855,7 @@ public class WorldSetting {
     public static final String CONSTRUCT_DRAWING_KEY_CELLS = "cells";
     public static final String CONSTRUCT_DRAWING_KEY_FURNITURE = "furniture";
     public static final String CONSTRUCT_DRAWING_KEY_FURNISHING = "furnishing";
+    public static final String CONSTRUCT_DRAWING_KEY_FILLING = "filling";
     public static final String CONSTRUCT_DRAWING_KEY_CELL = "cell";
     public static final String CONSTRUCT_DRAWING_KEY_SPIN = "spin";
     public static final String CONSTRUCT_DRAWING_KEY_CHANCE = "chance";
@@ -1851,7 +1858,7 @@ public class WorldSetting {
     public static final int STRUCTURE_TABLE_ENTRY_INSPECT = 5;
     public static final String STRUCTURE_TABLE_NAME_UNNAMED = "Unnamed structure - click to name";
     public static final String[] STRUCTURE_TABLE_TOOL_NAMES = { "Floor", "Wall", "Half wall", "Railing", "Window",
-            "Doorway", "Stair", "Roof", "Furniture", "Wear" };
+            "Doorway", "Stair", "Roof", "Furniture", "Wear", "Fill" };
     public static final String[] STRUCTURE_TABLE_TOOL_HINTS = {
             "lays floor, a cell a click, every cell along a drag",
             "raises walls a whole storey high",
@@ -1862,12 +1869,14 @@ public class WorldSetting {
             "sets a stair climbing the way it is turned",
             "paints a roof of the kind, pitch and turn in hand",
             "sets the furniture in hand down",
-            "crumbles cells by the wear in hand" };
+            "crumbles cells by the wear in hand",
+            "marks furniture with what the world fills it with" };
     public static final String[] STRUCTURE_TABLE_ROOF_NAMES = { "Flat roof", "Shed roof", "Gable roof", "Hip roof" };
     public static final String STRUCTURE_TABLE_FORMAT_PITCH = "pitch %.2f";
     public static final String STRUCTURE_TABLE_FORMAT_WEAR = "Wear %d of %d";
     public static final String STRUCTURE_TABLE_TEXT_NOTHING_TO_CHOOSE = "Nothing to choose";
     public static final String STRUCTURE_TABLE_TEXT_CELL = "Cell ";
+    public static final String STRUCTURE_TABLE_TEXT_FILLED_WITH = "filled with ";
     public static final String STRUCTURE_TABLE_TEXT_LAYS = " lays";
     public static final String STRUCTURE_TABLE_TEXT_TAKES_AWAY = " takes away";
     public static final int STRUCTURE_TABLE_ENTRY_AUTHORING_TOOLS = 0;

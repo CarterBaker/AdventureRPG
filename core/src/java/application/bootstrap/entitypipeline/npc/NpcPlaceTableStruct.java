@@ -104,7 +104,8 @@ public class NpcPlaceTableStruct extends StructPackage {
         anchorZ[index] = z;
         turns[index] = quarterTurns;
         npcIDs[index] = constructDwellingStruct.getNpcID();
-        rooms[index] = constructDwellingStruct.isMain() ? constructHandle.getLodgingRooms() : 0;
+        rooms[index] = constructDwellingStruct.isMain()
+                ? constructHandle.getLodgingRooms() : constructDwellingStruct.getStudents();
         townCells[index] = townCell;
         identity2Index.put(identity, index);
 

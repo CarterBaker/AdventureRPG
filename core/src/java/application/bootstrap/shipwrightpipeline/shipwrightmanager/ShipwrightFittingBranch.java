@@ -2,6 +2,7 @@ package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.furnishingpipeline.FurnishingSetting;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingHandle;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
@@ -1755,6 +1756,7 @@ class ShipwrightFittingBranch extends BranchPackage {
                 itemSpin,
                 1f,
                 LootSetting.LOOT_TABLE_NAME_NONE,
+                FurnishingSetting.FILLING_NONE,
                 furnishingManager,
                 lootTableManager);
 

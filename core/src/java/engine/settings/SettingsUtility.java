@@ -410,6 +410,8 @@ public class SettingsUtility extends EngineUtility {
         KeyBindings.TALK_LEFT.set(toInputCodes(settings.bindTalkLeft));
         KeyBindings.TALK_RIGHT.set(toInputCodes(settings.bindTalkRight));
         KeyBindings.TALK_SAY.set(toInputCodes(settings.bindTalkSay));
+        KeyBindings.PAGE_BACK.set(toInputCodes(settings.bindPageBack));
+        KeyBindings.PAGE_FORWARD.set(toInputCodes(settings.bindPageForward));
         KeyBindings.PLAY_INSTRUMENT.set(toInputCodes(settings.bindPlayInstrument));
         KeyBindings.SONGBOOK.set(toInputCodes(settings.bindSongbook));
         KeyBindings.LEAVE_INSTRUMENT.set(toInputCodes(settings.bindLeaveInstrument));
@@ -468,6 +470,8 @@ public class SettingsUtility extends EngineUtility {
         settings.bindTalkLeft = toCodes(KeyBindings.TALK_LEFT);
         settings.bindTalkRight = toCodes(KeyBindings.TALK_RIGHT);
         settings.bindTalkSay = toCodes(KeyBindings.TALK_SAY);
+        settings.bindPageBack = toCodes(KeyBindings.PAGE_BACK);
+        settings.bindPageForward = toCodes(KeyBindings.PAGE_FORWARD);
         settings.bindPlayInstrument = toCodes(KeyBindings.PLAY_INSTRUMENT);
         settings.bindSongbook = toCodes(KeyBindings.SONGBOOK);
         settings.bindLeaveInstrument = toCodes(KeyBindings.LEAVE_INSTRUMENT);

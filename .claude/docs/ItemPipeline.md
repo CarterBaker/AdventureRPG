@@ -45,7 +45,9 @@ place real items are made) and
   density (`ItemSetting.BLOCK_PIECE_VOLUME_LITERS`, `CONTENT_PIECE_VOLUME_LITERS`: a lump of ore is a fistful). The
   inventory shows it, and its atoms.
 - **What an item is worth:** its `"value"` in silver, for one of it; a `"coin"` is money of that name. `"surfaces"` are
-  the boards of a piece of furniture a shop sets goods out on, `"blueprint"` the design a paper holds, `"teaches"` the
+  the places of a piece of furniture things stand on, each of a `"kind"` a filling asks for (`FurnishingPipeline.md`)
+  and `"goods": true` where a shop sets goods out, `"spine": true` a bound thing that stands on end on a `board`
+  surface with its spine (its low x side) out, `"blueprint"` the design a paper holds, `"teaches"` the
   recipe one does, and `"claim_blocks"` makes it the deed to a square of land that wide (`RankPipeline.md`). Whose an
   item is (`getOwnerIdentity`) is its own, none for most: the shop pipeline sets it on goods and clears it on a sale
   (`ShopPipeline.md`), a home's things take theirs as they are picked up, and the law marks one stolen (`isStolen`,
@@ -127,6 +129,7 @@ triggers and material sources. Categories, body slots, fits and patterns are con
 
 - A pattern choice that `portrays` a part of somebody wanted picks its option by `feature` (`showPortrait`), as one that
   `shows` arms does by `arms`. `conceals` is the share of a face an item hides; masks go in the Face slot (31).
+- **An item with `book` is read, not placed**, on the activate key; with Control it is set down (`BookPipeline.md`).
 - Item models are per frame: a model's uniforms are read when the frame draws, so every transformed draw needs its
   own pooled model.
 - A part's look mask is unread (`ITEM_LOOK_MASK_UNREAD`) until its mesh is first built: which finishes it wears is

@@ -49,7 +49,8 @@ public class WorldItemPlacementSystem extends SystemPackage {
      * subchunk struct, filling a container found furnished with loot the first time it is needed, whether a construct
      * furnished it or a household came by it and placeFurniture() stood it, or makes it as the world's saves kept it; a
      * thing that shows a coat of arms shows those of whoever holds the land it stands on; every item knows how it came
-     * to stand, and the real item made is kept by the world's saves as a player changes it. placeGood() stands a shop's
+     * to stand, and the real item made is kept by the world's saves as a player changes it. placeFilling() stands what
+     * lies on a household's furniture, unless a player has taken it. placeGood() stands a shop's
      * good, which the shop keeps account of and nobody opens before it is paid for. swingItem() draws a door as it
      * looks open and lets everybody through while it stays the item it was, and shutItem() ends that.
      * composeTransform() is the one CPU-side placement of a world item — its block-space model matrix relative to a
@@ -167,6 +168,24 @@ public class WorldItemPlacementSystem extends SystemPackage {
 
         saveManager.applyDerivedItem(
                 worldStreamManager.getChunkInstance(worldItemPlacementStruct.getChunkCoordinate()), worldItemStruct);
+
+        return stand(worldItemPlacementStruct, itemDefinitionHandle, worldItemStruct);
+    }
+
+    public WorldItemInstance placeFilling(
+            WorldItemPlacementStruct worldItemPlacementStruct,
+            ItemDefinitionHandle itemDefinitionHandle,
+            double renewDay) {
+
+        WorldItemStruct worldItemStruct = new WorldItemStruct(
+                worldItemPlacementStruct.getPackedPosition(), itemDefinitionHandle.getItemID(), renewDay);
+        ChunkInstance chunkInstance =
+                worldStreamManager.getChunkInstance(worldItemPlacementStruct.getChunkCoordinate());
+
+        if (saveManager.isItemTaken(chunkInstance, worldItemStruct))
+            return null;
+
+        saveManager.applyDerivedItem(chunkInstance, worldItemStruct);
 
         return stand(worldItemPlacementStruct, itemDefinitionHandle, worldItemStruct);
     }

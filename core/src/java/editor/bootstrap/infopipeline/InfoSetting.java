@@ -246,6 +246,7 @@ public class InfoSetting {
     public static final String INFO_SCHEMA_COVERINGS = "Coverings";
     public static final String INFO_SCHEMA_CONTENTS = "Contents";
     public static final String INFO_SCHEMA_FURNISHINGS = "Furnishings";
+    public static final String INFO_SCHEMA_FILLINGS = "Fillings";
     public static final String INFO_SCHEMA_NPCS = "Npcs";
     public static final String INFO_SCHEMA_LOOT_TABLES = "LootTables";
     public static final String INFO_SCHEMA_HISTORIES = "Histories";

@@ -15,7 +15,8 @@ public class ItemShapeStruct extends StructPackage {
      * file defines the cells as boxes in its model grid, which spans one block
      * or several, or leaves them to its model, where a wall claims the cell on
      * its far side, or the last cell where it closes the grid, so a flat item
-     * still takes up one layer. The grid mask answers in one read whether a
+     * still takes up one layer; a wall that covers the far face of a cube
+     * claims nothing of its own. The grid mask answers in one read whether a
      * model-grid cell is claimed. A rotation is a number of quarter turns about
      * the vertical axis; rotated cells and the rotated shape transform both
      * keep the shape inside its own rotated bounds, so a placement is always
@@ -151,7 +152,8 @@ public class ItemShapeStruct extends StructPackage {
                         occupied[toCellIndex(x, y, z, sizeX, sizeY)] = true;
 
                     for (int axis = 0; axis < GeometrySetting.SUB_VOXEL_AXIS_COUNT; axis++)
-                        if (subVoxelModelStruct.hasWall(axis, x, y, z))
+                        if (subVoxelModelStruct.hasWall(axis, x, y, z)
+                                && !isBacked(subVoxelModelStruct, axis, x, y, z))
                             occupied[toCellIndex(
                                     axis == EngineSetting.AXIS_X ? Math.min(x, sizeX - 1) : x,
                                     axis == EngineSetting.AXIS_Y ? Math.min(y, sizeY - 1) : y,
@@ -161,6 +163,15 @@ public class ItemShapeStruct extends StructPackage {
                 }
 
         return occupied;
+    }
+
+    private static boolean isBacked(SubVoxelModelStruct subVoxelModelStruct, int axis, int x, int y, int z) {
+
+        int nearX = axis == EngineSetting.AXIS_X ? x - 1 : x;
+        int nearY = axis == EngineSetting.AXIS_Y ? y - 1 : y;
+        int nearZ = axis == EngineSetting.AXIS_Z ? z - 1 : z;
+
+        return Math.min(nearX, Math.min(nearY, nearZ)) >= 0 && subVoxelModelStruct.isFilled(nearX, nearY, nearZ);
     }
 
     public static int toCellIndex(int x, int y, int z, int gridSizeX, int gridSizeY) {

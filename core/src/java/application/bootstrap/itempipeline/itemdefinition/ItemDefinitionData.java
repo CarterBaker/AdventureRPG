@@ -1,5 +1,6 @@
 package application.bootstrap.itempipeline.itemdefinition;
 
+import application.bootstrap.bookpipeline.BookSetting;
 import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.geometrypipeline.mesh.MeshData;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
@@ -36,7 +37,7 @@ public class ItemDefinitionData extends DataPackage {
      * item may be a station, opened where it stands like a container is, as a drafting table opens the shipwright. An
      * item may name the snow it shatters into, and one thrown is gone in a puff of it at the first thing it meets.
      * Every item is worth a number of silver, nothing when nobody deals in it, and one that is coin is money itself;
-     * furniture may name the surfaces a shop sets its goods out on; and a paper may carry the blueprint of a design it
+     * furniture may name the surfaces things are set out on; and a paper may carry the blueprint of a design it
      * copies into the library a drafting table draws from, or be the deed to a square of land so many blocks across,
      * which is claimed where it is used. An item may be a serving, which does whoever eats or drinks it some good,
      * leave another item behind once it is used up, as a flask is left when it is empty, and scoop up a block to become
@@ -116,12 +117,16 @@ public class ItemDefinitionData extends DataPackage {
     private final float value;
     private final String coinName;
     private final ObjectArrayList<ItemSurfaceStruct> surfaces;
+    private final boolean spined;
     private final ItemBlueprintStruct itemBlueprintStruct;
     private final int claimBlocks;
     private final String taughtRecipeName;
 
     // Disguise
     private final float concealment;
+
+    // Book
+    private final int bookID;
 
     // Constructor \\
 
@@ -166,10 +171,12 @@ public class ItemDefinitionData extends DataPackage {
             float value,
             String coinName,
             ObjectArrayList<ItemSurfaceStruct> surfaces,
+            boolean spined,
             ItemBlueprintStruct itemBlueprintStruct,
             int claimBlocks,
             String taughtRecipeName,
-            float concealment) {
+            float concealment,
+            int bookID) {
 
         // Identity
         this.itemName = itemName;
@@ -244,12 +251,16 @@ public class ItemDefinitionData extends DataPackage {
         this.value = value;
         this.coinName = coinName;
         this.surfaces = surfaces;
+        this.spined = spined;
         this.itemBlueprintStruct = itemBlueprintStruct;
         this.claimBlocks = claimBlocks;
         this.taughtRecipeName = taughtRecipeName;
 
         // Disguise
         this.concealment = concealment;
+
+        // Book
+        this.bookID = bookID;
     }
 
     // Accessible \\
@@ -527,6 +538,10 @@ public class ItemDefinitionData extends DataPackage {
         return surfaces;
     }
 
+    public boolean isSpined() {
+        return spined;
+    }
+
     public ItemBlueprintStruct getBlueprint() {
         return itemBlueprintStruct;
     }
@@ -553,5 +568,13 @@ public class ItemDefinitionData extends DataPackage {
 
     public float getConcealment() {
         return concealment;
+    }
+
+    public int getBookID() {
+        return bookID;
+    }
+
+    public boolean isBook() {
+        return bookID != BookSetting.BOOK_NONE;
     }
 }

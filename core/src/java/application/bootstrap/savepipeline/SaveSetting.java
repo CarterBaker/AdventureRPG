@@ -23,7 +23,7 @@ public class SaveSetting {
 
     // Universe Save Branch
     public static final long EPOCH_NONE = Long.MIN_VALUE;
-    public static final int SAVE_FORMAT = 3;
+    public static final int SAVE_FORMAT = 4;
     public static final String UNIVERSE_SAVE_KEY_FORMAT = "format";
     public static final String UNIVERSE_SAVE_KEY_EPOCH = "epoch";
     public static final String UNIVERSE_SAVE_KEY_UNIVERSE = "universe";
@@ -122,6 +122,11 @@ public class SaveSetting {
     public static final String NOTEBOOK_ARPG_KEY_X = "x";
     public static final String NOTEBOOK_ARPG_KEY_Z = "z";
 
+    // Bookmark Arpg Branch
+    public static final String BOOKMARK_ARPG_KEY_BOOK = "book";
+    public static final String BOOKMARK_ARPG_KEY_SECTION = "section";
+    public static final String BOOKMARK_ARPG_KEY_CHARACTER = "character";
+
     // Player Restore Branch
     public static final String PLAYER_SAVE_KEY_LOCATION = "location";
     public static final String PLAYER_SAVE_KEY_CHARACTER = "character";
@@ -135,6 +140,7 @@ public class SaveSetting {
     public static final String PLAYER_SAVE_KEY_SERVED = "served";
     public static final String PLAYER_SAVE_KEY_AGE = "age";
     public static final String PLAYER_SAVE_KEY_NOTEBOOK = "notebook";
+    public static final String PLAYER_SAVE_KEY_BOOKMARKS = "bookmarks";
     public static final String PLAYER_SAVE_KEY_KNOWN_NAMES = "known_names";
     public static final String PLAYER_SAVE_KEY_AWAY = "away";
     public static final String PLAYER_SAVE_KEY_SEEN_DAY = "seen_day";

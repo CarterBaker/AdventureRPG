@@ -2,6 +2,8 @@ package application.bootstrap.itempipeline.itemdefinitionmanager;
 
 import java.io.File;
 
+import application.bootstrap.bookpipeline.BookSetting;
+import application.bootstrap.bookpipeline.bookmanager.BookManager;
 import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.weaponmanager.WeaponManager;
 import application.bootstrap.geometrypipeline.GeometrySetting;
@@ -86,14 +88,16 @@ class ItemDefinitionBuilder extends BuilderPackage {
      * workshop station must be one, its container the open top things are worked on, lying over its model at an offset,
      * of any size and with no lid. "value" is what one of an item is worth in silver, and "coin" names what one that is
      * money is called when counted, as gold, worth a whole number of silver. "surfaces" are the boxes of empty room
-     * over the tops and boards of a piece of furniture that a shop sets its goods out in. A "blueprint" names the
+     * over the tops, boards and seats of a piece of furniture, each of a "kind" a filling lays things by, one of
+     * "goods" a shop's too, and "spine" says a thing is bound along its low x side, lying flat as it is modelled, and
+     * stands on end on a board with that side out. A "blueprint" names the
      * "library" a paper's design is copied into, the asset it is copied from as its "source" and the "name" it is kept
      * under. "claim_blocks" makes a paper the deed to a square of land that many blocks across, and "teaches" one that
-     * sets down the recipe it names. "conceals" is the share of a face that wearing it hides. A "serving" says what
-     * eating or drinking the item does: its "kind", the "verb" for having it, the share of "health" it gives back over
-     * its "seconds", the "stats" it lends for as long as it "lasts", and its "cue". "leaves" names what is left once an
-     * item is used up, and "scoops" the block one takes up where it lies to become the item "scooped" names.
-     * Bootstrap-only.
+     * sets down the recipe it names. "conceals" is the share of a face that wearing it hides. "book" names the whole
+     * text an item is read for. A "serving" says what eating or drinking the item does: its "kind", the "verb" for
+     * having it, the share of "health" it gives back over its "seconds", the "stats" it lends for as long as it
+     * "lasts", and its "cue". "leaves" names what is left once an item is used up, and "scoops" the block one takes up
+     * where it lies to become the item "scooped" names. Bootstrap-only.
      */
 
     // Internal
@@ -112,6 +116,7 @@ class ItemDefinitionBuilder extends BuilderPackage {
     private SkillManager skillManager;
     private SoundCueManager soundCueManager;
     private SubstanceManager substanceManager;
+    private BookManager bookManager;
     private PaintedMeshBranch paintedMeshBranch;
     private WornModelBranch wornModelBranch;
 
@@ -146,6 +151,7 @@ class ItemDefinitionBuilder extends BuilderPackage {
         this.soundCueManager = get(SoundCueManager.class);
         this.skillManager = get(SkillManager.class);
         this.substanceManager = get(SubstanceManager.class);
+        this.bookManager = get(BookManager.class);
         this.paintedMeshBranch = get(PaintedMeshBranch.class);
         this.wornModelBranch = get(WornModelBranch.class);
     }
@@ -288,12 +294,14 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 parseValue(itemArpg, itemName),
                 ArpgUtility.getString(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_COIN, ItemSetting.ITEM_COIN_NONE),
                 parseSurfaces(itemArpg, subVoxelModelStruct, itemName),
+                ArpgUtility.getBoolean(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_SPINE, false),
                 parseBlueprint(itemArpg),
                 ArpgUtility.getInt(
                         itemArpg, ItemSetting.ITEM_DEFINITION_KEY_CLAIM_BLOCKS, ItemSetting.ITEM_CLAIM_NONE),
                 ArpgUtility.getString(
                         itemArpg, ItemSetting.ITEM_DEFINITION_KEY_TEACHES, ItemSetting.ITEM_TEACHES_NONE),
-                parseConceals(itemArpg, itemName));
+                parseConceals(itemArpg, itemName),
+                parseBook(itemArpg));
 
         ItemDefinitionHandle itemDefinitionHandle = create(ItemDefinitionHandle.class);
 
@@ -328,6 +336,13 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 ProgressionSetting.ITEM_SKILL_NONE);
 
         return skillName.isEmpty() ? ProgressionSetting.SKILL_NONE : skillManager.getSkillIDFromSkillName(skillName);
+    }
+
+    private int parseBook(ArpgObjectStruct itemArpg) {
+
+        String bookName = ArpgUtility.getString(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_BOOK, "");
+
+        return bookName.isEmpty() ? BookSetting.BOOK_NONE : bookManager.getBookIDFromBookName(bookName);
     }
 
     // Coverage \\
@@ -442,7 +457,11 @@ class ItemDefinitionBuilder extends BuilderPackage {
                     subVoxelModelStruct.getSizeZ()),
                     ItemSetting.ITEM_DEFINITION_KEY_SURFACES,
                     itemName);
-            surfaces.add(new ItemSurfaceStruct(offset, size));
+            surfaces.add(new ItemSurfaceStruct(
+                    offset,
+                    size,
+                    ArpgUtility.validateString(surfaceArpg, ItemSetting.ITEM_DEFINITION_KEY_SURFACE_KIND),
+                    ArpgUtility.getBoolean(surfaceArpg, ItemSetting.ITEM_DEFINITION_KEY_SURFACE_GOODS, false)));
         }
 
         return surfaces;

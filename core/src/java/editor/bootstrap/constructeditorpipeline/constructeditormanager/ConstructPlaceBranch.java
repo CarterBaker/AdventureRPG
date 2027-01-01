@@ -25,7 +25,13 @@ class ConstructPlaceBranch extends BranchPackage {
 
     // Make \\
 
-    ArpgObjectStruct createFurnishing(String table, String lootTable, int spin, long cell, int[] origin) {
+    ArpgObjectStruct createFurnishing(
+            String table,
+            String lootTable,
+            String filling,
+            int spin,
+            long cell,
+            int[] origin) {
 
         ArpgObjectStruct entry = new ArpgObjectStruct();
         int resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
@@ -41,6 +47,9 @@ class ConstructPlaceBranch extends BranchPackage {
 
         if (!lootTable.isEmpty())
             entry.addProperty(FurnishingSetting.FURNISHING_KEY_LOOT, lootTable);
+
+        if (!filling.isEmpty())
+            entry.addProperty(FurnishingSetting.FURNISHING_KEY_FILLING, filling);
 
         return entry;
     }

@@ -1,5 +1,6 @@
 package application.bootstrap.itempipeline.itemdefinitionmanager;
 
+import application.bootstrap.bookpipeline.BookSetting;
 import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.contentpipeline.ContentSetting;
 import application.bootstrap.contentpipeline.content.ContentHandle;
@@ -142,10 +143,12 @@ class BlockPieceBranch extends BranchPackage {
                 ItemSetting.BLOCK_PIECE_VALUE,
                 ItemSetting.ITEM_COIN_NONE,
                 new ObjectArrayList<>(),
+                false,
                 null,
                 ItemSetting.ITEM_CLAIM_NONE,
                 ItemSetting.ITEM_TEACHES_NONE,
-                ItemSetting.ITEM_CONCEALS_NONE);
+                ItemSetting.ITEM_CONCEALS_NONE,
+                BookSetting.BOOK_NONE);
 
         ItemDefinitionHandle itemDefinitionHandle = create(ItemDefinitionHandle.class);
 

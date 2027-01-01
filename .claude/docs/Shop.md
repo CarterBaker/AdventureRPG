@@ -45,6 +45,8 @@ The settled design (the owner agreed it on 2026-12-25). The code is in `ShopPipe
 - General store, outfitter, smith, draughtsman and luthier stand in towns and villages, each kept from its opening to
   its closing hour by the head of the household, or whoever is next in it. A peddler carries a shop in its pack.
 - Every style builds its own shop and smithy; a new style needs both.
+- **The bookseller** keeps stories, poems, children's, learned, devout and practical books, drawn anew with each
+  stocking (`Books.md`), and blank books. A general store now and then has one book.
 
 ## Blueprints
 

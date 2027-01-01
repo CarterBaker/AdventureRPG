@@ -6,17 +6,17 @@ import application.bootstrap.entitypipeline.npc.NpcPlaceKind;
 public enum LivingPlace {
 
     /*
-     * Where a living takes one who has left the home it was born in, and the
-     * place it then holds there. LODGE lives with another family in its home,
-     * INN takes a room an inn lets, COMMONS sleeps rough where those without
-     * a roof gather, SQUAT moves into a home standing empty, and ROAD is out
-     * on the roads, travelling or adventuring, found in no town. Each names
-     * the kind of place it takes a being to, none for the road.
+     * Where a living takes one who has left the home it was born in, and the place it then holds there. LODGE lives
+     * with another family in its home, INN takes a room an inn lets, COMMONS sleeps rough where those without a roof
+     * gather, HALL lives at a school as its student, SQUAT moves into a home standing empty, and ROAD is out on the
+     * roads, travelling or adventuring, found in no town. Each names the kind of place it takes a being to, none for
+     * the road.
      */
 
     LODGE(NpcHouseholdRole.LODGER, NpcPlaceKind.HOME),
     INN(NpcHouseholdRole.GUEST, NpcPlaceKind.INN),
     COMMONS(NpcHouseholdRole.VAGRANT, NpcPlaceKind.COMMONS),
+    HALL(NpcHouseholdRole.STUDENT, NpcPlaceKind.HALL),
     SQUAT(NpcHouseholdRole.SQUATTER, NpcPlaceKind.HOME),
     ROAD(null, null);
 

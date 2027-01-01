@@ -5,6 +5,9 @@ import java.util.Arrays;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.possessionmanager.PossessionManager;
+import application.bootstrap.furnishingpipeline.FurnishingSetting;
+import application.bootstrap.furnishingpipeline.filling.FillingLayoutStruct;
+import application.bootstrap.furnishingpipeline.fillingmanager.FillingManager;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.geometrypipeline.GeometrySetting;
@@ -62,7 +65,10 @@ class ConstructStampBranch extends BranchPackage {
      * the architecture's own piece where it fills the table, carrying the loot
      * table a container found there is filled from — save the places a home leaves
      * to its household, the tables its NPC's possessions are drawn from, which
-     * stand as the household comes by them. Every spot it is lived at whose block
+     * stand as the household comes by them. What the generated world lays on a
+     * place marked with a filling is laid with it, each thing by the chunk its
+     * own corner falls in, so a shelf across two chunks is filled by both;
+     * nothing is laid in what a player built. Every spot it is lived at whose block
      * falls in the chunk records its NPC as a world spawn, and a place anyone
      * lives at — a home, an inn, a commons — is recorded as a world spawn of it
      * where its first floor cell falls, knowing the architecture it was built in.
@@ -78,6 +84,7 @@ class ConstructStampBranch extends BranchPackage {
     private WorldGenerationManager worldGenerationManager;
     private BlockManager blockManager;
     private FurnishingManager furnishingManager;
+    private FillingManager fillingManager;
     private ItemDefinitionManager itemDefinitionManager;
     private ClockManager clockManager;
     private PossessionManager possessionManager;
@@ -121,6 +128,7 @@ class ConstructStampBranch extends BranchPackage {
         this.worldGenerationManager = get(WorldGenerationManager.class);
         this.blockManager = get(BlockManager.class);
         this.furnishingManager = get(FurnishingManager.class);
+        this.fillingManager = get(FillingManager.class);
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
         this.clockManager = get(ClockManager.class);
         this.possessionManager = get(PossessionManager.class);
@@ -147,7 +155,8 @@ class ConstructStampBranch extends BranchPackage {
             int quarterTurns,
             ConstructDamageStruct constructDamageStruct,
             ConstructBuildPlanStruct constructBuildPlanStruct,
-            int fittedCount) {
+            int fittedCount,
+            boolean filled) {
 
         long chunkOriginX = (long) Coordinate2Long.unpackX(chunkCoordinate) * chunkSize;
         long chunkOriginZ = (long) Coordinate2Long.unpackY(chunkCoordinate) * chunkSize;
@@ -173,7 +182,7 @@ class ConstructStampBranch extends BranchPackage {
         furnish(
                 subChunks, constructHandle, architectureHandle,
                 relativeX, relativeZ, anchorY, quarterTurns, laidParts, placementSeed, constructBuildPlanStruct,
-                fittedCount);
+                fittedCount, filled);
 
         if (constructBuildPlanStruct != null) {
             layPegs(chunkCoordinate, subChunks, constructHandle, relativeX, relativeZ, quarterTurns);
@@ -516,21 +525,22 @@ class ConstructStampBranch extends BranchPackage {
             long laidParts,
             long placementSeed,
             ConstructBuildPlanStruct constructBuildPlanStruct,
-            int fittedCount) {
+            int fittedCount,
+            boolean filled) {
 
         ConstructPartStruct[] parts = constructHandle.getParts();
         int certainEnd = parts.length > 0 ? parts[0].getFirstFurnishing() : constructHandle.getFurnishings().size();
 
         furnishRun(
                 subChunks, constructHandle, architectureHandle, relativeX, relativeZ, anchorY, quarterTurns,
-                placementSeed, 0, certainEnd, constructBuildPlanStruct, fittedCount);
+                placementSeed, 0, certainEnd, constructBuildPlanStruct, fittedCount, filled);
 
         for (int part = 0; part < parts.length; part++)
             if (isLaid(laidParts, part))
                 furnishRun(
                         subChunks, constructHandle, architectureHandle, relativeX, relativeZ, anchorY, quarterTurns,
                         placementSeed, parts[part].getFirstFurnishing(), parts[part].getEndFurnishing(),
-                        constructBuildPlanStruct, fittedCount);
+                        constructBuildPlanStruct, fittedCount, filled);
     }
 
     private void furnishRun(
@@ -545,9 +555,12 @@ class ConstructStampBranch extends BranchPackage {
             int firstSlot,
             int endSlot,
             ConstructBuildPlanStruct constructBuildPlanStruct,
-            int fittedCount) {
+            int fittedCount,
+            boolean filled) {
 
         ObjectArrayList<FurnishingSlotStruct> slots = constructHandle.getFurnishings();
+        int reach = (Math.max(itemDefinitionManager.getMaxReachBefore(), itemDefinitionManager.getMaxReachAfter()) + 1)
+                * subVoxelResolution;
 
         for (int i = firstSlot; i < endSlot; i++) {
 
@@ -566,8 +579,9 @@ class ConstructStampBranch extends BranchPackage {
                     furnishingSlotStruct.getCornerZ(), quarterTurns);
             int subY = anchorY * subVoxelResolution + furnishingSlotStruct.getCornerY();
 
-            if (subX < 0 || subX >= chunkSubVoxels || subZ < 0 || subZ >= chunkSubVoxels
-                    || subY < 0 || subY >= worldHeightSubVoxels)
+            boolean marked = filled && furnishingSlotStruct.getFillingID() != FurnishingSetting.FILLING_NONE;
+
+            if (!isInChunk(subX, subY, subZ, marked ? reach : 0))
                 continue;
 
             long slotSeed = resolveSlotSeed(placementSeed, i, furnishingSlotStruct);
@@ -575,16 +589,22 @@ class ConstructStampBranch extends BranchPackage {
             if (BiomeFieldUtility.hash01(slotSeed) >= furnishingSlotStruct.getChance())
                 continue;
 
-            ItemDefinitionHandle itemDefinitionHandle = drawFurniture(architectureHandle,
-                    furnishingSlotStruct.getFurnishingID(), slotSeed);
+            ItemDefinitionHandle itemDefinitionHandle = furnishingManager.drawItem(
+                    architectureHandle, furnishingSlotStruct.getFurnishingID(), resolveItemRoll(slotSeed));
             int orientation = itemRotationBufferSystem.turnOrientation(furnishingSlotStruct.getOrientation(),
                     quarterTurns);
 
-            subChunks[subY / subVoxelResolution / chunkSize].getWorldItemPaletteHandle().addItem(new WorldItemStruct(
-                    Coordinate4Long.pack((int) subX, subY, (int) subZ, orientation),
-                    itemDefinitionHandle.getItemID(),
-                    furnishingSlotStruct.getLootTableID(),
-                    null));
+            if (isInChunk(subX, subY, subZ, 0))
+                addItem(subChunks, subY, new WorldItemStruct(
+                        Coordinate4Long.pack((int) subX, subY, (int) subZ, orientation),
+                        itemDefinitionHandle.getItemID(),
+                        furnishingSlotStruct.getLootTableID(),
+                        null));
+
+            if (marked)
+                fill(
+                        subChunks, architectureHandle, itemDefinitionHandle, furnishingSlotStruct.getFillingID(),
+                        (int) subX, subY, (int) subZ, orientation, slotSeed);
         }
     }
 
@@ -599,23 +619,57 @@ class ConstructStampBranch extends BranchPackage {
         return false;
     }
 
+    private boolean isInChunk(long subX, int subY, long subZ, int reach) {
+        return subX >= -reach && subX < chunkSubVoxels + reach && subZ >= -reach && subZ < chunkSubVoxels + reach
+                && subY >= 0 && subY < worldHeightSubVoxels;
+    }
+
+    private void addItem(SubChunkInstance[] subChunks, int subY, WorldItemStruct worldItemStruct) {
+        subChunks[subY / subVoxelResolution / chunkSize].getWorldItemPaletteHandle().addItem(worldItemStruct);
+    }
+
+    // Filling \\
+
+    private void fill(
+            SubChunkInstance[] subChunks,
+            ArchitectureHandle architectureHandle,
+            ItemDefinitionHandle hostItemDefinitionHandle,
+            short fillingID,
+            int cornerX,
+            int cornerY,
+            int cornerZ,
+            int orientation,
+            long slotSeed) {
+
+        ConstructStampAsyncContainer scratch = stampContainer.getInstance();
+        FillingLayoutStruct fillingLayoutStruct = scratch.fillingLayoutStruct;
+
+        fillingManager.layOut(
+                fillingID, hostItemDefinitionHandle, architectureHandle, orientation, cornerX, cornerY, cornerZ,
+                slotSeed, clockManager.getCalendarDay(), fillingLayoutStruct);
+
+        for (int i = 0; i < fillingLayoutStruct.getCount(); i++) {
+
+            int subX = fillingLayoutStruct.getCorner(i, EngineSetting.AXIS_X);
+            int subY = fillingLayoutStruct.getCorner(i, EngineSetting.AXIS_Y);
+            int subZ = fillingLayoutStruct.getCorner(i, EngineSetting.AXIS_Z);
+
+            if (isInChunk(subX, subY, subZ, 0))
+                addItem(subChunks, subY, new WorldItemStruct(
+                        Coordinate4Long.pack(subX, subY, subZ, fillingLayoutStruct.getOrientation(i)),
+                        fillingLayoutStruct.getItem(i).getItemID(),
+                        fillingLayoutStruct.getRenewDay(i)));
+        }
+    }
+
+    // Seeds \\
+
     long resolveSlotSeed(long placementSeed, int slot, FurnishingSlotStruct furnishingSlotStruct) {
         return BiomeFieldUtility.hashCell(placementSeed, slot, furnishingSlotStruct.getFurnishingID());
     }
 
-    ItemDefinitionHandle drawFurniture(
-            ArchitectureHandle architectureHandle,
-            short furnishingID,
-            long slotSeed) {
-
-        ItemDefinitionHandle itemDefinitionHandle = architectureHandle != null
-                ? architectureHandle.getFurnitureItem(furnishingID) : null;
-
-        return itemDefinitionHandle != null
-                ? itemDefinitionHandle
-                : furnishingManager.drawItem(
-                        furnishingID,
-                        BiomeFieldUtility.hash01(slotSeed ^ WorldSetting.CONSTRUCT_FURNISHING_ITEM_SALT));
+    float resolveItemRoll(long slotSeed) {
+        return BiomeFieldUtility.hash01(slotSeed ^ WorldSetting.CONSTRUCT_FURNISHING_ITEM_SALT);
     }
 
     // Residents \\
@@ -716,7 +770,8 @@ class ConstructStampBranch extends BranchPackage {
             int anchorY,
             int quarterTurns) {
         for (ConstructDwellingStruct constructDwellingStruct : constructHandle.getDwellings())
-            if (constructDwellingStruct.isHome() || constructDwellingStruct.isMain()
+            if (constructDwellingStruct.isHome() || constructDwellingStruct.getStudents() > 0
+                    || constructDwellingStruct.isMain()
                     && (constructHandle.getLodgingRooms() > 0 || constructHandle.isCommons()))
                 houseDwelling(
                         subChunks, constructHandle, constructDwellingStruct, architectureHandle, relativeX, relativeZ,

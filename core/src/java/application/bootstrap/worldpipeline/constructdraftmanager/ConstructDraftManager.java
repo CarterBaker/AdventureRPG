@@ -5,6 +5,7 @@ import application.bootstrap.craftingpipeline.drafting.DraftAssetWriter;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.craftingpipeline.util.DraftNameUtility;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.furnishingpipeline.fillingmanager.FillingManager;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructBlueprintStruct;
@@ -32,7 +33,8 @@ public class ConstructDraftManager extends ManagerPackage {
      * saves in the game), works every stroke, storey and option
      * (ConstructDraftEditBranch) and keeps the sheet's extent and view and
      * draws it (ConstructDraftSheetBranch). The furniture it offers is every
-     * furnishing table in the game, sorted by name. Every structure the
+     * furnishing table in the game, and the fillings every filling, each
+     * sorted by name. Every structure the
      * player keeps is registered as a construct under the saved folder as the
      * game starts and again whenever it is saved, so it can be placed; the
      * builder's bench surveys the ground about the player and places
@@ -41,6 +43,7 @@ public class ConstructDraftManager extends ManagerPackage {
 
     // Internal
     private FurnishingManager furnishingManager;
+    private FillingManager fillingManager;
     private ConstructDraftEditBranch constructDraftEditBranch;
     private ConstructDraftSheetBranch constructDraftSheetBranch;
     private ConstructDraftLibraryBranch constructDraftLibraryBranch;
@@ -49,6 +52,7 @@ public class ConstructDraftManager extends ManagerPackage {
 
     // Furniture
     private ObjectArrayList<String> furnishingNames;
+    private ObjectArrayList<String> fillingNames;
 
     // Internal \\
 
@@ -57,6 +61,7 @@ public class ConstructDraftManager extends ManagerPackage {
 
         // Furniture
         this.furnishingNames = new ObjectArrayList<>();
+        this.fillingNames = new ObjectArrayList<>();
 
         // Branches
         this.constructDraftSheetBranch = create(ConstructDraftSheetBranch.class);
@@ -69,6 +74,7 @@ public class ConstructDraftManager extends ManagerPackage {
     protected void get() {
 
         this.furnishingManager = get(FurnishingManager.class);
+        this.fillingManager = get(FillingManager.class);
         this.constructManager = get(ConstructManager.class);
     }
 
@@ -77,6 +83,8 @@ public class ConstructDraftManager extends ManagerPackage {
 
         furnishingManager.collectFurnishingNames(WorldSetting.CONSTRUCT_DRAFT_FURNITURE_FOLDER, furnishingNames);
         furnishingNames.sort(null);
+        fillingManager.collectFillingNames(fillingNames);
+        fillingNames.sort(null);
 
         ObjectArrayList<String> savedNames = constructDraftLibraryBranch.listStructures(DraftStorage.SAVES);
 
@@ -349,5 +357,13 @@ public class ConstructDraftManager extends ManagerPackage {
 
     public String getFurnishingName(int index) {
         return furnishingNames.get(index);
+    }
+
+    public int getFillingCount() {
+        return fillingNames.size();
+    }
+
+    public String getFillingName(int index) {
+        return fillingNames.get(index);
     }
 }

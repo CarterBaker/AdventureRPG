@@ -1,10 +1,12 @@
 package application.bootstrap;
 
 import application.bootstrap.animationpipeline.AnimationPipeline;
+import application.bootstrap.bookpipeline.BookPipeline;
 import application.bootstrap.brushpipeline.BrushPipeline;
 import application.bootstrap.calendarpipeline.CalendarPipeline;
 import application.bootstrap.combatpipeline.CombatPipeline;
 import application.bootstrap.contentpipeline.ContentPipeline;
+import application.bootstrap.coursepipeline.CoursePipeline;
 import application.bootstrap.craftingpipeline.CraftingPipeline;
 import application.bootstrap.dialoguepipeline.DialoguePipeline;
 import application.bootstrap.encounterpipeline.EncounterPipeline;
@@ -67,6 +69,7 @@ public class ApplicationBootstrapAssembly extends AssemblyPackage {
         create(LanguagePipeline.class);
         create(EncounterPipeline.class);
         create(DialoguePipeline.class);
+        create(BookPipeline.class);
         create(ItemPipeline.class);
         create(FurnishingPipeline.class);
         create(LootPipeline.class);
@@ -75,6 +78,7 @@ public class ApplicationBootstrapAssembly extends AssemblyPackage {
         create(ReputePipeline.class);
         create(QuestPipeline.class);
         create(RankPipeline.class);
+        create(CoursePipeline.class);
         create(CraftingPipeline.class);
         create(PhysicsPipeline.class);
         create(VehiclePipeline.class);

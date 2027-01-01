@@ -196,7 +196,7 @@ class ConstructPlacementBranch extends BranchPackage {
 
         stampConstruct(
                 scratch, constructHandle, null, anchorX, anchorZ,
-                resolveAnchorY(scratch, constructHandle, anchorX, anchorZ), quarterTurns, null, 0);
+                resolveAnchorY(scratch, constructHandle, anchorX, anchorZ), quarterTurns, null, 0, true);
     }
 
     // Fixed Placement \\
@@ -233,7 +233,7 @@ class ConstructPlacementBranch extends BranchPackage {
                 ? constructFixedPlacementStruct.getWorldY()
                 : resolveAnchorY(scratch, constructHandle, anchorX, anchorZ);
 
-        stampConstruct(scratch, constructHandle, null, anchorX, anchorZ, anchorY, quarterTurns, null, 0);
+        stampConstruct(scratch, constructHandle, null, anchorX, anchorZ, anchorY, quarterTurns, null, 0, true);
     }
 
     // World Placement \\
@@ -277,7 +277,8 @@ class ConstructPlacementBranch extends BranchPackage {
                     worldPlacementStruct.isBuilding()
                             ? constructBuildManager.resolvePlan(scratch.worldHandle, worldPlacementStruct)
                             : null,
-                    worldPlacementStruct.isBuilding() ? worldPlacementStruct.getBuildStore().getFittedCount() : 0);
+                    worldPlacementStruct.isBuilding() ? worldPlacementStruct.getBuildStore().getFittedCount() : 0,
+                    authored);
         }
     }
 
@@ -531,7 +532,8 @@ class ConstructPlacementBranch extends BranchPackage {
             int anchorY,
             int quarterTurns,
             ConstructBuildPlanStruct constructBuildPlanStruct,
-            int fittedCount) {
+            int fittedCount,
+            boolean filled) {
 
         if (anchorY == WorldSetting.CAVE_FLOOR_NONE)
             return;
@@ -539,6 +541,6 @@ class ConstructPlacementBranch extends BranchPackage {
         constructStampBranch.stamp(
                 scratch.worldHandle, scratch.chunkCoordinate, scratch.subChunks,
                 constructHandle, architectureHandle, anchorX, anchorZ, anchorY, quarterTurns,
-                null, constructBuildPlanStruct, fittedCount);
+                null, constructBuildPlanStruct, fittedCount, filled);
     }
 }

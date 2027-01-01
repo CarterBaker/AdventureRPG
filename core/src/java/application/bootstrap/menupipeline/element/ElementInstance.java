@@ -2,6 +2,7 @@ package application.bootstrap.menupipeline.element;
 
 import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.font.FontInstance;
+import application.bootstrap.menupipeline.font.TextFlowStruct;
 import application.bootstrap.shaderpipeline.sprite.SpriteInstance;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
@@ -15,7 +16,7 @@ public class ElementInstance extends InstancePackage {
      * sets, runtime overrides for text, size and click arguments, and the pose applied to animated elements. A runtime
      * rotation, in degrees counter-clockwise about the element's pivot, turns it on top of any pose, as a dial's needle
      * turns. A label of several lines, or one given a caret, the place typed text goes in at, has its text flowed over
-     * its lines as it is drawn.
+     * its lines as it is drawn, and one given a page of a long text draws that page.
      */
 
     // Internal
@@ -43,6 +44,8 @@ public class ElementInstance extends InstancePackage {
     // Text
     private String textOverride;
     private int caret;
+    private TextFlowStruct textFlowStruct;
+    private int page;
 
     // Color
     private MenuColorStruct overrideMenuColorStruct;
@@ -223,6 +226,12 @@ public class ElementInstance extends InstancePackage {
 
         if (fontInstance != null && !isFlowed())
             fontInstance.setText(text);
+    }
+
+    public void setPage(TextFlowStruct textFlowStruct, int page) {
+
+        this.textFlowStruct = textFlowStruct;
+        this.page = page;
     }
 
     public void setCaret(int caret) {
@@ -666,6 +675,14 @@ public class ElementInstance extends InstancePackage {
 
     public String getText() {
         return textOverride != null ? textOverride : elementData.getText();
+    }
+
+    public TextFlowStruct getTextFlow() {
+        return textFlowStruct;
+    }
+
+    public int getPage() {
+        return page;
     }
 
     public int getCaret() {

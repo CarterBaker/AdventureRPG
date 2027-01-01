@@ -20,6 +20,7 @@ public class ShopSetting {
     public static final String SHOP_KEY_DISPLAY_NAME = "display_name";
     public static final String SHOP_KEY_STOCK = "stock";
     public static final String SHOP_KEY_ITEM = "item";
+    public static final String SHOP_KEY_FURNISHING = "furnishing";
     public static final String SHOP_KEY_COUNT_MIN = "count_min";
     public static final String SHOP_KEY_COUNT_MAX = "count_max";
     public static final String SHOP_KEY_CHANCE = "chance";
@@ -50,6 +51,7 @@ public class ShopSetting {
     // Shop Stock Branch
     public static final long SHOP_PHASE_SALT = 0x3C6EF372FE94F82BL;
     public static final long SHOP_STOCK_SALT = 0x510E527FADE682D1L;
+    public static final long SHOP_GOOD_SALT = 0x428A2F98D728AE22L;
     public static final long SHOP_CHANCE_SALT = 0x9B05688C2B3E6C1FL;
     public static final long SHOP_LEVEL_SALT = 0x5BE0CD19137E2179L;
     public static final float SHOP_PLENTY_BASE = 0.5f;

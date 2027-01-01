@@ -4,6 +4,7 @@ import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftLeave;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.furnishingpipeline.FurnishingSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.menupipeline.menu.MenuInstance;
@@ -13,6 +14,7 @@ import application.bootstrap.menupipeline.util.NameInputUtility;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftSessionInstance;
+import application.bootstrap.worldpipeline.constructdraft.ConstructDraftStoreyStruct;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftTool;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -479,6 +481,9 @@ public class StructureTableSystem extends SystemPackage {
                     String.format(
                             WorldSetting.STRUCTURE_TABLE_FORMAT_WEAR, constructDraftSessionInstance.getWear(),
                             WorldSetting.CONSTRUCT_DRAWING_WEAR_MAX);
+            case FILL -> constructDraftManager.getFillingCount() == 0
+                    ? WorldSetting.CONSTRUCT_DRAFT_PROBLEM_NO_FILLING
+                    : constructDraftManager.getFillingName(constructDraftSessionInstance.getFillingIndex());
             default -> WorldSetting.STRUCTURE_TABLE_TEXT_NOTHING_TO_CHOOSE;
         };
     }
@@ -504,11 +509,28 @@ public class StructureTableSystem extends SystemPackage {
         if (!constructDraftSessionInstance.getPlacementProblem().isEmpty())
             return textStringBuilder.append(constructDraftSessionInstance.getPlacementProblem()).toString();
 
+        appendFilling();
         appendKeys(KeyBindings.JUMP, ShipwrightSetting.SHIPWRIGHT_TEXT_LEFT_CLICK)
                 .append(WorldSetting.STRUCTURE_TABLE_TEXT_LAYS).append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA);
 
         return appendKeys(KeyBindings.SPRINT, ShipwrightSetting.SHIPWRIGHT_TEXT_RIGHT_CLICK)
                 .append(WorldSetting.STRUCTURE_TABLE_TEXT_TAKES_AWAY).toString();
+    }
+
+    private void appendFilling() {
+
+        ConstructDraftStoreyStruct constructDraftStoreyStruct = constructDraftSessionInstance.getDrawnStorey();
+        int index = constructDraftStoreyStruct.findFurniture(ConstructDraftStoreyStruct.packCell(
+                constructDraftSessionInstance.getCursorU(), constructDraftSessionInstance.getCursorV()));
+
+        if (index == EngineSetting.INDEX_NOT_FOUND)
+            return;
+
+        String fillingName = constructDraftStoreyStruct.getFurniture().get(index).getFillingName();
+
+        if (!fillingName.equals(FurnishingSetting.FILLING_NAME_NONE))
+            textStringBuilder.append(WorldSetting.STRUCTURE_TABLE_TEXT_FILLED_WITH).append(fillingName)
+                    .append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA);
     }
 
     private StringBuilder appendKeys(Binding binding, String pointer) {

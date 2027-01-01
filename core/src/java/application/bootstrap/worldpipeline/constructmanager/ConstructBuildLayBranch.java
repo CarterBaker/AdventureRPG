@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.constructmanager;
 
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
+import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
@@ -44,6 +45,7 @@ class ConstructBuildLayBranch extends BranchPackage {
     // Internal
     private BlockPlacementSystem blockPlacementSystem;
     private ItemRotationBufferSystem itemRotationBufferSystem;
+    private FurnishingManager furnishingManager;
     private SaveManager saveManager;
     private WorldItemPlacementSystem worldItemPlacementSystem;
     private WorldStreamManager worldStreamManager;
@@ -71,6 +73,7 @@ class ConstructBuildLayBranch extends BranchPackage {
         // Internal
         this.blockPlacementSystem = get(BlockPlacementSystem.class);
         this.itemRotationBufferSystem = get(ItemRotationBufferSystem.class);
+        this.furnishingManager = get(FurnishingManager.class);
         this.saveManager = get(SaveManager.class);
         this.worldItemPlacementSystem = get(WorldItemPlacementSystem.class);
         this.worldStreamManager = get(WorldStreamManager.class);
@@ -233,9 +236,10 @@ class ConstructBuildLayBranch extends BranchPackage {
         long placementSeed = constructStampBranch.resolvePlacementSeed(
                 constructBuildInstance.getWorldHandle(), constructBuildInstance.getConstructHandle(),
                 constructBuildInstance.getAnchorX(), constructBuildInstance.getAnchorZ());
-        ItemDefinitionHandle itemDefinitionHandle = constructStampBranch.drawFurniture(
+        ItemDefinitionHandle itemDefinitionHandle = furnishingManager.drawItem(
                 constructBuildInstance.getArchitectureHandle(), furnishingSlotStruct.getFurnishingID(),
-                constructStampBranch.resolveSlotSeed(placementSeed, slot, furnishingSlotStruct));
+                constructStampBranch.resolveItemRoll(
+                        constructStampBranch.resolveSlotSeed(placementSeed, slot, furnishingSlotStruct)));
         long chunkSubVoxels = (long) EngineSetting.CHUNK_SIZE * resolution;
         long packedPosition = Coordinate4Long.pack(
                 (int) Math.floorMod(subX, chunkSubVoxels),

@@ -131,6 +131,9 @@ public class ItemSetting {
     public static final String ITEM_DEFINITION_KEY_VALUE = "value";
     public static final String ITEM_DEFINITION_KEY_COIN = "coin";
     public static final String ITEM_DEFINITION_KEY_SURFACES = "surfaces";
+    public static final String ITEM_DEFINITION_KEY_SURFACE_KIND = "kind";
+    public static final String ITEM_DEFINITION_KEY_SURFACE_GOODS = "goods";
+    public static final String ITEM_DEFINITION_KEY_SPINE = "spine";
     public static final String ITEM_DEFINITION_KEY_BLUEPRINT = "blueprint";
     public static final String ITEM_DEFINITION_KEY_LIBRARY = "library";
     public static final String ITEM_DEFINITION_KEY_SOURCE = "source";
@@ -140,6 +143,7 @@ public class ItemSetting {
     public static final String ITEM_DEFINITION_KEY_CONCEALS = "conceals";
     public static final float ITEM_CONCEALS_NONE = 0f;
     public static final int ITEM_CLAIM_NONE = 0;
+    public static final String ITEM_DEFINITION_KEY_BOOK = "book";
     public static final String ITEM_DEFINITION_KEY_SERVING = "serving";
     public static final String ITEM_SERVING_KEY_KIND = "kind";
     public static final String ITEM_SERVING_KEY_VERB = "verb";
@@ -154,6 +158,7 @@ public class ItemSetting {
     public static final String ITEM_SCOOPED_NONE = "";
     public static final float ITEM_VALUE_NONE = 0f;
     public static final String ITEM_COIN_NONE = "";
+    public static final String ITEM_SURFACE_KIND_BOARD = "board";
     public static final String ITEM_INSTRUMENT_NONE = "";
 
     // Worn Model Branch

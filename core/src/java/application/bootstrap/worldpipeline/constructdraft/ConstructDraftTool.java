@@ -9,8 +9,9 @@ public enum ConstructDraftTool {
      * stroke begins. The roof paints the cells of a roof of the kind, pitch
      * and turn in hand; wear crumbles cells by the amount in hand. An
      * authoring tool is the editor's alone: wear decides how a structure
-     * crumbles, so the player's table never offers it and builds exactly
-     * what is drawn.
+     * crumbles and fill marks a piece of furniture with what the generated
+     * world sets out on it, so the player's table never offers either and
+     * builds exactly what is drawn, its furniture empty.
      */
 
     FLOOR(ConstructDraftLayer.FLOORS, true, false),
@@ -22,7 +23,8 @@ public enum ConstructDraftTool {
     STAIR(ConstructDraftLayer.STAIRS, false, false),
     ROOF(null, true, false),
     FURNITURE(null, false, false),
-    WEAR(ConstructDraftLayer.WEAR, true, true);
+    WEAR(ConstructDraftLayer.WEAR, true, true),
+    FILL(null, false, true);
 
     // Values
     public static final ConstructDraftTool[] VALUES = values();

@@ -10,6 +10,7 @@ import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
+import application.bootstrap.itempipeline.itemdefinition.ItemSurfaceStruct;
 import application.bootstrap.itempipeline.itemdefinition.LidClearanceStruct;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
@@ -39,7 +40,8 @@ public class VehicleCargoSystem extends SystemPackage {
      * ray met, turned and pushed out along that face exactly as a world item is, on the vehicle's own sub-voxel grid,
      * where its turned shape claims no solid sub-voxel, no other cargo and no open lid's clearance; land() rests a
      * thrown item on the vehicle the same way, from a corner, pushed up until it fits; pickUp() hands the real item
-     * back, contents and all, once it fits. A container aboard opens where it lies once nothing rests in its lid's way,
+     * back, contents and all, once it fits and nothing stands on it. A thing with a spine stands on end on a board, as
+     * it does ashore. A container aboard opens where it lies once nothing rests in its lid's way,
      * and claims that clearance while it stands open. A door stops cargo only while it is shut, and cannot shut on
      * cargo standing in its way. Cargo lives in the vehicle's frame, so all of this holds while the vehicle sails and
      * rolls, and wherever the vehicle goes the cargo stays exactly where it was set down. replaceCargo() turns cargo
@@ -71,6 +73,8 @@ public class VehicleCargoSystem extends SystemPackage {
     private int[] cornerScratch;
     private int[] anchorScratch;
     private int[] faceScratch;
+    private int[] boardMin;
+    private int[] boardSize;
 
     // Internal \\
 
@@ -86,6 +90,8 @@ public class VehicleCargoSystem extends SystemPackage {
         this.cornerScratch = new int[EngineSetting.AXIS_COUNT];
         this.anchorScratch = new int[EngineSetting.AXIS_COUNT];
         this.faceScratch = new int[EngineSetting.AXIS_COUNT];
+        this.boardMin = new int[EngineSetting.AXIS_COUNT];
+        this.boardSize = new int[EngineSetting.AXIS_COUNT];
     }
 
     @Override
@@ -166,7 +172,8 @@ public class VehicleCargoSystem extends SystemPackage {
 
     public boolean pickUp(EntityInstance entityInstance) {
 
-        if (!vehicleCastStruct.isCargoHit())
+        if (!vehicleCastStruct.isCargoHit() || !isBare(
+                vehicleCastStruct.getVehicleInstance(), vehicleCastStruct.getCargoInstance()))
             return false;
 
         VehicleCargoInstance vehicleCargoInstance = vehicleCastStruct.getCargoInstance();
@@ -201,9 +208,12 @@ public class VehicleCargoSystem extends SystemPackage {
 
         VehicleSpaceUtility.toModelDirection(vehicleInstance, direction.x, direction.y, direction.z, directionScratch);
 
-        int orientation = itemRotationBufferSystem.resolvePlacementOrientation(face, directionScratch);
+        boolean onBoard = itemDefinitionHandle.isSpined() && resolveBoard(vehicleInstance, itemDefinitionHandle);
+        int orientation = onBoard
+                ? itemRotationBufferSystem.getSpineOrientation(vehicleCastStruct.getCargoInstance().getOrientation())
+                : resolveOrientation(itemDefinitionHandle, face);
 
-        if (!resolvePlacement(vehicleInstance, itemDefinitionHandle.getShape(), orientation, face))
+        if (!onBoard && !resolvePlacement(vehicleInstance, itemDefinitionHandle.getShape(), orientation, face))
             return false;
 
         addCargo(vehicleInstance, inventoryHandle.takeOneFromMainHand(), orientation);
@@ -211,6 +221,77 @@ public class VehicleCargoSystem extends SystemPackage {
                 entityInstance.getWorldPositionStruct());
 
         return true;
+    }
+
+    private int resolveOrientation(ItemDefinitionHandle itemDefinitionHandle, Direction3Vector face) {
+
+        VehicleCargoInstance vehicleCargoInstance = vehicleCastStruct.getCargoInstance();
+
+        return itemDefinitionHandle.isSpined() && vehicleCargoInstance != null && face != Direction3Vector.UP
+                && vehicleCargoInstance.getItemInstance().getItemDefinitionHandle().isSpined()
+                && !itemRotationBufferSystem.isUpright(vehicleCargoInstance.getOrientation())
+                ? vehicleCargoInstance.getOrientation()
+                : itemRotationBufferSystem.resolvePlacementOrientation(face, directionScratch);
+    }
+
+    private boolean resolveBoard(VehicleInstance vehicleInstance, ItemDefinitionHandle itemDefinitionHandle) {
+
+        VehicleCargoInstance vehicleCargoInstance = vehicleCastStruct.getCargoInstance();
+
+        if (vehicleCargoInstance == null)
+            return false;
+
+        writeCorner(vehicleCargoInstance);
+        anchorScratch[EngineSetting.AXIS_X] = vehicleCastStruct.getAnchorX();
+        anchorScratch[EngineSetting.AXIS_Y] = vehicleCastStruct.getAnchorY();
+        anchorScratch[EngineSetting.AXIS_Z] = vehicleCastStruct.getAnchorZ();
+
+        if (!itemRotationBufferSystem.findBoard(
+                vehicleCargoInstance.getItemInstance().getItemDefinitionHandle(),
+                vehicleCargoInstance.getOrientation(), cornerScratch, anchorScratch, boardMin, boardSize))
+            return false;
+
+        int orientation = itemRotationBufferSystem.getSpineOrientation(vehicleCargoInstance.getOrientation());
+        int steps = boardSize[itemRotationBufferSystem.getSurfaceLengthAxis(boardSize)]
+                * EngineSetting.HALVES_PER_WHOLE;
+
+        for (int step = 0; step < steps; step++)
+            if (itemRotationBufferSystem.resolveBoardCorner(
+                    itemDefinitionHandle.getShape(), orientation, boardMin, boardSize, anchorScratch, step,
+                    cornerScratch)
+                    && fits(vehicleInstance, itemDefinitionHandle.getShape(), orientation, null))
+                return true;
+
+        return false;
+    }
+
+    private boolean isBare(VehicleInstance vehicleInstance, VehicleCargoInstance vehicleCargoInstance) {
+
+        ObjectArrayList<ItemSurfaceStruct> surfaces =
+                vehicleCargoInstance.getItemInstance().getItemDefinitionHandle().getSurfaces();
+
+        for (int i = 0; i < surfaces.size(); i++) {
+
+            writeCorner(vehicleCargoInstance);
+            itemRotationBufferSystem.resolveSurface(
+                    surfaces.get(i), vehicleCargoInstance.getOrientation(), cornerScratch, boardMin, boardSize);
+
+            for (int z = 0; z < boardSize[EngineSetting.AXIS_Z]; z++)
+                for (int x = 0; x < boardSize[EngineSetting.AXIS_X]; x++)
+                    if (isCellTaken(
+                            vehicleInstance, boardMin[EngineSetting.AXIS_X] + x, boardMin[EngineSetting.AXIS_Y],
+                            boardMin[EngineSetting.AXIS_Z] + z, vehicleCargoInstance))
+                        return false;
+        }
+
+        return true;
+    }
+
+    private void writeCorner(VehicleCargoInstance vehicleCargoInstance) {
+
+        cornerScratch[EngineSetting.AXIS_X] = vehicleCargoInstance.getCornerX();
+        cornerScratch[EngineSetting.AXIS_Y] = vehicleCargoInstance.getCornerY();
+        cornerScratch[EngineSetting.AXIS_Z] = vehicleCargoInstance.getCornerZ();
     }
 
     private boolean resolvePlacement(

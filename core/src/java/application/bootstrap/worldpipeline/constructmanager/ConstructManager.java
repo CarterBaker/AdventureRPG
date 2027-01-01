@@ -252,7 +252,8 @@ public class ConstructManager extends ManagerPackage {
         constructStampBranch.stamp(
                 worldHandle, chunkCoordinate, subChunks, layoutLotStruct.getConstructHandle(),
                 layoutPlanStruct.getArchitectureHandle(), anchorX, anchorZ, layoutLotStruct.getAnchorY(),
-                quarterTurns, resolveDamage(worldHandle, layoutPlanStruct, layoutLotStruct), null, 0);
+                quarterTurns, resolveDamage(worldHandle, layoutPlanStruct, layoutLotStruct), null, 0,
+                true);
     }
 
     // Weather \\

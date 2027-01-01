@@ -17,13 +17,24 @@ public class MenuSetting {
     // Font Manager
     public static final String UNIFORM_FONT_ATLAS = "u_fontAtlas";
 
+    // Font Loader
+    public static final String FONT_ITALIC_SUFFIX = "Italic";
+
     // Font Builder
     public static final int FONT_RASTER_SIZE = 96;
     public static final String FONT_DEFAULT_CHARSET =
-            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?:;'\"-+*/\\()[]{}@#$%^&=<>|~`_";
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?:;'\"-+*/\\()[]{}@#$%^&=<>|~`_"
+            + "\u2018\u2019\u201C\u201D\u2013\u2014\u2026\u2020\u00A3\u00A7\u00B0\u00BD\u00D7\u00AB\u00BB"
+            + "\u00C0\u00C2\u00C4\u00C6\u00C7\u00C8\u00C9\u00CA\u00CB\u00CE\u00CF\u00D1\u00D4\u00D6"
+            + "\u00D9\u00DB\u00DC\u0152\u00DF\u00E0\u00E1\u00E2\u00E3\u00E4\u00E5\u00E6\u00E7\u00E8"
+            + "\u00E9\u00EA\u00EB\u00EC\u00ED\u00EE\u00EF\u00F1\u00F2\u00F3\u00F4\u00F5\u00F6\u00F8"
+            + "\u00F9\u00FA\u00FB\u00FC\u00FD\u0153";
     public static final int FONT_MIP_MAX_LEVEL = 2;
     public static final int FONT_ATLAS_GUTTER_PIXELS = 1 << (FONT_MIP_MAX_LEVEL + 1);
     public static final String FONT_DEFAULT_MATERIAL = "fonts/StandardFontMaterial";
+
+    // Font Handle
+    public static final int FONT_ITALIC_GLYPHS = 0xF0000;
 
     // Font Instance
     public static final String FONT_ELLIPSIS = "...";
@@ -43,6 +54,23 @@ public class MenuSetting {
     public static final int FONT_GLYPH_V = 5;
     public static final int FONT_GLYPH_U_SPAN = 6;
     public static final int FONT_GLYPH_V_SPAN = 7;
+
+    // Typeset Utility
+    public static final float TYPESET_LINE_SPACING = 1.3f;
+    public static final float TYPESET_LETTER_SPACING_RATIO = 0.01f;
+    public static final char TYPESET_MARK_ITALIC = '_';
+    public static final char TYPESET_MARK_HEADING = '#';
+    public static final char TYPESET_MARK_CENTER = '^';
+    public static final char TYPESET_MARK_SPEAKER = '@';
+    public static final char TYPESET_MARK_INDENT = '\t';
+    public static final char TYPESET_BREAK_DASH = '\u2014';
+    public static final char TYPESET_BREAK_HYPHEN = '-';
+    public static final float TYPESET_HEADING_SCALE = 1.45f;
+    public static final int TYPESET_HEADING_ROWS = 4;
+    public static final int TYPESET_SPEAKER_ROWS = 2;
+    public static final float TYPESET_PARAGRAPH_INDENT_RATIO = 1.1f;
+    public static final float TYPESET_VERSE_INDENT_RATIO = 1.1f;
+    public static final float TYPESET_TURNOVER_INDENT_RATIO = 1.6f;
 
     // Element System
     public static final String FONT_DEFAULT_NAME = "MontserratAlternates";
@@ -285,6 +313,7 @@ public class MenuSetting {
     public static final String HUD_RECIPE_LEARNED = "You know how to make this.";
     public static final String HUD_RECIPE_FORMAT = "%s: learn how to make this.";
     public static final String HUD_SERVING_FORMAT = "%s: %s it. %s + %s: set it down.";
+    public static final String HUD_BOOK_FORMAT = "%s. %s: read it. %s + %s: set it down.";
     public static final String HUD_SCOOP_FORMAT = "%s: fill it, facing water.";
     public static final String HUD_BLUEPRINT_COPIED = "This design is on your drafting table.";
     public static final String HUD_BLUEPRINT_FORMAT = "%s: copy this design for your drafting table.";
@@ -354,6 +383,21 @@ public class MenuSetting {
     public static final String NOTEBOOK_TEXT_YESTERDAY = "yesterday";
     public static final String NOTEBOOK_TEXT_DAYS_AGO = " days ago";
     public static final String NOTEBOOK_TEXT_DONE = ". Seen to.";
+
+    // Book
+    public static final String MENU_BOOK = "BookMenu/Book";
+    public static final String MENU_BOOK_CONTENTS_TITLE = "BookMenu/book_contents_title";
+    public static final String MENU_BOOK_CONTENTS_ROW = "BookMenu/book_contents_row";
+    public static final String ELEMENT_BOOK_CONTENTS_ROW_LABEL = "book_contents_row_label";
+    public static final int ENTRY_BOOK_LEFT = 0;
+    public static final int ENTRY_BOOK_RIGHT = 1;
+    public static final int ENTRY_BOOK_CONTENTS = 2;
+    public static final int ENTRY_BOOK_SECTION = 3;
+    public static final int ENTRY_BOOK_PROGRESS = 4;
+    public static final int BOOK_SPREAD_PAGES = 2;
+    public static final int BOOK_LINES_MIN = 12;
+    public static final int BOOK_LINES_MAX = 28;
+    public static final String BOOK_PROGRESS_FORMAT = "Page %d of %d, %d%% of the book";
 
     // Character Creator Menus
     public static final String MENU_CREATOR = "CharacterCreator/Creator";
@@ -525,6 +569,7 @@ public class MenuSetting {
     public static final String SETTINGS_SECTION_LENS = "Lens";
     public static final String SETTINGS_SECTION_CAMERA = "Camera";
     public static final String SETTINGS_SECTION_TALK = "Talk";
+    public static final String SETTINGS_SECTION_READING = "Reading";
     public static final String SETTINGS_SECTION_QUICK_REPLIES = "Quick Replies";
     public static final String SETTINGS_NOTE_WORLD_APPLY = "World changes apply when you leave Settings";
     public static final String SETTINGS_NOTE_MACRO_TERRAIN = "Distant terrain fills the view beyond Distance";
@@ -649,6 +694,8 @@ public class MenuSetting {
     public static final String SETTINGS_BINDING_TALK_LEFT = "Reply Left";
     public static final String SETTINGS_BINDING_TALK_RIGHT = "Reply Right";
     public static final String SETTINGS_BINDING_TALK_SAY = "Say Reply";
+    public static final String SETTINGS_BINDING_PAGE_BACK = "Previous Page";
+    public static final String SETTINGS_BINDING_PAGE_FORWARD = "Next Page";
 
     // Settings Quick Replies
     public static final String SETTINGS_ACTION_ADD_REPLY = "Add a Line";
@@ -667,6 +714,7 @@ public class MenuSetting {
     public static final int SETTINGS_SCOPE_WORLD = 1;
     public static final int SETTINGS_SCOPE_MUSIC = 1 << 1;
     public static final int SETTINGS_SCOPE_TALK = 1 << 2;
+    public static final int SETTINGS_SCOPE_READING = 1 << 3;
 
     // Settings Colors
     public static final Color SETTINGS_TAB_ACTIVE_COLOR = new Color(1f, 1f, 1f, 1f);

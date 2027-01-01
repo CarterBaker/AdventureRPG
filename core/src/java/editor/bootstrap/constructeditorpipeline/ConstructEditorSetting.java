@@ -27,6 +27,8 @@ public class ConstructEditorSetting {
     public static final String CONSTRUCT_EDITOR_ROW_FURNISHING = "furnishing:";
     public static final String CONSTRUCT_EDITOR_PALETTE_LOOT = "Loot";
     public static final String CONSTRUCT_EDITOR_ROW_LOOT = "loot:";
+    public static final String CONSTRUCT_EDITOR_PALETTE_FILLING = "Filled with";
+    public static final String CONSTRUCT_EDITOR_ROW_FILLING = "filling:";
     public static final String CONSTRUCT_EDITOR_PALETTE_TURN = "Turn";
     public static final String CONSTRUCT_EDITOR_ROW_TURN = "turn:";
     public static final String[] CONSTRUCT_EDITOR_TURN_LABELS = { "As Placed", "Quarter Turn", "Half Turn",

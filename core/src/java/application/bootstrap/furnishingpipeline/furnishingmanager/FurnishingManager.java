@@ -2,6 +2,7 @@ package application.bootstrap.furnishingpipeline.furnishingmanager;
 
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.mathematics.extras.WeightedTableUtility;
@@ -12,10 +13,9 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class FurnishingManager extends ManagerPackage {
 
     /*
-     * Owns the furnishing palette, the shared tables of furniture every
-     * furnished place draws from, and is the one way an item is drawn from
-     * one. Every table is resolved in awake(), before any vehicle enters the
-     * world or any chunk generates, so worker threads only ever read the
+     * Owns the furnishing palette, the shared tables of furniture every furnished place draws from, and is the one way
+     * an item is drawn from one, or the piece an architecture has of its own for it. Every table is resolved in
+     * awake(), before any vehicle enters the world or any chunk generates, so worker threads only ever read the
      * palette. Furnishing IDs are assigned in registration order.
      */
 
@@ -66,6 +66,14 @@ public class FurnishingManager extends ManagerPackage {
     }
 
     // Draw \\
+
+    public ItemDefinitionHandle drawItem(ArchitectureHandle architectureHandle, short furnishingID, float roll) {
+
+        ItemDefinitionHandle itemDefinitionHandle =
+                architectureHandle != null ? architectureHandle.getFurnitureItem(furnishingID) : null;
+
+        return itemDefinitionHandle != null ? itemDefinitionHandle : drawItem(furnishingID, roll);
+    }
 
     public ItemDefinitionHandle drawItem(short furnishingID, float roll) {
 

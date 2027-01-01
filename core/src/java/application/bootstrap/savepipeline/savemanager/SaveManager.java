@@ -120,6 +120,7 @@ public class SaveManager extends ManagerPackage {
         create(BuildArpgBranch.class);
         create(ProgressionArpgBranch.class);
         create(NotebookArpgBranch.class);
+        create(BookmarkArpgBranch.class);
         this.playerSaveBranch = create(PlayerSaveBranch.class);
         this.playerRestoreBranch = create(PlayerRestoreBranch.class);
         this.chunkEditBranch = create(ChunkEditBranch.class);
@@ -372,6 +373,10 @@ public class SaveManager extends ManagerPackage {
 
     public void applyItems(WorldHandle worldHandle, GlobeFrameStruct globeFrameStruct, SubChunkInstance[] subChunks) {
         worldItemBranch.lay(worldHandle, globeFrameStruct, subChunks);
+    }
+
+    public boolean isItemTaken(ChunkInstance chunkInstance, WorldItemStruct worldItemStruct) {
+        return worldItemBranch.isTaken(chunkInstance, worldItemStruct);
     }
 
     public void applyDerivedItem(ChunkInstance chunkInstance, WorldItemStruct worldItemStruct) {

@@ -101,6 +101,10 @@ public class WorldItemInstance extends InstancePackage {
         worldItemStruct.kept = kept;
     }
 
+    public double getRenewDay() {
+        return worldItemStruct.renewDay;
+    }
+
     public short getLootTableID() {
         return worldItemStruct.lootTableID;
     }

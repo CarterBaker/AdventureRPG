@@ -16,18 +16,21 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class FontRasterizerUtility extends EngineUtility {
 
     /*
-     * Rasterizes a TTF/OTF font file into a list of per-glyph FontTileData instances using AWT. Each tile holds the
-     * rendered glyph image and the metrics needed to build the GlyphMetricStruct table after atlas packing.
-     * Package-private — only FontBuilder may call these.
+     * Rasterizes a TTF/OTF font file into per-glyph FontTileData instances using AWT, one for every character of the
+     * set the font has. Each tile holds the rendered glyph image, as wide as its ink where that leans past the room it
+     * advances by, and the metrics needed to build the GlyphMetricStruct table after atlas packing. Package-private —
+     * only FontBuilder may call these.
      */
 
     // Rasterize \\
 
-    static ObjectArrayList<FontTileData> rasterize(
+    static void rasterize(
             File fontFile,
             int size,
             String charset,
-            FontBuilder fontBuilder) {
+            int glyphOffset,
+            FontBuilder fontBuilder,
+            ObjectArrayList<FontTileData> tiles) {
 
         Font awtFont = loadFont(fontFile, size);
         BufferedImage scratch = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
@@ -36,16 +39,19 @@ class FontRasterizerUtility extends EngineUtility {
         scratchG.setFont(awtFont);
 
         FontMetrics metrics = scratchG.getFontMetrics();
-        ObjectArrayList<FontTileData> tiles = new ObjectArrayList<>();
 
         for (int i = 0; i < charset.length(); i++) {
 
             char c = charset.charAt(i);
-            int cp = (int) c;
+
+            if (!awtFont.canDisplay(c))
+                continue;
+
+            String glyph = String.valueOf(c);
             int advance = metrics.charWidth(c);
-            int bearingY = metrics.getAscent();
-            Rectangle2D bounds = metrics.getStringBounds(String.valueOf(c), scratchG);
-            int gw = Math.max(1, (int) Math.ceil(bounds.getWidth()));
+            Rectangle2D ink = awtFont.createGlyphVector(metrics.getFontRenderContext(), glyph).getVisualBounds();
+            int bearingX = Math.min(0, (int) Math.floor(ink.getMinX()));
+            int gw = Math.max(1, Math.max(advance, (int) Math.ceil(ink.getMaxX())) - bearingX);
             int gh = Math.max(1, metrics.getAscent() + metrics.getDescent());
 
             BufferedImage glyphImage = new BufferedImage(gw, gh, BufferedImage.TYPE_INT_ARGB);
@@ -55,18 +61,16 @@ class FontRasterizerUtility extends EngineUtility {
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g.setFont(awtFont);
             g.setColor(Color.WHITE);
-            g.drawString(String.valueOf(c), 0, metrics.getAscent());
+            g.drawString(glyph, -bearingX, metrics.getAscent());
             g.dispose();
 
             FontTileData fontTileData = fontBuilder.createFontTile();
 
-            fontTileData.constructor(cp, glyphImage, 0, bearingY, advance);
+            fontTileData.constructor(c + glyphOffset, glyphImage, bearingX, metrics.getAscent(), advance);
             tiles.add(fontTileData);
         }
 
         scratchG.dispose();
-
-        return tiles;
     }
 
     // Utility \\

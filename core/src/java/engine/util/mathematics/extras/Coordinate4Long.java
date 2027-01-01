@@ -1,5 +1,6 @@
 package engine.util.mathematics.extras;
 
+import engine.root.EngineSetting;
 public final class Coordinate4Long {
 
     /*
@@ -17,6 +18,14 @@ public final class Coordinate4Long {
     }
 
     // Unpack — sign extended \\
+
+    public static int unpack(long packed, int axis) {
+
+        if (axis == EngineSetting.AXIS_X)
+            return unpackX(packed);
+
+        return axis == EngineSetting.AXIS_Y ? unpackY(packed) : unpackZ(packed);
+    }
 
     public static int unpackX(long packed) {
         return (int) (packed >> 48);

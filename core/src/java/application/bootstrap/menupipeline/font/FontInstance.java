@@ -2,6 +2,7 @@ package application.bootstrap.menupipeline.font;
 
 import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.TextAlign;
+import application.bootstrap.menupipeline.util.TypesetUtility;
 import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.texture.TextureHandle;
@@ -20,6 +21,7 @@ public class FontInstance extends InstancePackage {
      * after frame lays nothing out again. flowText() lays text over a label's lines instead: broken at spaces where the
      * width runs out, drawn smaller until it fits them, on baselines that stay put whatever letters stand on them, with
      * a caret, when the label has one, blinking over the text at the place typed text goes in, moving none of it.
+     * layPage() lays one page of a long text already set in lines.
      */
 
     // Internal
@@ -41,6 +43,11 @@ public class FontInstance extends InstancePackage {
     private float flowedMinFontSize;
     private int flowedCaret;
     private float flowedScale;
+
+    // Page
+    private TextFlowStruct pagedTextFlowStruct;
+    private int pagedRevision;
+    private int paged;
 
     // Caret
     private boolean caretLaid;
@@ -123,6 +130,7 @@ public class FontInstance extends InstancePackage {
 
         laidText = text;
         flowedText = null;
+        pagedTextFlowStruct = null;
         caretLaid = false;
         fittedWidth = Float.NaN;
         glyphCount = 0;
@@ -218,7 +226,7 @@ public class FontInstance extends InstancePackage {
                     || glyphMetricStruct.height <= 0)
                 continue;
 
-            writeGlyph(glyphMetricStruct, glyphTextureHandle, cursorX);
+            writeGlyph(glyphMetricStruct, glyphTextureHandle, cursorX, 1f);
             spanGlyph(glyphCount);
             cursorX += glyphMetricStruct.advance + letterSpacing;
             glyphCount++;
@@ -229,14 +237,19 @@ public class FontInstance extends InstancePackage {
         return cursorX;
     }
 
-    private void writeGlyph(GlyphMetricStruct glyphMetricStruct, TextureHandle glyphTextureHandle, float cursorX) {
+    private void writeGlyph(
+            GlyphMetricStruct glyphMetricStruct,
+            TextureHandle glyphTextureHandle,
+            float cursorX,
+            float scale) {
 
         int base = glyphCount * MenuSetting.FONT_FLOATS_PER_INSTANCE;
 
-        glyphLayout[base + MenuSetting.FONT_GLYPH_X] = cursorX + glyphMetricStruct.bearingX;
-        glyphLayout[base + MenuSetting.FONT_GLYPH_Y] = glyphMetricStruct.bearingY - glyphMetricStruct.height;
-        glyphLayout[base + MenuSetting.FONT_GLYPH_WIDTH] = glyphMetricStruct.width;
-        glyphLayout[base + MenuSetting.FONT_GLYPH_HEIGHT] = glyphMetricStruct.height;
+        glyphLayout[base + MenuSetting.FONT_GLYPH_X] = cursorX + glyphMetricStruct.bearingX * scale;
+        glyphLayout[base + MenuSetting.FONT_GLYPH_Y] =
+                (glyphMetricStruct.bearingY - glyphMetricStruct.height) * scale;
+        glyphLayout[base + MenuSetting.FONT_GLYPH_WIDTH] = glyphMetricStruct.width * scale;
+        glyphLayout[base + MenuSetting.FONT_GLYPH_HEIGHT] = glyphMetricStruct.height * scale;
         glyphLayout[base + MenuSetting.FONT_GLYPH_U] = glyphTextureHandle.getU0();
         glyphLayout[base + MenuSetting.FONT_GLYPH_V] = glyphTextureHandle.getV0();
         glyphLayout[base + MenuSetting.FONT_GLYPH_U_SPAN] = glyphTextureHandle.getU1() - glyphTextureHandle.getU0();
@@ -317,6 +330,7 @@ public class FontInstance extends InstancePackage {
             return flowedScale;
 
         this.laidText = null;
+        this.pagedTextFlowStruct = null;
         this.flowedText = text;
         this.flowedWidth = width;
         this.flowedLineHeight = lineHeight;
@@ -441,6 +455,65 @@ public class FontInstance extends InstancePackage {
         return text.length();
     }
 
+    // Page \\
+
+    public void layPage(TextFlowStruct textFlowStruct, int page) {
+
+        if (textFlowStruct == pagedTextFlowStruct && textFlowStruct.getRevision() == pagedRevision && page == paged)
+            return;
+
+        this.laidText = null;
+        this.flowedText = null;
+        this.pagedTextFlowStruct = textFlowStruct;
+        this.pagedRevision = textFlowStruct.getRevision();
+        this.paged = page;
+        this.glyphCount = 0;
+        this.caretLaid = false;
+        this.textDirty = true;
+
+        int first = page * textFlowStruct.getLinesPerPage();
+        int last = Math.min(first + textFlowStruct.getLinesPerPage(), textFlowStruct.getLineCount());
+
+        if (first >= last)
+            return;
+
+        reserveGlyphs(textFlowStruct.getEnd(last - 1) - textFlowStruct.getStart(first));
+
+        for (int line = first; line < last; line++)
+            layPageLine(textFlowStruct, line, -textFlowStruct.getLineHeight() * (line - first + EngineSetting.HALF)
+                    - fontHandle.getRasterPixelSize() * MenuSetting.FONT_FLOW_BASELINE_DROP);
+    }
+
+    private void layPageLine(TextFlowStruct textFlowStruct, int line, float baseline) {
+
+        String text = textFlowStruct.getText();
+        float scale = textFlowStruct.getScale(line);
+        float cursorX = textFlowStruct.getLeft(line);
+        boolean italic = textFlowStruct.isItalic(line);
+
+        for (int i = textFlowStruct.getStart(line); i < textFlowStruct.getEnd(line); i++) {
+
+            char character = text.charAt(i);
+
+            if (character == MenuSetting.TYPESET_MARK_ITALIC) {
+                italic = !italic;
+                continue;
+            }
+
+            int glyph = fontHandle.resolveGlyph(character, italic);
+            TextureHandle glyphTextureHandle = fontHandle.getGlyphHandle(glyph);
+
+            if (character != ' ' && glyphTextureHandle != null) {
+                writeGlyph(fontHandle.getGlyph(glyph), glyphTextureHandle, cursorX, scale);
+                glyphLayout[glyphCount * MenuSetting.FONT_FLOATS_PER_INSTANCE + MenuSetting.FONT_GLYPH_Y] += baseline;
+                glyphCount++;
+            }
+
+            cursorX += TypesetUtility.measure(fontHandle, character, italic) * scale
+                    + (character == ' ' ? textFlowStruct.getSpaceWidening(line) : 0f);
+        }
+    }
+
     // Caret \\
 
     private void layoutCaret(int caret, float caretX, float caretY) {
@@ -458,7 +531,7 @@ public class FontInstance extends InstancePackage {
         int base = glyphCount * MenuSetting.FONT_FLOATS_PER_INSTANCE;
         float caretWidth = glyphMetricStruct.width * MenuSetting.FONT_CARET_WIDEN;
 
-        writeGlyph(glyphMetricStruct, glyphTextureHandle, caretX);
+        writeGlyph(glyphMetricStruct, glyphTextureHandle, caretX, 1f);
         glyphLayout[base + MenuSetting.FONT_GLYPH_X] = caretX - caretWidth * EngineSetting.HALF - letterSpacing();
         glyphLayout[base + MenuSetting.FONT_GLYPH_WIDTH] = caretWidth;
         glyphLayout[base + MenuSetting.FONT_GLYPH_Y] += caretY;

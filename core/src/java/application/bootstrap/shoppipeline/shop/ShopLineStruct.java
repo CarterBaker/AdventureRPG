@@ -2,16 +2,19 @@ package application.bootstrap.shoppipeline.shop;
 
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import engine.root.StructPackage;
+import engine.util.mathematics.extras.WeightedTableUtility;
 
 public class ShopLineStruct extends StructPackage {
 
     /*
-     * One line of a shop's stock: the item it sells, the least and most of it a shop has at once, the chance each one
-     * past the least is there, how many go in a stack, and how many days pass before a sold one is replaced.
+     * One line of a shop's stock: the items it sells, one of them drawn by its weight each time a place of the line is
+     * filled, the least and most of them a shop has at once, the chance each one past the least is there, how many go
+     * in a stack, and how many days pass before a sold one is replaced.
      */
 
-    // Item
-    private final ItemDefinitionHandle itemDefinitionHandle;
+    // Items
+    private final ItemDefinitionHandle[] items;
+    private final float[] cumulativeWeights;
     private final int nameSeed;
     private final int stack;
 
@@ -24,7 +27,8 @@ public class ShopLineStruct extends StructPackage {
     // Constructor \\
 
     public ShopLineStruct(
-            ItemDefinitionHandle itemDefinitionHandle,
+            ItemDefinitionHandle[] items,
+            float[] cumulativeWeights,
             int nameSeed,
             int stack,
             int countMin,
@@ -32,8 +36,9 @@ public class ShopLineStruct extends StructPackage {
             float chance,
             float days) {
 
-        // Item
-        this.itemDefinitionHandle = itemDefinitionHandle;
+        // Items
+        this.items = items;
+        this.cumulativeWeights = cumulativeWeights;
         this.nameSeed = nameSeed;
         this.stack = stack;
 
@@ -46,8 +51,17 @@ public class ShopLineStruct extends StructPackage {
 
     // Accessible \\
 
-    public ItemDefinitionHandle getItemDefinitionHandle() {
-        return itemDefinitionHandle;
+    public ItemDefinitionHandle drawItem(float roll) {
+        return items[WeightedTableUtility.pick(cumulativeWeights, roll)];
+    }
+
+    public boolean sells(ItemDefinitionHandle itemDefinitionHandle) {
+
+        for (int i = 0; i < items.length; i++)
+            if (items[i] == itemDefinitionHandle)
+                return true;
+
+        return false;
     }
 
     public int getNameSeed() {

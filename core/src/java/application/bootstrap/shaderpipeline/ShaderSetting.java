@@ -3,6 +3,7 @@ package application.bootstrap.shaderpipeline;
 import java.util.regex.Pattern;
 
 import application.bootstrap.animationpipeline.AnimationSetting;
+import application.bootstrap.bookpipeline.BookSetting;
 import application.bootstrap.brushpipeline.BrushSetting;
 import application.bootstrap.calendarpipeline.CalendarSetting;
 import application.bootstrap.combatpipeline.CombatSetting;
@@ -72,6 +73,7 @@ public class ShaderSetting {
             MusicSetting.class,
             LanguageSetting.class,
             DialogueSetting.class,
+            BookSetting.class,
             SaveSetting.class,
             MenuSetting.class,
             KingdomSetting.class

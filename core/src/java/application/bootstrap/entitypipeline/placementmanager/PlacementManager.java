@@ -1,5 +1,6 @@
 package application.bootstrap.entitypipeline.placementmanager;
 
+import application.bootstrap.bookpipeline.bookmanager.BookManager;
 import application.bootstrap.combatpipeline.combat.BlowOutcome;
 import application.bootstrap.combatpipeline.combat.BlowStruct;
 import application.bootstrap.combatpipeline.combatmanager.CombatManager;
@@ -82,6 +83,7 @@ public class PlacementManager extends ManagerPackage {
     private NpcManager npcManager;
     private RemainsManager remainsManager;
     private WorkshopManager workshopManager;
+    private BookManager bookManager;
 
     // Branches
     private BlockBranch blockBranch;
@@ -141,6 +143,7 @@ public class PlacementManager extends ManagerPackage {
         this.npcManager = get(NpcManager.class);
         this.remainsManager = get(RemainsManager.class);
         this.workshopManager = get(WorkshopManager.class);
+        this.bookManager = get(BookManager.class);
     }
 
     // Update \\
@@ -171,6 +174,15 @@ public class PlacementManager extends ManagerPackage {
             return;
 
         WorldItemInstance worldItemInstance = findTargetItem(entityInstance, origin, direction);
+
+        if (activateAction && isReadable(entityInstance)
+                && !isActedOn(entityInstance, origin, direction, worldItemInstance)) {
+            timeSinceLastPlacement = 0;
+            bookManager.open(
+                    entityInstance.getConductHandle().getIdentity(),
+                    entityInstance.getInventoryHandle().getMainHand().getItemDefinitionHandle().getBookID());
+            return;
+        }
 
         if (activateAction && !isActedOn(entityInstance, origin, direction, worldItemInstance)
                 && servingBranch.use(entityInstance, origin, direction)) {
@@ -248,6 +260,14 @@ public class PlacementManager extends ManagerPackage {
 
         return itemInstance.getItemDefinitionHandle().isLandDeed()
                 && npcManager.claimLand(entityInstance, itemInstance);
+    }
+
+    private boolean isReadable(EntityInstance entityInstance) {
+
+        ItemInstance itemInstance = entityInstance.getInventoryHandle().getMainHand();
+
+        return itemInstance != null && !itemInstance.isUnpaid() && itemInstance.getItemDefinitionHandle().isBook()
+                && !entityInstance.getEntityInputHandle().isWalk();
     }
 
     private boolean isActedOn(

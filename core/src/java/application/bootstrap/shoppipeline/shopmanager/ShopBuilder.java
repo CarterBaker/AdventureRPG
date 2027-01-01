@@ -2,6 +2,8 @@ package application.bootstrap.shoppipeline.shopmanager;
 
 import java.io.File;
 
+import application.bootstrap.furnishingpipeline.furnishing.FurnishingHandle;
+import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.itempipeline.itemcategorymanager.ItemCategoryManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
@@ -20,19 +22,20 @@ class ShopBuilder extends BuilderPackage {
 
     /*
      * Parses one shop ARPG file into a ShopData and wraps it in a ShopHandle. "stock" lists the lines a shop sells,
-     * each naming its "item", from "count_min" to "count_max" of it, the "chance" each past the least is there, the
-     * "stack" one of them is and the "days" before a sold one is replaced. Gear is forged at a level from "level_min"
-     * to "level_max", its tier tilted by "tier_bias". "buys" lists the item categories the keeper buys; "mark_up" is
-     * what it asks over an item's worth and "buy_share" what share of that worth it gives, never as much as it asks.
-     * Its till holds from "till_min" to "till_max" silver, filled again every "till_days", and it keeps shop from
-     * "opens" to "closes" in hours of the day. "price" is what its keeper sells the whole of it for, nothing when it is
-     * not for sale. Bootstrap-only.
+     * each naming its "item", or the "furnishing" table one is drawn from every time a place is filled, from
+     * "count_min" to "count_max" of it, the "chance" each past the least is there, the "stack" one of them is and the
+     * "days" before a sold one is replaced. Gear is forged at a level from "level_min" to "level_max", its tier tilted
+     * by "tier_bias". "buys" lists the item categories the keeper buys; "mark_up" is what it asks over an item's worth
+     * and "buy_share" what share of that worth it gives, never as much as it asks. Its till holds from "till_min" to
+     * "till_max" silver, filled again every "till_days", and it keeps shop from "opens" to "closes" in hours of the
+     * day. "price" is what its keeper sells the whole of it for, nothing when it is not for sale. Bootstrap-only.
      */
 
     // Internal
     private ShopManager shopManager;
     private ItemDefinitionManager itemDefinitionManager;
     private ItemCategoryManager itemCategoryManager;
+    private FurnishingManager furnishingManager;
 
     // Internal \\
 
@@ -42,6 +45,7 @@ class ShopBuilder extends BuilderPackage {
         this.shopManager = get(ShopManager.class);
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
         this.itemCategoryManager = get(ItemCategoryManager.class);
+        this.furnishingManager = get(FurnishingManager.class);
     }
 
     // Build \\
@@ -110,21 +114,30 @@ class ShopBuilder extends BuilderPackage {
 
         for (int i = 0; i < lines.length; i++) {
 
-            lines[i] = parseLine(stockArpg.get(i).getAsObject(), shopName);
+            ArpgObjectStruct lineArpg = stockArpg.get(i).getAsObject();
+            String goodName = ArpgUtility.hasString(lineArpg, ShopSetting.SHOP_KEY_FURNISHING)
+                    ? ArpgUtility.validateString(lineArpg, ShopSetting.SHOP_KEY_FURNISHING)
+                    : ArpgUtility.validateString(lineArpg, ShopSetting.SHOP_KEY_ITEM);
+
+            lines[i] = parseLine(lineArpg, goodName, shopName);
 
             for (int j = 0; j < i; j++)
-                if (lines[j].getItemDefinitionHandle() == lines[i].getItemDefinitionHandle())
-                    throwException("Shop \"" + shopName + "\" stocks '"
-                            + lines[i].getItemDefinitionHandle().getItemName() + "' twice — one line to an item.");
+                if (lines[j].getNameSeed() == lines[i].getNameSeed())
+                    throwException("Shop \"" + shopName + "\" stocks '" + goodName
+                            + "' twice — one line to an item or a table.");
         }
 
         return lines;
     }
 
-    private ShopLineStruct parseLine(ArpgObjectStruct lineArpg, String shopName) {
+    private ShopLineStruct parseLine(ArpgObjectStruct lineArpg, String goodName, String shopName) {
 
-        String itemName = ArpgUtility.validateString(lineArpg, ShopSetting.SHOP_KEY_ITEM);
-        ItemDefinitionHandle itemDefinitionHandle = itemDefinitionManager.getItemHandleFromItemName(itemName);
+        FurnishingHandle furnishingHandle = ArpgUtility.hasString(lineArpg, ShopSetting.SHOP_KEY_FURNISHING)
+                ? furnishingManager.getFurnishingHandleFromFurnishingName(goodName)
+                : null;
+        ItemDefinitionHandle[] items = furnishingHandle != null
+                ? furnishingHandle.getItems()
+                : new ItemDefinitionHandle[] { itemDefinitionManager.getItemHandleFromItemName(goodName) };
         int countMin = ArpgUtility.getInt(lineArpg, ShopSetting.SHOP_KEY_COUNT_MIN, ShopSetting.SHOP_DEFAULT_COUNT);
         int countMax = ArpgUtility.getInt(lineArpg, ShopSetting.SHOP_KEY_COUNT_MAX, Math.max(countMin,
                 ShopSetting.SHOP_DEFAULT_COUNT));
@@ -132,29 +145,38 @@ class ShopBuilder extends BuilderPackage {
         float days = ArpgUtility.getFloat(lineArpg, ShopSetting.SHOP_KEY_DAYS, ShopSetting.SHOP_DEFAULT_DAYS);
 
         if (countMin < 0 || countMax < countMin || countMax < 1)
-            throwException("Shop \"" + shopName + "\" stocks '" + itemName + "' from " + countMin + " to " + countMax
+            throwException("Shop \"" + shopName + "\" stocks '" + goodName + "' from " + countMin + " to " + countMax
                     + " — a count starts at 0 or more and never falls.");
 
-        if (stack < 1 || stack > itemDefinitionHandle.getStackSize())
-            throwException("Shop \"" + shopName + "\" stocks '" + itemName + "' in stacks of " + stack
-                    + " — its stack holds 1 to " + itemDefinitionHandle.getStackSize() + ".");
-
         if (days <= 0f)
-            throwException("Shop \"" + shopName + "\" replaces '" + itemName + "' in " + days
+            throwException("Shop \"" + shopName + "\" replaces '" + goodName + "' in " + days
                     + " days — a good takes longer than no time to replace.");
 
-        if (itemDefinitionHandle.getValue() <= 0f)
-            throwException("Shop \"" + shopName + "\" stocks '" + itemName + "', which is worth nothing — give the "
-                    + "item a \"value\".");
+        for (int i = 0; i < items.length; i++)
+            validateGood(items[i], stack, shopName);
 
         return new ShopLineStruct(
-                itemDefinitionHandle,
-                RegistryUtility.toNameSeed(itemName),
+                items,
+                furnishingHandle != null ? furnishingHandle.getCumulativeWeights() : new float[] { 1f },
+                RegistryUtility.toNameSeed(goodName),
                 stack,
                 countMin,
                 countMax,
                 ArpgUtility.getFloat(lineArpg, ShopSetting.SHOP_KEY_CHANCE, ShopSetting.SHOP_DEFAULT_CHANCE),
                 days);
+    }
+
+    private void validateGood(ItemDefinitionHandle itemDefinitionHandle, int stack, String shopName) {
+
+        String itemName = itemDefinitionHandle.getItemName();
+
+        if (stack < 1 || stack > itemDefinitionHandle.getStackSize())
+            throwException("Shop \"" + shopName + "\" stocks '" + itemName + "' in stacks of " + stack
+                    + " — its stack holds 1 to " + itemDefinitionHandle.getStackSize() + ".");
+
+        if (itemDefinitionHandle.getValue() <= 0f)
+            throwException("Shop \"" + shopName + "\" stocks '" + itemName + "', which is worth nothing — give the "
+                    + "item a \"value\".");
     }
 
     private boolean[] parseCategories(ArpgObjectStruct arpg) {

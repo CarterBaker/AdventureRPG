@@ -64,6 +64,7 @@ public class EngineSetting {
     public static final int GL_QUERY_RESULT_AVAILABLE = 0x8867;
     public static final int GL_R16F = 0x822D;
     public static final int GL_R32F = 0x822E;
+    public static final int GL_R8 = 0x8229;
     public static final int GL_RED = 0x1903;
     public static final int GL_REPEAT = 0x2901;
     public static final int GL_RG = 0x8227;
@@ -432,6 +433,7 @@ public class EngineSetting {
     public static final String FIT_PATH = "fits";
     public static final String FBO_CATALOG_PATH = "application/fbos";
     public static final String FURNISHING_PATH = "furnishings";
+    public static final String FILLING_PATH = "fillings";
     public static final ObjectArraySet<String> FONT_FILE_EXTENSIONS = new ObjectArraySet<>(new String[] { "ttf",
         "otf" });
     public static final String FONT_PATH = "fonts";
@@ -465,6 +467,7 @@ public class EngineSetting {
     public static final String SOCIAL_CLASS_PATH = "socialclasses";
     public static final String QUICK_REPLY_PATH = "quickreplies";
     public static final String RACE_PATH = "races";
+    public static final String BOOK_PATH = "books";
     public static final String BONE_CONTROL_PATH = "bonecontrols";
     public static final String RELATION_PATH = "relations";
     public static final String REPLY_PATH = "replies";
@@ -486,6 +489,7 @@ public class EngineSetting {
     public static final String LORE_PATH = "lores";
     public static final String HISTORY_PATH = "histories";
     public static final String RANK_PATH = "ranks";
+    public static final String COURSE_PATH = "courses";
     public static final String SKILL_PATH = "skills";
     public static final String SOUND_FILE_EXTENSION = "ogg";
     public static final String SOUND_NOTE_PATH = "notes";

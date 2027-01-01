@@ -119,6 +119,7 @@ public class ConstructEditorManager extends ManagerPackage {
     private String chosenContent;
     private String chosenFurnishing;
     private String chosenLoot;
+    private String chosenFilling;
     private int chosenSpin;
     private String chosenNpc;
 
@@ -188,6 +189,7 @@ public class ConstructEditorManager extends ManagerPackage {
         this.chosenContent = "";
         this.chosenFurnishing = "";
         this.chosenLoot = "";
+        this.chosenFilling = "";
         this.chosenNpc = "";
 
         // Palette
@@ -504,6 +506,14 @@ public class ConstructEditorManager extends ManagerPackage {
                 infoManager, rows, InfoSetting.INFO_SCHEMA_LOOT_TABLES,
                 ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_LOOT, chosenLoot);
 
+        rows.add(CharacterViewRowStruct.header(ConstructEditorSetting.CONSTRUCT_EDITOR_PALETTE_FILLING));
+        rows.add(CharacterViewRowStruct.item(
+                ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_FILLING, ConstructEditorSetting.CONSTRUCT_EDITOR_LABEL_NONE,
+                chosenFilling.isEmpty()));
+        PaletteRowUtility.addEntryRows(
+                infoManager, rows, InfoSetting.INFO_SCHEMA_FILLINGS,
+                ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_FILLING, chosenFilling);
+
         rows.add(CharacterViewRowStruct.header(ConstructEditorSetting.CONSTRUCT_EDITOR_PALETTE_TURN));
 
         for (int spin = 0; spin < WorldSetting.ENCODED_FACE_SPIN_COUNT; spin++)
@@ -623,6 +633,8 @@ public class ConstructEditorManager extends ManagerPackage {
             this.chosenFurnishing = after(rowKey, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_FURNISHING);
         else if (rowKey.startsWith(ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_LOOT))
             this.chosenLoot = after(rowKey, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_LOOT);
+        else if (rowKey.startsWith(ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_FILLING))
+            this.chosenFilling = after(rowKey, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_FILLING);
         else if (rowKey.startsWith(ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_TURN))
             this.chosenSpin = Integer.parseInt(after(rowKey, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_TURN));
         else
@@ -1031,7 +1043,7 @@ public class ConstructEditorManager extends ManagerPackage {
             }
 
             furnishings.add(constructPlaceBranch.createFurnishing(
-                    chosenFurnishing, chosenLoot, chosenSpin, cell, origin));
+                    chosenFurnishing, chosenLoot, chosenFilling, chosenSpin, cell, origin));
             removed = true;
         }
 
@@ -1098,6 +1110,7 @@ public class ConstructEditorManager extends ManagerPackage {
 
         this.chosenFurnishing = ArpgUtility.getString(entry, FurnishingSetting.FURNISHING_KEY_FURNISHING, "");
         this.chosenLoot = ArpgUtility.getString(entry, FurnishingSetting.FURNISHING_KEY_LOOT, "");
+        this.chosenFilling = ArpgUtility.getString(entry, FurnishingSetting.FURNISHING_KEY_FILLING, "");
         this.chosenSpin = ArpgUtility.getInt(entry, FurnishingSetting.FURNISHING_KEY_SPIN, 0);
     }
 

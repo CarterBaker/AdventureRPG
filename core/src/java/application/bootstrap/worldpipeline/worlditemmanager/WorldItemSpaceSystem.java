@@ -4,6 +4,7 @@ import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
+import application.bootstrap.itempipeline.itemdefinition.ItemSurfaceStruct;
 import application.bootstrap.itempipeline.itemdefinition.LidClearanceStruct;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
@@ -41,7 +42,10 @@ public class WorldItemSpaceSystem extends SystemPackage {
      * clear of solid blocks and sub-blocks and of every claimed cell, save
      * those of an item it would replace — and
      * resolvePlacement() sets a shape flush on a face and pushes it out until
-     * it fits, as resolveCornerPlacement() does from a given corner.
+     * it fits, as resolveCornerPlacement() does from a given corner, while
+     * resolveBoardPlacement() stands a thing with a spine on the board aimed
+     * at, in the free room nearest the aim. isBare() decides whether anything
+     * stands on a piece of furniture, which then stays where it is.
      * isRegionClaimed() keeps blocks out of items, isLidClear() decides whether
      * a container may open, collectSolidBoxes() hands movement the rough boxes
      * near an entity, collectWalkBoxes() hands pathfinding the same with every
@@ -90,6 +94,9 @@ public class WorldItemSpaceSystem extends SystemPackage {
     private int[] boundsMax;
     private int[] cornerScratch;
     private int[] anchorScratch;
+    private int[] boardMin;
+    private int[] boardSize;
+    private int[] boardCorner;
     private int[] faceScratch;
     private boolean[] solidScratch;
     private int[] solidOrigin;
@@ -134,6 +141,9 @@ public class WorldItemSpaceSystem extends SystemPackage {
         this.boundsMax = new int[EngineSetting.AXIS_COUNT];
         this.cornerScratch = new int[EngineSetting.AXIS_COUNT];
         this.anchorScratch = new int[EngineSetting.AXIS_COUNT];
+        this.boardMin = new int[EngineSetting.AXIS_COUNT];
+        this.boardSize = new int[EngineSetting.AXIS_COUNT];
+        this.boardCorner = new int[EngineSetting.AXIS_COUNT];
         this.faceScratch = new int[EngineSetting.AXIS_COUNT];
         this.solidSpan = new int[EngineSetting.AXIS_COUNT];
         this.solidOrigin = new int[EngineSetting.AXIS_COUNT];
@@ -334,6 +344,43 @@ public class WorldItemSpaceSystem extends SystemPackage {
                 worldItemPlacementStruct);
     }
 
+    public boolean resolveBoardPlacement(
+            WorldHandle worldHandle,
+            WorldItemCastStruct worldItemCastStruct,
+            ItemDefinitionHandle itemDefinitionHandle,
+            WorldItemPlacementStruct worldItemPlacementStruct) {
+
+        WorldItemInstance worldItemInstance = worldItemCastStruct.getWorldItemInstance();
+        long packed = worldItemInstance.getPackedPosition();
+        int hostOrientation = Coordinate4Long.unpackW(packed);
+
+        cornerScratch[axisX] = Coordinate4Long.unpackX(packed);
+        cornerScratch[axisY] = Coordinate4Long.unpackY(packed);
+        cornerScratch[axisZ] = Coordinate4Long.unpackZ(packed);
+        anchorScratch[axisX] = worldItemCastStruct.getAnchorX();
+        anchorScratch[axisY] = worldItemCastStruct.getAnchorY();
+        anchorScratch[axisZ] = worldItemCastStruct.getAnchorZ();
+
+        if (!itemRotationBufferSystem.findBoard(
+                worldItemInstance.getItemDefinitionHandle(), hostOrientation, cornerScratch, anchorScratch, boardMin,
+                boardSize))
+            return false;
+
+        int orientation = itemRotationBufferSystem.getSpineOrientation(hostOrientation);
+        int steps = boardSize[itemRotationBufferSystem.getSurfaceLengthAxis(boardSize)]
+                * EngineSetting.HALVES_PER_WHOLE;
+
+        for (int step = 0; step < steps; step++)
+            if (itemRotationBufferSystem.resolveBoardCorner(
+                    itemDefinitionHandle.getShape(), orientation, boardMin, boardSize, anchorScratch, step, boardCorner)
+                    && fitsAt(
+                            worldHandle, worldItemCastStruct.getChunkCoordinate(), itemDefinitionHandle, orientation,
+                            boardCorner[axisX], boardCorner[axisY], boardCorner[axisZ], worldItemPlacementStruct))
+                return true;
+
+        return false;
+    }
+
     public boolean resolveCornerPlacement(
             WorldHandle worldHandle,
             long frameChunk,
@@ -417,6 +464,34 @@ public class WorldItemSpaceSystem extends SystemPackage {
                         return true;
 
         return false;
+    }
+
+    public boolean isBare(WorldHandle worldHandle, WorldItemInstance worldItemInstance) {
+
+        ObjectArrayList<ItemSurfaceStruct> surfaces = worldItemInstance.getItemDefinitionHandle().getSurfaces();
+        long packed = worldItemInstance.getPackedPosition();
+
+        for (int i = 0; i < surfaces.size(); i++) {
+
+            cornerScratch[axisX] = Coordinate4Long.unpackX(packed);
+            cornerScratch[axisY] = Coordinate4Long.unpackY(packed);
+            cornerScratch[axisZ] = Coordinate4Long.unpackZ(packed);
+            itemRotationBufferSystem.resolveSurface(
+                    surfaces.get(i), Coordinate4Long.unpackW(packed), cornerScratch, boardMin, boardSize);
+
+            if (isRegionClaimed(
+                    worldHandle,
+                    worldItemInstance.getChunkCoordinate(),
+                    boardMin[axisX],
+                    boardMin[axisY],
+                    boardMin[axisZ],
+                    boardMin[axisX] + boardSize[axisX],
+                    boardMin[axisY] + 1,
+                    boardMin[axisZ] + boardSize[axisZ]))
+                return false;
+        }
+
+        return true;
     }
 
     // Lid \\

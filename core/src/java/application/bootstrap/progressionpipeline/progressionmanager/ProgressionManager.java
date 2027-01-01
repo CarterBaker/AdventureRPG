@@ -280,6 +280,10 @@ public class ProgressionManager extends ManagerPackage {
         proficiencyBranch.practiceSkill(entityInstance, skillID, amount);
     }
 
+    public void practiceTrade(EntityInstance entityInstance, short tradeID, float amount) {
+        proficiencyBranch.learnTrade(entityInstance, tradeID, amount, true);
+    }
+
     public void practiceHeldSkill(EntityInstance entityInstance, float amount) {
         proficiencyBranch.practiceSkill(entityInstance, proficiencyBranch.resolveHeldSkillID(entityInstance), amount);
     }

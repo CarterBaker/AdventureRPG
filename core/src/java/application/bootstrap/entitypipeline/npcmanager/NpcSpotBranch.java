@@ -3,7 +3,6 @@ package application.bootstrap.entitypipeline.npcmanager;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.activity.ActivityUse;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.npc.NpcPlaceKind;
 import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcSpotStruct;
 import application.bootstrap.entitypipeline.npc.NpcStationStruct;
@@ -268,7 +267,7 @@ class NpcSpotBranch extends BranchPackage {
             return false;
 
         for (int i = 0; i < near.size(); i++)
-            if (npcPlaceTableStruct.getKind(near.getInt(i)) != NpcPlaceKind.SITE
+            if (npcPlaceTableStruct.getKind(near.getInt(i)).isLivedAt()
                     && npcRoutineBranch.isWithinVisit(worldHandle, near.getInt(i), place)
                     && npcManager.isAwaited(worldHandle, chunkCoordinate, near.getInt(i)))
                 return false;

@@ -14,10 +14,13 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
+- 245 (`UniversitiesAndBooks`), BASE 244, holds universities with classes, 1,449 real books to read and furniture the
+  world fills. It is about 330 MB, nearly all of it the books. `SAVE_FORMAT` is 4, so the next start asks to delete the
+  saves from before it. The next delivery is 246, BASE 245.
 - 244 (`CitiesAndSituations`), BASE 243, holds how people live (governments, livings, classes), situations with fame,
   disguises and wanted posters, big cities with apartment buildings, and a fix for a crash in people who repair
   buildings. Seven word lists for open seas are gone. `SAVE_FORMAT` is 3, so the next start asks to delete the saves
-  from before it. The next delivery is 245, BASE 244.
+  from before it.
 - 243 (`WindowsBuildFix`), BASE 242, lets the native kernels link for macOS again: `LanguageLearnUtility.c` (241) has
   local arrays, which clang guards on macOS through symbols of the C runtime the kernels do not link, so
   `core:natives` and with it every run on Windows stopped. `-fno-stack-protector` in `core/build.gradle` ends that.
@@ -34,6 +37,52 @@ this file before every delivery and send it with the zip.
 - **The model's weights** go in as ordinary files, never through Git LFS.
 - **Saves:** the owner does not care about save data in development, so nothing reads old saves. The start finds them
   and asks to delete them. **Raise `SaveSetting.SAVE_FORMAT` whenever anything written under `Saves/` changes.**
+
+## Recent work (245, universities and classes)
+
+- **Owner's words:** "have universities in the game in major cities and have them have several classes capable of
+  teaching multitudes of things." Languages are to be learned there too, from a teacher and never from a book.
+- **Built** (`docs/CoursePipeline.md`): a university in every large city with a library, six class rooms, six
+  professors' homes and two student halls; 21 courses as data, six to a school; professors who teach from 9 to 12 and 14
+  to 17 and students who attend; a term paid for in talk, and learning by being in the room.
+- **Seen:** seven cities of seven have one. In a full city in the morning five professors taught and 24 students sat in
+  class or the library; the player asked, was refused without money, paid, was told the hours, and gained its skills in
+  the room. A sixth room stood empty, its home having nobody to teach.
+- **Also fixed:** those who leave home are spread evenly among the homes, inns and halls near them. Before, one home
+  could take ten lodgers and its neighbor none.
+- **Next:** languages as a course once they exist. `DialogueMatter` is full at 64: the next matter needs a second mask.
+
+## Recent work (245, real books to read)
+
+- **Owner's words:** in `docs/Books.md`. Real public domain works, whole, in place of books written for the game.
+- **Built** (`docs/BookPipeline.md`): 1,449 books by 471 authors as data, 328 MB; a reading menu with contents, page
+  turning and a bookmark for every book, saved with the character (`SAVE_FORMAT` 4); italics in the menu font; the
+  bookseller; tables for homes (`house/Book` and `house/books/`); the tool that makes the library from
+  `.claude/tools/Books.txt`.
+- **Seen in the game:** Hamlet and Emma opened, the contents followed to a chapter, pages turned, a bookseller stocked
+  with 21 titles; the game and the editor start with no errors.
+- **Not seen:** a bookseller's house walked into.
+- **Waiting on the owner:** the King James Bible and the Koran (left out until the owner says so). Books still protected
+  abroad (Christie and others) are in the list as `waiting` and were left out on the owner's word.
+- **Before the game is sold:** a lawyer should see `docs/Books.md`, Rights.
+
+## Recent work (245, furniture filled by the world)
+
+- **Owner's words:** "all shelves and furniture should be empty with the game knowing how to populate a bookshelf in the
+  generated world. We may need some sort of furniture marker in the housing editor to populate furniture placed by that
+  menu. so a couch placed in there might spawn with throw pillows, a bookshelf with books, a desk with whatever."
+- **Built** (`docs/FurnishingPipeline.md`): fillings (`assets/fillings/`), a `"filling"` mark on a furnished place, the
+  Fill tool of the editor's Structure Table and "Filled with" in the Construct Editor. Everything a filling sets out is
+  an ordinary item worked out from the seed, the place and the day; only what a player takes is saved. Some things
+  (food, mugs, papers) renew after a day or two. The bookshelf has no books of its own any more. Books stand on end on
+  a shelf, spine out, for the world and for the player. Furniture with things on it cannot be picked up.
+- **First fills:** bookshelves, couches, desks, kitchen and tavern tables, nightstands and dressers; 107 places in 28
+  constructs are marked. New: a couch, two pillows, a mug, an inkwell, 18 book shapes.
+- **SAVE_FORMAT is 4:** a taken thing may carry the day it is back.
+- **Empty on purpose:** what a player places, builds or buys, ships' furniture, and unmarked places. A household's own
+  bookshelf, desk, side table, sideboard and table name their filling, so they are filled wherever they stand.
+- **Next, all data:** more fills (wardrobes, sideboards, smithies, shops' back rooms) and marks in the remaining
+  constructs. Bookshelves hold real books: their filling draws from `house/Book`, which draws from the whole library.
 
 ## Recent work (244, situations, fame, disguises and wanted posters)
 
@@ -78,10 +127,7 @@ this file before every delivery and send it with the zip.
 - **Not seen:** a whole city drawn by day, since the software renderer takes minutes over one picture. Watch the frame
   rate there on a real graphics card.
 - **Saves:** a home is remembered by its number in its building too, so `SAVE_FORMAT` is 3.
-- **Next:** universities and classes (owner: "universities in the game in major cities and have them have several
-  classes capable of teaching multitudes of things"). Designed, not built: lecture rooms and professors' homes as
-  dwellings of one construct, students as a living that takes grown children there, courses as data naming the skills
-  and trades taught with room for languages, a term paid for in talk, learning by being in the room.
+- **Next:** universities, built since (above).
 
 ## Recent work (242, old saves cleaned up at start)
 

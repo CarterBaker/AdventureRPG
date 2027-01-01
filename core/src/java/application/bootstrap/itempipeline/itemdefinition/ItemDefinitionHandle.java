@@ -303,6 +303,10 @@ public class ItemDefinitionHandle extends HandlePackage {
         return !itemDefinitionData.getSurfaces().isEmpty();
     }
 
+    public boolean isSpined() {
+        return itemDefinitionData.isSpined();
+    }
+
     public ItemBlueprintStruct getBlueprint() {
         return itemDefinitionData.getBlueprint();
     }
@@ -329,5 +333,13 @@ public class ItemDefinitionHandle extends HandlePackage {
 
     public boolean isRecipePaper() {
         return itemDefinitionData.isRecipePaper();
+    }
+
+    public int getBookID() {
+        return itemDefinitionData.getBookID();
+    }
+
+    public boolean isBook() {
+        return itemDefinitionData.isBook();
     }
 }

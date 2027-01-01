@@ -147,6 +147,8 @@ public class Settings {
     public int[] bindTalkLeft;
     public int[] bindTalkRight;
     public int[] bindTalkSay;
+    public int[] bindPageBack;
+    public int[] bindPageForward;
 
     // Music Bindings
     public int[] bindPlayInstrument;
@@ -313,6 +315,8 @@ public class Settings {
         this.bindTalkLeft = new int[] { Keys.LEFT };
         this.bindTalkRight = new int[] { Keys.RIGHT };
         this.bindTalkSay = new int[] { Keys.ENTER };
+        this.bindPageBack = new int[] { Keys.LEFT };
+        this.bindPageForward = new int[] { Keys.RIGHT };
 
         // Music Bindings
         this.bindPlayInstrument = new int[] { Keys.B };

@@ -101,7 +101,7 @@ rules are in `Editor.md` and the editor core (tabs, tools, Layers, Properties, i
   file holds (entries are never changed in place, so history copies share them), and whether it is shown (never
   written). `ConstructDocumentBranch` reads the construct's own `layers`, `blocks`, `furnishings` and `spawns` as its
   first layer, then each of its `parts`. `ConstructPaintBranch` paints cells, `ConstructPlaceBranch` places furnishings
-  (corner in sub-voxels of the item's model grid, spin in quarter turns, the loot a container is filled with) and spawns
+  (corner in sub-voxels of the item's model grid, spin in quarter turns, the loot a container is filled with, the filling the world sets out on it) and spawns
   (an NPC and an offset), `ConstructRuleBranch` holds the game's building rules (octants, solid overlap, the furniture
   claim boxes). Ctrl inverts the Brush as everywhere.
 - **History.** `ConstructEditorStepStruct` is one step: a copy of every layer (made by the manager with

@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.constructdraftmanager;
 
+import application.bootstrap.furnishingpipeline.FurnishingSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructBlueprintStruct;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftLayer;
@@ -160,8 +161,13 @@ class ConstructDraftSheetBranch extends BranchPackage {
         if (u >= constructDraftSessionInstance.getExtentU() || v >= constructDraftSessionInstance.getExtentV())
             return WorldSetting.CONSTRUCT_DRAFT_COLOR_BORDER;
 
-        if (constructDraftStoreyStruct.findFurniture(cell) != EngineSetting.INDEX_NOT_FOUND)
-            return WorldSetting.CONSTRUCT_DRAFT_COLOR_FURNITURE;
+        int furnitureIndex = constructDraftStoreyStruct.findFurniture(cell);
+
+        if (furnitureIndex != EngineSetting.INDEX_NOT_FOUND)
+            return constructDraftStoreyStruct.getFurniture().get(furnitureIndex).getFillingName().equals(
+                    FurnishingSetting.FILLING_NAME_NONE)
+                    ? WorldSetting.CONSTRUCT_DRAFT_COLOR_FURNITURE
+                    : WorldSetting.CONSTRUCT_DRAFT_COLOR_FURNITURE_FILLED;
 
         Int2IntOpenHashMap stairs = constructDraftStoreyStruct.getLayer(ConstructDraftLayer.STAIRS);
 

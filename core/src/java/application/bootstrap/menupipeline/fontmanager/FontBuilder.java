@@ -25,7 +25,8 @@ class FontBuilder extends BuilderPackage {
     /*
      * Builds FontHandles straight from TTF and OTF files using MenuSetting defaults: rasterizes glyphs, packs them
      * into an atlas, uploads it as a single-layer texture array registered with TextureManager, and builds the glyph
-     * metric table.
+     * metric table. An italic file shares the font's atlas, its glyphs set apart by FONT_ITALIC_GLYPHS, so a line may
+     * change between the two and still be one draw.
      */
 
     // Internal
@@ -43,13 +44,18 @@ class FontBuilder extends BuilderPackage {
 
     // Build \\
 
-    FontHandle build(String name, File fontFile) {
+    FontHandle build(String name, File fontFile, File italicFile) {
 
         int size = MenuSetting.FONT_RASTER_SIZE;
         String charset = MenuSetting.FONT_DEFAULT_CHARSET;
 
-        ObjectArrayList<FontTileData> tiles = FontRasterizerUtility.rasterize(
-                fontFile, size, charset, this);
+        ObjectArrayList<FontTileData> tiles = new ObjectArrayList<>();
+
+        FontRasterizerUtility.rasterize(fontFile, size, charset, 0, this, tiles);
+
+        if (italicFile != null)
+            FontRasterizerUtility.rasterize(
+                    italicFile, size, charset, MenuSetting.FONT_ITALIC_GLYPHS, this, tiles);
 
         if (tiles.isEmpty())
             throwException("[FontManager] No glyphs rasterized for font: " + name);

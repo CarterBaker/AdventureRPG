@@ -124,19 +124,21 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Weapons, attacks, guards, damage, projectiles | `docs/CombatPipeline.md` |
 | Item definitions, tool types, items, containers, worn models, item rotation | `docs/ItemPipeline.md` |
 | Block contents (ores, rocks, roots) | `docs/ContentPipeline.md` |
+| Books people read: the library, rights, adding one, the reading menu, bookmarks | `docs/Books.md` (design), `docs/BookPipeline.md` (code) |
 | Brush tips and thumbnails | `docs/BrushPipeline.md` |
 | Calendars, the clock, sun and moon positions | `docs/CalendarPipeline.md` |
 | Clouds, climate, storms, weather, seasons, wind, temperature, precipitation, sky colour | `docs/Weather.md` (design), `docs/WeatherPipeline.md` (code) |
 | Snow, prints, melting, shade, warmth of clothes, cold and heat screens | `docs/Snow.md` (design), `docs/WeatherPipeline.md` (code) |
 | Vehicles, ships, Shipwright, riders | `docs/VehiclePipeline.md`, `docs/Vehicle.md` |
 | Recipes, crafting, stations, kinds of work, repair, building ships and houses in stages, station locks, drafting tables | `docs/Crafting.md` (design), `docs/CraftingPipeline.md` (code) |
-| Furnishing tables and furnished places | `docs/FurnishingPipeline.md` |
+| Furnishing tables, furnished places, what furniture is filled with | `docs/FurnishingPipeline.md` |
 | Loot tables and draws | `docs/LootPipeline.md` |
 | Shops, prices, money, haggling, blueprint papers | `docs/Shop.md` (design), `docs/ShopPipeline.md` (code) |
 | Theft, crimes, killings, witnesses, investigations, fines, banishment, who has heard | `docs/Law.md` (design), `docs/LawPipeline.md` (code) |
 | Situations between people and the player: who comes up and why, names, fame, disguises, guises, impostors, bounties, wanted posters | `docs/Encounter.md` (design), `docs/EncounterPipeline.md` (code) |
 | What people ask for, directions, landmarks, the notebook | `docs/Quest.md` (design), `docs/QuestPipeline.md` (code) |
 | Kingdoms: who holds the land, borders, arms, banners, guards' colors, the map's Kingdoms layer, governments, economies, taxes, rich and poor land, classes | `docs/Kingdom.md` (design), `docs/KingdomPipeline.md` (code) |
+| Universities: courses, terms, tuition, lessons, professors and students | `docs/CoursePipeline.md` |
 | Ranks, titles, who rules where, buying shops and land | `docs/Rank.md` (design), `docs/RankPipeline.md` (code) |
 | Sounds, cues, voices, sound loading | `docs/SoundPipeline.md` |
 | Menus, fonts, elements, hit testing, hierarchy panels | `docs/MenuPipeline.md` |
@@ -151,9 +153,10 @@ Each pipeline gets a code guide `docs/<Name>Pipeline.md` (where things live, who
 where it has design rules, a design file `docs/<Name>.md`. Keep this map current when one is added.
 
 Tools Claude runs itself (never the engine): `tools/SyntaxLint.py` (checks and fixes Java against `docs/Syntax.md`),
-`tools/DeadCode.py` (lists classes, methods, fields and constants nothing uses),
-`tools/SfzConvert.py` (`docs/MusicPipeline.md`), `tools/EditorSmoke.sh` (`docs/Build.md`). `assets/` and `catalogue/`
-under `.claude/` are the owner's; `Delivery.bat` and the `Version.md` it writes apply deliveries.
+`tools/DeadCode.py` (lists classes, methods, fields and constants nothing uses), `tools/BookConvert.py` with its list
+`tools/Books.txt` (`docs/BookPipeline.md`), `tools/SfzConvert.py` (`docs/MusicPipeline.md`), `tools/EditorSmoke.sh`
+(`docs/Build.md`). `assets/` and `catalogue/` under `.claude/` are the owner's; `Delivery.bat` and the `Version.md` it
+writes apply deliveries.
 
 @docs/Engine.md
 

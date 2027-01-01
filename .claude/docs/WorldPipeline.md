@@ -167,7 +167,11 @@ nothing in it is unread. ARPG keys are named per reading class (`CONSTRUCT_KEY_*
 - **Dwellings:** a construct is one dwelling or several (`dwellings`: a box of blocks each, and the household living
   there when it is not the construct's own). `ConstructDwellingStruct` keeps its run of the construct's floor cells.
   The first is the main one: shops, rooms to let and work are its alone. Every dwelling is a place of its own to the
-  people code (`IdentityUtility.fromHome` takes its number).
+  people code (`IdentityUtility.fromHome` takes its number). A dwelling with `students` is a hall that many live in,
+  and one with a `teacher` is a class room, the number being the dwelling whose head teaches there
+  (`CoursePipeline.md`).
+- **Roles on a town's streets** (`SettlementLotsBranch`): a role a layout names is tried on every street of its band, so
+  a city always finds ground for its university; only the fill role gives up after `SETTLEMENT_ROLE_ATTEMPTS`.
 - **Spare cells:** `ConstructWalkwayBranch` sorts each dwelling's floor cells so the ones nobody must cross to reach a
   door, a stair or the rest of the rooms come first. A household's things stand only on those, rugs excepted; put one
   anywhere else and a family is shut in.

@@ -1,4 +1,4 @@
-ARPG5¨Ê«örepliesnamegreet_warmdescription A glad greeting.
+ARPG¬Öqy®repliesnamegreet_warmdescription A glad greeting.
 voicefreewhenaffinity_minnot_matterschargedbanishedwanted
 owned
 leansaffinitytonetraitscheerfulkindtalkativegrumpytaciturn
@@ -39,13 +39,14 @@ What?8You have lost me, {address}.notice_waryFA wary look at someone coming nea
 baronkingchancellormerchant_princehigh_priest
 chiefgovernor
 priorheadman
-mayorXThat is a grave thing. Tell me what you saw.JYou did right to tell me. Who was it?bThen I will keep watch for it. Tell me all of it.send_to_guard>Sending the speaker to a guard.XThat is terrible. Tell a guard, and quickly.BYou must tell the guards, not me.PFind a guard. They will want to hear it.refuse_gift@Refusing to give something away.*No, that one is mine.XI cannot give it away. I have little enough.DYou will have to come by your own.permitGiving leave.Go ahead.I do not mind.&If you are careful.forbidRefusing leave.6I would rather you did not. No. Leave it be.RNot without asking whoever it belongs to.accept_friend&Glad to be friends.$I would like that.>Then we are friends, {address}.JGood. A body can never have too many.slow_friend*Slow to make friends.HAsk me again when I know you better.>I do not make friends in a day.lean_in&Eager to hear news.Go on, tell me.&Now I have to know.tell_jokeTelling a joke.vWhy did the miller wear a white hat? To keep his head warm.RWhat has a bed and never sleeps? A river.XWhat gets wetter the more it dries? A towel.tell_tale*Telling a short tale.ÄThey say a man once walked into those hills to find the end of the echo. He is still answering it.¤My grandmother swore she saw a lantern walk over the marsh with nobody holding it.°There was a fox that stole a bell, and nobody in that village has slept past dawn since.let_thinkBGiving the speaker time to think.Think it over.>No matter. It will come to you.let_drop0Letting the matter drop.As you like.$Forgotten already.Very well.explain_regardHSaying why it treats the speaker so.ZYou have done nothing wrong. I am only tired.RI have not forgotten how you spoke to me.@You know very well what you did.suggest_topicsBOffering something to talk about.~Ask me about this place, or my work, or what people are saying.tI can tell you the way, or the news, or what I do all day.PWhatever you like. I have a little time. remember_speaker0Remembering the speaker.met2I do. How could I forget?HOf course I remember you, {address}.6I remember you well enough.not_remember0Not knowing the speaker.6I do not think we have met.HForgive me, I do not know your face.Should I?tell_doing0Saying what it is doing.<I was <doing>, until you came.busy@What does it look like? <doing>.(<doing>, as you see.PWhat I always do at this hour. Not much.8Catching my breath. And you?2Talking to you, it seems.decline_teach>Teaching a little, and no more.|Watch, and do it badly a hundred times. That is how I learned.XI am no teacher. Start small and keep at it.ZIt takes years. The first lesson is patience.
+mayorXThat is a grave thing. Tell me what you saw.JYou did right to tell me. Who was it?bThen I will keep watch for it. Tell me all of it.send_to_guard>Sending the speaker to a guard.XThat is terrible. Tell a guard, and quickly.BYou must tell the guards, not me.PFind a guard. They will want to hear it.refuse_gift@Refusing to give something away.*No, that one is mine.XI cannot give it away. I have little enough.DYou will have to come by your own.permitGiving leave.Go ahead.I do not mind.&If you are careful.forbidRefusing leave.6I would rather you did not. No. Leave it be.RNot without asking whoever it belongs to.accept_friend&Glad to be friends.$I would like that.>Then we are friends, {address}.JGood. A body can never have too many.slow_friend*Slow to make friends.HAsk me again when I know you better.>I do not make friends in a day.lean_in&Eager to hear news.Go on, tell me.&Now I have to know.tell_jokeTelling a joke.vWhy did the miller wear a white hat? To keep his head warm.RWhat has a bed and never sleeps? A river.XWhat gets wetter the more it dries? A towel.tell_tale*Telling a short tale.ÄThey say a man once walked into those hills to find the end of the echo. He is still answering it.¤My grandmother swore she saw a lantern walk over the marsh with nobody holding it.°There was a fox that stole a bell, and nobody in that village has slept past dawn since.let_thinkBGiving the speaker time to think.Think it over.>No matter. It will come to you.let_drop0Letting the matter drop.As you like.$Forgotten already.Very well.explain_regardHSaying why it treats the speaker so.ZYou have done nothing wrong. I am only tired.RI have not forgotten how you spoke to me.@You know very well what you did.suggest_topicsBOffering something to talk about.~Ask me about this place, or my work, or what people are saying.tI can tell you the way, or the news, or what I do all day.PWhatever you like. I have a little time. remember_speaker0Remembering the speaker.met2I do. How could I forget?HOf course I remember you, {address}.6I remember you well enough.not_remember0Not knowing the speaker.6I do not think we have met.HForgive me, I do not know your face.Should I?tell_doing0Saying what it is doing.<I was <doing>, until you came.busy@What does it look like? <doing>.(<doing>, as you see.PWhat I always do at this hour. Not much.8Catching my breath. And you?2Talking to you, it seems.decline_teach>Teaching a little, and no more.|Watch, and do it badly a hundred times. That is how I learned.XI am no teacher. Start small and keep at it.ZIt takes years. The first lesson is patience.If it is lessons you want, find a university. The big cities have them.
 spareBSparing someone who has given up.0Then it is over. Get up.8Enough. I will not hurt you.ZKeep your hands where I can see them, and go.cry_murder0Crying out at a killing.Murder! Murder!BThey killed them! Somebody, help!&What have you done?Gods, no. No!:Stay back! Stay away from me!.You will hang for this!TThey were a good soul. What have you done?
 plead^A witness pleading with whoever they saw do it.witness>Please! I saw nothing. Nothing!LDo not hurt me. I will not say a word.:Let me go. Please, let me go.\Please, please, I have people at home. Please.6Keep away! Do not touch me!<I saw you. I saw what you did.VWhat is it worth to you, that I keep quiet?plead_young@A witness that would rather run..Help! Somebody help me!6Get away! Get away from me!tell_murder<Telling somebody of a killing.bThere has been a killing! I saw it, I saw it all!:Come quick! Somebody is dead!NThey killed them. I watched them do it.:Get the guard! It was murder!find_dead&Coming upon a body.4Gods above. They are dead!:A body! There is a body here!VHelp! Somebody come! There is someone dead!LNo. No, no, no. I have to get someone.HCold. Somebody will answer for this.POh, you poor thing. Who did this to you?judge_dead0Having looked at a body.PThis was no accident. Somebody did this.¤Those are blade marks, or I know nothing. Nobody leaves until I have asked around.ŠKilled, and left lying. Cover them up. I will find out who was about.pSee that they are carried home. I have questions to ask.take_bribe6Taking money to keep quiet.bribableh<hush>. Then I was never here, and neither were you.H<hush>. I was looking the other way.JI saw nothing. But stay away from me.b<hush>? For that much I would forget my own name.
 bribescorn_bribe:Refusing money to keep quiet.TYou think money mends that? They are dead!HKeep your silver. I know what I saw.PThere is not enough silver in the world.VHow could you? How could you offer me that?bribe_short>Being offered money nobody has.rWith what? It would take <hush>, and you have not got it.<hush>. Come back when you have it, and hope I have not talked by then.swear_silenceFSwearing out of fear to keep quiet.
 cowedVI will say nothing. I swear it. On my life.FNobody. I will tell nobody. Please.lI never saw you. I never saw anything. Just let me go.PYes. Yes, anything. Only do not hurt me.hushwill_not_hush.Refusing to keep quiet.FI will not. They will hear of this.pYou can kill me too, but you cannot make me lie for you.JNo. People have to know what you did.XThreaten me all you like. I know what I saw.accuse_killerhSaying to somebody's face what they were seen to do.|Do not talk to me as if nothing happened. I saw you kill them.:I saw it. I saw what you did..Leave me alone. Please.2What do you want from me?ask_hush6A witness naming its price.8<hush>, and I never saw you.VI could forget. For <hush>, I could forget.jIt is not right. But <hush> would feed us all winter.D<hush>. That is what my eyes cost.nothing_to_hide\Not knowing what there is to keep quiet about.,Keep quiet about what?8I do not know what you mean.BIs there something I should know?^I hear nothing, I see nothing. It is healthier.:Say nothing of what, exactly?refuse_money:Not taking money for nothing.@What would you be paying me for?DI will not take money for nothing.PCoin for my silence? What have you done?JWhatever it is, I want no part of it.tell_weather4Saying how the weather is.{weather_now}.@{weather_now}. {weather_remark}.2{weather_now}, {address}.tell_date,Saying what day it is.It is <date>.@Today is <date>. It is <season>.<<season>, still. It is <date>.tell_town2Saying what town this is.town4This is <town>, {address}.>This is <town>, in the <realm>.jYou are in <town>. Did nobody tell you on the way in?T<town>, on <land>. Have you hit your head?v<town>. And if you do not like it, the road goes both ways.nWhy, this is <town>! There is no finer place on <land>.tell_placeZSaying what land this is, away from any town.4This is <land>, {address}.VYou are on <land>. Where else would you be?><land>. Have you hit your head?tell_realm8Saying what kingdom this is.TThis is the <realm>, on <land>, {address}.DYou are in the <realm>, on <land>.XThe <realm>, <land>. Have you hit your head?speak_belief:Speaking of what it believes.fI say my prayers, and I keep my door shut at night.I have never seen any of it myself. But I would not laugh at it, either.@That is a question for a priest.speak_skyRSpeaking of the sky and the worlds in it.XThey are a long way off. That is all I know.fPeople do go up there, in ships. I like the ground.dI look up at it some nights, and then I go to bed.advise_travel:Speaking of ships and travel.zYou will want a shipwright for that, or a good pair of boots.†I go where my feet take me. Anything faster, I would only fall off.xGo by daylight, and take more water than you think you need.advise_craft`Saying how a thing is made or who could make it.pYou will need the right bench for it, and good material.|Look for a smithy. The tools are there, if you have the hands.pStart with the wood and the metal. The rest is patience.tend_bleeding>Alarmed at the speaker?s blood.bleedingtYou are bleeding! Press a cloth on it, hard, and sit down.nSit. Hold that tight, and do not let go until it stops.TGood gods, the blood. Tie it off, quickly.advise_woundVSaying what to do for a hurt or a sickness.RKeep it clean, keep it covered, and rest.rI am no healer. Wash it, bind it, and stay off your feet.fDrink something, and lie down before you fall down.point_lodging:Saying where one might sleep.XTry the inn. They keep a bed for travellers.\Ask at the inn before dark. The beds go early.rA dry barn is better than a wet road, if the inn is full.refuse_lodgingVRefusing the speaker a bed in its own home.FNot in my house. I do not know you.2There is no room at mine.Find an inn.put_off_invitefPleased to be asked, and having no time for it now.ZI would like that. Not now, but ask me again.ZAnother day, gladly. I have things to see to.ZYou are kind to ask. I cannot leave just now.refuse_invite&Not caring to come.>No. I have better things to do.With you? No."I keep to myself.sing_littleRGiving a line of a song or a poem, badly.°Hm hm, the miller had a daughter, and the daughter had a goat. That is all I know of it.ºVery well. Oh, the road is long and my boots are thin. There. Now you know why I do not sing.I know one line. The moon came down to drink the sea. The rest I forgot.decline_play,Not caring to perform.<You would not thank me for it.>No. I would frighten the birds.TI leave that to people with a gift for it.welcome_giftGlad of a gift.8For me? That is kind of you.NYou did not have to do that. Thank you.†Nobody has given me anything in a long while. Thank you, {address}.doubt_giftWary of a gift.0What do you want for it?FNobody gives something for nothing.PKeep it. I would rather owe you nothing.judge_look:Saying how the speaker looks.6You look well enough to me.DI have seen worse on better roads.XIt suits you. Mind you do not get mud on it.speak_persontSpeaking of somebody without saying what it does not know.‚I could not tell you. I keep my nose out of other people?s lives.LI do not know them well enough to say.VAsk them yourself. That is what I would do.puzzled_strangerNot knowing what the speaker means by such strange words.lI know all the words, and I do not know what you said.jIs that some foreign thing? I have never heard of it.DYou have been too long in the sun.ponderVPuzzling over a question that is beyond it.bThat is a question for a cleverer head than mine.BHm. Let me think. No, it is gone.lI count sheep and coins. The rest I leave to scholars.refuse_parrotRNot caring to say what it is told to say.NI am not a bird, to say what I am told.dSay it yourself. You seem to like the sound of it.*Why would I say that?scold_crudeDisgusted.8I did not need to know that.4Were you raised in a barn?.Do that somewhere else.giggle_crude2A child finding it funny.0Ha! You said a bad word!@That is disgusting. Do it again!reject_hateHHaving none of the speaker?s hatred.XNo. I will not hear that. People are people.jYou will not talk like that to me. Not about anybody.€I judge a neighbour by what they do. Right now I am judging you.lTake that talk somewhere else. It is not welcome here.not_tongueTNot knowing the tongue the speaker speaks.lI do not know that tongue. Can you say it another way?`That is pretty, but I did not understand a word.LPoint at it. That works in any tongue.answer_hailListening.(Yes? I am listening..I hear you. What is it?"I am here. Go on.speak_deadtSpeaking of the dead, and saying nothing it does not know.lI did not see it happen. I wish I could tell you more.vWhoever it was, they were somebody?s child. Tell the guard.pI do not know. Do not touch anything, and fetch a guard.hear_confessionLUneasy at what the speaker owns up to.jWhy are you telling me this? You should tell a guard.XThen make it right, if it can be made right.@I wish you had not told me that.take_confessionVA keeper of the peace hearing a confession.^Then you will answer for it. Tell me all of it.fIt took something to say that. It does not undo it.tell_law8Saying what the law is here.ŠTake nothing that is not yours, and hurt nobody. The rest is manners.zSteal and you pay a fine. Kill, and you are not welcome back.dNobody has said your name to me. Keep it that way.speak_past2Speaking of the old days.„It was here before my grandmother, and she was old when I met her.tThey say there was a war. They always say there was a war.jI only know what I was told, and I was not listening.tell_hurt(Hurt, and saying so.hurt<I am hurt. It is bad, I think.hI have been better. I am bleeding, if you must know.NIt hurts to stand. Do not make me talk.greet_bleedingHSeeing that the speaker is bleeding.NYou are bleeding! What happened to you?`There is blood on you. Sit down before you fall.JGods, look at you. Are you all right?greet_armedVUneasy at the weapon in the speaker?s hand.
 armed:Put that away before we talk.^You do not need that in your hand to say hello.RI would like you better with empty hands.greet_by_deadNShaken, with somebody lying dead there.
-deathPHow can you say hello? Somebody is dead!RNot now. Look. Look there. They are dead.>Did you see what happened here? ì
+deathPHow can you say hello? Somebody is dead!RNot now. Look. Look there. They are dead.>Did you see what happened here?offer_classZSaying what is taught, when and for how much.teachesŒI teach <course>. Lessons run from <lessons>. <tuition> covers what is left of the term, <term>. Tell me you will join and you are in.¾<course>, {address}. From <lessons>, every day. There are <term> left of the term, and that is <tuition>. Say you will join my class and I will write you down.øYou want to learn? Good. I teach <course>, from <lessons>. <tuition> until the term ends, in <term>. Will you join my class?class_too_dear\Wanting more for a class than the speaker has.¢I teach <course>, and what is left of the term is <tuition>. You have not got it.Ö<tuition>, {address}, for the <term> left. Come back when you can pay it, or when less of the term is left.class_enrolledPHaving the speaker in the class already.šYou are on my list. Lessons run from <lessons>. Come in, sit down and listen.¨You have paid for the term, and <term> are left of it. Be in my room from <lessons>.class_masteredRHaving nothing left to teach the speaker. You know as much of <course> as I can teach you. The rest you learn by doing it.vI have nothing left to teach you, {address}. Go and use it.
+enrol@Taking the speaker into a class.zThen it is settled. Be in my room from <lessons>, and listen.²<tuition>. Good. I have written you down for the <term> left. Lessons run from <lessons>.¸Welcome, {address}! Come from <lessons>. Sit where you like, and ask when you do not follow.no_class$Teaching no class.I teach no class. You want a university, and the big cities have those.†A class? Not here. Look for a university, in one of the big cities. ø
  
 "
 $&
@@ -533,82 +534,88 @@ hŒ
 ŞàD
 68â8ä8æèê¶ìD
 68î8ğ8òôöìD
-68ø8ú8üş€D68‚¶„8†¶„8ˆ¶„8Š„8Œ„8„’D68”8–8˜šœD
-688 8¢.2Â
-¤¦D68¨8ª8¬8®8°"¾8²"¼8´"&.Â
-¶¸¶ºD68¼8¾8À8Â"&8Ä"¾8Æ"¼8È"¬.ÂÊÌ¶ºD
-"¾¼.Â68Î8Ğ.Â
-ÒÔD68Ö8Ø8Ú8Ü.Â
-ŞàD68â8ä8æ8è"¾8ê"¼8ì"&.ÂÎ
-îğD68ò8ô8ö8ø.4úü¶ºşàD68€8‚8„8†"¬hˆŠŒ¶ºşD6888’"¼8”"&.2
-–˜¶ºşàD68š8œ ¶º¢D¾68¤8¦8¨8ª"¾.Âh¬®°¶º¢D¾68²8´8¶8¸"¼.2
-º¼¶ºD68¾8À8Â8Ä
-ÆÈ¶ºşD"¬î68Ê8Ì8Î8Ğ"¬
-ÒÔºD6
-8Ö8Ø8Ú8Ü"¾8Ş"¬
-àâºD68ä8æ8è"¬8ê"¾ìîD68ğ8ò8ôöøD68ú8ü8ş
-€‚¶„D68†8ˆ¶Ğ	8Š8Œ8"*8"Î
-’”„D68–8˜8š
-œ¶Ğ	„D68 8¢8¤
-¦¨D"(
-68ª8¬8®
-°²D
-68´8¶8¸
-º¼D
-68¾8À8Â
-ÄÆD
-68È8Ê8ÌÎĞD
-¶Ò68Ô8Ö8Ø.Â
-ÚÜD
-68Ş8à8â
-äæD"&$
+68ø8ú8üş€D68‚¶„8†¶„8ˆ¶„8Š„8Œ„8„’D68”8–8˜8šœD
+68 8¢8¤.2Â
+¦¨D68ª8¬8®8°8²"¾8´"¼8¶"&.Â
+¸º¶¼D68¾8À8Â8Ä"&8Æ"¾8È"¼8Ê"¬.ÂÌÎ¶¼D
+"¾¼.Â68Ğ8Ò.Â
+ÔÖD68Ø8Ú8Ü8Ş.Â
+àâD68ä8æ8è8ê"¾8ì"¼8î"&.ÂÎ
+ğòD68ô8ö8ø8ú.4üş¶¼€àD68‚8„8†8ˆ"¬hŠŒ¶¼€D688’8”"¼8–"&.2
+˜š¶¼€àD68œ8 ¢¶¼¤D¾68¦8¨8ª8¬"¾.Âh®°²¶¼¤D¾68´8¶8¸8º"¼.2
+¼¾¶¼D68À8Â8Ä8Æ
+ÈÊ¶¼€D"¬î68Ì8Î8Ğ8Ò"¬
+ÔÖ¼D6
+8Ø8Ú8Ü8Ş"¾8à"¬
+âä¼D68æ8è8ê"¬8ì"¾îğD68ò8ô8öøúD68ü8ş8€
+‚„¶†D68ˆ8Š¶Ğ	8Œ88"*8’"Î
+”–†D68˜8š8œ
+ ¶Ğ	†D68¢8¤8¦
+¨ªD"(
+68¬8®8°
+²´D
+68¶8¸8º
+¼¾D
+68À8Â8Ä
+ÆÈD
+68Ê8Ì8ÎĞÒD
+¶Ô68Ö8Ø8Ú.Â
+ÜŞD
+68à8â8ä
+æèD"&$
 (
 *
-ü68è8ê8ìîğD"*,&$68ò8ô8öøúüD"&$
+ü68ê8ì8îğòD"*,&$68ô8ö8øúüüD"&$
 (
 *
-68ü8ş8€
-‚„üD"*,&$68†8ˆ8ŠŒD"&$
+68ş8€8‚
+„†üD"*,&$68ˆ8Š8ŒD"&$
 (
 *
-688’8”.ğ–˜D68š8œ8
- ¢D"&$
+68’8”8–.ğ˜šD68œ88 
+¢¤D"&$
 (
 *
-68¤8¦8¨
-ª¬D"R*Ø
-68®8°8²
-´¶D
-68¸8º8¼
-¾ÀD
-68Â8Ä8Æ
-ÈÊD
-68Ì8Î8Ğ
-ÒÔD
-68Ö8Ø8Ú
-ÜŞD
-68à8â8ä
-æèD
-68ê8ì8îğòD
-¶ü68ô8ö.ğ
-øúD
-ü68ü8ş8€8‚
-„†D
-68ˆ8Š8Œ
-D
-68’8”8–
-˜šD
-68œ88 
-¢¤D
-68¦8¨8ª¬®D
-šœ 68°8²
-´¶D
-68¸8º8¼
-¾ÀD
-68Â8Ä8ÆÈÊD
-¶Ì68Î8Ğ8ÒÔÖD
-¶Ò68Ø8Ú8Ü.Â
-ŞàD"¾R¼Ø
-¶âP<68ä8æ8èêìD
+68¦8¨8ª
+¬®D"R*Ø
+68°8²8´
+¶¸D
+68º8¼8¾
+ÀÂD
+68Ä8Æ8È
+ÊÌD
+68Î8Ğ8Ò
+ÔÖD
+68Ø8Ú8Ü
+ŞàD
+68â8ä8æ
+èêD
+68ì8î8ğòôD
+¶ü68ö8ø.ğ
+úüD
+ü68ş8€8‚8„
+†ˆD
+68Š8Œ8
+’D
+68”8–8˜
+šœD
+688 8¢
+¤¦D
+68¨8ª8¬®°D
+šœ 68²8´
+¶¸D
+68º8¼8¾
+ÀÂD
+68Ä8Æ8ÈÊÌD
+¶Î68Ğ8Ò8ÔÖØD
+¶Ô68Ú8Ü8Ş.Â
+àâD"¾R¼Ø
+¶äP<68æ8è8êìîD
 
-¶î68ğ8ò8ô.Î
+¶ğ68ò8ô8ö.Î
+øú¶üš	†D68ş8€8‚"&
+„†¶ü†
+š	D68ˆ8Š
+Œ¶üš	D688’
+”–¶üš	D68˜8šœ¶üš	†D68 8¢8¤"$hœ
+¦¨üD68ª8¬

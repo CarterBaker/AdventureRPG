@@ -3,6 +3,7 @@ package application.bootstrap.savepipeline.savemanager;
 import java.io.File;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.itempipeline.util.ItemRegistryUtility;
@@ -52,7 +53,9 @@ class WorldItemBranch extends BranchPackage {
      * settlement, after WORLD_ITEM_WILD_LINGER_DAYS anywhere else. Setting an item back where generation stood it, as
      * it stood, forgets its taking. Records are kept in their chunk's canonical axes, so a globe's turned charts find
      * them again, read from the world's saves on the main thread as the world is first asked about and laid back over
-     * every chunk generated on the streaming threads. A real item standing in the world is kept as it is each time the
+     * every chunk generated on the streaming threads. What a filling laid for a while only is kept as taken just as
+     * long, and whatever took its place since is left out where a player set something down or took the furniture away
+     * from under it. A real item standing in the world is kept as it is each time the
      * saves are written, and as its chunk is generated again. Every record is changed under the table's lock.
      */
 
@@ -172,7 +175,7 @@ class WorldItemBranch extends BranchPackage {
                         worldItemInstance.getItemDefinitionHandle().getItemName(),
                         itemID,
                         null,
-                        Double.POSITIVE_INFINITY));
+                        worldItemInstance.getRenewDay()));
         }
     }
 
@@ -254,6 +257,10 @@ class WorldItemBranch extends BranchPackage {
         synchronized (world2Table) {
 
             WorldItemRecordTableStruct worldItemRecordTableStruct = world2Table.get(worldHandle);
+
+            if (worldItemRecordTableStruct != null && !worldItemRecordTableStruct.getChunk2Records().isEmpty())
+                clearRenewed(worldHandle, worldItemRecordTableStruct, chunkCoordinate, turns, subChunks);
+
             ObjectArrayList<WorldItemRecordStruct> records =
                     worldItemRecordTableStruct != null ? worldItemRecordTableStruct.getRecords(chunkCoordinate) : null;
 
@@ -266,26 +273,43 @@ class WorldItemBranch extends BranchPackage {
                 long packedPosition = toLocal(worldItemRecordStruct.getPackedPosition(), turns);
                 WorldItemPaletteHandle worldItemPaletteHandle = resolvePalette(subChunks, packedPosition);
 
+                if (worldItemRecordStruct.getGoneDay() <= today) {
+                    worldItemRecordTableStruct.remove(worldItemRecordStruct);
+                    continue;
+                }
+
                 settle(worldItemRecordStruct);
 
                 switch (worldItemRecordStruct.getKind()) {
                     case TAKEN ->
                             removeStruct(worldItemPaletteHandle, packedPosition, worldItemRecordStruct.getItemID());
                     case CHANGED -> keepStruct(worldItemPaletteHandle, packedPosition, worldItemRecordStruct);
-                    case PLACED -> {
-                        if (worldItemRecordStruct.getGoneDay() <= today)
-                            worldItemRecordTableStruct.remove(worldItemRecordStruct);
-                        else
-                            worldItemPaletteHandle.addItem(new WorldItemStruct(
-                                    packedPosition,
-                                    worldItemRecordStruct.getItemID(),
-                                    LootSetting.LOOT_TABLE_NONE,
-                                    WorldItemOrigin.PLACED,
-                                    worldItemRecordStruct.getKept(),
-                                    null));
-                    }
+                    case PLACED -> worldItemPaletteHandle.addItem(new WorldItemStruct(
+                            packedPosition,
+                            worldItemRecordStruct.getItemID(),
+                            LootSetting.LOOT_TABLE_NONE,
+                            WorldItemOrigin.PLACED,
+                            worldItemRecordStruct.getKept(),
+                            null));
                 }
             }
+        }
+    }
+
+    boolean isTaken(ChunkInstance chunkInstance, WorldItemStruct worldItemStruct) {
+        synchronized (world2Table) {
+
+            WorldItemRecordTableStruct worldItemRecordTableStruct = world2Table.get(chunkInstance.getWorldHandle());
+            WorldItemRecordStruct takenWorldItemRecordStruct = worldItemRecordTableStruct == null
+                    ? null
+                    : worldItemRecordTableStruct.find(
+                            toCanonicalChunk(chunkInstance),
+                            toCanonical(worldItemStruct.packedPosition, chunkInstance.getFrame().getTurns()),
+                            resolveItemID(worldItemStruct.packedItem),
+                            WorldItemRecordKind.TAKEN);
+
+            return takenWorldItemRecordStruct != null
+                    && takenWorldItemRecordStruct.getGoneDay() > clockManager.getCalendarDay();
         }
     }
 
@@ -357,6 +381,101 @@ class WorldItemBranch extends BranchPackage {
                 return items.get(i);
 
         return null;
+    }
+
+    // Renewed \\
+
+    private void clearRenewed(
+            WorldHandle worldHandle,
+            WorldItemRecordTableStruct worldItemRecordTableStruct,
+            long chunkCoordinate,
+            int turns,
+            SubChunkInstance[] subChunks) {
+        for (int i = 0; i < subChunks.length; i++) {
+
+            WorldItemPaletteHandle worldItemPaletteHandle = subChunks[i].getWorldItemPaletteHandle();
+            ObjectArrayList<WorldItemStruct> items = worldItemPaletteHandle.getItems();
+
+            for (int j = items.size() - 1; j >= 0; j--)
+                if (items.get(j).renewDay != Double.POSITIVE_INFINITY && isPlaceChanged(
+                        worldHandle, worldItemRecordTableStruct, chunkCoordinate,
+                        toCanonical(items.get(j).packedPosition, turns), resolveItemID(items.get(j).packedItem)))
+                    worldItemPaletteHandle.removeItem(items.get(j));
+        }
+    }
+
+    private boolean isPlaceChanged(
+            WorldHandle worldHandle,
+            WorldItemRecordTableStruct worldItemRecordTableStruct,
+            long chunkCoordinate,
+            long packedPosition,
+            int itemID) {
+
+        for (int offsetZ = -1; offsetZ <= 1; offsetZ++)
+            for (int offsetX = -1; offsetX <= 1; offsetX++) {
+
+                ObjectArrayList<WorldItemRecordStruct> records = worldItemRecordTableStruct.getRecords(
+                        WorldWrapUtility.wrapAroundWorld(
+                                worldHandle, Coordinate2Long.add(chunkCoordinate, offsetX, offsetZ)));
+
+                if (records == null)
+                    continue;
+
+                for (int i = 0; i < records.size(); i++)
+                    if (isChangedBy(records.get(i), offsetX * span, offsetZ * span, packedPosition, itemID))
+                        return true;
+            }
+
+        return false;
+    }
+
+    private boolean isChangedBy(
+            WorldItemRecordStruct worldItemRecordStruct,
+            int offsetX,
+            int offsetZ,
+            long packedPosition,
+            int itemID) {
+
+        ItemDefinitionHandle itemDefinitionHandle =
+                itemDefinitionManager.getItemHandleFromItemID(worldItemRecordStruct.getItemID());
+        boolean taken = worldItemRecordStruct.getKind() == WorldItemRecordKind.TAKEN;
+
+        if (worldItemRecordStruct.getKind() == WorldItemRecordKind.CHANGED
+                || taken && !itemDefinitionHandle.hasSurfaces())
+            return false;
+
+        int headroom = taken ? EngineSetting.SUB_VOXEL_RESOLUTION : 0;
+        ItemDefinitionHandle renewedItemDefinitionHandle = itemDefinitionManager.getItemHandleFromItemID(itemID);
+
+        return overlaps(itemDefinitionHandle, worldItemRecordStruct.getPackedPosition(), offsetX,
+                renewedItemDefinitionHandle, packedPosition, EngineSetting.AXIS_X, 0)
+                && overlaps(itemDefinitionHandle, worldItemRecordStruct.getPackedPosition(), 0,
+                renewedItemDefinitionHandle, packedPosition, EngineSetting.AXIS_Y, headroom)
+                && overlaps(itemDefinitionHandle, worldItemRecordStruct.getPackedPosition(), offsetZ,
+                renewedItemDefinitionHandle, packedPosition, EngineSetting.AXIS_Z, 0);
+    }
+
+    private boolean overlaps(
+            ItemDefinitionHandle itemDefinitionHandle,
+            long packedPosition,
+            int offset,
+            ItemDefinitionHandle otherItemDefinitionHandle,
+            long otherPackedPosition,
+            int axis,
+            int headroom) {
+
+        int orientation = Coordinate4Long.unpackW(packedPosition);
+        int otherOrientation = Coordinate4Long.unpackW(otherPackedPosition);
+        int corner = Coordinate4Long.unpack(packedPosition, axis) + offset;
+        int otherCorner = Coordinate4Long.unpack(otherPackedPosition, axis);
+
+        return corner + itemRotationBufferSystem.getShapeMin(itemDefinitionHandle.getShape(), orientation, axis)
+                <= otherCorner + itemRotationBufferSystem.getShapeMax(
+                        otherItemDefinitionHandle.getShape(), otherOrientation, axis)
+                && otherCorner + itemRotationBufferSystem.getShapeMin(
+                        otherItemDefinitionHandle.getShape(), otherOrientation, axis)
+                <= corner + headroom
+                        + itemRotationBufferSystem.getShapeMax(itemDefinitionHandle.getShape(), orientation, axis);
     }
 
     // Linger \\

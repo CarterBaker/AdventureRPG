@@ -1,0 +1,1522 @@
+Flatland | Edwin Abbott | novel | 201 |  | author 1926
+The Education of Henry Adams | Henry Adams | life | 2044 |  | author 1918; edited by Henry Cabot Lodge 1924
+Four Plays | Aeschylus | tragedy | 8714 | play | author BC 457; translated by E. D. A. Morshead 1912
+Prometheus Bound and the Seven Against Thebes | Aeschylus | tragedy | 27458 | play | author BC 457; translated by Theodore Alois Buckley 1856
+The House of Atreus | Aeschylus | tragedy | 8604 | play | author BC 457; translated by E. D. A. Morshead 1912
+Three Hundred Fables | Aesop | tales | 21 |  | author BC 565; translated by George Fyler Townsend 1900
+Russian Folk-Tales | Alexander Afanasyev | tales | 62509 |  | author 1871; translated by Leonard A. Magnus 1924
+De Re Metallica | Georg Agricola | craft | 38015 |  | author 1555; translated by Herbert Hoover 1964; translated by Lou Henry Hoover 1944 | waiting: protected where copyright lasts 70 years after death, until the end of 2034
+An Old-Fashioned Girl | Louisa May Alcott | childrens | 2787 |  | author 1888
+Eight Cousins | Louisa May Alcott | childrens | 2726 |  | author 1888
+Jo's Boys | Louisa May Alcott | childrens | 3499 |  | author 1888
+Little Men | Louisa May Alcott | childrens | 2788 |  | author 1888
+Little Women | Louisa May Alcott | childrens | 514 |  | author 1888
+Rose in Bloom | Louisa May Alcott | novel | 2804 |  | author 1888
+Under the Lilacs | Louisa May Alcott | childrens | 3795 |  | author 1888
+The Story of a Bad Boy | Thomas Bailey Aldrich | childrens | 1948 |  | author 1907
+The Divine Comedy | Dante Alighieri | poems | 1004 | table=Devout | author 1321; translated by Henry Wadsworth Longfellow 1882
+The Divine Comedy, in Cary's Verse | Dante Alighieri | poems | 1008 | table=Devout | author 1321; translated by Henry Francis Cary 1844
+The New Life | Dante Alighieri | poems | 41085 |  | author 1321; translated by Dante Gabriel Rossetti 1882
+Fairy Tales | Hans Christian Andersen | tales | 1597 |  | author 1875
+Winesburg, Ohio | Sherwood Anderson | novel | 416 |  | author 1941
+The Seven Who Were Hanged | Leonid Andreyev | novel | 6722 |  | author 1919; translated by Herman Bernstein 1935
+An Old Babylonian Version of the Gilgamesh Epic | Anonymous | poems | 11000 |  | author BC 1800; edited by Morris Jastrow 1921; edited by Albert Tobias Clay 1925
+Aucassin and Nicolette | Anonymous | tales | 23227 |  | author ?; translated by Francis William Bourdillon 1921
+Beowulf | Anonymous | poems | 981 |  | author ?; translated by Francis Barton Gummere 1919
+Buddhist Birth Stories | Anonymous | scripture | 51880 |  | author ?; edited by V. Fausbøll 1908; translated by Robert Cæsar Childers 1876; translated by T. W. Rhys Davids 1922
+Celtic Fairy Tales | Anonymous | tales | 7885 |  | author ?
+Eirik the Red's Saga | Anonymous | tales | 17946 |  | author ?; translated by John Sephton ? | 1880
+English Fairy Tales | Anonymous | tales | 7439 |  | author ?
+Everyman, and Other Interludes | Anonymous | play | 19481 | play | author ?; edited by Ernest Rhys 1946
+Fairy and Folk Tales of the Irish Peasantry | Anonymous | tales | 33887 |  | author ?; edited by W. B. Yeats 1939
+Indian Fairy Tales | Anonymous | tales | 7128 |  | author ?
+Lazarillo of Tormes | Anonymous | novel | 437 |  | author ?; with Juan de Luna ?; translated by Robert S. Rudder ? | waiting: a translator whose year of death was not found
+More English Fairy Tales | Anonymous | tales | 14241 |  | author ?
+Popular Tales from the Norse | Anonymous | tales | 8933 |  | author ?; translated by George Webbe Dasent 1896
+Russian Fairy Tales | Anonymous | tales | 22373 |  | author ?; translated by William Ralston Shedden Ralston 1889
+Sir Gawain and the Green Knight | Anonymous | tales | 66084 |  | author 1928
+The Anglo-Saxon Chronicle | Anonymous | history | 657 |  | author ?; translated by J. Ingram 1850; translated by J. A. Giles 1884
+The Dhammapada | Anonymous | scripture | 2017 |  | author ?; translated by F. Max Müller 1900
+The Fall of the Nibelungs | Anonymous | poems | 3636 |  | author ?; translated by Margaret Armour 1943
+The Green Fairy Book | Anonymous | tales | 7277 |  | author ?; edited by Andrew Lang 1912
+The Grey Fairy Book | Anonymous | tales | 6746 |  | author ?; edited by Andrew Lang 1912
+The Kalevala | Anonymous | poems | 5186 |  | author ?; translated by John Martin Crawford 1916
+The King James Bible | Anonymous | scripture | 10 |  | author ? | waiting: scripture people hold holy, left for the owner to decide; the Crown holds printing rights in the UK
+The Koran | Anonymous | scripture | 2800 |  | author ?; translated by J. M. Rodwell 1900; introduction by G. Margoliouth 1924 | waiting: scripture people hold holy, left for the owner to decide
+The Mabinogion | Anonymous | tales | 5160 |  | author ?; translated by Lady Schreiber 1895
+The Mahabharata | Anonymous | poems | 19630 |  | author ?; translated by Romesh Chunder Dutt 1909
+The Olive Fairy Book | Anonymous | tales | 27826 |  | author ?; edited by Andrew Lang 1912
+The Poetic Edda | Anonymous | poems | 73533 |  | author ?; translated by Henry Adams Bellows 1939
+The Red Fairy Book | Anonymous | tales | 540 |  | author ?; edited by Andrew Lang 1912
+The Song Celestial | Anonymous | poems | 2388 | table=Devout | author ?; translated by Edwin Arnold 1904
+The Song of Roland | Anonymous | poems | 391 |  | author ?; translated by C. K. Scott-Moncrieff 1930
+The Story of Grettir the Strong | Anonymous | tales | 12747 |  | author ?; translated by Eiríkr Magnússon 1913; translated by William Morris 1896
+The Story of the Volsungs | Anonymous | tales | 1152 |  | author ?; translated by Eiríkr Magnússon 1913; translated by William Morris 1896
+The Upanishads | Anonymous | scripture | 3283 |  | author ?; translated by Swami Paramananda 1940
+The Golden Ass | Apuleius | novel | 1666 |  | author ?; translated by William Adlington ?
+Orlando Furioso | Ludovico Ariosto | poems | 615 |  | author 1533; translated by William Stewart Rose 1843
+Peace | Aristophanes | comedy | 2571 | play | author BC 386
+The Acharnians | Aristophanes | comedy | 3012 | play | author BC 386
+The Birds | Aristophanes | comedy | 3013 | play | author BC 386
+The Clouds | Aristophanes | comedy | 2562 | play | author BC 386; translated by W. J. Hickie ? | 1853
+The Eleven Comedies | Aristophanes | comedy | 8688+8689 | play | author BC 386
+The Frogs | Aristophanes | comedy | 7998 | play | author BC 386
+Poetics | Aristotle | philosophy | 1974 |  | author BC 323; translated by S. H. Butcher 1910
+Politics | Aristotle | philosophy | 6762 |  | author BC 323; translated by William Ellis 1801
+The Categories | Aristotle | philosophy | 2412 |  | author BC 323; translated by E. M. Edghill 1964 | waiting: protected where copyright lasts 70 years after death, until the end of 2034
+The Nicomachean Ethics | Aristotle | philosophy | 8438 |  | author BC 323
+Indian Poetry | Edwin Arnold | poems | 25965 |  | author 1904
+The Light of Asia | Edwin Arnold | poems | 8920 | table=Devout | author 1904
+Culture and Anarchy | Matthew Arnold | philosophy | 4212 |  | author 1888
+Poetical Works | Matthew Arnold | poems | 27739 |  | author 1888
+The Anabasis of Alexander | Arrian | history | 46976 |  | author 180; translated by E. J. Chinnock 1911
+Confessions | Saint Augustine | scripture | 3296 |  | author 430; translated by E. B. Pusey 1882
+Meditations | Marcus Aurelius | philosophy | 2680 | table=Devout | author 180
+Emma | Jane Austen | novel | 158 |  | author 1817
+Lady Susan | Jane Austen | novel | 946 |  | author 1817
+Love and Freindship | Jane Austen | novel | 1212 |  | author 1817
+Mansfield Park | Jane Austen | novel | 141 |  | author 1817
+Northanger Abbey | Jane Austen | novel | 121 |  | author 1817
+Persuasion | Jane Austen | novel | 105 |  | author 1817
+Pride and Prejudice | Jane Austen | novel | 1342 |  | author 1817
+Sense and Sensibility | Jane Austen | novel | 161 |  | author 1817
+Essays | Francis Bacon | essays | 575 |  | author 1626
+New Atlantis | Francis Bacon | philosophy | 2434 |  | author 1626
+The Advancement of Learning | Francis Bacon | philosophy | 5500 |  | author 1626; edited by Henry Morley 1894
+The Coral Island | R. M. Ballantyne | childrens | 646 |  | author 1894
+A Woman of Thirty | Honoré de Balzac | novel | 1950 |  | author 1850; translated by Ellen Marriage 1946
+Colonel Chabert | Honoré de Balzac | novel | 1954 |  | author 1850; translated by Clara Bell 1927; translated by Ellen Marriage 1946
+Cousin Betty | Honoré de Balzac | novel | 1749 |  | author 1850; translated by James Waring ? | 1890s, as James Waring, Ellen Marriage's pen name
+Cousin Pons | Honoré de Balzac | novel | 1856 |  | author 1850; translated by Ellen Marriage 1946
+Eugénie Grandet | Honoré de Balzac | novel | 1715 |  | author 1850; translated by Katharine Prescott Wormeley 1908
+Father Goriot | Honoré de Balzac | novel | 1237 |  | author 1850; translated by Ellen Marriage 1946
+Lost Illusions | Honoré de Balzac | novel | 13159 |  | author 1850; translated by Ellen Marriage 1946
+Seraphita | Honoré de Balzac | novel | 1432 |  | author 1850; translated by Katharine Prescott Wormeley 1908
+The Chouans | Honoré de Balzac | novel | 1921 |  | author 1850; translated by Katharine Prescott Wormeley 1908
+The Girl with the Golden Eyes | Honoré de Balzac | novel | 1659 |  | author 1850; translated by Ellen Marriage 1946
+The Lily of the Valley | Honoré de Balzac | novel | 1569 |  | author 1850; translated by Katharine Prescott Wormeley 1908
+The Magic Skin | Honoré de Balzac | novel | 1307 |  | author 1850; translated by Ellen Marriage 1946
+The Unknown Masterpiece | Honoré de Balzac | novel | 23060 |  | author 1850
+Life Is a Dream | Pedro Calderón de la Barca | play | 2587 | play | author 1681; translated by Edward FitzGerald 1883
+The Triumphs of Eugène Valmont | Robert Barr | mystery | 19369 |  | author 1912
+Peter Pan | J. M. Barrie | childrens | 16 |  | author 1937
+The Little White Bird | J. M. Barrie | novel | 1376 |  | author 1937
+The Naturalist on the River Amazons | Henry Walter Bates | travels | 2440 |  | author 1892
+The Flowers of Evil | Charles Baudelaire | poems | 36098 |  | author 1867; translated by Cyril Scott 1970 | waiting: protected where copyright lasts 70 years after death, until the end of 2040
+Dorothy and the Wizard in Oz | L. Frank Baum | childrens | 420 |  | author 1919
+Glinda of Oz | L. Frank Baum | childrens | 961 |  | author 1919
+Ozma of Oz | L. Frank Baum | childrens | 486 |  | author 1919
+Rinkitink in Oz | L. Frank Baum | childrens | 958 |  | author 1919
+The Emerald City of Oz | L. Frank Baum | childrens | 517 |  | author 1919
+The Life and Adventures of Santa Claus | L. Frank Baum | childrens | 520 |  | author 1919
+The Lost Princess of Oz | L. Frank Baum | childrens | 959 |  | author 1919
+The Magic of Oz | L. Frank Baum | childrens | 419 |  | author 1919
+The Marvelous Land of Oz | L. Frank Baum | childrens | 54 |  | author 1919
+The Patchwork Girl of Oz | L. Frank Baum | childrens | 955 |  | author 1919
+The Road to Oz | L. Frank Baum | childrens | 485 |  | author 1919
+The Scarecrow of Oz | L. Frank Baum | childrens | 957 |  | author 1919
+The Tin Woodman of Oz | L. Frank Baum | childrens | 960 |  | author 1919
+The Wonderful Wizard of Oz | L. Frank Baum | childrens | 55 |  | author 1919
+Tik-Tok of Oz | L. Frank Baum | childrens | 956 |  | author 1919
+Vathek | William Beckford | novel | 42401 |  | author 1844; with William North 1854
+Ecclesiastical History of England | Bede | scripture | 38326 |  | author 735; translated by A. M. Sellar ? | waiting: a translator whose year of death was not found
+Zuleika Dobson | Max Beerbohm | novel | 1845 |  | author 1956
+The Book of Household Management | Isabella Beeton | craft | 10136 |  | author 1865
+Works, Volume V | Aphra Behn | novel | 29854 |  | author 1689; edited by Montague Summers 1948
+Looking Backward | Edward Bellamy | novel | 624 |  | author 1898
+Anna of the Five Towns | Arnold Bennett | novel | 35505 |  | author 1931
+The Old Wives' Tale | Arnold Bennett | novel | 5247 |  | author 1931
+Miss Mapp | E. F. Benson | novel | 25919 |  | author 1940
+Queen Lucia | E. F. Benson | novel | 6840 |  | author 1940
+The Room in the Tower | E. F. Benson | stories | 72421 |  | author 1940
+Myths and Legends of Ancient Greece and Rome | E. M. Berens | tales | 22381 |  | author ? | 1880
+Three Dialogues Between Hylas and Philonous | George Berkeley | philosophy | 4724 |  | author 1753
+Can Such Things Be? | Ambrose Bierce | stories | 4366 |  | author 1914
+In the Midst of Life | Ambrose Bierce | mystery | 13334 |  | author 1914
+The Devil's Dictionary | Ambrose Bierce | essays | 972 |  | author 1914
+The Parenticide Club | Ambrose Bierce | stories | 3715 |  | author 1914
+Unbeaten Tracks in Japan | Isabella L. Bird | travels | 2184 |  | author 1904
+A Happy Boy | Bjørnstjerne Bjørnson | novel | 12633 |  | author 1910; translated by Rasmus Björn Anderson 1936
+Lorna Doone | R. D. Blackmore | novel | 17460 |  | author 1900
+The Centaur | Algernon Blackwood | novel | 9964 |  | author 1951
+The Empty House and Other Ghost Stories | Algernon Blackwood | mystery | 14471 |  | author 1951
+The Man Whom the Trees Loved | Algernon Blackwood | novel | 11377 |  | author 1951
+The Wendigo | Algernon Blackwood | mystery | 10897 |  | author 1951
+The Willows | Algernon Blackwood | mystery | 11438 |  | author 1951
+Three John Silence Stories | Algernon Blackwood | mystery | 10624 |  | author 1951
+Poems | William Blake | poems | 574 |  | author 1827
+Songs of Innocence and of Experience | William Blake | poems | 1934 |  | author 1827
+The Marriage of Heaven and Hell | William Blake | poems | 45315 |  | author 1827
+The Decameron | Giovanni Boccaccio | novel | 23700 |  | author 1375; translated by John Payne 1916
+The Consolation of Philosophy | Boethius | philosophy | 14328 | table=Devout | author 525; translated by H. R. James 1931
+The Crowd | Gustave Le Bon | philosophy | 445 |  | author 1931
+A Bid for Fortune | Guy Boothby | novel | 21640 |  | author 1905
+Lavengro | George Borrow | novel | 452 |  | author 1881
+The Journal of a Tour to the Hebrides | James Boswell | travels | 6018 |  | author 1795
+The Life of Samuel Johnson | James Boswell | life | 8918+9072+9180+10357 |  | author 1795; edited by George Birkbeck Norman Hill 1903
+Lady Audley's Secret | M. E. Braddon | novel | 8954 |  | author 1915
+Kai Lung's Golden Hours | Ernest Bramah | novel | 1267 |  | author 1942; introduction by Hilaire Belloc 1953
+Max Carrados | Ernest Bramah | mystery | 34732 |  | author 1942
+The Wallet of Kai Lung | Ernest Bramah | novel | 1076 |  | author 1942
+The Physiology of Taste | Jean Anthelme Brillat-Savarin | craft | 5434 |  | author 1826; translated by Fayette Robinson 1859
+Agnes Grey | Anne Brontë | novel | 767 |  | author 1849
+The Tenant of Wildfell Hall | Anne Brontë | novel | 969 |  | author 1849; introduction by Humphry Ward 1920
+Jane Eyre | Charlotte Brontë | novel | 1260 |  | author 1855
+Shirley | Charlotte Brontë | novel | 30486 |  | author 1855
+The Professor | Charlotte Brontë | novel | 1028 |  | author 1855
+Villette | Charlotte Brontë | novel | 9182 |  | author 1855
+Wuthering Heights | Emily Brontë | novel | 768 |  | author 1848
+Collected Poems | Rupert Brooke | poems | 262 |  | author 1915; introduction by George Edward Woodberry 1930; with Margaret Lavington ?
+Wieland | Charles Brockden Brown | mystery | 792 |  | author 1810
+Religio Medici | Thomas Browne | essays | 586 |  | author 1682
+Aurora Leigh | Elizabeth Barrett Browning | poems | 56621 |  | author 1861
+Sonnets from the Portuguese | Elizabeth Barrett Browning | poems | 2002 |  | author 1861
+Dramatic Romances | Robert Browning | poems | 4253 |  | author 1889
+Men and Women | Robert Browning | poems | 17393 |  | author 1889
+The Pied Piper of Hamelin | Robert Browning | childrens | 18343 |  | author 1889
+Greenmantle | John Buchan | novel | 559 |  | author 1940
+Mr. Standfast | John Buchan | novel | 560 |  | author 1940
+Prester John | John Buchan | novel | 611 |  | author 1940
+The Thirty-Nine Steps | John Buchan | novel | 558 |  | author 1940
+Bulfinch's Mythology | Thomas Bulfinch | tales | 4928 |  | author 1867
+The Age of Fable | Thomas Bulfinch | tales | 3327 |  | author 1867
+The Coming Race | Edward Bulwer-Lytton | novel | 1951 |  | author 1873
+The Lady of Lyons | Edward Bulwer-Lytton | play | 2461 | play | author 1873
+The Last Days of Pompeii | Edward Bulwer-Lytton | novel | 1565 |  | author 1873
+Zanoni | Edward Bulwer-Lytton | novel | 2664 |  | author 1873
+The Pilgrim's Progress | John Bunyan | novel | 131 | table=Devout | author 1688
+The Civilisation of the Renaissance in Italy | Jacob Burckhardt | history | 2074 |  | author 1897; translated by S. G. C. Middlemore ? | 1878
+Reflections on the Revolution in France | Edmund Burke | history | 15679 |  | author 1797
+A Little Princess | Frances Hodgson Burnett | childrens | 146 |  | author 1924
+Little Lord Fauntleroy | Frances Hodgson Burnett | childrens | 479 |  | author 1924
+The Secret Garden | Frances Hodgson Burnett | childrens | 113 |  | author 1924
+Evelina | Fanny Burney | novel | 6053 |  | author 1840
+Poems and Songs | Robert Burns | poems | 1279 |  | author 1796
+A Princess of Mars | Edgar Rice Burroughs | novel | 62 |  | author 1950
+At the Earth's Core | Edgar Rice Burroughs | novel | 123 |  | author 1950
+Jungle Tales of Tarzan | Edgar Rice Burroughs | novel | 106 |  | author 1950
+Out of Time's Abyss | Edgar Rice Burroughs | novel | 553 |  | author 1950
+Pellucidar | Edgar Rice Burroughs | novel | 605 |  | author 1950
+Tarzan and the Ant Men | Edgar Rice Burroughs | novel | 61837 |  | author 1950
+Tarzan and the Golden Lion | Edgar Rice Burroughs | novel | 58874 |  | author 1950
+Tarzan and the Jewels of Opar | Edgar Rice Burroughs | novel | 92 |  | author 1950
+Tarzan of the Apes | Edgar Rice Burroughs | novel | 78 |  | author 1950
+Tarzan the Terrible | Edgar Rice Burroughs | novel | 2020 |  | author 1950
+Tarzan the Untamed | Edgar Rice Burroughs | novel | 1401 |  | author 1950
+The Beasts of Tarzan | Edgar Rice Burroughs | novel | 85 |  | author 1950
+The Chessmen of Mars | Edgar Rice Burroughs | novel | 1153 |  | author 1950
+The Gods of Mars | Edgar Rice Burroughs | novel | 64 |  | author 1950
+The Land That Time Forgot | Edgar Rice Burroughs | novel | 551 |  | author 1950
+The Lost Continent | Edgar Rice Burroughs | novel | 149 |  | author 1950
+The Master Mind of Mars | Edgar Rice Burroughs | novel | 69703 |  | author 1950
+The Monster Men | Edgar Rice Burroughs | novel | 96 |  | author 1950
+The Mucker | Edgar Rice Burroughs | novel | 331 |  | author 1950
+The Outlaw of Torn | Edgar Rice Burroughs | novel | 369 |  | author 1950
+The People That Time Forgot | Edgar Rice Burroughs | novel | 552 |  | author 1950
+The Return of Tarzan | Edgar Rice Burroughs | novel | 81 |  | author 1950
+The Son of Tarzan | Edgar Rice Burroughs | novel | 90 |  | author 1950
+The Warlord of Mars | Edgar Rice Burroughs | novel | 68 |  | author 1950
+Thuvia, Maid of Mars | Edgar Rice Burroughs | novel | 72 |  | author 1950
+First Footsteps in East Africa | Richard Francis Burton | travels | 6886 |  | author 1890
+The Anatomy of Melancholy | Robert Burton | essays | 10800 |  | author 1640
+Erewhon | Samuel Butler | novel | 1906 |  | author 1902
+The Way of All Flesh | Samuel Butler | novel | 2084 |  | author 1902
+Childe Harold's Pilgrimage | Lord Byron | poems | 5131 |  | author 1824
+Don Juan | Lord Byron | poems | 21700 |  | author 1824
+Jurgen | James Branch Cabell | novel | 8771 |  | author 1958 | waiting: protected where copyright lasts 70 years after death, until the end of 2028
+The Gallic War | Julius Caesar | history | 10657 |  | author BC 44; introduction by Thomas De Quincey 1859; translated by W. A. McDevitte ? | 1850s
+On Heroes, Hero-Worship, and the Heroic in History | Thomas Carlyle | essays | 1091 |  | author 1881
+Sartor Resartus | Thomas Carlyle | essays | 1051 |  | author 1881
+The French Revolution | Thomas Carlyle | history | 1301 |  | author 1881
+Alice's Adventures in Wonderland | Lewis Carroll | childrens | 11 |  | author 1898
+Sylvie and Bruno | Lewis Carroll | novel | 620 |  | author 1898
+The Hunting of the Snark | Lewis Carroll | poems | 13 |  | author 1898
+Through the Looking-Glass | Lewis Carroll | childrens | 12 |  | author 1898
+Memoirs | Giacomo Casanova | life | 2981 |  | author 1798; translated by Arthur Machen 1947
+The Memoirs of the Conquistador | Bernal Díaz del Castillo | history | 32474+32475 |  | author 1584; translated by John Ingram Lockhart ? | 1844
+A Lost Lady | Willa Cather | novel | 65636 |  | author 1947
+Death Comes for the Archbishop | Willa Cather | novel | 69730 |  | author 1947
+My Ántonia | Willa Cather | novel | 242 |  | author 1947
+O Pioneers! | Willa Cather | novel | 24 |  | author 1947
+One of Ours | Willa Cather | novel | 2369 |  | author 1947
+The Professor's House | Willa Cather | novel | 65465 |  | author 1947
+The Song of the Lark | Willa Cather | novel | 44 |  | author 1947
+Autobiography | Benvenuto Cellini | life | 4028 |  | author 1571; translated by John Addington Symonds 1893
+Don Quixote | Miguel de Cervantes | novel | 996 |  | author 1616; translated by John Ormsby 1895
+The Exemplary Novels | Miguel de Cervantes | novel | 14420 |  | author 1616; translated by Walter K. Kelly 1867
+The King in Yellow | Robert W. Chambers | stories | 8492 |  | author 1933
+Peter Schlemihl | Adelbert von Chamisso | novel | 5339 |  | author 1838; edited by Henry Morley 1894
+The Canterbury Tales | Geoffrey Chaucer | poems | 2383 |  | author 1400; edited by David Laing Purves 1873
+Ivanoff | Anton Chekhov | play | 1755 | play | author 1904
+Love and Other Stories | Anton Chekhov | novel | 13414 |  | author 1904; translated by Constance Garnett 1946
+Plays, Second Series | Anton Chekhov | play | 7986 | play | author 1904; translated by Julius West 1918
+The Bet, and Other Stories | Anton Chekhov | stories | 55283 |  | author 1904; translated by S. S. Koteliansky 1955; translated by John Middleton Murry 1957 | waiting: protected where copyright lasts 70 years after death, until the end of 2027
+The Bishop and Other Stories | Anton Chekhov | novel | 13419 |  | author 1904; translated by Constance Garnett 1946
+The Chorus Girl and Other Stories | Anton Chekhov | novel | 13418 |  | author 1904; translated by Constance Garnett 1946
+The Cook's Wedding and Other Stories | Anton Chekhov | novel | 13417 |  | author 1904; translated by Constance Garnett 1946
+The Duel and Other Stories | Anton Chekhov | stories | 13505 |  | author 1904; translated by Constance Garnett 1946
+The Horse-Stealers and Other Stories | Anton Chekhov | novel | 13409 |  | author 1904; translated by Constance Garnett 1946
+The Lady with the Dog | Anton Chekhov | novel | 13415 |  | author 1904; translated by Constance Garnett 1946
+The Party and Other Stories | Anton Chekhov | novel | 13413 |  | author 1904; translated by Constance Garnett 1946
+The Schoolmistress, and Other Stories | Anton Chekhov | stories | 1732 |  | author 1904; translated by Constance Garnett 1946
+The Sea-Gull | Anton Chekhov | play | 1754 | play | author 1904
+The Wife, and Other Stories | Anton Chekhov | stories | 1883 |  | author 1904; translated by Constance Garnett 1946
+The Witch, and Other Stories | Anton Chekhov | stories | 1944 |  | author 1904
+Uncle Vanya | Anton Chekhov | play | 1756 | play | author 1904
+The Worst Journey in the World: Antarctic, 1910-1913 | Apsley Cherry-Garrard | travels | 14363 |  | author 1959 | waiting: protected where copyright lasts 70 years after death, until the end of 2029
+The Conjure Woman | Charles W. Chesnutt | novel | 11666 |  | author 1932
+The House Behind the Cedars | Charles W. Chesnutt | novel | 472 |  | author 1932
+Letters to His Son | Lord Chesterfield | philosophy | 3361 |  | author 1773
+Heretics | G. K. Chesterton | essays | 470 |  | author 1936
+Manalive | G. K. Chesterton | novel | 1718 |  | author 1936
+Orthodoxy | G. K. Chesterton | scripture | 130 |  | author 1936
+The Ball and the Cross | G. K. Chesterton | novel | 5265 |  | author 1936
+The Ballad of the White Horse | G. K. Chesterton | poems | 1719 |  | author 1936
+The Club of Queer Trades | G. K. Chesterton | mystery | 1696 |  | author 1936
+The Everlasting Man | G. K. Chesterton | scripture | 65688 |  | author 1936
+The Flying Inn | G. K. Chesterton | novel | 59239 |  | author 1936
+The Innocence of Father Brown | G. K. Chesterton | mystery | 204 |  | author 1936
+The Man Who Knew Too Much | G. K. Chesterton | mystery | 1720 |  | author 1936
+The Man Who Was Thursday | G. K. Chesterton | mystery | 1695 |  | author 1936
+The Napoleon of Notting Hill | G. K. Chesterton | novel | 20058 |  | author 1936
+The Wisdom of Father Brown | G. K. Chesterton | mystery | 223 |  | author 1936
+Tremendous Trifles | G. K. Chesterton | essays | 8092 |  | author 1936
+What's Wrong with the World | G. K. Chesterton | philosophy | 1717 |  | author 1936
+The Riddle of the Sands | Erskine Childers | novel | 2360 |  | author 1922
+The Awakening | Kate Chopin | novel | 160 |  | author 1904
+Partners in Crime | Agatha Christie | mystery | 78342 |  | author 1976 | waiting: protected where copyright lasts 70 years after death, until the end of 2046
+Poirot Investigates | Agatha Christie | mystery | 61262 |  | author 1976 | waiting: protected where copyright lasts 70 years after death, until the end of 2046
+The Big Four | Agatha Christie | mystery | 70114 |  | author 1976 | waiting: protected where copyright lasts 70 years after death, until the end of 2046
+The Man in the Brown Suit | Agatha Christie | mystery | 61168 |  | author 1976 | waiting: protected where copyright lasts 70 years after death, until the end of 2046
+The Murder at the Vicarage | Agatha Christie | mystery | 78220 |  | author 1976 | waiting: protected where copyright lasts 70 years after death, until the end of 2046
+The Murder of Roger Ackroyd | Agatha Christie | mystery | 69087 |  | author 1976 | waiting: protected where copyright lasts 70 years after death, until the end of 2046
+The Murder on the Links | Agatha Christie | mystery | 58866 |  | author 1976 | waiting: protected where copyright lasts 70 years after death, until the end of 2046
+The Mysterious Affair at Styles | Agatha Christie | mystery | 863 |  | author 1976 | waiting: protected where copyright lasts 70 years after death, until the end of 2046
+The Mystery of the Blue Train | Agatha Christie | mystery | 72824 |  | author 1976 | waiting: protected where copyright lasts 70 years after death, until the end of 2046
+The Secret Adversary | Agatha Christie | mystery | 1155 |  | author 1976 | waiting: protected where copyright lasts 70 years after death, until the end of 2046
+The Secret of Chimneys | Agatha Christie | mystery | 65238 |  | author 1976 | waiting: protected where copyright lasts 70 years after death, until the end of 2046
+The Seven Dials Mystery | Agatha Christie | mystery | 75288 |  | author 1976 | waiting: protected where copyright lasts 70 years after death, until the end of 2046
+Letters | Cicero | life | 2812 |  | author BC 44; translated by Evelyn S. Shuckburgh 1906
+The Academic Questions | Cicero | philosophy | 29247 |  | author BC 44; translated by Charles Duke Yonge 1891
+Treatises on Friendship and Old Age | Cicero | philosophy | 2808 |  | author BC 44; translated by Evelyn S. Shuckburgh 1906
+For the Term of His Natural Life | Marcus Clarke | novel | 3424 |  | author 1881
+On War | Carl von Clausewitz | craft | 1946 |  | author 1831; translated by J. J. Graham ? | 1873
+Biographia Literaria | Samuel Taylor Coleridge | essays | 6081 |  | author 1834
+The Rime of the Ancient Mariner | Samuel Taylor Coleridge | poems | 151 |  | author 1834
+Lyrical Ballads | William Wordsworth and Samuel Taylor Coleridge | poems | 9622 |  | author 1850/1834
+Armadale | Wilkie Collins | novel | 1895 |  | author 1889
+Man and Wife | Wilkie Collins | novel | 1586 |  | author 1889
+No Name | Wilkie Collins | novel | 1438 |  | author 1889
+Poor Miss Finch | Wilkie Collins | novel | 3632 |  | author 1889
+The Haunted Hotel | Wilkie Collins | mystery | 170 |  | author 1889
+The Law and the Lady | Wilkie Collins | novel | 1622 |  | author 1889
+The Moonstone | Wilkie Collins | novel | 155 |  | author 1889
+The Woman in White | Wilkie Collins | novel | 583 |  | author 1889
+Pinocchio | Carlo Collodi | childrens | 16865 |  | author 1890
+The Analects of Confucius | Confucius | philosophy | 3330 | table=Devout | author BC 480; translated by James Legge 1897
+The Way of the World | William Congreve | comedy | 1292 | play | author 1729
+A Set of Six | Joseph Conrad | stories | 2305 |  | author 1924
+Almayer's Folly | Joseph Conrad | novel | 720 |  | author 1924
+An Outcast of the Islands | Joseph Conrad | novel | 638 |  | author 1924
+Chance | Joseph Conrad | novel | 1476 |  | author 1924
+Heart of Darkness | Joseph Conrad | novel | 219 |  | author 1924
+Lord Jim | Joseph Conrad | novel | 5658 |  | author 1924
+Nostromo | Joseph Conrad | novel | 2021 |  | author 1924
+Tales of Unrest | Joseph Conrad | stories | 1202 |  | author 1924
+The Arrow of Gold | Joseph Conrad | novel | 1083 |  | author 1924
+The Mirror of the Sea | Joseph Conrad | travels | 1058 |  | author 1924
+The Nigger of the "Narcissus" | Joseph Conrad | novel | 17731 |  | author 1924
+The Rescue | Joseph Conrad | novel | 1712 |  | author 1924
+The Rover | Joseph Conrad | novel | 59142 |  | author 1924
+The Secret Agent | Joseph Conrad | novel | 974 |  | author 1924
+The Shadow-Line | Joseph Conrad | novel | 451 |  | author 1924
+Typhoon | Joseph Conrad | novel | 1142 |  | author 1924
+Under Western Eyes | Joseph Conrad | novel | 2480 |  | author 1924
+Victory | Joseph Conrad | novel | 6378 |  | author 1924
+Youth | Joseph Conrad | novel | 525 |  | author 1924
+Captain Cook's Journal | James Cook | travels | 8106 |  | author 1779; edited by W. J. L. Wharton 1905
+What Katy Did | Susan Coolidge | childrens | 8994 |  | author 1905
+The Deerslayer | James Fenimore Cooper | novel | 3285 |  | author 1851
+The Last of the Mohicans | James Fenimore Cooper | novel | 27681 |  | author 1851
+The Pathfinder | James Fenimore Cooper | novel | 1880 |  | author 1851
+The Pilot | James Fenimore Cooper | novel | 7974 |  | author 1851
+The Pioneers | James Fenimore Cooper | novel | 2275 |  | author 1851
+The Prairie | James Fenimore Cooper | novel | 6450 |  | author 1851
+The Spy | James Fenimore Cooper | novel | 9845 |  | author 1851
+The Sorrows of Satan | Marie Corelli | novel | 42332 |  | author 1924
+The Cid | Pierre Corneille | play | 14954 | play | author 1684; translated by Roscoe Mongan ? | 1890s
+Maggie: A Girl of the Streets | Stephen Crane | novel | 447 |  | author 1900
+The Open Boat | Stephen Crane | stories | 45524 |  | author 1900
+The Red Badge of Courage | Stephen Crane | novel | 73 |  | author 1900
+The Upper Berth | F. Marion Crawford | mystery | 22246 |  | author 1909
+Wandering Ghosts | F. Marion Crawford | stories | 40386 |  | author 1909
+The Fifteen Decisive Battles | Edward Creasy | history | 4061 |  | author 1878
+The Complete Herbal | Nicholas Culpeper | science | 49513 | table=Practical | author 1654
+Two Years Before the Mast | Richard Henry Dana | travels | 2055 |  | author 1882; introduction by Homer Eaton Keyes 1938
+On the Origin of Species | Charles Darwin | science | 1228 |  | author 1882
+The Descent of Man | Charles Darwin | science | 2300 |  | author 1882
+The Expression of the Emotions | Charles Darwin | science | 1227 |  | author 1882
+The Voyage of the Beagle | Charles Darwin | travels | 944 |  | author 1882
+The Story of Burnt Njal | George Webbe Dasent | tales | 597 |  | author 1896
+Tartarin of Tarascon | Alphonse Daudet | novel | 1862 |  | author 1897
+A Journal of the Plague Year | Daniel Defoe | novel | 376 |  | author 1731
+Captain Singleton | Daniel Defoe | novel | 6422 |  | author 1731
+Moll Flanders | Daniel Defoe | novel | 370 |  | author 1731
+Robinson Crusoe | Daniel Defoe | novel | 521 |  | author 1731
+Roxana | Daniel Defoe | novel | 30344 |  | author 1731
+The Further Adventures of Robinson Crusoe | Daniel Defoe | novel | 561 |  | author 1731
+Discourse on the Method | René Descartes | philosophy | 59 |  | author 1650; translated by John Veitch 1894
+A Child's History of England | Charles Dickens | childrens | 699 |  | author 1870
+A Christmas Carol | Charles Dickens | mystery | 46 |  | author 1870
+A Tale of Two Cities | Charles Dickens | novel | 98 |  | author 1870
+American Notes | Charles Dickens | travels | 675 |  | author 1870
+Barnaby Rudge | Charles Dickens | novel | 917 |  | author 1870
+Bleak House | Charles Dickens | novel | 1023 |  | author 1870
+David Copperfield | Charles Dickens | novel | 766 |  | author 1870
+Dombey and Son | Charles Dickens | novel | 821 |  | author 1870
+Great Expectations | Charles Dickens | novel | 1400 |  | author 1870
+Hard Times | Charles Dickens | novel | 786 |  | author 1870
+Little Dorrit | Charles Dickens | novel | 963 |  | author 1870
+Martin Chuzzlewit | Charles Dickens | novel | 968 |  | author 1870
+Nicholas Nickleby | Charles Dickens | novel | 967 |  | author 1870
+Oliver Twist | Charles Dickens | novel | 730 |  | author 1870
+Our Mutual Friend | Charles Dickens | novel | 883 |  | author 1870
+Pictures from Italy | Charles Dickens | travels | 650 |  | author 1870
+Sketches by Boz | Charles Dickens | novel | 882 |  | author 1870
+The Battle of Life | Charles Dickens | novel | 676 |  | author 1870
+The Chimes | Charles Dickens | novel | 653 |  | author 1870
+The Cricket on the Hearth | Charles Dickens | novel | 20795 |  | author 1870
+The Haunted Man and the Ghost's Bargain | Charles Dickens | mystery | 644 |  | author 1870
+The Mystery of Edwin Drood | Charles Dickens | novel | 564 |  | author 1870
+The Old Curiosity Shop | Charles Dickens | novel | 700 |  | author 1870
+The Pickwick Papers | Charles Dickens | novel | 580 |  | author 1870
+The Uncommercial Traveller | Charles Dickens | travels | 914 |  | author 1870
+Poems | Emily Dickinson | poems | 12242 |  | author 1886
+Sybil | Benjamin Disraeli | novel | 3760 |  | author 1881
+Hans Brinker | Mary Mapes Dodge | childrens | 764 |  | author 1905
+Crime and Punishment | Fyodor Dostoyevsky | mystery | 2554 |  | author 1881; translated by Constance Garnett 1946
+Notes from the Underground | Fyodor Dostoyevsky | novel | 600 |  | author 1881; translated by Constance Garnett 1946
+Poor Folk | Fyodor Dostoyevsky | novel | 2302 |  | author 1881; translated by C. J. Hogarth 1942
+The Brothers Karamazov | Fyodor Dostoyevsky | novel | 28054 |  | author 1881; translated by Constance Garnett 1946
+The Gambler | Fyodor Dostoyevsky | novel | 2197 |  | author 1881; translated by C. J. Hogarth 1942
+The Grand Inquisitor | Fyodor Dostoyevsky | novel | 8578 |  | author 1881; translated by H. P. Blavatsky 1891
+The House of the Dead | Fyodor Dostoyevsky | novel | 37536 |  | author 1881; introduction by Julius Bramont ?
+The Possessed | Fyodor Dostoyevsky | novel | 8117 |  | author 1881; translated by Constance Garnett 1946
+White Nights, and Other Stories | Fyodor Dostoyevsky | novel | 36034 |  | author 1881; translated by Constance Garnett 1946
+My Bondage and My Freedom | Frederick Douglass | life | 202 |  | author 1895
+Narrative of the Life of Frederick Douglass | Frederick Douglass | life | 23 |  | author 1895
+A Duet | Arthur Conan Doyle | novel | 5260 |  | author 1930
+A Study in Scarlet | Arthur Conan Doyle | mystery | 244 |  | author 1930
+Beyond the City | Arthur Conan Doyle | novel | 356 |  | author 1930
+Danger! and Other Stories | Arthur Conan Doyle | stories | 22357 |  | author 1930
+His Last Bow | Arthur Conan Doyle | mystery | 2350 |  | author 1930
+Micah Clarke | Arthur Conan Doyle | novel | 9504 |  | author 1930
+Rodney Stone | Arthur Conan Doyle | novel | 5148 |  | author 1930
+Round the Red Lamp | Arthur Conan Doyle | novel | 423 |  | author 1930
+Sir Nigel | Arthur Conan Doyle | novel | 2845 |  | author 1930
+Songs of Action | Arthur Conan Doyle | poems | 4295 |  | author 1930
+Tales of Terror and Mystery | Arthur Conan Doyle | mystery | 537 |  | author 1930
+The Adventures of Gerard | Arthur Conan Doyle | novel | 1644 |  | author 1930
+The Adventures of Sherlock Holmes | Arthur Conan Doyle | mystery | 1661 |  | author 1930
+The Captain of the Polestar | Arthur Conan Doyle | stories | 294 |  | author 1930
+The Case-Book of Sherlock Holmes | Arthur Conan Doyle | mystery | 69700 |  | author 1930
+The Doings of Raffles Haw | Arthur Conan Doyle | novel | 8394 |  | author 1930
+The Exploits of Brigadier Gerard | Arthur Conan Doyle | novel | 11247 |  | author 1930
+The Firm of Girdlestone | Arthur Conan Doyle | novel | 13152 |  | author 1930
+The Great Shadow | Arthur Conan Doyle | novel | 11656 |  | author 1930
+The Green Flag | Arthur Conan Doyle | novel | 10446 |  | author 1930
+The Hound of the Baskervilles | Arthur Conan Doyle | mystery | 2852 |  | author 1930
+The Land of Mist | Arthur Conan Doyle | novel | 68903 |  | author 1930
+The Last Galley | Arthur Conan Doyle | stories | 8727 |  | author 1930
+The Lost World | Arthur Conan Doyle | novel | 139 |  | author 1930
+The Memoirs of Sherlock Holmes | Arthur Conan Doyle | mystery | 834 |  | author 1930
+The Mystery of Cloomber | Arthur Conan Doyle | novel | 7964 |  | author 1930
+The Parasite | Arthur Conan Doyle | mystery | 355 |  | author 1930
+The Poison Belt | Arthur Conan Doyle | novel | 126 |  | author 1930
+The Refugees | Arthur Conan Doyle | novel | 11413 |  | author 1930
+The Return of Sherlock Holmes | Arthur Conan Doyle | mystery | 108 |  | author 1930
+The Sign of the Four | Arthur Conan Doyle | mystery | 2097 |  | author 1930
+The Stark Munro Letters | Arthur Conan Doyle | novel | 290 |  | author 1930
+The Tragedy of the Korosko | Arthur Conan Doyle | novel | 12555 |  | author 1930
+The Valley of Fear | Arthur Conan Doyle | mystery | 3289 |  | author 1930
+The White Company | Arthur Conan Doyle | novel | 903 |  | author 1930
+Uncle Bernac | Arthur Conan Doyle | novel | 10581 |  | author 1930
+Sister Carrie | Theodore Dreiser | novel | 233 |  | author 1945
+All for Love | John Dryden | tragedy | 2062 | play | author 1700
+Balsamo, the Magician | Alexandre Dumas | novel | 45822 |  | author 1870/1888; translated by Henry Llewellyn Williams ? | 1892
+Chicot the Jester | Alexandre Dumas | novel | 7426 |  | author 1870/1888
+Louise de la Vallière | Alexandre Dumas | novel | 2710 |  | author 1870/1888
+Marguerite de Valois | Alexandre Dumas | novel | 33609 |  | author 1870/1888
+Ten Years Later | Alexandre Dumas | novel | 2681 |  | author 1870
+The Black Tulip | Alexandre Dumas | novel | 965 |  | author 1870/1888
+The Corsican Brothers | Alexandre Dumas | novel | 41881 |  | author 1870; translated by Henry Frith ? | 1880
+The Count of Monte Cristo | Alexandre Dumas | novel | 1184 |  | author 1870/1888
+The Forty-Five Guardsmen | Alexandre Dumas | novel | 13626 |  | author 1870/1888
+The Man in the Iron Mask | Alexandre Dumas | novel | 2759 |  | author 1870
+The Queen's Necklace | Alexandre Dumas | novel | 20122 |  | author 1870/1888
+The Three Musketeers | Alexandre Dumas | novel | 1257 |  | author 1870/1888
+The Vicomte de Bragelonne | Alexandre Dumas | novel | 2609 |  | author 1870/1888
+The Wolf-Leader | Alexandre Dumas | novel | 51054 |  | author 1870; translated by A. R. Allinson 1929
+Twenty Years After | Alexandre Dumas | novel | 1259 |  | author 1870/1888
+A Dreamer's Tales | Lord Dunsany | stories | 8129 |  | author 1957 | waiting: protected where copyright lasts 70 years after death, until the end of 2027
+The Book of Wonder | Lord Dunsany | novel | 7477 |  | author 1957 | waiting: protected where copyright lasts 70 years after death, until the end of 2027
+The Gods of Pegāna | Lord Dunsany | novel | 8395 |  | author 1957 | waiting: protected where copyright lasts 70 years after death, until the end of 2027
+The King of Elfland's Daughter | Lord Dunsany | novel | 61077 |  | author 1957 | waiting: protected where copyright lasts 70 years after death, until the end of 2027
+The Sword of Welleran | Lord Dunsany | novel | 10806 |  | author 1957 | waiting: protected where copyright lasts 70 years after death, until the end of 2027
+Time and the Gods | Lord Dunsany | novel | 8183 |  | author 1957 | waiting: protected where copyright lasts 70 years after death, until the end of 2027
+The Worm Ouroboros | E. R. Eddison | novel | 67090 |  | author 1945
+Castle Rackrent | Maria Edgeworth | novel | 1424 |  | author 1849; introduction by Anne Thackeray Ritchie 1919
+Adam Bede | George Eliot | novel | 507 |  | author 1880
+Daniel Deronda | George Eliot | novel | 7469 |  | author 1880
+Felix Holt, the Radical | George Eliot | novel | 40882 |  | author 1880
+Middlemarch | George Eliot | novel | 145 |  | author 1880
+Romola | George Eliot | novel | 24020 |  | author 1880
+Silas Marner | George Eliot | novel | 550 |  | author 1880
+The Mill on the Floss | George Eliot | novel | 6688 |  | author 1880
+The Waste Land | T. S. Eliot | poems | 1321 |  | author 1965 | waiting: protected where copyright lasts 70 years after death, until the end of 2035
+Essays, First Series | Ralph Waldo Emerson | essays | 2944 |  | author 1882
+Essays, Second Series | Ralph Waldo Emerson | essays | 2945 |  | author 1882
+Nature | Ralph Waldo Emerson | essays | 29433 |  | author 1882
+Representative Men | Ralph Waldo Emerson | essays | 6312 |  | author 1882
+The Conduct of Life | Ralph Waldo Emerson | essays | 39827 |  | author 1882
+The Communist Manifesto | Karl Marx and Friedrich Engels | philosophy | 61 |  | author 1883/1895
+The Enchiridion | Epictetus | philosophy | 45109 |  | author 135; translated by Thomas Wentworth Higginson 1911
+The Golden Sayings of Epictetus | Epictetus | philosophy | 871 |  | author 135; translated by Hastings Crossley 1926
+The Interesting Narrative of the Life of Olaudah Equiano | Olaudah Equiano | life | 15399 |  | author 1797
+The Praise of Folly | Desiderius Erasmus | essays | 9371 |  | author 1536; translated by John Wilson 1696
+The Tragedies of Euripides | Euripides | tragedy | 15081 | play | author BC 407; translated by Theodore Alois Buckley 1856
+Diary | John Evelyn | life | 41218+42081 |  | author 1706; edited by William Bray 1832
+Jackanapes | Juliana Horatia Ewing | childrens | 20351 |  | author 1885
+The Life of the Spider | Jean-Henri Fabre | science | 1887 |  | author 1915; translated by Alexander Teixeira de Mattos 1921
+Moonfleet | John Meade Falkner | novel | 10743 |  | author 1932
+The Nebuly Coat | John Meade Falkner | novel | 22943 |  | author 1932
+Carmilla | Joseph Sheridan Le Fanu | novel | 10007 |  | author 1873
+In a Glass Darkly | Joseph Sheridan Le Fanu | novel | 37172+37173+37174 |  | author 1873
+Uncle Silas | Joseph Sheridan Le Fanu | novel | 14851 |  | author 1873
+The Chemical History of a Candle | Michael Faraday | science | 14474 |  | author 1867; edited by William Crookes 1919
+The Beaux-Stratagem | George Farquhar | comedy | 21334 | play | author 1707
+Joseph Andrews | Henry Fielding | novel | 9611+9609 |  | author 1754
+Tom Jones | Henry Fielding | novel | 6593 |  | author 1754
+Flappers and Philosophers | F. Scott Fitzgerald | stories | 4368 |  | author 1940
+Tales of the Jazz Age | F. Scott Fitzgerald | stories | 6695 |  | author 1940
+The Beautiful and Damned | F. Scott Fitzgerald | novel | 9830 |  | author 1940
+The Great Gatsby | F. Scott Fitzgerald | novel | 64317 |  | author 1940
+This Side of Paradise | F. Scott Fitzgerald | novel | 805 |  | author 1940
+Bouvard and Pécuchet | Gustave Flaubert | novel | 25014 |  | author 1880
+Madame Bovary | Gustave Flaubert | novel | 2413 |  | author 1880; translated by Eleanor Marx Aveling 1898
+Salammbô | Gustave Flaubert | novel | 1290 |  | author 1880
+Sentimental Education | Gustave Flaubert | novel | 34828+27537 |  | author 1880
+The Temptation of St. Antony | Gustave Flaubert | novel | 25053 |  | author 1880
+Philaster | Francis Beaumont and John Fletcher | comedy | 10850 | play | author 1616/1625
+The Maid's Tragedy | Francis Beaumont and John Fletcher | tragedy | 10847 | play | author 1616/1625
+The Two Noble Kinsmen | William Shakespeare and John Fletcher | comedy | 1542 | play | author 1625/1616
+Tales and Novels | Jean de La Fontaine | tales | 5300 |  | author 1695
+The Good Soldier | Ford Madox Ford | novel | 2775 |  | author 1939
+A Passage to India | E. M. Forster | novel | 61221 |  | author 1970 | waiting: protected where copyright lasts 70 years after death, until the end of 2040
+A Room with a View | E. M. Forster | novel | 2641 |  | author 1970 | waiting: protected where copyright lasts 70 years after death, until the end of 2040
+Howards End | E. M. Forster | novel | 2946 |  | author 1970 | waiting: protected where copyright lasts 70 years after death, until the end of 2040
+Penguin Island | Anatole France | novel | 1930 |  | author 1924
+Thais | Anatole France | novel | 2078 |  | author 1924; translated by Robert B. Douglas 1927
+Autobiography | Benjamin Franklin | life | 148 |  | author 1790; edited by Charles William Eliot 1926
+My Brilliant Career | Miles Franklin | novel | 11620 |  | author 1954
+The Golden Bough | James George Frazer | essays | 3623 |  | author 1941
+The Damnation of Theron Ware | Harold Frederic | novel | 133 |  | author 1898
+John Thorndyke's Cases | R. Austin Freeman | mystery | 13882 |  | author 1943
+The Eye of Osiris | R. Austin Freeman | mystery | 24201 |  | author 1943
+The Red Thumb Mark | R. Austin Freeman | mystery | 11128 |  | author 1943
+Dream Psychology | Sigmund Freud | philosophy | 15489 |  | author 1939; introduction by André Tridon 1922; translated by M. D. Eder 1936
+The Interpretation of Dreams | Sigmund Freud | philosophy | 66048 |  | author 1939; translated by A. A. Brill 1948
+Monsieur Lecoq | Émile Gaboriau | mystery | 4071+48641 |  | author 1873
+The Mystery of Orcival | Émile Gaboriau | mystery | 1651 |  | author 1873
+Doña Perfecta | Benito Pérez Galdós | novel | 2462 |  | author 1920; introduction by William Dean Howells 1920; translated by Mary J. Serrano 1923
+The Forsyte Saga | John Galsworthy | novel | 4397 |  | author 1933
+Main-Travelled Roads | Hamlin Garland | stories | 2809 |  | author 1940
+Cranford | Elizabeth Gaskell | novel | 394 |  | author 1865
+Mary Barton | Elizabeth Gaskell | novel | 2153 |  | author 1865
+North and South | Elizabeth Gaskell | novel | 4276 |  | author 1865
+Ruth | Elizabeth Gaskell | novel | 4275 |  | author 1865
+Wives and Daughters | Elizabeth Gaskell | novel | 4274 |  | author 1865
+Mademoiselle de Maupin | Théophile Gautier | novel | 48893+48894 |  | author 1872; translated by I. G. Burnham ? | 1897
+The Mummy's Foot | Théophile Gautier | stories | 22662 |  | author 1872; translated by Lafcadio Hearn 1904
+The Beggar's Opera | John Gay | play | 25063 | play | author 1732; edited by Claud Lovat Fraser 1921
+The Decline and Fall of the Roman Empire | Edward Gibbon | history | 731+732+733+734+735+736 |  | author 1794
+The Madman | Kahlil Gibran | tales | 5616 |  | author 1931
+The Prophet | Kahlil Gibran | tales | 58585 |  | author 1931
+Herland | Charlotte Perkins Gilman | novel | 32 |  | author 1935
+The Yellow Wallpaper | Charlotte Perkins Gilman | novel | 1952 |  | author 1935
+New Grub Street | George Gissing | novel | 1709 |  | author 1903
+Three Weeks | Elinor Glyn | novel | 8899 |  | author 1943
+Egmont | Johann Wolfgang von Goethe | tragedy | 1945 | play | author 1832; translated by Anna Swanwick 1899
+Faust | Johann Wolfgang von Goethe | play | 14591 | play | author 1832; translated by Bayard Taylor 1878
+The Sorrows of Young Werther | Johann Wolfgang von Goethe | novel | 2527 |  | author 1832; translated by R. Dillon Boylan 1888
+Wilhelm Meister | Johann Wolfgang von Goethe | novel | 36483+78139 |  | author 1832; translated by Thomas Carlyle 1881
+Dead Souls | Nikolai Gogol | novel | 1081 |  | author 1852; translated by D. J. Hogarth ? | 1915, as D. J. Hogarth; taken to be C. J. Hogarth, who died in 1942
+Taras Bulba | Nikolai Gogol | novel | 1197 |  | author 1852
+The Inspector-General | Nikolai Gogol | comedy | 3735 | play | author 1852; translated by Thomas Seltzer 1943
+The Mantle, and Other Stories | Nikolai Gogol | stories | 36238 |  | author 1852; with Prosper Mérimée 1870; translated by Claud Field 1941
+She Stoops to Conquer | Oliver Goldsmith | comedy | 383 | play | author 1774
+The Vicar of Wakefield | Oliver Goldsmith | novel | 2667 |  | author 1774
+Oblomov | Ivan Goncharov | novel | 54700 |  | author 1891; translated by C. J. Hogarth 1942
+Creatures That Once Were Men | Maxim Gorky | novel | 681 |  | author 1936
+Mother | Maxim Gorky | novel | 3783 |  | author 1936
+Father and Son | Edmund Gosse | life | 2540 |  | author 1928
+Dream Days | Kenneth Grahame | childrens | 270 |  | author 1932
+The Golden Age | Kenneth Grahame | childrens | 291 |  | author 1932
+The Wind in the Willows | Kenneth Grahame | childrens | 289 |  | author 1932
+The Danish History | Saxo Grammaticus | tales | 1150 |  | author 1204; translated by Oliver Elton 1945
+Personal Memoirs of U. S. Grant | Ulysses S. Grant | life | 4367 |  | author 1885
+Select Poems | Thomas Gray | poems | 30357 |  | author 1771; with Robert Carruthers 1878; edited by W. J. Rolfe 1910
+The Leavenworth Case | Anna Katharine Green | mystery | 4047 |  | author 1935
+Gods and Fighting Men | Lady Gregory | tales | 14465 |  | author 1932; introduction by W. B. Yeats 1939
+Riders of the Purple Sage | Zane Grey | novel | 1300 |  | author 1939
+The Lone Star Ranger | Zane Grey | novel | 1027 |  | author 1939
+Fairy Tales | The Brothers Grimm | tales | 2591 |  | author 1863/1859
+Household Tales | The Brothers Grimm | tales | 5314 |  | author 1863/1859; translated by Alfred William Hunt 1912
+The Diary of a Nobody | George and Weedon Grossmith | novel | 1026 |  | author 1912/1919
+Myths of the Norsemen | H. A. Guerber | tales | 28497 |  | author 1929
+The Divan of Hafiz | Hafiz | poems | 74883 |  | author ?; translated by Gertrude Lowthian Bell 1926
+Allan Quatermain | H. Rider Haggard | novel | 711 |  | author 1925
+Allan's Wife | H. Rider Haggard | novel | 2727 |  | author 1925
+Ayesha | H. Rider Haggard | novel | 5228 |  | author 1925
+Child of Storm | H. Rider Haggard | novel | 1711 |  | author 1925
+Cleopatra | H. Rider Haggard | novel | 2769 |  | author 1925
+Eric Brighteyes | H. Rider Haggard | novel | 2721 |  | author 1925
+King Solomon's Mines | H. Rider Haggard | novel | 2166 |  | author 1925
+Maiwa's Revenge | H. Rider Haggard | novel | 2713 |  | author 1925
+Marie | H. Rider Haggard | novel | 1690 |  | author 1925
+Montezuma's Daughter | H. Rider Haggard | novel | 1848 |  | author 1925
+Nada the Lily | H. Rider Haggard | novel | 1207 |  | author 1925
+Red Eve | H. Rider Haggard | novel | 3094 |  | author 1925
+She | H. Rider Haggard | novel | 3155 |  | author 1925
+The Brethren | H. Rider Haggard | novel | 2762 |  | author 1925
+The People of the Mist | H. Rider Haggard | novel | 6769 |  | author 1925
+When the World Shook | H. Rider Haggard | novel | 1368 |  | author 1925
+The Man Without a Country | Edward Everett Hale | novel | 15868 |  | author 1909
+Growth of the Soil | Knut Hamsun | novel | 10984 |  | author 1952; translated by W. J. Alexander Worster 1929
+Hunger | Knut Hamsun | novel | 8387 |  | author 1952; translated by George Egerton 1945
+Pan | Knut Hamsun | novel | 7214 |  | author 1952; introduction by Edwin Björkman 1951; translated by W. J. Alexander Worster 1929
+A Group of Noble Dames | Thomas Hardy | novel | 3049 |  | author 1928
+A Laodicean | Thomas Hardy | novel | 3258 |  | author 1928
+A Pair of Blue Eyes | Thomas Hardy | novel | 224 |  | author 1928
+Desperate Remedies | Thomas Hardy | novel | 3044 |  | author 1928
+Far from the Madding Crowd | Thomas Hardy | novel | 107 |  | author 1928
+Jude the Obscure | Thomas Hardy | novel | 153 |  | author 1928
+Life's Little Ironies | Thomas Hardy | stories | 3047 |  | author 1928
+Tess of the d'Urbervilles | Thomas Hardy | novel | 110 |  | author 1928
+The Hand of Ethelberta | Thomas Hardy | novel | 3469 |  | author 1928
+The Mayor of Casterbridge | Thomas Hardy | novel | 143 |  | author 1928
+The Return of the Native | Thomas Hardy | novel | 122 |  | author 1928
+The Trumpet-Major | Thomas Hardy | novel | 2864 |  | author 1928
+The Well-Beloved | Thomas Hardy | novel | 3326 |  | author 1928
+The Woodlanders | Thomas Hardy | novel | 482 |  | author 1928
+Two on a Tower | Thomas Hardy | novel | 3146 |  | author 1928
+Under the Greenwood Tree | Thomas Hardy | novel | 2662 |  | author 1928
+Wessex Poems | Thomas Hardy | poems | 3167 |  | author 1928
+Wessex Tales | Thomas Hardy | novel | 3056 |  | author 1928
+Uncle Remus | Joel Chandler Harris | tales | 2306 |  | author 1908
+The Luck of Roaring Camp | Bret Harte | novel | 6373 |  | author 1902
+A Wonder-Book | Nathaniel Hawthorne | tales | 9255+9256+9257+9258 |  | author 1864
+Mosses from an Old Manse | Nathaniel Hawthorne | stories | 512 |  | author 1864
+Tanglewood Tales | Nathaniel Hawthorne | tales | 976 |  | author 1864
+The Blithedale Romance | Nathaniel Hawthorne | novel | 2081 |  | author 1864
+The House of the Seven Gables | Nathaniel Hawthorne | novel | 77 |  | author 1864
+The Marble Faun | Nathaniel Hawthorne | novel | 2181 |  | author 1864
+The Scarlet Letter | Nathaniel Hawthorne | novel | 33 |  | author 1864
+The Snow-Image | Nathaniel Hawthorne | childrens | 30376 |  | author 1864
+Twice-Told Tales | Nathaniel Hawthorne | stories | 13707 |  | author 1864
+Chita | Lafcadio Hearn | novel | 717 |  | author 1904
+Glimpses of Unfamiliar Japan | Lafcadio Hearn | travels | 8130+8133 |  | author 1904
+In Ghostly Japan | Lafcadio Hearn | tales | 8128 |  | author 1904
+Kokoro | Lafcadio Hearn | essays | 8882 |  | author 1904
+Kotto | Lafcadio Hearn | tales | 55473 |  | author 1904
+Kwaidan | Lafcadio Hearn | tales | 1210 |  | author 1904
+Shadowings | Lafcadio Hearn | tales | 34215 |  | author 1904
+The Logic | G. W. F. Hegel | philosophy | 55108 |  | author 1831; translated by William Wallace 1897
+The Philosophy of Mind | G. W. F. Hegel | philosophy | 39064 |  | author 1831; translated by William Wallace 1897
+Poems and Ballads | Heinrich Heine | poems | 31726 |  | author 1856; translated by Emma Lazarus 1887
+A Farewell to Arms | Ernest Hemingway | novel | 75201 |  | author 1961 | waiting: protected where copyright lasts 70 years after death, until the end of 2031
+In Our Time | Ernest Hemingway | stories | 61085 |  | author 1961; edited by Ezra Pound 1972 | waiting: protected where copyright lasts 70 years after death, until the end of 2042
+The Sun Also Rises | Ernest Hemingway | novel | 67138 |  | author 1961 | waiting: protected where copyright lasts 70 years after death, until the end of 2031
+Cabbages and Kings | O. Henry | stories | 2777 |  | author 1910
+The Four Million | O. Henry | stories | 2776 |  | author 1910
+In Freedom's Cause | G. A. Henty | novel | 4792 |  | author 1902
+With Clive in India | G. A. Henty | novel | 18833 |  | author 1902
+Wulf the Saxon | G. A. Henty | childrens | 8745 |  | author 1902
+The Histories | Herodotus | history | 2707+2456 |  | author BC 421; translated by G. C. Macaulay 1915
+Hesperides and Noble Numbers | Robert Herrick | poems | 22421 |  | author 1674; edited by Alfred W. Pollard 1944
+Hesiod, the Homeric Hymns, and Homerica | Hesiod | poems | 348 |  | author ?; translated by Hugh G. Evelyn-White 1924
+The Garden of Allah | Robert Hichens | novel | 3637 |  | author 1950
+Leviathan | Thomas Hobbes | philosophy | 3207 |  | author 1679
+Carnacki, the Ghost Finder | William Hope Hodgson | mystery | 10832 |  | author 1918
+The Boats of the "Glen Carrig" | William Hope Hodgson | mystery | 10542 |  | author 1918
+The Ghost Pirates | William Hope Hodgson | mystery | 10966 |  | author 1918
+The House on the Borderland | William Hope Hodgson | novel | 10002 |  | author 1918
+The Night Land | William Hope Hodgson | novel | 10662 |  | author 1918
+The Devil's Elixir | E. T. A. Hoffmann | novel | 36494+37005 |  | author 1822; translated by R. P. Gillies 1858
+The Serapion Brethren | E. T. A. Hoffmann | novel | 31820+31668 |  | author 1822; translated by A. Ewing 1895
+Weird Tales | E. T. A. Hoffmann | novel | 31377+31439 |  | author 1822; translated by J. T. Bealby 1944
+The Private Memoirs and Confessions of a Justified Sinner | James Hogg | novel | 2276 |  | author 1835
+The Autocrat of the Breakfast-Table | Oliver Wendell Holmes | essays | 751 |  | author 1894
+The Iliad | Homer | poems | 6130 |  | author BC 651; translated by Alexander Pope 1744
+The Iliad, in Prose | Homer | poems | 2199 |  | author BC 651; translated by Samuel Butler 1902
+The Odyssey | Homer | poems | 1727 |  | author BC 651; translated by Samuel Butler 1902
+The Odyssey, in Pope's Verse | Homer | poems | 3160 |  | author BC 651; translated by Alexander Pope 1744
+Rupert of Hentzau | Anthony Hope | novel | 1145 |  | author 1933
+The Prisoner of Zenda | Anthony Hope | novel | 95 |  | author 1933
+Poems | Gerard Manley Hopkins | poems | 22403 |  | author 1889; edited by Robert Bridges 1930
+Works | Horace | poems | 14020 |  | author BC 9
+A Thief in the Night | E. W. Hornung | novel | 2098 |  | author 1921
+Raffles | E. W. Hornung | novel | 707 |  | author 1921
+The Amateur Cracksman | E. W. Hornung | mystery | 706 |  | author 1921
+A Shropshire Lad | A. E. Housman | poems | 5720 |  | author 1936
+Gods of the North | Robert E. Howard | stories | 42664 |  | author 1936
+The Hour of the Dragon | Robert E. Howard | novel | 42243 |  | author 1936
+The Rise of Silas Lapham | William Dean Howells | novel | 154 |  | author 1920
+A Shepherd's Life | W. H. Hudson | history | 7415 |  | author 1922
+Green Mansions | W. H. Hudson | novel | 942 |  | author 1922
+The Purple Land | W. H. Hudson | novel | 7132 |  | author 1922
+Tom Brown's School Days | Thomas Hughes | childrens | 1480 |  | author 1896
+Les Misérables | Victor Hugo | novel | 135 |  | author 1885; translated by Isabel Florence Hapgood 1928
+Ninety-Three | Victor Hugo | novel | 49372 |  | author 1885; translated by Aline Delano 1928
+Notre-Dame de Paris | Victor Hugo | novel | 2610 |  | author 1885; translated by Isabel Florence Hapgood 1928
+Poems | Victor Hugo | poems | 8775 |  | author 1885
+The History of a Crime | Victor Hugo | history | 10381 |  | author 1885; translated by T. H. Joyce ?; translated by Arthur Locker 1893 | 1877
+The Man Who Laughs | Victor Hugo | novel | 12587 |  | author 1885
+Toilers of the Sea | Victor Hugo | novel | 32338 |  | author 1885; edited by Ernest Rhys 1946; translated by W. Moy Thomas 1910
+A Treatise of Human Nature | David Hume | philosophy | 4705 |  | author 1776
+An Enquiry Concerning Human Understanding | David Hume | philosophy | 9662 |  | author 1776; edited by L. A. Selby-Bigge 1951
+Dialogues Concerning Natural Religion | David Hume | philosophy | 4583 |  | author 1776
+Antic Hay | Aldous Huxley | novel | 60483 |  | author 1963 | waiting: protected where copyright lasts 70 years after death, until the end of 2033
+Crome Yellow | Aldous Huxley | novel | 1999 |  | author 1963 | waiting: protected where copyright lasts 70 years after death, until the end of 2033
+Treatise on Light | Christiaan Huygens | science | 14725 |  | author 1695; translated by Silvanus P. Thompson 1916
+Against the Grain | J.-K. Huysmans | novel | 12341 |  | author 1907; translated by John Howard ? | waiting: a translator whose year of death was not found
+Là-bas | J.-K. Huysmans | novel | 14323 |  | author 1907; translated by Keene Wallis ? | waiting: a translator whose year of death was not found
+A Doll's House | Henrik Ibsen | play | 2542 | play | author 1906; translated by R. Farquharson Sharp 1945
+An Enemy of the People | Henrik Ibsen | play | 2446 | play | author 1906; translated by R. Farquharson Sharp 1945
+Ghosts | Henrik Ibsen | play | 8121 | play | author 1906; translated by William Archer 1924
+Hedda Gabler | Henrik Ibsen | play | 4093 | play | author 1906; translated by William Archer 1924; translated by Edmund Gosse 1928
+John Gabriel Borkman | Henrik Ibsen | play | 18792 | play | author 1906; translated by William Archer 1924
+Little Eyolf | Henrik Ibsen | play | 7942 | play | author 1906; translated by William Archer 1924
+Pillars of Society | Henrik Ibsen | play | 2296 | play | author 1906; translated by R. Farquharson Sharp 1945
+Rosmersholm | Henrik Ibsen | play | 2289 | play | author 1906; translated by R. Farquharson Sharp 1945
+The Lady from the Sea | Henrik Ibsen | play | 2765 | play | author 1906; translated by Eleanor Marx Aveling 1898
+The Master Builder | Henrik Ibsen | play | 4070 | play | author 1906; translated by William Archer 1924; translated by Edmund Gosse 1928
+The Wild Duck | Henrik Ibsen | play | 73631 | play | author 1906; translated by Eleanor Marx Aveling 1898
+When We Dead Awaken | Henrik Ibsen | play | 4782 | play | author 1906; translated by William Archer 1924
+Mopsa the Fairy | Jean Ingelow | childrens | 32867 |  | author 1897
+The Alhambra | Washington Irving | travels | 49947 |  | author 1859
+The Legend of Sleepy Hollow | Washington Irving | novel | 41 |  | author 1859
+The Sketch-Book of Geoffrey Crayon | Washington Irving | novel | 2048 |  | author 1859
+Ramona | Helen Hunt Jackson | novel | 2802 |  | author 1885
+Incidents in the Life of a Slave Girl | Harriet A. Jacobs | life | 11030 |  | author 1897; edited by Lydia Maria Child 1880
+Many Cargoes | W. W. Jacobs | novel | 5758 |  | author 1943
+The Lady of the Barge | W. W. Jacobs | novel | 12121 |  | author 1943
+Niels Lyhne | J. P. Jacobsen | novel | 55389 |  | author 1885; translated by Hanna Astrup Larsen 1945
+Daisy Miller | Henry James | novel | 208 |  | author 1916
+Roderick Hudson | Henry James | novel | 176 |  | author 1916
+The Ambassadors | Henry James | novel | 432 |  | author 1916
+The American | Henry James | novel | 177 |  | author 1916
+The Aspern Papers | Henry James | novel | 211 |  | author 1916
+The Awkward Age | Henry James | novel | 7433 |  | author 1916
+The Beast in the Jungle | Henry James | novel | 1093 |  | author 1916
+The Bostonians | Henry James | novel | 19717 |  | author 1916
+The Europeans | Henry James | novel | 179 |  | author 1916
+The Golden Bowl | Henry James | novel | 4264 |  | author 1916
+The Jolly Corner | Henry James | mystery | 1190 |  | author 1916
+The Portrait of a Lady | Henry James | novel | 2833+2834 |  | author 1916
+The Princess Casamassima | Henry James | novel | 64599 |  | author 1916
+The Spoils of Poynton | Henry James | novel | 33325 |  | author 1916
+The Turn of the Screw | Henry James | mystery | 209 |  | author 1916
+The Wings of the Dove | Henry James | novel | 29452 |  | author 1916
+Washington Square | Henry James | novel | 2870 |  | author 1916
+What Maisie Knew | Henry James | novel | 7118 |  | author 1916
+A Thin Ghost and Others | M. R. James | stories | 20387 |  | author 1936
+Ghost Stories of an Antiquary | M. R. James | stories | 8486 |  | author 1936
+More Ghost Stories of an Antiquary | M. R. James | stories | 9629 |  | author 1936
+Pragmatism | William James | philosophy | 5116 |  | author 1910
+The Varieties of Religious Experience | William James | scripture | 621 |  | author 1910
+After London | Richard Jefferies | novel | 13944 |  | author 1887
+Idle Thoughts of an Idle Fellow | Jerome K. Jerome | essays | 849 |  | author 1927
+Three Men in a Boat | Jerome K. Jerome | novel | 308 |  | author 1927
+Three Men on the Bummel | Jerome K. Jerome | novel | 2183 |  | author 1927
+The Country of the Pointed Firs | Sarah Orne Jewett | novel | 367 |  | author 1909
+Rasselas | Samuel Johnson | novel | 652 |  | author 1784
+Bartholomew Fair | Ben Jonson | comedy | 49461 | play | author 1637
+Every Man in His Humour | Ben Jonson | comedy | 5333 | play | author 1637
+The Alchemist | Ben Jonson | comedy | 4081 | play | author 1637
+Volpone | Ben Jonson | comedy | 4039 | play | author 1637
+A Portrait of the Artist as a Young Man | James Joyce | novel | 4217 |  | author 1941
+Dubliners | James Joyce | stories | 2814 |  | author 1941
+Ulysses | James Joyce | novel | 4300 |  | author 1941
+The Satires of Juvenal | Juvenal | poems | 50657 |  | author ?/BC 103/62/?; translated by Lewis Evans 1869; translated by William Gifford 1826
+The Critique of Practical Reason | Immanuel Kant | philosophy | 5683 |  | author 1804; translated by Thomas Kingsmill Abbott 1913
+The Critique of Pure Reason | Immanuel Kant | philosophy | 4280 |  | author 1804; translated by J. M. D. Meiklejohn 1902
+Endymion | John Keats | poems | 24280 |  | author 1821
+Lamia | John Keats | poems | 2490 |  | author 1821
+Poems | John Keats | poems | 8209 |  | author 1821
+The Story of My Life | Helen Keller | life | 2397 |  | author 1968; with John Albert Macy 1932; with Annie Sullivan 1936 | waiting: protected where copyright lasts 70 years after death, until the end of 2038
+The Imitation of Christ | Thomas à Kempis | scripture | 1653 |  | author 1471; translated by William Benham 1910
+Rubáiyát of Omar Khayyám | Omar Khayyam | poems | 246 |  | author 1122; translated by Edward FitzGerald 1883
+Selections from the Writings of Kierkegaard | Søren Kierkegaard | philosophy | 60333 |  | author 1855; translated by Lee M. Hollander 1972 | waiting: protected where copyright lasts 70 years after death, until the end of 2042
+Eothen | Alexander William Kinglake | travels | 43684 |  | author 1891
+Hereward | Charles Kingsley | novel | 7815 |  | author 1875
+The Heroes | Charles Kingsley | tales | 677 |  | author 1875
+The Water-Babies | Charles Kingsley | childrens | 1018 |  | author 1875
+Westward Ho! | Charles Kingsley | novel | 1860 |  | author 1875
+Actions and Reactions | Rudyard Kipling | stories | 2381 |  | author 1936
+Barrack-Room Ballads | Rudyard Kipling | poems | 2819 |  | author 1936
+Captains Courageous | Rudyard Kipling | novel | 2225 |  | author 1936
+Debits and Credits | Rudyard Kipling | stories | 71002 |  | author 1936
+Just So Stories | Rudyard Kipling | childrens | 2781 |  | author 1936
+Kim | Rudyard Kipling | novel | 2226 |  | author 1936
+Life's Handicap | Rudyard Kipling | stories | 5777 |  | author 1936
+Many Inventions | Rudyard Kipling | stories | 78240 |  | author 1936
+Plain Tales from the Hills | Rudyard Kipling | stories | 1858 |  | author 1936
+Puck of Pook's Hill | Rudyard Kipling | childrens | 15976 |  | author 1936
+Rewards and Fairies | Rudyard Kipling | childrens | 556 |  | author 1936
+Soldiers Three | Rudyard Kipling | stories | 6120 |  | author 1936
+Stalky & Co | Rudyard Kipling | novel | 3006 |  | author 1936
+The Day's Work | Rudyard Kipling | stories | 2569 |  | author 1936
+The Jungle Book | Rudyard Kipling | childrens | 236 |  | author 1936
+The Light That Failed | Rudyard Kipling | novel | 2876 |  | author 1936
+The Man Who Would Be King | Rudyard Kipling | novel | 8147 |  | author 1936
+The Phantom 'Rickshaw | Rudyard Kipling | mystery | 2806 |  | author 1936
+The Second Jungle Book | Rudyard Kipling | childrens | 1937 |  | author 1936
+Traffics and Discoveries | Rudyard Kipling | stories | 9790 |  | author 1936
+The Spanish Tragedy | Thomas Kyd | tragedy | 6043 | play | author 1594
+Shakuntala and Other Works | Kālidāsa | play | 16659 | play | author ?; translated by Arthur W. Ryder 1938
+Dangerous Connections | Choderlos de Laclos | novel | 45512 |  | author 1803; translated by Thomas Moore 1852
+The Wonderful Adventures of Nils | Selma Lagerlöf | childrens | 10935 |  | author 1940; translated by Velma Swanston Howard 1937
+Elia and The Last Essays of Elia | Charles and Mary Lamb | essays | 10343 |  | author 1834/1847; edited by E. V. Lucas 1938
+Tales from Shakespeare | Charles and Mary Lamb | childrens | 573 |  | author 1834/1847
+The Arabian Nights Entertainments | Andrew Lang | tales | 128 |  | author 1912
+The Blue Fairy Book | Andrew Lang | tales | 503 |  | author 1912
+The Brown Fairy Book | Andrew Lang | tales | 3282 |  | author 1912
+The Crimson Fairy Book | Andrew Lang | tales | 2435 |  | author 1912
+The Lilac Fairy Book | Andrew Lang | tales | 3454 |  | author 1912
+The Orange Fairy Book | Andrew Lang | tales | 3027 |  | author 1912
+The Pink Fairy Book | Andrew Lang | tales | 5615 |  | author 1912
+The Violet Fairy Book | Andrew Lang | tales | 641 |  | author 1912
+The Yellow Fairy Book | Andrew Lang | tales | 640 |  | author 1912
+The World's Desire | H. Rider Haggard and Andrew Lang | novel | 2763 |  | author 1925/1912
+The Tao Teh King | Laozi | scripture | 216 |  | author ?; translated by James Legge 1897
+Lady Chatterley's Lover | D. H. Lawrence | novel | 73144 |  | author 1930
+Sons and Lovers | D. H. Lawrence | novel | 217 |  | author 1930
+The Lost Girl | D. H. Lawrence | novel | 23727 |  | author 1930
+The Rainbow | D. H. Lawrence | novel | 28948 |  | author 1930
+Women in Love | D. H. Lawrence | novel | 4240 |  | author 1930
+Seven Pillars of Wisdom | T. E. Lawrence | history | 79877 |  | author 1935; introduction by A. W. Lawrence 1991
+While the Billy Boils | Henry Lawson | stories | 7144 |  | author 1922
+Literary Lapses | Stephen Leacock | essays | 6340 |  | author 1944
+Sunshine Sketches of a Little Town | Stephen Leacock | novel | 3533 |  | author 1944
+A Book of Nonsense | Edward Lear | childrens | 13646 |  | author 1888
+Nonsense Songs | Edward Lear | poems | 13647 |  | author 1888
+Arsène Lupin | Maurice Leblanc | novel | 4014 |  | author 1941; translated by Edgar Jepson 1938
+The Extraordinary Adventures of Arsène Lupin | Maurice Leblanc | stories | 6133 |  | author 1941
+The Hollow Needle | Maurice Leblanc | novel | 4017 |  | author 1941; translated by Alexander Teixeira de Mattos 1921
+Theodicy | Gottfried Wilhelm Leibniz | scripture | 17147 |  | author 1716; translated by E. M. Huggard ? | waiting: a translator whose year of death was not found
+Poems | Giacomo Leopardi | poems | 19315 |  | author 1837; translated by Frederick Townsend ? | 1887
+The Mystery of the Yellow Room | Gaston Leroux | mystery | 1685 |  | author 1927
+The Phantom of the Opera | Gaston Leroux | mystery | 175 |  | author 1927
+Minna von Barnhelm | Gotthold Ephraim Lessing | comedy | 2663 | play | author 1781; translated by Ernest Bell 1933
+Nathan the Wise | Gotthold Ephraim Lessing | play | 3820 | play | author 1781; edited by Henry Morley 1894; translated by W. Taylor 1836
+The Monk | Matthew Lewis | mystery | 601 |  | author 1818
+Arrowsmith | Sinclair Lewis | novel | 70875 |  | author 1951
+Babbitt | Sinclair Lewis | novel | 1156 |  | author 1951
+Main Street | Sinclair Lewis | novel | 543 |  | author 1951
+A Voyage to Arcturus | David Lindsay | novel | 1329 |  | author 1945
+The History of Rome | Livy | history | 19725+10907+12582+44318 |  | author BC 16; translated by D. Spillan 1854; translated by Cyrus R. Edmonds 1868; translated by W. A. McDevitte ? | 1850s
+An Essay Concerning Human Understanding | John Locke | philosophy | 10615+10616 |  | author 1704
+Second Treatise of Government | John Locke | philosophy | 7370 |  | author 1704
+The Beloved Vagabond | W. J. Locke | novel | 28489 |  | author 1930
+Doctor Dolittle in the Moon | Hugh Lofting | childrens | 73411 |  | author 1947
+Doctor Dolittle's Post Office | Hugh Lofting | childrens | 58947 |  | author 1947
+The Story of Doctor Dolittle | Hugh Lofting | childrens | 501 |  | author 1947; introduction by Hugh Walpole 1941
+The Voyages of Doctor Dolittle | Hugh Lofting | childrens | 1154 |  | author 1947
+Before Adam | Jack London | novel | 310 |  | author 1916
+Burning Daylight | Jack London | novel | 746 |  | author 1916
+John Barleycorn | Jack London | life | 318 |  | author 1916
+Martin Eden | Jack London | novel | 1056 |  | author 1916
+South Sea Tales | Jack London | stories | 1208 |  | author 1916
+The Call of the Wild | Jack London | novel | 215 |  | author 1916
+The Cruise of the Snark | Jack London | travels | 2512 |  | author 1916
+The Iron Heel | Jack London | novel | 1164 |  | author 1916
+The People of the Abyss | Jack London | philosophy | 1688 |  | author 1916
+The Road | Jack London | life | 14658 |  | author 1916
+The Scarlet Plague | Jack London | novel | 21970 |  | author 1916
+The Sea-Wolf | Jack London | novel | 1074 |  | author 1916
+The Son of the Wolf | Jack London | novel | 2377 |  | author 1916
+The Star Rover | Jack London | novel | 1162 |  | author 1916
+The Valley of the Moon | Jack London | novel | 1449 |  | author 1916
+White Fang | Jack London | novel | 910 |  | author 1916
+Evangeline | Henry Wadsworth Longfellow | poems | 2039 |  | author 1882
+The Song of Hiawatha | Henry Wadsworth Longfellow | poems | 19 |  | author 1882; edited by Woodrow W. Morris ?
+An Iceland Fisherman | Pierre Loti | novel | 2196 |  | author 1923; translated by Jules Cambon 1935
+Cool Air | H. P. Lovecraft | stories | 73177 |  | author 1937
+Pickman's Model | H. P. Lovecraft | stories | 79401 |  | author 1937
+The Call of Cthulhu | H. P. Lovecraft | mystery | 68283 |  | author 1937
+The Colour Out of Space | H. P. Lovecraft | mystery | 68236 |  | author 1937
+The Dunwich Horror | H. P. Lovecraft | mystery | 50133 |  | author 1937
+The Festival | H. P. Lovecraft | stories | 68553 |  | author 1937
+The Shunned House | H. P. Lovecraft | mystery | 31469 |  | author 1937
+Sword Blades and Poppy Seed | Amy Lowell | poems | 1020 |  | author 1925
+Works | Lucian | philosophy | 6327+6585+6829+47242 |  | author 180; translated by F. G. Fowler 1918; translated by H. W. Fowler 1933
+On the Nature of Things | Lucretius | poems | 785 |  | author BC 50; translated by William Ellery Leonard 1944
+At the Back of the North Wind | George MacDonald | childrens | 225 |  | author 1905
+Lilith | George MacDonald | novel | 1640 |  | author 1905
+Phantastes | George MacDonald | novel | 325 |  | author 1905
+The Princess and Curdie | George MacDonald | childrens | 709 |  | author 1905
+The Princess and the Goblin | George MacDonald | childrens | 708 |  | author 1905
+Lays of Ancient Rome | Thomas Babington Macaulay | poems | 847 |  | author 1859
+The Great God Pan | Arthur Machen | mystery | 389 |  | author 1947
+The Hill of Dreams | Arthur Machen | novel | 13969 |  | author 1947
+The House of Souls | Arthur Machen | mystery | 25016 |  | author 1947
+The Terror | Arthur Machen | novel | 35617 |  | author 1947
+The Three Impostors | Arthur Machen | mystery | 35517 |  | author 1947
+Discourses on Livy | Niccolò Machiavelli | philosophy | 10827 |  | author 1527; translated by Ninian Hill Thomson 1921
+The Prince | Niccolò Machiavelli | philosophy | 1232 |  | author 1527; translated by W. K. Marriott 1927
+Extraordinary Popular Delusions | Charles Mackay | essays | 24518 |  | author 1889
+The Federalist Papers | Alexander Hamilton, John Jay and James Madison | philosophy | 1404 |  | author 1804/1829/1836
+Pelleas and Melisande | Maurice Maeterlinck | play | 13329 | play | author 1949; translated by Richard Hovey 1900
+The Blue Bird | Maurice Maeterlinck | play | 8606 | play | author 1949; translated by Alexander Teixeira de Mattos 1921
+The Life of the Bee | Maurice Maeterlinck | science | 4511 |  | author 1949; translated by Alfred Sutro 1933
+The Influence of Sea Power | A. T. Mahan | history | 13529 |  | author 1914
+Le Morte d'Arthur | Thomas Malory | tales | 1251+1252 |  | author 1471
+The Travels | John Mandeville | travels | 782 |  | author ?
+Bliss, and Other Stories | Katherine Mansfield | stories | 44385 |  | author 1923
+The Garden Party | Katherine Mansfield | stories | 1429 |  | author 1923
+The Betrothed | Alessandro Manzoni | novel | 35155 |  | author 1873
+Collected Poems | Walter de la Mare | poems | 12031+12032 |  | author 1956
+Henry Brocken | Walter de la Mare | novel | 15432 |  | author 1956
+Peacock Pie | Walter de la Mare | childrens | 3753 | level=4 | author 1956
+The Listeners | Walter de la Mare | poems | 22569 |  | author 1956
+The Return | Walter de la Mare | mystery | 3075 |  | author 1956
+Doctor Faustus | Christopher Marlowe | tragedy | 779 | play | author 1593; edited by Alexander Dyce 1869
+Edward the Second | Christopher Marlowe | play | 20288 | play | author 1593
+Hero and Leander | Christopher Marlowe | poems | 18781 |  | author 1593
+Tamburlaine the Great | Christopher Marlowe | tragedy | 1094+1589 | play | author 1593; edited by Alexander Dyce 1869
+The Jew of Malta | Christopher Marlowe | tragedy | 901 | play | author 1593
+Masterman Ready | Frederick Marryat | childrens | 1412 |  | author 1848
+Mr. Midshipman Easy | Frederick Marryat | novel | 6629 |  | author 1848
+The Children of the New Forest | Frederick Marryat | childrens | 6471 |  | author 1848
+The Phantom Ship | Frederick Marryat | mystery | 12954 |  | author 1848
+Salt-Water Ballads | John Masefield | poems | 52761 |  | author 1967 | waiting: protected where copyright lasts 70 years after death, until the end of 2037
+At the Villa Rose | A. E. W. Mason | mystery | 4745 |  | author 1948
+The Four Feathers | A. E. W. Mason | novel | 18883 |  | author 1948
+Melmoth the Wanderer | Charles Robert Maturin | mystery | 53685+53686+53687+53688 |  | author 1824
+Of Human Bondage | W. Somerset Maugham | novel | 351 |  | author 1965 | waiting: protected where copyright lasts 70 years after death, until the end of 2035
+The Moon and Sixpence | W. Somerset Maugham | novel | 222 |  | author 1965 | waiting: protected where copyright lasts 70 years after death, until the end of 2035
+Bel Ami | Guy de Maupassant | novel | 33928 |  | author 1893
+Une Vie and Other Stories | Guy de Maupassant | stories | 7114 |  | author 1893
+Peter Ibbetson | George Du Maurier | novel | 9817 |  | author 1896
+Trilby | George Du Maurier | novel | 39858 |  | author 1896
+In Flanders Fields | John McCrae | poems | 353 |  | author 1918; with Andrew Macphail 1938
+The Mark of Zorro | Johnston McCulley | novel | 61620 |  | author 1958 | waiting: protected where copyright lasts 70 years after death, until the end of 2028
+Bartleby, the Scrivener | Herman Melville | novel | 11231 |  | author 1891
+Israel Potter | Herman Melville | novel | 15422 |  | author 1891
+Mardi | Herman Melville | novel | 13720+13721 |  | author 1891
+Moby Dick | Herman Melville | novel | 2701 |  | author 1891
+Omoo | Herman Melville | novel | 4045 |  | author 1891
+Pierre | Herman Melville | novel | 34970 |  | author 1891
+Redburn | Herman Melville | novel | 8118 |  | author 1891
+The Confidence-Man | Herman Melville | novel | 21816 |  | author 1891
+The Piazza Tales | Herman Melville | stories | 15859 |  | author 1891
+Typee | Herman Melville | novel | 1900 |  | author 1891; edited by Arthur Griffin Stedman 1908
+White Jacket | Herman Melville | novel | 10712 |  | author 1891
+The Egoist | George Meredith | novel | 1684 |  | author 1909
+The Ordeal of Richard Feverel | George Meredith | novel | 4412 |  | author 1909
+The Metal Monster | Abraham Merritt | novel | 3479 |  | author 1943
+The Moon Pool | Abraham Merritt | novel | 765 |  | author 1943
+The Ship of Ishtar | Abraham Merritt | novel | 79925 |  | author 1943
+Autobiography | John Stuart Mill | life | 10378 |  | author 1873
+On Liberty | John Stuart Mill | philosophy | 34901 |  | author 1873
+The Subjection of Women | John Stuart Mill | philosophy | 27083 |  | author 1873
+Utilitarianism | John Stuart Mill | philosophy | 11224 |  | author 1873
+Now We Are Six | A. A. Milne | poems | 70516 |  | author 1956
+The House at Pooh Corner | A. A. Milne | childrens | 73011 |  | author 1956
+The Red House Mystery | A. A. Milne | mystery | 1872 |  | author 1956
+When We Were Very Young | A. A. Milne | poems | 70271 |  | author 1956
+Winnie-the-Pooh | A. A. Milne | childrens | 67098 |  | author 1956
+Areopagitica | John Milton | philosophy | 608 |  | author 1674
+Comus | John Milton | poems | 19819 |  | author 1674; edited by William Bell 1940
+Paradise Lost | John Milton | poems | 26 | table=Devout | author 1674
+Paradise Regained | John Milton | poems | 58 | table=Devout | author 1674
+Poetical Works | John Milton | poems | 1745 |  | author 1674; edited by H. C. Beeching 1919
+Lud-in-the-Mist | Hope Mirrlees | novel | 68061 |  | author 1978 | waiting: protected where copyright lasts 70 years after death, until the end of 2048
+The Cuckoo Clock | Mary Louisa Molesworth | childrens | 15569 |  | author 1921
+Amphitryon | Molière | comedy | 2536 | play | author 1673; translated by A. R. Waller 1922
+Tartuffe | Molière | comedy | 2027 | play | author 1673; translated by Curtis Hidden Page 1946
+The Blunderer | Molière | comedy | 6563 | play | author 1673
+The Imaginary Invalid | Molière | comedy | 9070 | play | author 1673; translated by Charles Heron Wall ? | 1870s
+The Impostures of Scapin | Molière | comedy | 8776 | play | author 1673; translated by Charles Heron Wall ? | 1870s
+The Learned Women | Molière | comedy | 8772 | play | author 1673; translated by Charles Heron Wall ? | 1870s
+The Miser | Molière | comedy | 6923 | play | author 1673; translated by Charles Heron Wall ? | 1870s
+The Shopkeeper Turned Gentleman | Molière | comedy | 7279 | play | author 1673; translated by Charles Heron Wall ? | 1870s
+Essays | Michel de Montaigne | essays | 3600 |  | author 1592; edited by William Carew Hazlitt 1913; translated by Charles Cotton 1687
+Anne of Avonlea | L. M. Montgomery | childrens | 47 |  | author 1942
+Anne of Green Gables | L. M. Montgomery | childrens | 45 |  | author 1942
+Anne of the Island | L. M. Montgomery | childrens | 51 |  | author 1942
+Anne's House of Dreams | L. M. Montgomery | childrens | 544 |  | author 1942
+Emily of New Moon | L. M. Montgomery | childrens | 61236 |  | author 1942
+Rainbow Valley | L. M. Montgomery | childrens | 5343 |  | author 1942
+Rilla of Ingleside | L. M. Montgomery | childrens | 3796 |  | author 1942
+Esther Waters | George Moore | novel | 8157 |  | author 1933
+Utopia | Thomas More | philosophy | 2130 |  | author 1535; edited by Henry Morley 1894
+News from Nowhere | William Morris | philosophy | 3261 |  | author 1896
+The House of the Wolfings | William Morris | novel | 2885 |  | author 1896
+The Roots of the Mountains | William Morris | novel | 6050 |  | author 1896
+The Story of the Glittering Plain | William Morris | novel | 2565 |  | author 1896
+The Water of the Wondrous Isles | William Morris | novel | 8778 |  | author 1896
+The Well at the World's End | William Morris | novel | 169 |  | author 1896
+The Wood Beyond the World | William Morris | novel | 3055 |  | author 1896
+Theocritus, Bion and Moschus | Theocritus, Bion and Moschus | poems | 4775 |  | author BC 261/?/?; edited by Andrew Lang 1912
+Undine | Friedrich de la Motte-Fouqué | novel | 2825 |  | author 1843; introduction by Charlotte M. Yonge 1901
+My First Summer in the Sierra | John Muir | life | 32540 |  | author 1914
+Max Havelaar | Multatuli | novel | 70128 |  | author 1887; translated by Alphonse Nahuys ? | 1868
+Bohemians of the Latin Quarter | Henri Murger | novel | 18445 |  | author 1861
+Carmen | Prosper Mérimée | novel | 2465 |  | author 1870; translated by Lady Loyd 1936
+Five Children and It | E. Nesbit | childrens | 778 |  | author 1924
+The Book of Dragons | E. Nesbit | childrens | 23661 |  | author 1924
+The Enchanted Castle | E. Nesbit | childrens | 3536 |  | author 1924
+The House of Arden | E. Nesbit | childrens | 57799 |  | author 1924
+The Magic City | E. Nesbit | childrens | 20606 |  | author 1924
+The Magic World | E. Nesbit | childrens | 27903 |  | author 1924
+The Phoenix and the Carpet | E. Nesbit | childrens | 836 |  | author 1924
+The Railway Children | E. Nesbit | childrens | 1874 |  | author 1924
+The Story of the Amulet | E. Nesbit | childrens | 837 |  | author 1924
+The Story of the Treasure Seekers | E. Nesbit | childrens | 770 |  | author 1924
+The Wouldbegoods | E. Nesbit | childrens | 32466 |  | author 1924
+Beyond Good and Evil | Friedrich Nietzsche | philosophy | 4363 |  | author 1900; translated by Helen Zimmern 1934
+Ecce Homo | Friedrich Nietzsche | philosophy | 52190 |  | author 1900; edited by Oscar Levy 1946; translated by Paul V. Cohn ?; translated by Anthony M. Ludovici 1971 | waiting: a translator whose year of death was not found
+Human, All Too Human | Friedrich Nietzsche | philosophy | 38145 |  | author 1900; translated by Alexander Harvey 1949
+The Antichrist | Friedrich Nietzsche | philosophy | 19322 |  | author 1900; translated by H. L. Mencken 1956
+The Birth of Tragedy | Friedrich Nietzsche | philosophy | 51356 |  | author 1900; edited by Oscar Levy 1946; translated by William A. Haussmann ? | waiting: a translator whose year of death was not found
+The Genealogy of Morals | Friedrich Nietzsche | philosophy | 52319 |  | author 1900; edited by Oscar Levy 1946; translated by J. M. Kennedy ?; translated by Horace Barnett Samuel 1950 | waiting: a translator whose year of death was not found
+The Joyful Wisdom | Friedrich Nietzsche | philosophy | 52124 |  | author 1900; edited by Oscar Levy 1946; translated by Paul V. Cohn ?; translated by Thomas Common 1919; translated by Maude Dominica Petre 1942 | waiting: a translator whose year of death was not found
+The Twilight of the Idols | Friedrich Nietzsche | philosophy | 52263 |  | author 1900; edited by Oscar Levy 1946; translated by Anthony M. Ludovici 1971 | waiting: a translator whose year of death was not found
+Thus Spake Zarathustra | Friedrich Nietzsche | philosophy | 1998 |  | author 1900; translated by Thomas Common 1919
+Bushido | Inazo Nitobe | philosophy | 12096 |  | author 1933
+McTeague | Frank Norris | novel | 165 |  | author 1902
+The Octopus | Frank Norris | novel | 268 |  | author 1902
+Twelve Years a Slave | Solomon Northup | life | 45631 |  | author 1863
+Henry of Ofterdingen | Novalis | novel | 31873 |  | author 1801; translated by Friedrich von Schlegel 1829; translated by Ludwig Tieck 1853
+The Diamond Lens | Fitz-James O'Brien | novel | 23169 |  | author 1862
+The Book of Tea | Kakuzo Okakura | travels | 769 |  | author 1913
+Miss Marjoribanks | Margaret Oliphant | novel | 41286 |  | author 1897
+I Will Repay | Baroness Orczy | novel | 5090 |  | author 1947
+The Elusive Pimpernel | Baroness Orczy | novel | 2785 |  | author 1947
+The Old Man in the Corner | Baroness Orczy | mystery | 10556 |  | author 1947
+The Scarlet Pimpernel | Baroness Orczy | novel | 60 |  | author 1947
+The Ebb-Tide | Robert Louis Stevenson and Lloyd Osbourne | novel | 1604 |  | author 1894/1947
+The Wrecker | Robert Louis Stevenson and Lloyd Osbourne | novel | 1024 |  | author 1894/1947
+The Wrong Box | Robert Louis Stevenson and Lloyd Osbourne | novel | 1585 |  | author 1894/1947
+A Dog of Flanders | Ouida | childrens | 7766 |  | author 1908
+Under Two Flags | Ouida | novel | 3465 |  | author 1908
+Poems | Wilfred Owen | poems | 1034 |  | author 1918; introduction by Siegfried Sassoon 1967
+Japanese Fairy Tales | Yei Theodora Ozaki | tales | 4018 |  | author ? | 1903, the author died in 1932
+Common Sense | Thomas Paine | history | 147 |  | author 1809
+The Age of Reason | Thomas Paine | scripture | 3743 |  | author 1809; edited by Moncure Daniel Conway 1907
+The Rights of Man | Thomas Paine | philosophy | 3742 |  | author 1809; edited by Moncure Daniel Conway 1907
+Travels in the Interior of Africa | Mungo Park | travels | 5266+5305 |  | author 1806
+The Oregon Trail | Francis Parkman | travels | 1015 |  | author 1893
+Marius the Epicurean | Walter Pater | novel | 4057+4058 |  | author 1894
+The Renaissance | Walter Pater | essays | 2398 |  | author 1894
+The Man from Snowy River | A. B. Paterson | poems | 213 |  | author 1941
+The Angel in the House | Coventry Patmore | poems | 4099 |  | author 1896
+Headlong Hall | Thomas Love Peacock | novel | 12803 |  | author 1866
+Nightmare Abbey | Thomas Love Peacock | novel | 9909 |  | author 1866
+The Diary of Samuel Pepys | Samuel Pepys | life | 4200 |  | author 1703; edited by Richard Griffin Braybrooke 1858; edited by Henry B. Wheatley 1917; translated by Mynors Bright 1883
+The Fairy Tales of Charles Perrault | Charles Perrault | tales | 29021 |  | author 1703; translated by J. E. Mansion 1942; translated by Robert Samber 1735
+The Satyricon | Petronius | novel | 5225 |  | author 66; translated by W. C. Firebaugh 1945
+Apology | Plato | philosophy | 1656 |  | author BC 348; translated by Benjamin Jowett 1893
+Charmides | Plato | philosophy | 1580 |  | author BC 348; translated by Benjamin Jowett 1893
+Cratylus | Plato | philosophy | 1616 |  | author BC 348; translated by Benjamin Jowett 1893
+Critias | Plato | philosophy | 1571 |  | author BC 348; translated by Benjamin Jowett 1893
+Crito | Plato | philosophy | 1657 |  | author BC 348; translated by Benjamin Jowett 1893
+Euthyphro | Plato | philosophy | 1642 |  | author BC 348; translated by Benjamin Jowett 1893
+Gorgias | Plato | philosophy | 1672 |  | author BC 348; translated by Benjamin Jowett 1893
+Ion | Plato | philosophy | 1635 |  | author BC 348; translated by Benjamin Jowett 1893
+Laches | Plato | philosophy | 1584 |  | author BC 348; translated by Benjamin Jowett 1893
+Laws | Plato | philosophy | 1750 |  | author BC 348; translated by Benjamin Jowett 1893
+Lysis | Plato | philosophy | 1579 |  | author BC 348; translated by Benjamin Jowett 1893
+Meno | Plato | philosophy | 1643 |  | author BC 348; translated by Benjamin Jowett 1893
+Parmenides | Plato | philosophy | 1687 |  | author BC 348; translated by Benjamin Jowett 1893
+Phaedo | Plato | philosophy | 1658 |  | author BC 348; translated by Benjamin Jowett 1893
+Phaedrus | Plato | philosophy | 1636 |  | author BC 348; translated by Benjamin Jowett 1893
+Philebus | Plato | philosophy | 1744 |  | author BC 348; translated by Benjamin Jowett 1893
+Protagoras | Plato | philosophy | 1591 |  | author BC 348; translated by Benjamin Jowett 1893
+Sophist | Plato | philosophy | 1735 |  | author BC 348; translated by Benjamin Jowett 1893
+Statesman | Plato | philosophy | 1738 |  | author BC 348; translated by Benjamin Jowett 1893
+Symposium | Plato | philosophy | 1600 |  | author BC 348; translated by Benjamin Jowett 1893
+The Republic | Plato | philosophy | 1497 |  | author BC 348; translated by Benjamin Jowett 1893
+Theaetetus | Plato | philosophy | 1726 |  | author BC 348; translated by Benjamin Jowett 1893
+Timaeus | Plato | philosophy | 1572 |  | author BC 348; translated by Benjamin Jowett 1893
+Lives of the Noble Grecians and Romans | Plutarch | life | 674 |  | author 120; edited by Arthur Hugh Clough 1861
+Morals | Plutarch | philosophy | 23639 |  | author 120; translated by A. R. Shilleto 1894
+Complete Poems | Edgar Allan Poe | poems | 10031 |  | author 1849; edited by John Henry Ingram 1916
+Eureka | Edgar Allan Poe | philosophy | 32037 |  | author 1849
+The Narrative of Arthur Gordon Pym | Edgar Allan Poe | novel | 51060 |  | author 1849
+The Works of Edgar Allan Poe, Volume Five | Edgar Allan Poe | stories | 2151 |  | author 1849
+The Works of Edgar Allan Poe, Volume Four | Edgar Allan Poe | stories | 2150 |  | author 1849
+The Works of Edgar Allan Poe, Volume One | Edgar Allan Poe | stories | 2147 |  | author 1849; with James Russell Lowell 1891; with Nathaniel Parker Willis 1867
+The Works of Edgar Allan Poe, Volume Three | Edgar Allan Poe | stories | 2149 |  | author 1849
+The Works of Edgar Allan Poe, Volume Two | Edgar Allan Poe | stories | 2148 |  | author 1849
+The Vampyre | John William Polidori | mystery | 6087 |  | author 1821
+Voyages and Travels | Marco Polo | travels | 79661 |  | author 1324; introduction by Henry Morley 1894; with John Pinkerton 1826
+An Essay on Man | Alexander Pope | poems | 2428 |  | author 1744; edited by Henry Morley 1894
+The Rape of the Lock | Alexander Pope | poems | 9800 |  | author 1744
+Pollyanna | Eleanor H. Porter | childrens | 1450 |  | author 1920
+The Tailor of Gloucester | Beatrix Potter | childrens | 14868 |  | author 1943
+The Tale of Benjamin Bunny | Beatrix Potter | childrens | 14407 |  | author 1943
+The Tale of Jemima Puddle-Duck | Beatrix Potter | childrens | 14814 |  | author 1943
+The Tale of Johnny Town-Mouse | Beatrix Potter | childrens | 15284 |  | author 1943
+The Tale of Mr. Jeremy Fisher | Beatrix Potter | childrens | 15077 |  | author 1943
+The Tale of Mr. Tod | Beatrix Potter | childrens | 19805 |  | author 1943
+The Tale of Mrs. Tiggy-Winkle | Beatrix Potter | childrens | 12103 |  | author 1943
+The Tale of Mrs. Tittlemouse | Beatrix Potter | childrens | 17089 |  | author 1943
+The Tale of Peter Rabbit | Beatrix Potter | childrens | 14838 |  | author 1943
+The Tale of Samuel Whiskers | Beatrix Potter | childrens | 15575 |  | author 1943
+The Tale of Squirrel Nutkin | Beatrix Potter | childrens | 14872 |  | author 1943
+The Tale of Timmy Tiptoes | Beatrix Potter | childrens | 14797 |  | author 1943
+The Tale of Tom Kitten | Beatrix Potter | childrens | 14837 |  | author 1943
+The Tale of Two Bad Mice | Beatrix Potter | childrens | 45264 |  | author 1943
+The Tale of the Flopsy Bunnies | Beatrix Potter | childrens | 14220 |  | author 1943
+History of the Conquest of Peru | William H. Prescott | history | 1209 |  | author 1859
+Swann's Way | Marcel Proust | novel | 7178 |  | author 1922; translated by C. K. Scott-Moncrieff 1930
+The Pharaoh and the Priest | Bolesław Prus | novel | 23646 |  | author 1912; translated by Jeremiah Curtin 1906
+Manon Lescaut | Abbé Prévost | novel | 468 |  | author 1763
+Eugene Onegin | Alexander Pushkin | novel | 23997 |  | author 1837; translated by Henry Spalding ? | 1881
+The Captain's Daughter | Alexander Pushkin | novel | 13511 |  | author 1837; translated by Mary Pamela Milne-Home ? | 1891
+Men of Iron | Howard Pyle | childrens | 1557 |  | author 1911
+Otto of the Silver Hand | Howard Pyle | childrens | 2865 |  | author 1911
+The Book of Pirates | Howard Pyle | novel | 973 |  | author 1911
+The Merry Adventures of Robin Hood | Howard Pyle | tales | 964 |  | author 1911
+The Story of King Arthur and His Knights | Howard Pyle | tales | 60184 |  | author 1911
+The Story of the Champions of the Round Table | Howard Pyle | tales | 10745 |  | author 1911
+Dead Man's Rock | Arthur Quiller-Couch | novel | 17842 |  | author 1944
+Confessions of an English Opium-Eater | Thomas De Quincey | life | 2040 |  | author 1859
+Gargantua and Pantagruel | François Rabelais | novel | 1200 |  | author 1553; translated by Peter Anthony Motteux 1718; translated by Thomas Urquhart 1660
+Athaliah | Jean Racine | play | 21967 | play | author ?/1699 | 1873
+Phaedra | Jean Racine | tragedy | 1977 | play | author 1699; translated by Robert Bruce Boswell 1933
+The Mysteries of Udolpho | Ann Radcliffe | mystery | 3268 |  | author 1823
+Baron Munchausen | Rudolf Erich Raspe | novel | 3154 |  | author 1794
+The Cloister and the Hearth | Charles Reade | novel | 1366 |  | author 1884
+The Old English Baron | Clara Reeve | novel | 5182 |  | author 1807
+All Quiet on the Western Front | Erich Maria Remarque | novel | 75011 |  | author 1970; translated by A. W. Wheen 1971 | waiting: protected where copyright lasts 70 years after death, until the end of 2041
+The Argonautica | Apollonius of Rhodes | poems | 830 |  | author ?; translated by R. C. Seaton 1915
+Pamela | Samuel Richardson | novel | 6124 |  | author 1761
+Poems | Rainer Maria Rilke | poems | 38594 |  | author 1926; translated by Jessie Lemont ? | waiting: a translator whose year of death was not found
+The Circular Staircase | Mary Roberts Rinehart | novel | 434 |  | author 1958 | waiting: protected where copyright lasts 70 years after death, until the end of 2028
+The Reign of Greed | José Rizal | novel | 10676 |  | author 1896; translated by Charles E. Derbyshire 1933
+The Social Cancer | José Rizal | novel | 6737 |  | author 1896; translated by Charles E. Derbyshire 1933
+The Insidious Dr. Fu Manchu | Sax Rohmer | mystery | 173 |  | author 1959 | waiting: protected where copyright lasts 70 years after death, until the end of 2029
+Myths and Legends of the Celtic Race | T. W. Rolleston | tales | 34081 |  | author 1920
+The High Deeds of Finn | T. W. Rolleston | tales | 14749 |  | author 1920
+Goblin Market | Christina Rossetti | poems | 16950 |  | author 1894
+Poems | Christina Rossetti | poems | 19188 |  | author 1894
+Cyrano de Bergerac | Edmond Rostand | play | 1254 | play | author 1918; translated by Mary F. Guillemard ?; translated by Gladys Thomas ? | 1898
+Confessions | Jean-Jacques Rousseau | life | 3913 |  | author 1778
+Emile | Jean-Jacques Rousseau | philosophy | 5427 |  | author 1778
+Sesame and Lilies | John Ruskin | essays | 1293 |  | author 1900
+The King of the Golden River | John Ruskin | childrens | 701 |  | author 1900
+The Seven Lamps of Architecture | John Ruskin | essays | 35898 |  | author 1900
+Bardelys the Magnificent | Rafael Sabatini | novel | 2389 |  | author 1950
+Bellarion | Rafael Sabatini | novel | 68411 |  | author 1950
+Captain Blood | Rafael Sabatini | novel | 1965 |  | author 1950
+Fortune's Fool | Rafael Sabatini | novel | 65939 |  | author 1950
+Scaramouche | Rafael Sabatini | novel | 1947 |  | author 1950
+The Sea-Hawk | Rafael Sabatini | novel | 3294 |  | author 1950
+The Snare | Rafael Sabatini | novel | 2687 |  | author 1950
+Gil Blas | Alain René Le Sage | novel | 66677+66678+66679 |  | author 1747; with George Saintsbury 1933; translated by T. Smollett 1771
+Paul and Virginia | Bernardin de Saint-Pierre | novel | 2127 |  | author 1814
+Beasts and Super-Beasts | Saki | stories | 269 |  | author 1916
+Reginald | Saki | stories | 2830 |  | author 1916
+Reginald in Russia | Saki | stories | 1870 |  | author 1916
+The Chronicles of Clovis | Saki | stories | 3688 |  | author 1916; introduction by A. A. Milne 1956
+The Toys of Peace | Saki | stories | 1477 |  | author 1916
+The Unbearable Bassington | Saki | novel | 555 |  | author 1916
+When William Came | Saki | novel | 14540 |  | author 1916
+Conspiracy of Catiline | Sallust | history | 7990 |  | author BC 35; translated by J. S. Watson 1884
+The Devil's Pool | George Sand | novel | 12816 |  | author 1876; translated by George Burnham Ives 1930
+Clouds of Witness | Dorothy L. Sayers | mystery | 70432 |  | author 1957 | waiting: protected where copyright lasts 70 years after death, until the end of 2027
+Unnatural Death | Dorothy L. Sayers | mystery | 70008 |  | author 1957 | waiting: protected where copyright lasts 70 years after death, until the end of 2027
+Whose Body? | Dorothy L. Sayers | mystery | 58820 |  | author 1957 | waiting: protected where copyright lasts 70 years after death, until the end of 2027
+Don Carlos | Friedrich Schiller | play | 6789 | play | author 1805; translated by R. Dillon Boylan 1888
+Mary Stuart | Friedrich Schiller | play | 6791 | play | author 1805; translated by Joseph Charles Mellish 1823
+The Death of Wallenstein | Friedrich Schiller | play | 6787 | play | author 1805; translated by Samuel Taylor Coleridge 1834
+The Maid of Orleans | Friedrich Schiller | tragedy | 6792 | play | author 1805; translated by Anna Swanwick 1899
+The Piccolomini | Friedrich Schiller | play | 6786 | play | author 1805; translated by Samuel Taylor Coleridge 1834
+The Robbers | Friedrich Schiller | tragedy | 6782 | play | author 1805
+Wilhelm Tell | Friedrich Schiller | play | 2782 | play | author 1805; translated by Theodore Martin 1909
+The World as Will and Idea | Arthur Schopenhauer | philosophy | 38427+40097+40868 |  | author 1860; translated by R. B. Haldane Haldane 1928; translated by J. Kemp ? | 1883
+The Story of an African Farm | Olive Schreiner | novel | 1441 |  | author 1920
+Guy Mannering | Walter Scott | novel | 5999 |  | author 1832
+Ivanhoe | Walter Scott | novel | 82 |  | author 1832
+Kenilworth | Walter Scott | novel | 1606 |  | author 1832
+Marmion | Walter Scott | poems | 4010 |  | author 1832; edited by Henry Morley 1894
+Old Mortality | Walter Scott | novel | 6941 |  | author 1832
+Quentin Durward | Walter Scott | novel | 7853 |  | author 1832
+Redgauntlet | Walter Scott | novel | 2516 |  | author 1832
+Rob Roy | Walter Scott | novel | 7025 |  | author 1832
+The Antiquary | Walter Scott | novel | 7005 |  | author 1832
+The Bride of Lammermoor | Walter Scott | novel | 471 |  | author 1832
+The Fair Maid of Perth | Walter Scott | novel | 7987 |  | author 1832
+The Fortunes of Nigel | Walter Scott | novel | 5950 |  | author 1832
+The Heart of Mid-Lothian | Walter Scott | novel | 6944 |  | author 1832
+The Lady of the Lake | Walter Scott | poems | 3011 |  | author 1832
+The Pirate | Walter Scott | novel | 42389 |  | author 1832; edited by Andrew Lang 1912
+The Talisman | Walter Scott | novel | 1377 |  | author 1832
+Waverley | Walter Scott | novel | 5998 |  | author 1832; edited by Andrew Lang 1912
+Woodstock | Walter Scott | novel | 9785 |  | author 1832
+Morals of a Happy Life | Seneca | philosophy | 56075 |  | author BC 65; translated by Roger L'Estrange 1704
+The Spell of the Yukon | Robert W. Service | poems | 207 |  | author 1958 | waiting: protected where copyright lasts 70 years after death, until the end of 2028
+Wild Animals I Have Known | Ernest Thompson Seton | life | 3031 |  | author 1946
+Black Beauty | Anna Sewell | childrens | 271 |  | author 1878
+South | Ernest Shackleton | travels | 5199 |  | author 1922
+A Lover's Complaint | William Shakespeare | poems | 1543 |  | author 1616
+A Midsummer Night's Dream | William Shakespeare | comedy | 45128 | play bare from=^A MIDS to=^THE MERCH | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+All's Well That Ends Well | William Shakespeare | comedy | 50559 | play bare from=^ALL.S WELL to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+As You Like It | William Shakespeare | comedy | 45128 | play bare from=^AS YOU to=^ADDENDA | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+Coriolanus | William Shakespeare | tragedy | 49007 | play bare from=^CORIOLANUS to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+Hamlet, Prince of Denmark | William Shakespeare | tragedy | 49008 | play bare from=^HAMLET to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+Julius Caesar | William Shakespeare | tragedy | 47715 | play bare from=^JULIUS to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+King Henry the Eighth | William Shakespeare | history play | 49007 | play bare from=^KING HENRY to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+King Henry the Fifth | William Shakespeare | history play | 50095 | play bare from=^KING HENRY THE FIFTH to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+King Henry the Fourth, Part One | William Shakespeare | history play | 50095 | play bare from=^THE FIRST PART to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+King Henry the Fourth, Part Two | William Shakespeare | history play | 50095 | play bare from=^THE SECOND PART to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+King Henry the Sixth, Part One | William Shakespeare | history play | 49297 | play bare from=^THE FIRST PART OF KING to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+King Henry the Sixth, Part Three | William Shakespeare | history play | 49297 | play bare from=^THE THIRD PART to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+King Henry the Sixth, Part Two | William Shakespeare | history play | 49297 | play bare from=^THE SECOND PART OF KING to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+King John | William Shakespeare | history play | 50095 | play bare from=^THE LIFE AND DEATH to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+King Lear | William Shakespeare | tragedy | 49008 | play bare from=^KING LEAR to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+King Richard the Second | William Shakespeare | history play | 50095 | play bare from=^KING RICHARD to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+King Richard the Third | William Shakespeare | history play | 49297 | play bare from=^KING RICHARD to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+Love's Labour's Lost | William Shakespeare | comedy | 45128 | play bare from=^LOVE.S LAB to=^A MIDS | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+Macbeth | William Shakespeare | tragedy | 47715 | play bare from=^MACBETH to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+Measure for Measure | William Shakespeare | comedy | 23045 | play bare from=(?i)^dramatis to=(?i)^notes | author 1616; edited by William George Clark 1878; edited by John Glover 1884
+Much Ado About Nothing | William Shakespeare | comedy | 45128 | play bare from=^MUCH ADO to=^LOVE | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+Othello | William Shakespeare | tragedy | 49008 | play bare from=^OTHELLO to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+Pericles, Prince of Tyre | William Shakespeare | comedy | 1537 | play | author 1616
+Romeo and Juliet | William Shakespeare | tragedy | 47715 | play bare from=^ROMEO to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+The Comedy of Errors | William Shakespeare | comedy | 23046 | play bare from=(?i)^dramatis to=(?i)^notes | author 1616; edited by William George Clark 1878; edited by John Glover 1884
+The Merchant of Venice | William Shakespeare | comedy | 45128 | play bare from=^THE MERCH to=^AS YOU | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+The Merry Wives of Windsor | William Shakespeare | comedy | 23044 | play bare from=(?i)^dramatis to=(?i)^notes | author 1616; edited by William George Clark 1878; edited by John Glover 1884
+The Passionate Pilgrim | William Shakespeare | poems | 1544 |  | author 1616
+The Phoenix and the Turtle | William Shakespeare | poems | 1525 |  | author 1616
+The Rape of Lucrece | William Shakespeare | poems | 1505 |  | author 1616
+The Sonnets | William Shakespeare | poems | 1041 |  | author 1616
+The Taming of the Shrew | William Shakespeare | comedy | 50559 | play bare from=^THE TAMING to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+The Tempest | William Shakespeare | comedy | 23042 | play bare from=(?i)^dramatis to=(?i)^notes | author 1616; edited by William George Clark 1878; edited by John Glover 1884
+The Two Gentlemen of Verona | William Shakespeare | comedy | 23043 | play bare from=(?i)^dramatis to=(?i)^notes | author 1616; edited by William George Clark 1878; edited by John Glover 1884
+The Winter's Tale | William Shakespeare | comedy | 50559 | play bare from=^THE WINTER to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+Timon of Athens | William Shakespeare | tragedy | 47715 | play bare from=^TIMON to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+Titus Andronicus | William Shakespeare | tragedy | 49007 | play bare from=^TITUS to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+Troilus and Cressida | William Shakespeare | tragedy | 49007 | play bare from=^TROILUS to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+Twelfth Night | William Shakespeare | comedy | 50559 | play bare from=^TWELFTH to=^NOTES | author 1616; edited by William George Clark 1878; edited by William Aldis Wright 1914
+Venus and Adonis | William Shakespeare | poems | 1045 |  | author 1616
+Androcles and the Lion | Bernard Shaw | comedy | 4003 | play | author 1950
+Arms and the Man | Bernard Shaw | play | 3618 | play | author 1950
+Back to Methuselah | Bernard Shaw | play | 13084 | play | author 1950
+Caesar and Cleopatra | Bernard Shaw | play | 3329 | play | author 1950
+Candida | Bernard Shaw | play | 4023 | play | author 1950
+Captain Brassbound's Conversion | Bernard Shaw | comedy | 3418 | play | author 1950
+Heartbreak House | Bernard Shaw | play | 3543 | play | author 1950
+John Bull's Other Island | Bernard Shaw | comedy | 3612 | play | author 1950
+Major Barbara | Bernard Shaw | play | 3790 | play | author 1950
+Man and Superman | Bernard Shaw | play | 3328 | play | author 1950
+Misalliance | Bernard Shaw | play | 943 | play | author 1950
+Mrs. Warren's Profession | Bernard Shaw | play | 1097 | play | author 1950
+Pygmalion | Bernard Shaw | comedy | 3825 | play | author 1950
+Saint Joan | Bernard Shaw | play | 76323 | play | author 1950
+The Devil's Disciple | Bernard Shaw | play | 3638 | play | author 1950
+The Doctor's Dilemma | Bernard Shaw | play | 5070 | play | author 1950
+The Philanderer | Bernard Shaw | play | 5071 | play | author 1950
+You Never Can Tell | Bernard Shaw | comedy | 2175 | play | author 1950
+Frankenstein | Mary Shelley | mystery | 84 |  | author 1851
+The Last Man | Mary Shelley | novel | 18247 |  | author 1851
+Complete Poetical Works | Percy Bysshe Shelley | poems | 4800 |  | author 1822; edited by Thomas Hutchinson ? | 1904
+The Critic | Richard Brinsley Sheridan | comedy | 7108 | play | author 1816
+The Rivals | Richard Brinsley Sheridan | comedy | 24761 | play | author 1816
+The School for Scandal | Richard Brinsley Sheridan | comedy | 1929 | play | author 1816
+The Purple Cloud | M. P. Shiel | novel | 11229 |  | author 1947
+Five Little Peppers and How They Grew | Margaret Sidney | childrens | 2770 |  | author 1924
+Quo Vadis | Henryk Sienkiewicz | novel | 2853 |  | author 1916; translated by Jeremiah Curtin 1906
+With Fire and Sword | Henryk Sienkiewicz | novel | 37027 |  | author 1916; translated by Jeremiah Curtin 1906
+The Jungle | Upton Sinclair | novel | 140 |  | author 1968 | waiting: protected where copyright lasts 70 years after death, until the end of 2038
+Sailing Alone Around the World | Joshua Slocum | travels | 6317 |  | author 1910
+The Wealth of Nations | Adam Smith | philosophy | 3300 |  | author 1790
+Humphry Clinker | Tobias Smollett | novel | 2160 |  | author 1771
+Peregrine Pickle | Tobias Smollett | novel | 4084 |  | author 1771
+Roderick Random | Tobias Smollett | novel | 4085 |  | author 1771
+Strange Stories from a Chinese Studio | Pu Songling | stories | 43629 |  | author 1715; translated by Herbert Allen Giles 1935
+Plays | Sophocles | tragedy | 31 | play | author BC 407; translated by Francis Storr 1919
+Hero Tales and Legends of the Rhine | Lewis Spence | tales | 16539 |  | author 1955
+The Faerie Queene, Book I | Edmund Spenser | poems | 15272 |  | author 1599; edited by George Armstrong Wauchope 1943
+Ethics | Baruch Spinoza | philosophy | 3800 |  | author 1677; translated by R. H. M. Elwes 1892
+Heidi | Johanna Spyri | childrens | 46409 |  | author 1901; translated by Mabel Abbott 1973 | waiting: protected where copyright lasts 70 years after death, until the end of 2043
+How I Found Livingstone | Henry M. Stanley | travels | 5157 |  | author 1904
+Corinne | Madame de Staël | novel | 16896+16897 |  | author 1817
+The Charterhouse of Parma | Stendhal | novel | 66374+66375 |  | author 1842; with Honoré de Balzac 1850; translated by C. K. Scott-Moncrieff 1930
+The Red and the Black | Stendhal | novel | 44747 |  | author 1842; translated by Horace Barnett Samuel 1950
+A Sentimental Journey | Laurence Sterne | novel | 804 |  | author 1768
+Tristram Shandy | Laurence Sterne | novel | 1079 |  | author 1768
+A Child's Garden of Verses | Robert Louis Stevenson | childrens | 19722 |  | author 1894
+Catriona | Robert Louis Stevenson | novel | 589 |  | author 1894
+Island Nights' Entertainments | Robert Louis Stevenson | stories | 329 |  | author 1894
+Kidnapped | Robert Louis Stevenson | novel | 421 |  | author 1894
+New Arabian Nights | Robert Louis Stevenson | stories | 839 |  | author 1894
+Prince Otto | Robert Louis Stevenson | novel | 372 |  | author 1894
+St. Ives | Robert Louis Stevenson | novel | 322 |  | author 1894
+The Black Arrow | Robert Louis Stevenson | novel | 848 |  | author 1894
+The Master of Ballantrae | Robert Louis Stevenson | novel | 864 |  | author 1894
+The Merry Men | Robert Louis Stevenson | novel | 344 |  | author 1894
+The Strange Case of Dr. Jekyll and Mr. Hyde | Robert Louis Stevenson | mystery | 43 |  | author 1894
+Travels with a Donkey | Robert Louis Stevenson | travels | 535 |  | author 1894
+Treasure Island | Robert Louis Stevenson | childrens | 120 |  | author 1894
+Virginibus Puerisque | Robert Louis Stevenson | essays | 386 |  | author 1894
+Weir of Hermiston | Robert Louis Stevenson | novel | 380 |  | author 1894
+The Lady, or the Tiger? | Frank R. Stockton | stories | 396 |  | author 1902
+Dracula | Bram Stoker | mystery | 345 |  | author 1912
+Dracula's Guest | Bram Stoker | stories | 10150 |  | author 1912
+The Jewel of Seven Stars | Bram Stoker | mystery | 3781 |  | author 1912
+The Lady of the Shroud | Bram Stoker | mystery | 3095 |  | author 1912
+The Lair of the White Worm | Bram Stoker | mystery | 1188 |  | author 1912
+Immensee | Theodor Storm | novel | 6650 |  | author 1888
+Uncle Tom's Cabin | Harriet Beecher Stowe | novel | 203 |  | author 1896
+Eminent Victorians | Lytton Strachey | life | 2447 |  | author 1932
+Queen Victoria | Lytton Strachey | life | 1265 |  | author 1932
+A Girl of the Limberlost | Gene Stratton-Porter | novel | 125 |  | author 1924
+Freckles | Gene Stratton-Porter | novel | 111 |  | author 1924
+Plays, First Series | August Strindberg | play | 45375 | play | author 1912; translated by Edwin Björkman 1951
+Plays, Fourth Series | August Strindberg | play | 44302 | play | author 1912; translated by Edwin Björkman 1951
+Plays, Second Series | August Strindberg | play | 14347 | play | author 1912; translated by Edwin Björkman 1951
+Plays, Third Series | August Strindberg | play | 44233 | play | author 1912; translated by Edwin Björkman 1951
+There Are Crimes and Crimes | August Strindberg | play | 4970 | play | author 1912; translated by Edwin Björkman 1951
+Heimskringla | Snorri Sturluson | tales | 598 |  | author 1241
+The Younger Edda | Snorri Sturluson | tales | 18947 |  | author 1241; translated by Rasmus Björn Anderson 1936
+The Mysteries of Paris | Eugène Sue | novel | 33800+33801+33802+33803+33804+33805 |  | author 1857
+The Wandering Jew | Eugène Sue | novel | 3350 |  | author 1857
+The Lives of the Twelve Caesars | Suetonius | life | 6400 |  | author 122; edited by Thomas Forester ?; translated by Alexander Thomson ? | 1796 and 1855
+Complete Plays | W. S. Gilbert and Arthur Sullivan | play | 808 | play | author 1900/1911
+A Modest Proposal | Jonathan Swift | essays | 1080 |  | author 1745
+A Tale of a Tub | Jonathan Swift | essays | 4737 |  | author 1745; edited by Henry Morley 1894
+Gulliver's Travels | Jonathan Swift | novel | 829 |  | author 1745
+The Battle of the Books | Jonathan Swift | essays | 623 |  | author 1745; edited by Henry Morley 1894
+Poems and Ballads, First Series | Algernon Charles Swinburne | poems | 35402 |  | author 1909
+Poems and Ballads, Second Series | Algernon Charles Swinburne | poems | 27401 |  | author 1909
+Songs Before Sunrise | Algernon Charles Swinburne | poems | 4072 |  | author 1909
+Riders to the Sea | J. M. Synge | play | 994 | play | author 1909
+The Aran Islands | J. M. Synge | travels | 4381 |  | author 1909
+The Playboy of the Western World | J. M. Synge | play | 1240 | play | author 1909
+The Well of the Saints | J. M. Synge | play | 1241 | play | author 1909
+Germania and Agricola | Tacitus | life | 7524 |  | author 117
+The Reign of Tiberius | Tacitus | life | 7959 |  | author 117; edited by Arthur Galton 1921; translated by Thomas Gordon 1750
+Gitanjali | Rabindranath Tagore | poems | 7164 | table=Devout | author 1941; introduction by W. B. Yeats 1939
+The Home and the World | Rabindranath Tagore | novel | 7166 |  | author 1941; translated by Surendranath Tagore 1940
+Penrod | Booth Tarkington | childrens | 402 |  | author 1946
+Jerusalem Delivered | Torquato Tasso | poems | 392 |  | author 1595; translated by Edward Fairfax 1635
+Early Poems | Alfred Tennyson | poems | 8601 |  | author 1892; edited by John Churton Collins 1908
+Enoch Arden | Alfred Tennyson | poems | 1358 |  | author 1892
+Idylls of the King | Alfred Tennyson | poems | 610 |  | author 1892
+In Memoriam | Alfred Tennyson | poems | 70950 |  | author 1892
+The Princess | Alfred Tennyson | poems | 791 |  | author 1892
+Barry Lyndon | William Makepeace Thackeray | novel | 4558 |  | author 1863
+The History of Henry Esmond | William Makepeace Thackeray | novel | 2511 |  | author 1863
+The History of Pendennis | William Makepeace Thackeray | novel | 7265 |  | author 1863
+The Rose and the Ring | William Makepeace Thackeray | childrens | 897 |  | author 1863
+Vanity Fair | William Makepeace Thackeray | novel | 599 |  | author 1863
+The Hound of Heaven | Francis Thompson | poems | 30730 |  | author 1907
+The City of Dreadful Night | James Thomson | poems | 1238 |  | author 1882
+A Week on the Concord and Merrimack Rivers | Henry David Thoreau | travels | 4232 |  | author 1862
+Cape Cod | Henry David Thoreau | travels | 34392 |  | author 1862
+The Maine Woods | Henry David Thoreau | essays | 42500 |  | author 1862
+Walden | Henry David Thoreau | essays | 205 |  | author 1862
+The History of the Peloponnesian War | Thucydides | history | 7142 |  | author BC 396; translated by Richard Crawley 1893
+Democracy in America | Alexis de Tocqueville | philosophy | 815+816 |  | author 1859; translated by Henry Reeve 1895
+Anna Karenina | Leo Tolstoy | novel | 1399 |  | author 1910; translated by Constance Garnett 1946
+Boyhood | Leo Tolstoy | novel | 2450 |  | author 1910; translated by C. J. Hogarth 1942
+Childhood | Leo Tolstoy | novel | 2142 |  | author 1910; translated by C. J. Hogarth 1942
+Master and Man | Leo Tolstoy | novel | 986 |  | author 1910; translated by Aylmer Maude 1938; translated by Louise Maude 1939
+Resurrection | Leo Tolstoy | novel | 1938 |  | author 1910; translated by Louise Maude 1939
+The Cossacks | Leo Tolstoy | novel | 4761 |  | author 1910; translated by Aylmer Maude 1938; translated by Louise Maude 1939
+The Kingdom of God Is Within You | Leo Tolstoy | scripture | 4602 |  | author 1910; translated by Constance Garnett 1946
+The Kreutzer Sonata and Other Stories | Leo Tolstoy | stories | 689 |  | author 1910; translated by Benjamin Ricketson Tucker 1939
+War and Peace | Leo Tolstoy | novel | 2600 |  | author 1910; translated by Aylmer Maude 1938; translated by Louise Maude 1939
+What Men Live By | Leo Tolstoy | novel | 6157 | table=Devout | author 1910; translated by Aylmer Maude 1938; translated by Louise Maude 1939
+Youth | Leo Tolstoy | novel | 2637 |  | author 1910; translated by C. J. Hogarth 1942
+Barchester Towers | Anthony Trollope | novel | 2432 |  | author 1882
+Can You Forgive Her? | Anthony Trollope | novel | 19500 |  | author 1882
+Doctor Thorne | Anthony Trollope | novel | 3166 |  | author 1882
+Framley Parsonage | Anthony Trollope | novel | 2860 |  | author 1882
+He Knew He Was Right | Anthony Trollope | novel | 5140 |  | author 1882
+Orley Farm | Anthony Trollope | novel | 23000 |  | author 1882
+Phineas Finn | Anthony Trollope | novel | 18000 |  | author 1882
+Phineas Redux | Anthony Trollope | novel | 18640 |  | author 1882
+The Duke's Children | Anthony Trollope | novel | 3622 |  | author 1882
+The Eustace Diamonds | Anthony Trollope | novel | 7381 |  | author 1882
+The Last Chronicle of Barset | Anthony Trollope | novel | 3045 |  | author 1882
+The Prime Minister | Anthony Trollope | novel | 2158 |  | author 1882
+The Small House at Allington | Anthony Trollope | novel | 4599 |  | author 1882
+The Warden | Anthony Trollope | novel | 619 |  | author 1882
+The Way We Live Now | Anthony Trollope | novel | 5231 |  | author 1882
+Four Arthurian Romances | Chrétien de Troyes | tales | 831 |  | author ?; translated by William Wistar Comfort 1955
+A House of Gentlefolk | Ivan Turgenev | novel | 5721 |  | author 1883; translated by Constance Garnett 1946
+A Sportsman's Sketches | Ivan Turgenev | novel | 8597 |  | author 1883; translated by Constance Garnett 1946
+Fathers and Children | Ivan Turgenev | novel | 30723 |  | author 1883; edited by William Allan Neilson 1946; translated by Constance Garnett 1946
+First Love, and Other Stories | Ivan Turgenev | stories | 56878 |  | author 1883; translated by Isabel Florence Hapgood 1928
+On the Eve | Ivan Turgenev | novel | 6902 |  | author 1883; translated by Constance Garnett 1946
+Rudin | Ivan Turgenev | novel | 6900 |  | author 1883; translated by Constance Garnett 1946
+Smoke | Ivan Turgenev | novel | 40813 |  | author 1883; translated by Constance Garnett 1946
+Virgin Soil | Ivan Turgenev | novel | 2466 |  | author 1883; translated by R. S. Townsend ? | waiting: a translator whose year of death was not found
+A Connecticut Yankee in King Arthur's Court | Mark Twain | novel | 86 |  | author 1910
+A Tramp Abroad | Mark Twain | travels | 119 |  | author 1910
+Adventures of Huckleberry Finn | Mark Twain | novel | 76 |  | author 1910
+Following the Equator | Mark Twain | travels | 2895 |  | author 1910
+Life on the Mississippi | Mark Twain | travels | 245 |  | author 1910
+Personal Recollections of Joan of Arc | Mark Twain | novel | 2874+2875 |  | author 1910
+Roughing It | Mark Twain | travels | 3177 |  | author 1910
+Sketches New and Old | Mark Twain | novel | 3189 |  | author 1910
+The Adventures of Tom Sawyer | Mark Twain | novel | 74 |  | author 1910
+The Innocents Abroad | Mark Twain | travels | 3176 |  | author 1910
+The Man That Corrupted Hadleyburg | Mark Twain | novel | 1213 |  | author 1910
+The Mysterious Stranger | Mark Twain | stories | 3186 |  | author 1910
+The Prince and the Pauper | Mark Twain | novel | 1837 |  | author 1910
+The Tragedy of Pudd'nhead Wilson | Mark Twain | novel | 102 |  | author 1910
+Tom Sawyer Abroad | Mark Twain | novel | 91 |  | author 1910
+Tom Sawyer, Detective | Mark Twain | novel | 93 |  | author 1910
+Pepita Ximenez | Juan Valera | novel | 30236 |  | author 1905
+The Ramayana | Valmiki | poems | 24869 |  | author ?; translated by Ralph T. H. Griffith 1906
+The Theory of the Leisure Class | Thorstein Veblen | philosophy | 833 |  | author 1929
+The House by the Medlar-Tree | Giovanni Verga | novel | 54684 |  | author 1922; introduction by William Dean Howells 1920; translated by Mary A. Craig ? | 1890
+Poems of Paul Verlaine | Paul Verlaine | poems | 8426 |  | author 1896; translated by Gertrude Hall Brownell 1961 | waiting: protected where copyright lasts 70 years after death, until the end of 2031
+A Journey to the Centre of the Earth | Jules Verne | novel | 18857 |  | author 1905
+An Antarctic Mystery | Jules Verne | novel | 10339 |  | author 1905; translated by Frances Cashel Hoey 1908
+Around the World in Eighty Days | Jules Verne | novel | 103 |  | author 1905; translated by George M. Towle 1893
+Dick Sands, the Boy Captain | Jules Verne | novel | 9150 |  | author 1905; translated by Ellen E. Frewer 1940
+Facing the Flag | Jules Verne | novel | 11556 |  | author 1905
+Five Weeks in a Balloon | Jules Verne | novel | 3526 |  | author 1905
+From the Earth to the Moon | Jules Verne | novel | 83 |  | author 1905
+In Search of the Castaways | Jules Verne | novel | 2083 |  | author 1905
+Michael Strogoff | Jules Verne | novel | 1842 |  | author 1905
+Off on a Comet | Jules Verne | novel | 1353 |  | author 1905
+Robur the Conqueror | Jules Verne | novel | 3808 |  | author 1905
+The Adventures of Captain Hatteras | Jules Verne | novel | 22759+9618 |  | author 1905
+The Master of the World | Jules Verne | novel | 3809 |  | author 1905
+The Mysterious Island | Jules Verne | novel | 1268 |  | author 1905; translated by Agnes Kinloch Kingston 1913
+The Underground City | Jules Verne | novel | 1355 |  | author 1905
+Twenty Thousand Leagues under the Sea | Jules Verne | novel | 164 |  | author 1905
+The Notebooks of Leonardo Da Vinci | Leonardo da Vinci | craft | 5000 |  | author 1519; translated by Jean Paul Richter 1937
+The Aeneid | Virgil | poems | 228 |  | author BC 20; translated by John Dryden 1700
+The Aeneid, in Williams's Verse | Virgil | poems | 18466 |  | author BC 20; translated by Edward Fairfax Taylor ? | 1903
+The Eclogues | Virgil | poems | 230 |  | author BC 20
+The Georgics | Virgil | poems | 232 |  | author BC 20; translated by James Rhoades 1923
+Ten Books on Architecture | Vitruvius | craft | 20239 | table=Practical | author ?
+Candide | Voltaire | novel | 19942 |  | author 1778
+Letters on England | Voltaire | essays | 2445 |  | author 1778; edited by Henry Morley 1894
+Philosophical Dictionary | Voltaire | philosophy | 18569 |  | author 1778
+Zadig | Voltaire | novel | 18972 |  | author 1778
+The Malay Archipelago | Alfred Russel Wallace | travels | 2530+2539 |  | author 1913
+Ben-Hur | Lew Wallace | novel | 2145 |  | author 1905
+The Castle of Otranto | Horace Walpole | mystery | 696 |  | author 1797; edited by Henry Morley 1894
+The Compleat Angler | Izaak Walton | craft | 683 |  | author 1683
+Robert Elsmere | Mary Augusta Ward | novel | 8737 |  | author 1920
+Up from Slavery | Booker T. Washington | life | 2376 |  | author 1915
+Daddy-Long-Legs | Jean Webster | childrens | 157 |  | author 1916
+The Duchess of Malfi | John Webster | tragedy | 2232 | play | author 1625
+The White Devil | John Webster | tragedy | 12915 | play | author 1625
+The Awakening of Spring | Frank Wedekind | play | 35242 | play | author 1918; translated by Francis J. Ziegler ? | waiting: a translator whose year of death was not found
+A Modern Utopia | H. G. Wells | philosophy | 6424 |  | author 1946
+Ann Veronica | H. G. Wells | novel | 524 |  | author 1946
+In the Days of the Comet | H. G. Wells | novel | 3797 |  | author 1946
+Kipps | H. G. Wells | novel | 39162 |  | author 1946
+Tales of Space and Time | H. G. Wells | novel | 27365 |  | author 1946
+The Country of the Blind, and Other Stories | H. G. Wells | novel | 11870 |  | author 1946
+The Door in the Wall, and Other Stories | H. G. Wells | stories | 456 |  | author 1946
+The First Men in the Moon | H. G. Wells | novel | 1013 |  | author 1946
+The Food of the Gods | H. G. Wells | novel | 11696 |  | author 1946
+The History of Mr. Polly | H. G. Wells | novel | 7308 |  | author 1946
+The Invisible Man | H. G. Wells | novel | 5230 |  | author 1946
+The Island of Doctor Moreau | H. G. Wells | novel | 159 |  | author 1946
+The Plattner Story | H. G. Wells | stories | 42989 |  | author 1946
+The Sea Lady | H. G. Wells | novel | 35920 |  | author 1946
+The Stolen Bacillus | H. G. Wells | stories | 12750 |  | author 1946
+The Time Machine | H. G. Wells | novel | 35 |  | author 1946
+The War in the Air | H. G. Wells | novel | 780 |  | author 1946
+The War of the Worlds | H. G. Wells | novel | 36 |  | author 1946
+The Wheels of Chance | H. G. Wells | novel | 1264 |  | author 1946
+The World Set Free | H. G. Wells | novel | 1059 |  | author 1946
+Tono-Bungay | H. G. Wells | novel | 718 |  | author 1946
+When the Sleeper Wakes | H. G. Wells | novel | 775 |  | author 1946
+A Gentleman of France | Stanley Weyman | novel | 1939 |  | author 1928
+Under the Red Robe | Stanley Weyman | novel | 1896 |  | author 1928
+Ethan Frome | Edith Wharton | novel | 4517 |  | author 1937
+Summer | Edith Wharton | novel | 166 |  | author 1937
+Tales of Men and Ghosts | Edith Wharton | stories | 4514 |  | author 1937
+The Age of Innocence | Edith Wharton | novel | 541 |  | author 1937
+The Custom of the Country | Edith Wharton | novel | 11052 |  | author 1937
+The House of Mirth | Edith Wharton | novel | 284 |  | author 1937
+The Reef | Edith Wharton | novel | 283 |  | author 1937
+The Natural History of Selborne | Gilbert White | science | 1408 |  | author 1793
+Leaves of Grass | Walt Whitman | poems | 1322 |  | author 1892
+Rebecca of Sunnybrook Farm | Kate Douglas Wiggin | childrens | 498 |  | author 1923
+A House of Pomegranates | Oscar Wilde | tales | 873 |  | author 1900
+A Woman of No Importance | Oscar Wilde | play | 854 | play | author 1900
+An Ideal Husband | Oscar Wilde | comedy | 885 | play | author 1900
+De Profundis | Oscar Wilde | essays | 921 |  | author 1900
+Intentions | Oscar Wilde | essays | 887 |  | author 1900
+Lady Windermere's Fan | Oscar Wilde | play | 790 | play | author 1900
+Lord Arthur Savile's Crime | Oscar Wilde | stories | 773 |  | author 1900
+Poems | Oscar Wilde | poems | 1057 |  | author 1900
+Salomé | Oscar Wilde | tragedy | 42704 | play | author 1900; introduction by Robert Baldwin Ross 1918; translated by Alfred Bruce Douglas 1945
+The Ballad of Reading Gaol | Oscar Wilde | poems | 301 |  | author 1900
+The Canterville Ghost | Oscar Wilde | novel | 14522 |  | author 1900
+The Duchess of Padua | Oscar Wilde | tragedy | 875 | play | author 1900
+The Happy Prince | Oscar Wilde | childrens | 902 |  | author 1900
+The Importance of Being Earnest | Oscar Wilde | comedy | 844 | play | author 1900
+The Picture of Dorian Gray | Oscar Wilde | novel | 174 |  | author 1900
+The Soul of Man under Socialism | Oscar Wilde | philosophy | 1017 |  | author 1900
+Vera | Oscar Wilde | play | 26494 | play | author 1900
+The Virginian | Owen Wister | novel | 1298 |  | author 1938
+A Damsel in Distress | P. G. Wodehouse | novel | 2233 |  | author 1975 | waiting: protected where copyright lasts 70 years after death, until the end of 2045
+Carry On, Jeeves | P. G. Wodehouse | stories | 65974 |  | author 1975 | waiting: protected where copyright lasts 70 years after death, until the end of 2045
+Leave It to Psmith | P. G. Wodehouse | novel | 60067 |  | author 1975 | waiting: protected where copyright lasts 70 years after death, until the end of 2045
+My Man Jeeves | P. G. Wodehouse | novel | 8164 |  | author 1975 | waiting: protected where copyright lasts 70 years after death, until the end of 2045
+Psmith in the City | P. G. Wodehouse | novel | 6753 |  | author 1975 | waiting: protected where copyright lasts 70 years after death, until the end of 2045
+Right Ho, Jeeves | P. G. Wodehouse | novel | 10554 |  | author 1975 | waiting: protected where copyright lasts 70 years after death, until the end of 2045
+The Inimitable Jeeves | P. G. Wodehouse | novel | 59254 |  | author 1975 | waiting: protected where copyright lasts 70 years after death, until the end of 2045
+A Vindication of the Rights of Woman | Mary Wollstonecraft | philosophy | 3420 |  | author 1797
+East Lynne | Ellen Wood | novel | 3322 |  | author 1887
+Jacob's Room | Virginia Woolf | novel | 5670 |  | author 1941
+Mrs. Dalloway | Virginia Woolf | novel | 71865 |  | author 1941
+Night and Day | Virginia Woolf | novel | 1245 |  | author 1941
+The Voyage Out | Virginia Woolf | novel | 144 |  | author 1941
+The Swiss Family Robinson | Johann David Wyss | childrens | 3836 |  | author 1818
+Anabasis | Xenophon | history | 1170 |  | author BC 351; translated by Henry Graham Dakyns 1911
+Cyropaedia | Xenophon | novel | 2085 |  | author BC 351; translated by Henry Graham Dakyns 1911
+Hellenica | Xenophon | history | 1174 |  | author BC 351; translated by Henry Graham Dakyns 1911
+On Horsemanship | Xenophon | craft | 1176 |  | author BC 351; translated by Henry Graham Dakyns 1911
+The Memorabilia | Xenophon | philosophy | 1177 |  | author BC 351; translated by Henry Graham Dakyns 1911
+In the Seven Woods | W. B. Yeats | poems | 30652 |  | author 1939
+Responsibilities | W. B. Yeats | poems | 36865 |  | author 1939
+The Celtic Twilight | W. B. Yeats | tales | 10459 |  | author 1939
+The Countess Cathleen | W. B. Yeats | play | 5167 | play | author 1939
+The Secret Rose | W. B. Yeats | tales | 5795 |  | author 1939
+The Wild Swans at Coole | W. B. Yeats | poems | 32491 |  | author 1939
+The Wind Among the Reeds | W. B. Yeats | poems | 32233 |  | author 1939
+The Little Duke | Charlotte M. Yonge | childrens | 3048 |  | author 1901
+Letters | Pliny the Younger | life | 2811 |  | author 112; edited by F. C. T. Bosanquet 1928; translated by William Melmoth 1799
+We | Yevgeny Zamyatin | novel | 61963 |  | author 1937; translated by Gregory Zilboorg 1959 | waiting: protected where copyright lasts 70 years after death, until the end of 2029
+Children of the Ghetto | Israel Zangwill | novel | 12680 |  | author 1926
+The Big Bow Mystery | Israel Zangwill | mystery | 28164 |  | author 1926
+Chuang Tzu | Zhuangzi | scripture | 59709 |  | author ?; with Aubrey L. Moore 1890; translated by Herbert Allen Giles 1935
+Abbé Mouret's Transgression | Émile Zola | novel | 14200 |  | author 1902; translated by Ernest Alfred Vizetelly 1922
+Doctor Pascal | Émile Zola | novel | 10720 |  | author 1902; translated by Mary J. Serrano 1923
+Germinal | Émile Zola | novel | 56528 |  | author 1902; translated by Havelock Ellis 1939
+L'Assommoir | Émile Zola | novel | 8558 |  | author 1902
+Money | Émile Zola | novel | 56987 |  | author 1902; translated by Ernest Alfred Vizetelly 1922
+The Downfall | Émile Zola | novel | 13851 |  | author 1902; translated by E. P. Robins ? | 1892
+The Dream | Émile Zola | novel | 9499 |  | author 1902; translated by Eliza E. Chase 1896
+The Fat and the Thin | Émile Zola | novel | 5744 |  | author 1902; translated by Ernest Alfred Vizetelly 1922
+The Fortune of the Rougons | Émile Zola | novel | 5135 |  | author 1902; edited by Ernest Alfred Vizetelly 1922
+The Ladies' Paradise | Émile Zola | novel | 54726 |  | author 1902; translated by Ernest Alfred Vizetelly 1922
+Camille | Alexandre Dumas fils | novel | 1608 |  | author 1895

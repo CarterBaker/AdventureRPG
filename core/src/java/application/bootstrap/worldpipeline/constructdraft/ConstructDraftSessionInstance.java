@@ -14,8 +14,8 @@ public class ConstructDraftSessionInstance extends DraftSessionInstance<Construc
      * storage, crafter, blueprint, history, stroke, cursor, status, name and
      * sheet). It holds the tool in hand and what it works on — the storey
      * drawn, the kind, pitch and turn of the roof painted, the quarter turn a
-     * stair or furniture is set down at, how worn wear leaves a cell and the
-     * furniture picked — the cell a painted stroke last laid, so a drag lays
+     * stair or furniture is set down at, how worn wear leaves a cell,
+     * the furniture and the filling picked — the cell a painted stroke last laid, so a drag lays
      * every cell between without a click ever drawing a line, and the
      * sheet's extent and view: the extent always holds what is drawn with a
      * clear border around it, and the view shows all of it, or, zoomed in,
@@ -30,6 +30,7 @@ public class ConstructDraftSessionInstance extends DraftSessionInstance<Construc
     private int spin;
     private int wear;
     private int furnitureIndex;
+    private int fillingIndex;
 
     // Stroke
     private int lastCell;
@@ -131,6 +132,12 @@ public class ConstructDraftSessionInstance extends DraftSessionInstance<Construc
         markChanged();
     }
 
+    public void setFillingIndex(int fillingIndex) {
+
+        this.fillingIndex = fillingIndex;
+        markChanged();
+    }
+
     // Stroke \\
 
     public void setLastCell(int lastCell) {
@@ -195,6 +202,10 @@ public class ConstructDraftSessionInstance extends DraftSessionInstance<Construc
 
     public int getFurnitureIndex() {
         return furnitureIndex;
+    }
+
+    public int getFillingIndex() {
+        return fillingIndex;
     }
 
     public int getLastCell() {

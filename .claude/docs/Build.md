@@ -12,7 +12,8 @@ kernels (again only when a C source changed), runs the editor under a virtual di
 prints every error its session log wrote, exiting non-zero on any but the missing audio device. Run it before
 delivering any editor change. The `AdventureRPG` cloud environment's setup script fetches the libraries into
 `/opt/adventurerpg/libs` and installs `xdotool`, which drives the mouse for a closer look:
-`xdotool mousemove <x> <y> click 1` under the same `xvfb-run`, then `import -window root <png>`.
+`xdotool mousemove <x> <y> click 1` under the same `xvfb-run`, then `import -window root <png>`. Where the game
+stops after Launch with an illegal instruction, the software renderer is at fault: set `GALLIUM_OVERRIDE_CPU_CAPS=avx`.
 
 ## Direct Compile
 

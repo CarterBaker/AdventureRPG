@@ -1,7 +1,9 @@
 package application.bootstrap.itempipeline.itemrotationmanager;
 
 import application.bootstrap.itempipeline.ItemSetting;
+import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
+import application.bootstrap.itempipeline.itemdefinition.ItemSurfaceStruct;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
 import application.bootstrap.worldpipeline.WorldSetting;
@@ -10,6 +12,7 @@ import engine.root.SystemPackage;
 import engine.util.mathematics.extras.Direction3Vector;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class ItemRotationBufferSystem extends SystemPackage {
 
@@ -26,7 +29,9 @@ public class ItemRotationBufferSystem extends SystemPackage {
      * orientation an item set against a face takes, the orientation an item
      * takes when whatever it stands in turns about the vertical, and an
      * item's transform, so world items, cargo aboard a vehicle and furniture
-     * in a turned construct are placed alike.
+     * in a turned construct are placed alike. The room over a piece of
+     * furniture's board is turned with it here too, and a thing bound with a
+     * spine is stood on end in it with the spine out, whoever sets it there.
      */
 
     // Internal
@@ -41,6 +46,7 @@ public class ItemRotationBufferSystem extends SystemPackage {
 
     // Turns
     private int[] turnedOrientations;
+    private int spineOrientation;
 
     // Internal \\
 
@@ -94,6 +100,17 @@ public class ItemRotationBufferSystem extends SystemPackage {
                 turnedOrientations[orientation * turnCount + quarterTurns] = findNearestOrientation(
                         axisRotation(up.x, up.y, up.z, quarterTurns * EngineSetting.QUARTER_TURN_DEGREES)
                                 .multiply(rotations[orientation]));
+
+        while (!standsSpineOut(spineOrientation))
+            spineOrientation++;
+    }
+
+    private boolean standsSpineOut(int orientation) {
+
+        int base = orientation * cellRotationStride;
+
+        return cellRotations[base + EngineSetting.AXIS_Z * EngineSetting.AXIS_COUNT + EngineSetting.AXIS_X] < 0
+                && cellRotations[base + EngineSetting.AXIS_Y * EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Z] > 0;
     }
 
     private void pushItemRotationData() {
@@ -203,6 +220,10 @@ public class ItemRotationBufferSystem extends SystemPackage {
                 rotateShapeLast(itemShapeStruct, orientation, axis));
     }
 
+    public int getShapeExtent(ItemShapeStruct itemShapeStruct, int orientation, int axis) {
+        return getShapeMax(itemShapeStruct, orientation, axis) - getShapeMin(itemShapeStruct, orientation, axis) + 1;
+    }
+
     private int rotateShapeFirst(ItemShapeStruct itemShapeStruct, int orientation, int axis) {
         return rotateCell(orientation, axis, itemShapeStruct.getOffsetX(), itemShapeStruct.getOffsetY(),
                 itemShapeStruct.getOffsetZ());
@@ -234,6 +255,107 @@ public class ItemRotationBufferSystem extends SystemPackage {
             return anchor - high;
 
         return anchor - (low + high) / EngineSetting.HALVES_PER_WHOLE;
+    }
+
+    // Surface \\
+
+    public void resolveSurface(
+            ItemSurfaceStruct itemSurfaceStruct,
+            int orientation,
+            int[] corner,
+            int[] outMin,
+            int[] outSize) {
+        for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
+
+            int first = rotateCell(orientation, axis, itemSurfaceStruct.getMinX(), itemSurfaceStruct.getMinY(),
+                    itemSurfaceStruct.getMinZ());
+            int last = rotateCell(
+                    orientation,
+                    axis,
+                    itemSurfaceStruct.getMinX() + itemSurfaceStruct.getSizeX() - 1,
+                    itemSurfaceStruct.getMinY() + itemSurfaceStruct.getSizeY() - 1,
+                    itemSurfaceStruct.getMinZ() + itemSurfaceStruct.getSizeZ() - 1);
+
+            outMin[axis] = corner[axis] + Math.min(first, last);
+            outSize[axis] = Math.abs(last - first) + 1;
+        }
+    }
+
+    public int getSurfaceLengthAxis(int[] size) {
+        return size[EngineSetting.AXIS_X] >= size[EngineSetting.AXIS_Z] ? EngineSetting.AXIS_X : EngineSetting.AXIS_Z;
+    }
+
+    public boolean findBoard(
+            ItemDefinitionHandle hostItemDefinitionHandle,
+            int hostOrientation,
+            int[] hostCorner,
+            int[] cell,
+            int[] outMin,
+            int[] outSize) {
+
+        ObjectArrayList<ItemSurfaceStruct> surfaces = hostItemDefinitionHandle.getSurfaces();
+
+        if (!isUpright(hostOrientation))
+            return false;
+
+        for (int i = 0; i < surfaces.size(); i++) {
+
+            if (!surfaces.get(i).isBoard())
+                continue;
+
+            resolveSurface(surfaces.get(i), hostOrientation, hostCorner, outMin, outSize);
+
+            if (holds(outMin, outSize, cell))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static boolean holds(int[] min, int[] size, int[] cell) {
+
+        for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++)
+            if (cell[axis] < min[axis] || cell[axis] >= min[axis] + size[axis])
+                return false;
+
+        return true;
+    }
+
+    public boolean isUpright(int orientation) {
+        return orientation / EngineSetting.QUARTERS_PER_TURN == ItemSetting.DEFAULT_BLOCK_DIRECTION;
+    }
+
+    public int getSpineOrientation(int hostOrientation) {
+        return turnOrientation(spineOrientation, hostOrientation % EngineSetting.QUARTERS_PER_TURN);
+    }
+
+    public boolean resolveBoardCorner(
+            ItemShapeStruct itemShapeStruct,
+            int orientation,
+            int[] min,
+            int[] size,
+            int[] cell,
+            int step,
+            int[] outCorner) {
+
+        int lengthAxis = getSurfaceLengthAxis(size);
+
+        for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
+
+            int slack = size[axis] - getShapeExtent(itemShapeStruct, orientation, axis);
+            int inset = axis == EngineSetting.AXIS_Y ? 0 : slack >> 1;
+
+            if (axis == lengthAxis)
+                inset = Math.clamp(cell[axis] - min[axis] - (size[axis] - slack >> 1), 0, Math.max(slack, 0))
+                        + ((step & 1) == 0 ? step >> 1 : -(step + 1 >> 1));
+
+            if (inset < 0 || inset > slack)
+                return false;
+
+            outCorner[axis] = min[axis] + inset - getShapeMin(itemShapeStruct, orientation, axis);
+        }
+
+        return true;
     }
 
     // Placement \\

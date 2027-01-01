@@ -13,7 +13,8 @@ public class PossessionData extends DataPackage {
      * one of its traits when it names any, none of its shunned ones) and how
      * many one serves, the chance a household gets one each time the need
      * arises and how many days after, how many years one lasts (none for
-     * good), the loot table one found is filled from, and how high above its
+     * good), the loot table one found is filled from, the filling set out on
+     * one where its place names none, and how high above its
      * base a being rests on it (its top when it names none), and what a member
      * without one asks for (nothing for what nobody asks others for).
      */
@@ -27,6 +28,7 @@ public class PossessionData extends DataPackage {
     // Item
     private final short furnishingID;
     private final short lootTableID;
+    private final short fillingID;
     private final short[] tagIDs;
     private final float restBlocks;
 
@@ -53,6 +55,7 @@ public class PossessionData extends DataPackage {
             String called,
             short furnishingID,
             short lootTableID,
+            short fillingID,
             short[] tagIDs,
             float restBlocks,
             int roleMask,
@@ -75,6 +78,7 @@ public class PossessionData extends DataPackage {
         // Item
         this.furnishingID = furnishingID;
         this.lootTableID = lootTableID;
+        this.fillingID = fillingID;
         this.tagIDs = tagIDs;
         this.restBlocks = restBlocks;
 
@@ -117,6 +121,10 @@ public class PossessionData extends DataPackage {
 
     public short getLootTableID() {
         return lootTableID;
+    }
+
+    public short getFillingID() {
+        return fillingID;
     }
 
     public short[] getTagIDs() {

@@ -125,7 +125,7 @@ table and the builder's bench is in `World.md`.
     Contents follow the ground).
   - Palette: every construct but roads, then per job: Blocks (architecture, As Authored first; its slots; the
     construct's blocks; every block), Coverage and Contents (after None; `ConstructPaintBranch`), Furniture (tables,
-    loot, turn), Entities (NPCs as marker posts).
+    loot, filling, turn), Entities (NPCs as marker posts).
   - Cells key from the corner and never go below zero: building past the low edge shifts layers and origin together.
     Every edit is one Undo step written through `InfoManager.editEntry` (`ConstructDocumentBranch`); Properties holds
     the whole entry.
@@ -137,7 +137,8 @@ table and the builder's bench is in `World.md`.
   Hierarchy's selection. Edits go through `InfoManager.editEntry` and settle live; entrances draw green, exits orange,
   joining pieces blue.
 - **Structure Table.** The game's architect's table in a tab (`World.md`): storeys are layers, Properties holds the
-  construct's entry, its own tools stay.
+  construct's entry, its own tools stay. The Authoring row holds what only the editor has: Wear, and Fill, which marks
+  the piece of furniture clicked with the filling in hand (the arrows step it, taking away unmarks it, a marked piece is blue).
 
 ## Ship styles
 

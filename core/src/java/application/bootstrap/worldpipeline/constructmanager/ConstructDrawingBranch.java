@@ -1,6 +1,8 @@
 package application.bootstrap.worldpipeline.constructmanager;
 
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
+import application.bootstrap.furnishingpipeline.FurnishingSetting;
+import application.bootstrap.furnishingpipeline.fillingmanager.FillingManager;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.furnishingpipeline.util.FurnishingArpgUtility;
 import application.bootstrap.lootpipeline.LootSetting;
@@ -54,6 +56,7 @@ class ConstructDrawingBranch extends BranchPackage {
 
     // Internal
     private FurnishingManager furnishingManager;
+    private FillingManager fillingManager;
     private LootTableManager lootTableManager;
 
     // Octants
@@ -95,6 +98,7 @@ class ConstructDrawingBranch extends BranchPackage {
 
         // Internal
         this.furnishingManager = get(FurnishingManager.class);
+        this.fillingManager = get(FillingManager.class);
         this.lootTableManager = get(LootTableManager.class);
     }
 
@@ -536,6 +540,9 @@ class ConstructDrawingBranch extends BranchPackage {
                         ArpgUtility.getFloat(pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_CHANCE, 1f),
                         ArpgUtility.getString(pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_LOOT,
                         LootSetting.LOOT_TABLE_NAME_NONE),
+                        fillingManager.getFillingIDFromFillingName(ArpgUtility.getString(
+                                pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_FILLING,
+                                FurnishingSetting.FILLING_NAME_NONE)),
                         furnishingManager,
                         lootTableManager));
             }

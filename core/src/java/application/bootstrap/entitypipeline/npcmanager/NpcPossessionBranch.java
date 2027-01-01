@@ -14,6 +14,9 @@ import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcTenureStruct;
 import application.bootstrap.entitypipeline.possession.PossessionHandle;
 import application.bootstrap.entitypipeline.possessionmanager.PossessionManager;
+import application.bootstrap.furnishingpipeline.FurnishingSetting;
+import application.bootstrap.furnishingpipeline.filling.FillingLayoutStruct;
+import application.bootstrap.furnishingpipeline.fillingmanager.FillingManager;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
@@ -29,6 +32,7 @@ import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.construct.ConstructDwellingStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
+import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -41,6 +45,7 @@ import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
+import engine.util.mathematics.extras.Coordinate4Long;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -68,7 +73,8 @@ class NpcPossessionBranch extends BranchPackage {
      * construct's own places for it first and on free floor cells after, laid out in the order they came, so they
      * stand alike every visit; a thing back from somebody's hand stands where it stood, and what comes or goes waits
      * until nobody watches and no hand holds anything, when the whole home is laid out again as a visitor would find
-     * it. Each thing serves its
+     * it. What lies on a thing standing in a place marked with a filling is laid with it and goes with it, save what
+     * a player has taken; a thing on the open floor stays empty. Each thing serves its
      * members in family order, as many as one serves, and an activity that asks for a thing by a tag finds here the one
      * serving the being or one serving no one in particular, where to rest on it or stand by it, or takes it up into
      * the resident's hand and sets it back where it stood once done. Those who rest on one thing together are laid side
@@ -81,6 +87,7 @@ class NpcPossessionBranch extends BranchPackage {
     private SaveManager saveManager;
     private PossessionManager possessionManager;
     private FurnishingManager furnishingManager;
+    private FillingManager fillingManager;
     private ItemManager itemManager;
     private ItemRotationBufferSystem itemRotationBufferSystem;
     private WorldItemPlacementSystem worldItemPlacementSystem;
@@ -104,6 +111,7 @@ class NpcPossessionBranch extends BranchPackage {
     private DoubleArrayList clears;
     private IntArrayList needs;
     private WorldItemPlacementStruct worldItemPlacementStruct;
+    private FillingLayoutStruct fillingLayoutStruct;
 
     // Internal \\
 
@@ -123,6 +131,7 @@ class NpcPossessionBranch extends BranchPackage {
         this.clears = new DoubleArrayList();
         this.needs = new IntArrayList();
         this.worldItemPlacementStruct = new WorldItemPlacementStruct();
+        this.fillingLayoutStruct = new FillingLayoutStruct();
     }
 
     @Override
@@ -134,6 +143,7 @@ class NpcPossessionBranch extends BranchPackage {
         this.saveManager = get(SaveManager.class);
         this.possessionManager = get(PossessionManager.class);
         this.furnishingManager = get(FurnishingManager.class);
+        this.fillingManager = get(FillingManager.class);
         this.itemManager = get(ItemManager.class);
         this.itemRotationBufferSystem = get(ItemRotationBufferSystem.class);
         this.worldItemPlacementSystem = get(WorldItemPlacementSystem.class);
@@ -503,6 +513,7 @@ class NpcPossessionBranch extends BranchPackage {
 
             item2Place.removeInt(worldItemInstance);
             npcLedgerStruct.setItem(entry, null);
+            clearFills(npcLedgerStruct, entry);
 
             if (kept)
                 standAgain(place, npcLedgerStruct, entry);
@@ -592,14 +603,22 @@ class NpcPossessionBranch extends BranchPackage {
                 npcLedgerStruct.getPossessionID(entry));
         long identity = npcLedgerStruct.getIdentity(entry);
         int serial = npcLedgerStruct.getSerial(entry);
-        ItemDefinitionHandle itemDefinitionHandle = drawItem(worldSpawnStruct.getArchitecture(),
-                possessionHandle.getFurnishingID(), identity, serial);
+        ItemDefinitionHandle itemDefinitionHandle = furnishingManager.drawItem(
+                worldSpawnStruct.getArchitecture(), possessionHandle.getFurnishingID(),
+                npcLifeBranch.drawAt(identity, EntitySetting.NPC_POSSESSION_ITEM_SALT, serial));
 
-        if (!findSlot(possessionHandle, identity, serial, itemDefinitionHandle, worldHandle, frameChunk,
-                worldSpawnStruct)
+        FurnishingSlotStruct furnishingSlotStruct = findSlot(
+                possessionHandle, identity, serial, itemDefinitionHandle, worldHandle, frameChunk, worldSpawnStruct);
+
+        if (furnishingSlotStruct == null
                 && !findFloor(identity, serial, itemDefinitionHandle, worldHandle, frameChunk, worldSpawnStruct))
             return;
 
+        npcLedgerStruct.setFilling(
+                entry,
+                furnishingSlotStruct != null && furnishingSlotStruct.getFillingID() != FurnishingSetting.FILLING_NONE
+                        ? furnishingSlotStruct.getFillingID()
+                        : possessionHandle.getFillingID());
         place(place, npcLedgerStruct, entry, itemDefinitionHandle);
     }
 
@@ -624,25 +643,52 @@ class NpcPossessionBranch extends BranchPackage {
 
         npcLedgerStruct.setItem(entry, worldItemInstance);
         item2Place.put(worldItemInstance, place);
+        fill(place, npcLedgerStruct, entry, worldItemInstance);
     }
 
-    private ItemDefinitionHandle drawItem(
-            ArchitectureHandle architectureHandle,
-            short furnishingID,
-            long identity,
-            int serial) {
+    private void fill(
+            int place,
+            NpcLedgerStruct npcLedgerStruct,
+            int entry,
+            WorldItemInstance worldItemInstance) {
 
-        ItemDefinitionHandle itemDefinitionHandle = architectureHandle != null
-                ? architectureHandle.getFurnitureItem(furnishingID)
-                : null;
+        long packedPosition = worldItemInstance.getPackedPosition();
+        WorldHandle worldHandle = worldStreamManager.getActiveWorldHandle();
 
-        return itemDefinitionHandle != null
-                ? itemDefinitionHandle
-                : furnishingManager.drawItem(
-                        furnishingID, npcLifeBranch.drawAt(identity, EntitySetting.NPC_POSSESSION_ITEM_SALT, serial));
+        fillingManager.layOut(
+                npcLedgerStruct.getFilling(entry),
+                worldItemInstance.getItemDefinitionHandle(),
+                place2Spawn.get(place).getArchitecture(),
+                Coordinate4Long.unpackW(packedPosition),
+                Coordinate4Long.unpackX(packedPosition),
+                Coordinate4Long.unpackY(packedPosition),
+                Coordinate4Long.unpackZ(packedPosition),
+                BiomeFieldUtility.hashCell(npcLedgerStruct.getIdentity(entry), npcLedgerStruct.getSerial(entry), 0),
+                clockManager.getCalendarDay(),
+                fillingLayoutStruct);
+
+        for (int i = 0; i < fillingLayoutStruct.getCount(); i++) {
+
+            if (!worldItemSpaceSystem.fitsAt(
+                    worldHandle,
+                    worldItemInstance.getChunkCoordinate(),
+                    fillingLayoutStruct.getItem(i),
+                    fillingLayoutStruct.getOrientation(i),
+                    fillingLayoutStruct.getCorner(i, EngineSetting.AXIS_X),
+                    fillingLayoutStruct.getCorner(i, EngineSetting.AXIS_Y),
+                    fillingLayoutStruct.getCorner(i, EngineSetting.AXIS_Z),
+                    worldItemPlacementStruct))
+                continue;
+
+            WorldItemInstance fillingWorldItemInstance = worldItemPlacementSystem.placeFilling(
+                    worldItemPlacementStruct, fillingLayoutStruct.getItem(i), fillingLayoutStruct.getRenewDay(i));
+
+            if (fillingWorldItemInstance != null)
+                npcLedgerStruct.addFill(entry, fillingWorldItemInstance);
+        }
     }
 
-    private boolean findSlot(
+    private FurnishingSlotStruct findSlot(
             PossessionHandle possessionHandle,
             long identity,
             int serial,
@@ -660,7 +706,7 @@ class NpcPossessionBranch extends BranchPackage {
                 count++;
 
         if (count == 0)
-            return false;
+            return null;
 
         int resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
         int turns = worldSpawnStruct.getQuarterTurns();
@@ -685,10 +731,10 @@ class NpcPossessionBranch extends BranchPackage {
                             + ConstructPlacementUtility.rotateZ(furnishingSlotStruct.getCornerX(),
                             furnishingSlotStruct.getCornerZ(), turns),
                     worldItemPlacementStruct))
-                return true;
+                return furnishingSlotStruct;
         }
 
-        return false;
+        return null;
     }
 
     private static FurnishingSlotStruct findTableSlot(
@@ -804,12 +850,28 @@ class NpcPossessionBranch extends BranchPackage {
 
         npcLedgerStruct.setItem(entry, null);
         item2Place.removeInt(worldItemInstance);
+        clearFills(npcLedgerStruct, entry);
 
         if (!worldItemPlacementSystem.isPlaced(worldItemInstance))
             return;
 
         worldItemPlacementSystem.removeItem(worldStreamManager.getChunkInstance(worldItemInstance.getChunkCoordinate()),
                 worldItemInstance);
+    }
+
+    private void clearFills(NpcLedgerStruct npcLedgerStruct, int entry) {
+
+        ObjectArrayList<WorldItemInstance> fills = npcLedgerStruct.getFills(entry);
+
+        if (fills == null)
+            return;
+
+        for (int i = 0; i < fills.size(); i++)
+            if (worldItemPlacementSystem.isPlaced(fills.get(i)))
+                worldItemPlacementSystem.removeItem(
+                        worldStreamManager.getChunkInstance(fills.get(i).getChunkCoordinate()), fills.get(i));
+
+        fills.clear();
     }
 
     private void clearStanding(NpcLedgerStruct npcLedgerStruct) {

@@ -7,6 +7,8 @@ import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.npc.NpcHouseholdRole;
 import application.bootstrap.entitypipeline.possession.PossessionData;
 import application.bootstrap.entitypipeline.possession.PossessionHandle;
+import application.bootstrap.furnishingpipeline.FurnishingSetting;
+import application.bootstrap.furnishingpipeline.fillingmanager.FillingManager;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
@@ -23,17 +25,19 @@ class PossessionBuilder extends BuilderPackage {
     /*
      * Parses one possession ARPG file into a PossessionData and wraps it in a PossessionHandle. "furnishing" names the
      * table it is drawn from, "tags" the names activities ask for it by, "rest_blocks" how high above its base a being
-     * rests on it (its top when none), "loot" the table one found is filled from, "roles" the household roles it serves
-     * (the family's when none are named), "traits" those a member it serves holds one of and "not_traits" those it
-     * holds none of, "age_min" and "age_max" the ages, "serves" how many members one serves, "chance" the chance a
-     * household gets one each time the need arises, "delay_days" the least and most days after, "lasts_years" how long
-     * one lasts (none for good), and "called" what a household without one asks others for. Every table and trait is
-     * resolved here, so a possession naming an unknown one fails at boot.
+     * rests on it (its top when none), "loot" the table one found is filled from, "filling" what is set out on one
+     * where its place names nothing, "roles" the household roles it serves (the family's when none are named), "traits"
+     * those a member it serves holds one of and "not_traits" those it holds none of, "age_min" and "age_max" the ages,
+     * "serves" how many members one serves, "chance" the chance a household gets one each time the need arises,
+     * "delay_days" the least and most days after, "lasts_years" how long one lasts (none for good), and "called" what a
+     * household without one asks others for. Every table, filling and trait is resolved here, so a possession naming an
+     * unknown one fails at boot.
      */
 
     // Internal
     private PossessionManager possessionManager;
     private FurnishingManager furnishingManager;
+    private FillingManager fillingManager;
     private LootTableManager lootTableManager;
     private TraitManager traitManager;
 
@@ -44,6 +48,7 @@ class PossessionBuilder extends BuilderPackage {
 
         this.possessionManager = get(PossessionManager.class);
         this.furnishingManager = get(FurnishingManager.class);
+        this.fillingManager = get(FillingManager.class);
         this.lootTableManager = get(LootTableManager.class);
         this.traitManager = get(TraitManager.class);
     }
@@ -104,6 +109,8 @@ class PossessionBuilder extends BuilderPackage {
                 lootTableName.isEmpty()
                         ? LootSetting.LOOT_TABLE_NONE
                         : lootTableManager.getLootTableIDFromLootTableName(lootTableName),
+                fillingManager.getFillingIDFromFillingName(ArpgUtility.getString(
+                arpg, EntitySetting.POSSESSION_KEY_FILLING, FurnishingSetting.FILLING_NAME_NONE)),
                 parseTags(arpg),
                 ArpgUtility.getFloat(arpg, EntitySetting.POSSESSION_KEY_REST_BLOCKS, EntitySetting.POSSESSION_REST_TOP),
                 parseRoles(arpg),

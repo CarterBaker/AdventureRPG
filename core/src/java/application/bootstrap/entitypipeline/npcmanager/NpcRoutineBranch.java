@@ -13,6 +13,7 @@ import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityActionHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcHandle;
+import application.bootstrap.entitypipeline.npc.NpcHouseholdRole;
 import application.bootstrap.entitypipeline.npc.NpcJourneyStruct;
 import application.bootstrap.entitypipeline.npc.NpcPlaceKind;
 import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
@@ -83,12 +84,16 @@ class NpcRoutineBranch extends BranchPackage {
 
     // Scratch
     private Vector3Double directionScratch;
+    private Vector3 teacherScratch;
 
     // Internal \\
 
     @Override
     protected void create() {
+
+        // Scratch
         this.directionScratch = new Vector3Double();
+        this.teacherScratch = new Vector3();
     }
 
     @Override
@@ -504,12 +509,34 @@ class NpcRoutineBranch extends BranchPackage {
                 npcStationStruct.getOrigin().set(npcStationStruct.getAim());
                 npcStationStruct.setPlace(place);
             }
+            case CLASS -> resolveClass(resident, identity, npcStationStruct);
         }
+    }
+
+    private void resolveClass(int resident, long identity, NpcStationStruct npcStationStruct) {
+
+        int place = findVisited(resident, ActivityPlace.CLASS);
+
+        if (place == EntitySetting.NPC_PLACE_TABLE_INDEX_NONE)
+            return;
+
+        long classIdentity = npcPlaceBranch.getPlaces().getIdentity(place);
+        boolean learning = npcTableStruct.getRole(resident) == NpcHouseholdRole.STUDENT;
+
+        resolvePlaceSpot(resident, place, learning ? identity : classIdentity, npcStationStruct.getAim());
+        npcStationStruct.getOrigin().set(npcStationStruct.getAim());
+        npcStationStruct.setPlace(place);
+
+        if (!learning)
+            return;
+
+        resolvePlaceSpot(resident, place, classIdentity, teacherScratch);
+        npcStationStruct.face(teacherScratch);
     }
 
     private static boolean isAway(ActivityPlace activityPlace) {
         return activityPlace == ActivityPlace.WORK || activityPlace == ActivityPlace.INN
-                || activityPlace == ActivityPlace.COMMONS;
+                || activityPlace == ActivityPlace.COMMONS || activityPlace == ActivityPlace.CLASS;
     }
 
     private long resolveParent(int resident, long identity) {
@@ -613,9 +640,13 @@ class NpcRoutineBranch extends BranchPackage {
 
         boolean kept = switch (activityPlace) {
             case WORK -> npcPlaceTableStruct.getDwelling(place).isMain()
-                    && npcHandle.worksAt(npcPlaceTableStruct.getConstruct(place).getTags());
+                    && (npcPlaceTableStruct.getKind(home) == NpcPlaceKind.HALL
+                            ? npcPlaceBranch.resolveSchool(home) == npcPlaceTableStruct.getIdentity(place)
+                            : npcHandle.worksAt(npcPlaceTableStruct.getConstruct(place).getTags()));
             case INN -> npcPlaceTableStruct.getKind(place) == NpcPlaceKind.INN;
             case COMMONS -> npcPlaceTableStruct.getKind(place) == NpcPlaceKind.COMMONS;
+            case CLASS -> npcPlaceBranch.isClassOf(home, place) && npcHouseholdBranch.isKept(
+                    npcPlaceBranch.resolveTeacherPlace(place), clockManager.getCalendarDay());
             default -> false;
         };
 

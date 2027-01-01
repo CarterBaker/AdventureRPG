@@ -33,7 +33,8 @@ memory (`SavePipeline.md`).
   for everyone until its days are over.
 - **The province:** `ShopInstance.getProvinceID()`, set as the shop stands. `ShopPriceBranch.resolveLivingScale` and
   `ShopStockBranch.resolvePlenty` ask `KingdomManager.findLife` with it.
-- **Shelves:** any furniture in the building whose item has `"surfaces"` (`ItemSurfaceStruct`). Goods are set out and
+- **Shelves:** any furniture in the building whose item has `"surfaces"` marked `"goods"`
+  (`ItemSurfaceStruct`). Goods are set out and
   put away only while nobody sees.
 - **Whose an item is:** `ItemInstance.getOwnerIdentity()`, saved with the item, none for a thing nobody owns. A good on
   a shelf carries its shop's. Paying clears it.
@@ -51,7 +52,9 @@ memory (`SavePipeline.md`).
 - **A shop in a new style:** a construct tagged `shop` with a `"household"` of `Shopkeeper`, its `"shops"`, a
   `shop/Counter` and at least two `shop/Shelf`; one tagged `smithy` the same with `Blacksmith` and `["Smith"]`. A
   construct with `"shops"` and no household fails at load.
-- **A new item:** give it a `"value"`. A piece of furniture goods may stand on names its `"surfaces"`.
+- **A new item:** give it a `"value"`. A piece of furniture goods may stand on names its `"surfaces"`, marked `"goods"`.
+- **A line of stock** names an `item`, or a `furnishing` table one is drawn from by the good's seed, so a bookseller's
+  shelf changes its titles from one stocking to the next.
 - **A new blueprint paper:** an item with `"blueprint"`: the `"library"` it is copied to, the `"source"` asset and the
   `"name"` it is kept under. **A recipe's paper** is an item with `"teaches"`.
 

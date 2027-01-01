@@ -63,6 +63,7 @@ class PlayerRestoreBranch extends BranchPackage {
     private ItemArpgBranch itemArpgBranch;
     private ProgressionArpgBranch progressionArpgBranch;
     private NotebookArpgBranch notebookArpgBranch;
+    private BookmarkArpgBranch bookmarkArpgBranch;
 
     // Internal \\
 
@@ -82,6 +83,7 @@ class PlayerRestoreBranch extends BranchPackage {
         this.itemArpgBranch = get(ItemArpgBranch.class);
         this.progressionArpgBranch = get(ProgressionArpgBranch.class);
         this.notebookArpgBranch = get(NotebookArpgBranch.class);
+        this.bookmarkArpgBranch = get(BookmarkArpgBranch.class);
     }
 
     // Management \\
@@ -103,6 +105,7 @@ class PlayerRestoreBranch extends BranchPackage {
         restoreDiscoveries(playerArpg, playerEntityInstance);
         restoreServings(playerArpg, playerEntityInstance);
         notebookArpgBranch.restore(playerArpg, playerEntityInstance);
+        bookmarkArpgBranch.restore(playerArpg, playerEntityInstance);
         restoreKnownNames(playerArpg, playerEntityInstance);
         restoreAwayLife(playerArpg, playerEntityInstance, awayLifeRecordInstance);
 
@@ -414,6 +417,7 @@ class PlayerRestoreBranch extends BranchPackage {
                 && ArpgUtility.hasArray(playerArpg, SaveSetting.PLAYER_SAVE_KEY_DISCOVERIES)
                 && ArpgUtility.hasArray(playerArpg, SaveSetting.PLAYER_SAVE_KEY_SERVINGS)
                 && ArpgUtility.hasArray(playerArpg, SaveSetting.PLAYER_SAVE_KEY_NOTEBOOK)
+                && ArpgUtility.hasArray(playerArpg, SaveSetting.PLAYER_SAVE_KEY_BOOKMARKS)
                 && ArpgUtility.hasArray(playerArpg, SaveSetting.PLAYER_SAVE_KEY_KNOWN_NAMES)
                 && ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_AWAY)
                 && isLookValid(playerArpg);

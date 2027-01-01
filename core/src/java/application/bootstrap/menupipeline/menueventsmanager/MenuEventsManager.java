@@ -9,6 +9,7 @@ import application.bootstrap.menupipeline.menueventsmanager.menus.PauseMenuBranc
 import application.bootstrap.menupipeline.menueventsmanager.menus.PhotoModeBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.PlaceTitleBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.ProgressionDisplayBranch;
+import application.bootstrap.menupipeline.menueventsmanager.menus.book.BookBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.buildyard.BuildYardBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.character.CharacterAttributeBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.character.CharacterBranch;
@@ -88,6 +89,7 @@ public class MenuEventsManager extends ManagerPackage {
         create(DialogueBranch.class);
         create(ShopBranch.class);
         create(NotebookBranch.class);
+        create(BookBranch.class);
         create(HUDBranch.class);
         create(PlaceTitleBranch.class);
         create(DefeatBranch.class);

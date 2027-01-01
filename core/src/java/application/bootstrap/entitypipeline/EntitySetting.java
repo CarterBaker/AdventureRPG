@@ -541,6 +541,7 @@ public class EntitySetting {
 
     // Possession Builder
     public static final String POSSESSION_KEY_LOOT = "loot";
+    public static final String POSSESSION_KEY_FILLING = "filling";
     public static final String POSSESSION_KEY_AGE_MIN = "age_min";
     public static final String POSSESSION_KEY_AGE_MAX = "age_max";
     public static final String POSSESSION_KEY_SERVES = "serves";
@@ -634,6 +635,13 @@ public class EntitySetting {
     public static final float NPC_ANIMATION_SECONDS_PER_BLOCK = 0.001f;
     public static final float NPC_ANIMATION_SECONDS_MAX = 0.25f;
     public static final float NPC_ANIMATIONS_PER_FRAME = 64f;
+
+    // Resident Classes
+    public static final float NPC_CLASS_SECONDS = 2f;
+    public static final String NPC_CLASS_DAY = " day";
+    public static final String NPC_CLASS_DAYS = " days";
+    public static final String NPC_CLASS_LESSONS_AND = " and from ";
+    public static final String NPC_CLASS_LESSONS_TO = " to ";
 
     // Resident Spots
     public static final int NPC_SPOT_NONE = -1;
@@ -791,6 +799,7 @@ public class EntitySetting {
     public static final String NPC_RELATION_MATE = "mate";
     public static final String NPC_RELATION_PARENT = "parent";
     public static final String NPC_RELATION_SIBLING = "sibling";
+    public static final String NPC_CALLED_STUDENT = "Student";
     public static final String NPC_CALLED_YOUNG = "Child";
     public static final long NPC_HOUSEHOLD_FLOOR_SALT = 0x2DE92C6F592B0275L;
     public static final long NPC_HOUSEHOLD_MATE_SALT = 0x4A7484AA6EA6E483L;

@@ -16,9 +16,10 @@ public enum SettingsBinding {
      * offers them, and the turn bindings turn what is about to be set down
      * either way, so a table can be worked without a pointer. The talk
      * bindings move through the quick replies a talk offers and say one, so a
-     * talk can be held without typing. Each binding names the scopes it is
-     * read in: the world's while walking about, the talk's while the talk
-     * board is open, the music's while an instrument is played, Play
+     * talk can be held without typing, and the page bindings turn the pages
+     * of an open book. Each binding names the scopes it is read in: the
+     * world's while walking about, the talk's while the talk board is open,
+     * the reading's while a book is, the music's while an instrument is played, Play
      * Instrument both, as it enters play mode and leaves it. Only bindings sharing a scope swap keys
      * when rebound, so a note key may be a movement key.
      * Editor bindings are not listed; they stay with the editor.
@@ -76,6 +77,10 @@ public enum SettingsBinding {
             KeyBindings.TALK_RIGHT, MenuSetting.SETTINGS_SCOPE_TALK),
     TALK_SAY(MenuSetting.SETTINGS_SECTION_TALK, MenuSetting.SETTINGS_BINDING_TALK_SAY,
             KeyBindings.TALK_SAY, MenuSetting.SETTINGS_SCOPE_TALK),
+    PAGE_BACK(MenuSetting.SETTINGS_SECTION_READING, MenuSetting.SETTINGS_BINDING_PAGE_BACK,
+            KeyBindings.PAGE_BACK, MenuSetting.SETTINGS_SCOPE_READING),
+    PAGE_FORWARD(MenuSetting.SETTINGS_SECTION_READING, MenuSetting.SETTINGS_BINDING_PAGE_FORWARD,
+            KeyBindings.PAGE_FORWARD, MenuSetting.SETTINGS_SCOPE_READING),
     PLAY_INSTRUMENT(MenuSetting.SETTINGS_SECTION_MUSIC, MenuSetting.SETTINGS_BINDING_PLAY_INSTRUMENT,
             KeyBindings.PLAY_INSTRUMENT, MenuSetting.SETTINGS_SCOPE_WORLD | MenuSetting.SETTINGS_SCOPE_MUSIC),
     SONGBOOK(MenuSetting.SETTINGS_SECTION_MUSIC, MenuSetting.SETTINGS_BINDING_SONGBOOK,

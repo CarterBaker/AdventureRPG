@@ -38,12 +38,13 @@ public class HUDBranch extends BranchPackage {
      * decides, or a vehicle's helm, sails or anchor, or while it holds a helm it can let go. The key cap carries the
      * binding's current name, so a rebound key shows at once. While the player faces a shop's good, on its shelf or
      * wherever it was left, what it is and what the shop asks for it stand under the cursor, and while it holds a
-     * blueprint, whether its design is on the drafting table yet, food or drink, how to have it, a recipe's paper,
-     * whether it is known, or a deed to land, whether the ground it stands on may be claimed, each written once as it
-     * changes. While it faces a workshop station, what is being made there and what to do next, looked at anew a few
-     * times a second. For a while after something new was written in the notebook it says which key opens it, and after
-     * land was claimed that it is the player's. Facing one of the dead it says which keys search and drag it, and while
-     * dragging one, which lets it go. None of the menus ever takes input.
+     * blueprint, whether its design is on the drafting table yet, food or drink, how to have it, a book, what it is and
+     * how to read it, a recipe's paper, whether it is known, or a deed to land, whether the ground it stands on may be
+     * claimed, each written once as it changes. Facing a book that lies about, it says which one it is. While it faces
+     * a workshop station, what is being made there and what to do next, looked at anew a few times a second. For a
+     * while after something new was written in the notebook it says which key opens it, and after land was claimed that
+     * it is the player's. Facing one of the dead it says which keys search and drag it, and while dragging one, which
+     * lets it go. None of the menus ever takes input.
      */
 
     // Internal
@@ -196,6 +197,9 @@ public class HUDBranch extends BranchPackage {
 
         if (itemInstance != null)
             shownNews = null;
+        else if (shownNews == null && worldItemInstance != null
+                && worldItemInstance.getItemDefinitionHandle().isBook())
+            shownNews = worldItemInstance.getItemDefinitionHandle().getDisplayName();
 
         if (playing && shopInstance == null)
             shownNews = findRemainsNote(windowInstance, playerEntityInstance, shownNews);
@@ -246,6 +250,12 @@ public class HUDBranch extends BranchPackage {
                     MenuSetting.HUD_SERVING_FORMAT, InputNameUtility.getName(KeyBindings.ACTIVATE),
                     itemInstance.getItemDefinitionHandle().getServing().getVerb(),
                     InputNameUtility.getName(KeyBindings.WALK), InputNameUtility.getName(KeyBindings.ACTIVATE));
+
+        if (itemInstance.getItemDefinitionHandle().isBook())
+            return String.format(
+                    MenuSetting.HUD_BOOK_FORMAT, itemInstance.getItemDefinitionHandle().getDisplayName(),
+                    InputNameUtility.getName(KeyBindings.ACTIVATE), InputNameUtility.getName(KeyBindings.WALK),
+                    InputNameUtility.getName(KeyBindings.ACTIVATE));
 
         if (itemInstance.getItemDefinitionHandle().isScoop())
             return String.format(MenuSetting.HUD_SCOOP_FORMAT, InputNameUtility.getName(KeyBindings.ACTIVATE));
@@ -342,6 +352,7 @@ public class HUDBranch extends BranchPackage {
                 || itemInstance.getItemDefinitionHandle().isRecipePaper()
                 || itemInstance.getItemDefinitionHandle().isServing()
                 || itemInstance.getItemDefinitionHandle().isScoop()
+                || itemInstance.getItemDefinitionHandle().isBook()
                 || itemInstance.getItemDefinitionHandle().isLandDeed()) ? itemInstance : null;
     }
 

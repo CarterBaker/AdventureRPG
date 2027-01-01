@@ -73,6 +73,10 @@ public class PossessionHandle extends HandlePackage {
         return possessionData.getLootTableID();
     }
 
+    public short getFillingID() {
+        return possessionData.getFillingID();
+    }
+
     public short[] getTagIDs() {
         return possessionData.getTagIDs();
     }

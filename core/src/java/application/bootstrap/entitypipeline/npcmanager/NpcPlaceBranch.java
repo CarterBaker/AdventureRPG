@@ -175,9 +175,19 @@ class NpcPlaceBranch extends BranchPackage {
     }
 
     boolean isUnderRoof(EntityInstance entityInstance, int place) {
+        return place != EntitySetting.NPC_PLACE_TABLE_INDEX_NONE
+                && findStoodCell(entityInstance, place) != EngineSetting.INDEX_NOT_FOUND;
+    }
 
-        if (place == EntitySetting.NPC_PLACE_TABLE_INDEX_NONE)
-            return false;
+    boolean isInside(EntityInstance entityInstance, int place) {
+
+        ConstructDwellingStruct constructDwellingStruct = npcPlaceTableStruct.getDwelling(place);
+        int cell = findStoodCell(entityInstance, place) - constructDwellingStruct.getFirstFloorCell();
+
+        return cell >= 0 && cell < constructDwellingStruct.getFloorCellCount();
+    }
+
+    private int findStoodCell(EntityInstance entityInstance, int place) {
 
         long anchorX = npcPlaceTableStruct.getAnchorX(place);
         long anchorZ = npcPlaceTableStruct.getAnchorZ(place);
@@ -195,8 +205,44 @@ class NpcPlaceBranch extends BranchPackage {
         int cellZ = ConstructPlacementUtility.rotateZ(offsetX, offsetZ, turns);
         ConstructHandle constructHandle = npcPlaceTableStruct.getConstruct(place);
 
-        return constructHandle.findFloorCell(cellX, offsetY, cellZ) != EngineSetting.INDEX_NOT_FOUND
-                || constructHandle.findFloorCell(cellX, offsetY - 1, cellZ) != EngineSetting.INDEX_NOT_FOUND;
+        int cell = constructHandle.findFloorCell(cellX, offsetY, cellZ);
+
+        return cell != EngineSetting.INDEX_NOT_FOUND
+                ? cell : constructHandle.findFloorCell(cellX, offsetY - 1, cellZ);
+    }
+
+    // School \\
+
+    boolean isClassOf(int home, int place) {
+        return npcPlaceTableStruct.getKind(place) == NpcPlaceKind.CLASS
+                && resolveSchool(home) == resolveSchool(place)
+                && (npcPlaceTableStruct.getKind(home) == NpcPlaceKind.HALL || resolveTeacherPlace(place) == home);
+    }
+
+    int resolveTeacherPlace(int classPlace) {
+        return npcPlaceTableStruct.find(
+                resolveDwelling(classPlace, npcPlaceTableStruct.getDwelling(classPlace).getTeacherNumber()));
+    }
+
+    int resolveTaughtPlace(int home) {
+
+        int number = npcPlaceTableStruct.getDwelling(home).getNumber();
+
+        for (ConstructDwellingStruct constructDwellingStruct : npcPlaceTableStruct.getConstruct(home).getDwellings())
+            if (constructDwellingStruct.isClass() && constructDwellingStruct.getTeacherNumber() == number)
+                return npcPlaceTableStruct.find(resolveDwelling(home, constructDwellingStruct.getNumber()));
+
+        return EntitySetting.NPC_PLACE_TABLE_INDEX_NONE;
+    }
+
+    long resolveSchool(int place) {
+        return resolveDwelling(place, 0);
+    }
+
+    private long resolveDwelling(int place, int number) {
+        return IdentityUtility.fromHome(
+                npcPlaceTableStruct.getAnchorX(place), npcPlaceTableStruct.getAnchorY(place),
+                npcPlaceTableStruct.getAnchorZ(place), number);
     }
 
     Vector3 resolveCell(WorldHandle worldHandle, long chunkCoordinate, int place, int cell, Vector3 out) {
@@ -298,6 +344,12 @@ class NpcPlaceBranch extends BranchPackage {
     private static NpcPlaceKind resolveKind(
             ConstructHandle constructHandle,
             ConstructDwellingStruct constructDwellingStruct) {
+
+        if (constructDwellingStruct.isClass())
+            return NpcPlaceKind.CLASS;
+
+        if (constructDwellingStruct.getStudents() > 0)
+            return NpcPlaceKind.HALL;
 
         if (constructDwellingStruct.isHome())
             return NpcPlaceKind.HOME;

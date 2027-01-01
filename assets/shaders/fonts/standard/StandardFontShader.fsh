@@ -13,7 +13,7 @@ uniform vec4 u_color;
 out vec4 out_color;
 
 void main() {
-    float alpha = texture(u_fontAtlas, vec3(v_uv, 0.0)).a;
+    float alpha = texture(u_fontAtlas, vec3(v_uv, 0.0)).r;
 
     if (alpha <= 0.0)
         discard;

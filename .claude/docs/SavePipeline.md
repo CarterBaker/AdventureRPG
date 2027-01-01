@@ -49,7 +49,8 @@ character save, a region file, the world items file and the world's memory is a 
   mask) and coverage, now and as generation stood it. `getEditDay` answers when a cell was last changed, which melting
   counts from. Prints in snow are never saved.
 - **World memory.** What play changes laid over what code derives, kept once per planet: the day a being that never
-  fell falls on, the day a possession never taken was taken on (a shop's sold good is kept as one, by its good's
+  fell falls on, the day a possession never taken was taken on, a
+  filling's renewed thing with the day it is back (`WorldItemStruct.renewDay`, its record dropped then) (a shop's sold good is kept as one, by its good's
   identity), the day a thing a household lacked was brought to it (`getGivenDay`), what a till gained or gave and the
   day it is filled again (`getTillChange`, `recordTill`), the wrongs known of (`getCrimes`, only the law pipeline
   reads or changes them), the bodies lying about (`keepRemains` as a chunk leaves, `noteRemains` for those still in
@@ -71,7 +72,8 @@ its last day, unread until its chunk is there).
 `PlayerRestoreBranch` applies a save only when it holds everything `PlayerSaveBranch` writes; one that lacks a part is
 logged and skipped whole. `known_names` holds the identities of everybody who told the character their name, and each
 notebook entry the asker's `title` beside its name. Food and drink at work are kept as the item's name and how long
-ago it was had (`servings`).
+ago it was had (`servings`). `bookmarks` holds, for every book left part way, its name, section and character
+(`BookmarkArpgBranch`), and `SAVE_FORMAT` is 4 since.
 
 ## Stale saves
 

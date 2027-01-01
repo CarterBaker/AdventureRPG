@@ -183,7 +183,9 @@ Builder`.
   and the salts a life, size and build are drawn with.
 - **Tenures, Households, Places Backstories And Stays, Roaming, Days, Possessions.** As `Population.md` describes:
   the lengths, chances, counts and salts each is drawn with, the bonds a family makes, the four waves of a roamer's
-  sway, and the tags and roles a possession serves when it names none.
+  sway, and the tags and roles a possession serves when it names none. Furniture a household keeps is filled
+  by `NpcPossessionBranch` as it is set there, as its place is marked or its possession's `"filling"` says
+  (`FurnishingPipeline.md`).
 - **Trips.** The days of a period, how many homes send somebody, streams of travellers a town, towns away at most, how
   near a road one is met, crossings kept, homes looked at a frame, and the salts each is drawn with. The kinds of trip
   are `assets/trips/`, loaded by `TripManager` (`tripmanager/`, `trip/`), created after the schedules and shops it

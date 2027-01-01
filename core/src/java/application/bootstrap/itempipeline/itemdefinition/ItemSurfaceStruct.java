@@ -1,5 +1,7 @@
 package application.bootstrap.itempipeline.itemdefinition;
 
+import application.bootstrap.itempipeline.ItemSetting;
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.vectors.Vector3Int;
 
@@ -7,8 +9,9 @@ public class ItemSurfaceStruct extends StructPackage {
 
     /*
      * The empty room over one top or board of a piece of furniture, in its model's own sub-voxels: the corner it
-     * starts at, whose height is the first cell clear of the board, and how far it reaches. A shop sets its goods out
-     * in it.
+     * starts at, whose height is the first cell clear of the board, and how far it reaches, the kind of place it is,
+     * as a board or a seat, which decides what a filling lays there, and whether a shop sets its goods out in it.
+     * Whatever is bound with a spine stands on end on a board.
      */
 
     // Box
@@ -19,9 +22,14 @@ public class ItemSurfaceStruct extends StructPackage {
     private final int sizeY;
     private final int sizeZ;
 
+    // Kind
+    private final String kind;
+    private final boolean board;
+    private final boolean goods;
+
     // Constructor \\
 
-    public ItemSurfaceStruct(Vector3Int offset, Vector3Int size) {
+    public ItemSurfaceStruct(Vector3Int offset, Vector3Int size, String kind, boolean goods) {
 
         // Box
         this.minX = offset.x;
@@ -30,6 +38,11 @@ public class ItemSurfaceStruct extends StructPackage {
         this.sizeX = size.x;
         this.sizeY = size.y;
         this.sizeZ = size.z;
+
+        // Kind
+        this.kind = kind;
+        this.board = kind.equals(ItemSetting.ITEM_SURFACE_KIND_BOARD);
+        this.goods = goods;
     }
 
     // Accessible \\
@@ -56,5 +69,33 @@ public class ItemSurfaceStruct extends StructPackage {
 
     public int getSizeZ() {
         return sizeZ;
+    }
+
+    public int getSize(int axis) {
+
+        if (axis == EngineSetting.AXIS_X)
+            return sizeX;
+
+        return axis == EngineSetting.AXIS_Y ? sizeY : sizeZ;
+    }
+
+    public int getLengthAxis() {
+        return sizeX >= sizeZ ? EngineSetting.AXIS_X : EngineSetting.AXIS_Z;
+    }
+
+    public int getDepthAxis() {
+        return sizeX >= sizeZ ? EngineSetting.AXIS_Z : EngineSetting.AXIS_X;
+    }
+
+    public String getKind() {
+        return kind;
+    }
+
+    public boolean isBoard() {
+        return board;
+    }
+
+    public boolean holdsGoods() {
+        return goods;
     }
 }

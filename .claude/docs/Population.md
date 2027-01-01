@@ -47,7 +47,10 @@ applies in full.
   tenure before for an heir. Those who leave home live in fixed stays of `NPC_STAY_YEARS` from the day they left
   (`NpcStayBranch`). Who stays at a place is asked of every home about it, so `NpcGuestBranch` keeps that turned round:
   each home is surveyed once, a few a frame, and again only on the day something in it changes.
+  A stay's place is drawn evenly among all of its kind within reach, so no home fills up while the next stands empty.
   A spot set by hand holds one being per tenure the same way.
+- **Students** (`assets/livings/Student`). Some who leave home between 16 and 26 live in a hall of the university near
+  their home, and go to its classes. Professors are the heads of homes in the same building (`CoursePipeline.md`).
 - **People who roam** (`NpcRoamBranch`). Each roaming living is an even spread of points over the whole world. Time
   carries every point along one smooth way (a drift whose heading turns slowly, plus gentle waves), and that way can
   be run backwards exactly, so "who is here now?" is answered by running the place back to where its points started:

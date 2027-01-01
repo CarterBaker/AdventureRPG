@@ -585,6 +585,14 @@ class NpcHouseholdBranch extends BranchPackage {
         return npcPlaceBranch.getPlaces().getKind(place) == NpcPlaceKind.HOME && !isVacant(place, day);
     }
 
+    boolean isKept(int place, double day) {
+
+        NpcTenureStruct npcTenureStruct = resolveTenure(place, resolveTenureIndex(place, day));
+
+        return !npcTenureStruct.isVacant() && npcTenureStruct.getStart() <= day
+                && day < npcTenureStruct.getKeeperDeathDay();
+    }
+
     boolean isVacant(int place, double day) {
 
         int index = resolveTenureIndex(place, day);
@@ -661,9 +669,9 @@ class NpcHouseholdBranch extends BranchPackage {
     private static int resolveCapacity(NpcPlaceKind kind, int rooms) {
         return switch (kind) {
             case HOME -> EntitySetting.NPC_HOUSEHOLD_MAX;
-            case INN -> rooms;
+            case INN, HALL -> rooms;
             case COMMONS -> EntitySetting.NPC_COMMONS_MAX;
-            case SITE -> 0;
+            case CLASS, SITE -> 0;
         };
     }
 

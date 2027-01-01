@@ -10,8 +10,8 @@ public enum NpcHouseholdRole {
      * couple keeping it, and KIN a grown brother or sister of the head who
      * has not yet left home. One who left the home it was born in lives
      * where its living takes it: a LODGER with another family, a GUEST in an
-     * inn's room, a VAGRANT at a commons without a roof of its own, or a
-     * SQUATTER in a home standing empty. A VISITOR lives elsewhere and is
+     * inn's room, a VAGRANT at a commons without a roof of its own, a
+     * SQUATTER in a home standing empty, or a STUDENT at a school. A VISITOR lives elsewhere and is
      * staying a few nights on a trip. A ROAMER keeps to no place at all: it is
      * wherever the living it roams has its way take it, or on the road between
      * two places on a trip.
@@ -27,6 +27,7 @@ public enum NpcHouseholdRole {
     GUEST,
     VAGRANT,
     SQUATTER,
+    STUDENT,
     VISITOR,
     ROAMER;
 

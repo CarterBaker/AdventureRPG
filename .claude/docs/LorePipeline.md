@@ -42,6 +42,7 @@ nothing written about it. What no data says (how haggling works, what a banishme
 - **How a thing is made** is known to a profession that learns the recipe's trade or starts with it. Anybody else
   names the trade and who would know ("Making it is smithing work, and a blacksmith would know how").
 - **Other worlds** are known to those the written lore `space` names under `professions`.
+- **Books people can read** are items, so they are known as any item is; what stands in them is not (`BookPipeline.md`).
 - **Written lore** is known to its `professions`, or to everybody when it names none.
 - **A child** knows nothing of any of it.
 - **What happened in the past** is known by intellect, and seldom (`HistoryPipeline.md`).

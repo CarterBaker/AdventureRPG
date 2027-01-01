@@ -7,6 +7,7 @@ import application.bootstrap.contentpipeline.ContentSetting;
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
+import application.bootstrap.furnishingpipeline.fillingmanager.FillingManager;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.furnishingpipeline.util.FurnishingArpgUtility;
 import application.bootstrap.geometrypipeline.GeometrySetting;
@@ -88,7 +89,9 @@ class ConstructBuilder extends BuilderPackage {
      * origin and the "chance" it is lived in, "household" the NPC whose family
      * makes its home there, "shops" the kinds of shop that household may keep in
      * it, one of them drawn for each that stands, "lodging" the rooms it lets to
-     * those who left their own homes, "commons" whether those without a roof
+     * those who left their own homes, "dwellings" the sets of rooms it is split into, each with the block it is "from"
+     * and the one it is "to", a "household" of its own, the "students" it lodges or, for a room a class is taught
+     * in, the number of the "teacher"'s dwelling, "commons" whether those without a roof
      * gather at it, and
      * "clear_terrain" whether the ground inside its footprint is carved away
      * before it is laid. Every block, biome, table, NPC and value is resolved and validated
@@ -123,6 +126,7 @@ class ConstructBuilder extends BuilderPackage {
     private ContentManager contentManager;
     private BiomeManager biomeManager;
     private FurnishingManager furnishingManager;
+    private FillingManager fillingManager;
     private LootTableManager lootTableManager;
     private NpcManager npcManager;
     private ShopManager shopManager;
@@ -206,6 +210,7 @@ class ConstructBuilder extends BuilderPackage {
         this.contentManager = get(ContentManager.class);
         this.biomeManager = get(BiomeManager.class);
         this.furnishingManager = get(FurnishingManager.class);
+        this.fillingManager = get(FillingManager.class);
         this.lootTableManager = get(LootTableManager.class);
         this.npcManager = get(NpcManager.class);
         this.shopManager = get(ShopManager.class);
@@ -294,7 +299,8 @@ class ConstructBuilder extends BuilderPackage {
 
         Direction3Vector front = parseFront(arpg, constructName);
         ObjectArrayList<FurnishingSlotStruct> furnishings = FurnishingArpgUtility.parseSlots(
-                arpg, WorldSetting.CONSTRUCT_KEY_FURNISHINGS, constructName, furnishingManager, lootTableManager);
+                arpg, WorldSetting.CONSTRUCT_KEY_FURNISHINGS, constructName, furnishingManager, lootTableManager,
+                fillingManager);
         ObjectArrayList<ConstructSpawnStruct> spawns = parseSpawns(arpg, constructName);
 
         if (ArpgUtility.hasObject(arpg, WorldSetting.CONSTRUCT_KEY_DRAWING))
@@ -802,7 +808,8 @@ class ConstructBuilder extends BuilderPackage {
             ObjectArrayList<ConstructSpawnStruct> spawns) {
 
         furnishings.addAll(FurnishingArpgUtility.parseSlots(
-                partArpg, WorldSetting.CONSTRUCT_KEY_FURNISHINGS, constructName, furnishingManager, lootTableManager));
+                partArpg, WorldSetting.CONSTRUCT_KEY_FURNISHINGS, constructName, furnishingManager, lootTableManager,
+                fillingManager));
         spawns.addAll(parseSpawns(partArpg, constructName));
     }
 
@@ -1437,8 +1444,8 @@ class ConstructBuilder extends BuilderPackage {
 
             requireFloor(constructName, 0, householdNpcID, floorCellX.size());
             return new ConstructDwellingStruct[] { new ConstructDwellingStruct(
-                    0, householdNpcID, WorldSetting.CONSTRUCT_DWELLING_MIN, WorldSetting.CONSTRUCT_DWELLING_END, 0,
-                    floorCellX.size(), sortSpareCells(0, floorCellX.size())) };
+                    0, householdNpcID, 0, WorldSetting.CONSTRUCT_TEACHER_NONE, WorldSetting.CONSTRUCT_DWELLING_MIN,
+                    WorldSetting.CONSTRUCT_DWELLING_END, 0, floorCellX.size(), sortSpareCells(0, floorCellX.size())) };
         }
 
         ArpgArrayStruct dwellingsArpg = arpg.getAsArray(WorldSetting.CONSTRUCT_KEY_DWELLINGS);
@@ -1461,11 +1468,26 @@ class ConstructBuilder extends BuilderPackage {
 
             requireFloor(constructName, i, npcID, end - sorted);
             dwellings[i] = new ConstructDwellingStruct(
-                    i, npcID, from, to, sorted, end - sorted, sortSpareCells(sorted, end));
+                    i, npcID,
+                    ArpgUtility.getInt(dwellingArpg, WorldSetting.CONSTRUCT_KEY_STUDENTS, 0),
+                    resolveTeacher(dwellingArpg, constructName, dwellings.length), from, to, sorted, end - sorted,
+                    sortSpareCells(sorted, end));
             sorted = end;
         }
 
         return dwellings;
+    }
+
+    private int resolveTeacher(ArpgObjectStruct dwellingArpg, String constructName, int dwellingCount) {
+
+        int teacherNumber = ArpgUtility.getInt(
+                dwellingArpg, WorldSetting.CONSTRUCT_KEY_TEACHER, WorldSetting.CONSTRUCT_TEACHER_NONE);
+
+        if (teacherNumber < 0 || teacherNumber >= dwellingCount)
+            throwException("Construct \"" + constructName + "\" has a class taught from dwelling " + teacherNumber
+                    + " — it has only " + dwellingCount + ".");
+
+        return teacherNumber;
     }
 
     private short parseHousehold(ArpgObjectStruct arpg, short fallbackNpcID) {

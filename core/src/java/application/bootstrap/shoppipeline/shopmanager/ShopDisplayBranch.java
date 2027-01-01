@@ -34,12 +34,12 @@ class ShopDisplayBranch extends BranchPackage {
 
     /*
      * Where a shop's goods stand, for ShopManager. Every piece of furniture in the building whose item names surfaces
-     * is a shelf, whoever put it there, and the goods are set along the surfaces in the order of the stock, each in the
-     * first that still has room for it. A good stands upright, or lies the way it is lowest when it is much taller than
-     * it is wide, turned to fit the board. The room a sold good had is left empty, so what is left never moves. A good
-     * no surface has room for is kept in the back, sold only from the keeper's list. standLost() stands again whatever
-     * went with a part of the world that left it and came back. The goods are put away and set out
-     * again only while nobody sees, and whatever the shop owned that a customer set down elsewhere goes with them.
+     * for goods is a shelf, whoever put it there, and the goods are set along the surfaces in the order of the stock,
+     * each in the first that still has room for it. A good stands upright, or lies the way it is lowest when it is much
+     * taller than it is wide, turned to fit the board. The room a sold good had is left empty, so what is left never
+     * moves. A good no surface has room for is kept in the back, sold only from the keeper's list. standLost() stands
+     * again whatever went with a part of the world that left it and came back. The goods are put away and set out again
+     * only while nobody sees, and whatever the shop owned that a customer set down elsewhere goes with them.
      */
 
     // Internal
@@ -58,7 +58,8 @@ class ShopDisplayBranch extends BranchPackage {
     private ObjectArrayList<WorldItemInstance> itemScratch;
     private WorldItemPlacementStruct worldItemPlacementStruct;
     private int[] corner;
-    private int[] extent;
+    private int[] boxMin;
+    private int[] boxSize;
     private int orientation;
 
     // Internal \\
@@ -75,7 +76,8 @@ class ShopDisplayBranch extends BranchPackage {
         this.itemScratch = new ObjectArrayList<>();
         this.worldItemPlacementStruct = new WorldItemPlacementStruct();
         this.corner = new int[EngineSetting.AXIS_COUNT];
-        this.extent = new int[EngineSetting.AXIS_COUNT];
+        this.boxMin = new int[EngineSetting.AXIS_COUNT];
+        this.boxSize = new int[EngineSetting.AXIS_COUNT];
     }
 
     @Override
@@ -151,10 +153,10 @@ class ShopDisplayBranch extends BranchPackage {
     private boolean arrange(ItemShapeStruct itemShapeStruct, int surface) {
 
         int upright = WorldSetting.DEFAULT_BLOCK_ORIENTATION;
-        int height = getExtent(itemShapeStruct, upright, EngineSetting.AXIS_Y);
+        int height = itemRotationBufferSystem.getShapeExtent(itemShapeStruct, upright, EngineSetting.AXIS_Y);
         int width = Math.max(
-                getExtent(itemShapeStruct, upright, EngineSetting.AXIS_X),
-                getExtent(itemShapeStruct, upright, EngineSetting.AXIS_Z));
+                itemRotationBufferSystem.getShapeExtent(itemShapeStruct, upright, EngineSetting.AXIS_X),
+                itemRotationBufferSystem.getShapeExtent(itemShapeStruct, upright, EngineSetting.AXIS_Z));
 
         if (height <= width * ShopSetting.SHOP_DISPLAY_LEAN_RATIO)
             for (int spin = 0; spin < WorldSetting.CONSTRUCT_ORIENTATION_SPIN_COUNT; spin++)
@@ -165,8 +167,8 @@ class ShopDisplayBranch extends BranchPackage {
 
         for (int turned = 0; turned < WorldSetting.ENCODED_ORIENTATION_COUNT; turned++)
             if (fitsSurface(itemShapeStruct, surface, turned) && (lowest == EngineSetting.INDEX_NOT_FOUND
-                    || getExtent(itemShapeStruct, turned, EngineSetting.AXIS_Y)
-                            < getExtent(itemShapeStruct, lowest, EngineSetting.AXIS_Y)))
+                    || itemRotationBufferSystem.getShapeExtent(itemShapeStruct, turned, EngineSetting.AXIS_Y)
+                            < itemRotationBufferSystem.getShapeExtent(itemShapeStruct, lowest, EngineSetting.AXIS_Y)))
                 lowest = turned;
 
         return lowest != EngineSetting.INDEX_NOT_FOUND && arrange(itemShapeStruct, surface, lowest);
@@ -183,7 +185,7 @@ class ShopDisplayBranch extends BranchPackage {
         for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
 
             int room = boxes.getInt(base + EngineSetting.AXIS_COUNT + axis);
-            int inset = (room - getExtent(itemShapeStruct, turned, axis)) >> 1;
+            int inset = (room - itemRotationBufferSystem.getShapeExtent(itemShapeStruct, turned, axis)) >> 1;
 
             if (axis == lengthAxis)
                 inset = usedLengths.getInt(surface);
@@ -196,7 +198,8 @@ class ShopDisplayBranch extends BranchPackage {
 
         this.orientation = turned;
         usedLengths.set(surface, usedLengths.getInt(surface)
-                + getExtent(itemShapeStruct, turned, lengthAxis) + ShopSetting.SHOP_DISPLAY_GAP_SUB_VOXELS);
+                + itemRotationBufferSystem.getShapeExtent(itemShapeStruct, turned, lengthAxis)
+                + ShopSetting.SHOP_DISPLAY_GAP_SUB_VOXELS);
 
         return true;
     }
@@ -208,18 +211,13 @@ class ShopDisplayBranch extends BranchPackage {
 
         for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
 
-            int used = axis == lengthAxis ? usedLengths.getInt(surface) : 0;
+            int room = boxes.getInt(base + axis) - (axis == lengthAxis ? usedLengths.getInt(surface) : 0);
 
-            if (used + getExtent(itemShapeStruct, turned, axis) > boxes.getInt(base + axis))
+            if (itemRotationBufferSystem.getShapeExtent(itemShapeStruct, turned, axis) > room)
                 return false;
         }
 
         return true;
-    }
-
-    private int getExtent(ItemShapeStruct itemShapeStruct, int turned, int axis) {
-        return itemRotationBufferSystem.getShapeMax(itemShapeStruct, turned, axis)
-                - itemRotationBufferSystem.getShapeMin(itemShapeStruct, turned, axis) + 1;
     }
 
     private int resolveLengthAxis(int surface) {
@@ -279,29 +277,22 @@ class ShopDisplayBranch extends BranchPackage {
         corner[EngineSetting.AXIS_Z] =
                 Coordinate4Long.unpackZ(packedPosition) + Coordinate2Long.unpackY(delta) * chunkSubVoxels;
 
-        for (int i = 0; i < surfaces.size(); i++) {
-            writeSurface(surfaces.get(i), Coordinate4Long.unpackW(packedPosition));
-            usedLengths.add(0);
-        }
+        for (int i = 0; i < surfaces.size(); i++)
+            if (surfaces.get(i).holdsGoods())
+                writeSurface(surfaces.get(i), Coordinate4Long.unpackW(packedPosition));
     }
 
     private void writeSurface(ItemSurfaceStruct itemSurfaceStruct, int shelfOrientation) {
 
-        for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
-
-            int first = itemRotationBufferSystem.rotateCell(shelfOrientation, axis, itemSurfaceStruct.getMinX(),
-                    itemSurfaceStruct.getMinY(), itemSurfaceStruct.getMinZ());
-            int last = itemRotationBufferSystem.rotateCell(shelfOrientation, axis,
-                    itemSurfaceStruct.getMinX() + itemSurfaceStruct.getSizeX() - 1,
-                    itemSurfaceStruct.getMinY() + itemSurfaceStruct.getSizeY() - 1,
-                    itemSurfaceStruct.getMinZ() + itemSurfaceStruct.getSizeZ() - 1);
-
-            boxes.add(corner[axis] + Math.min(first, last));
-            extent[axis] = Math.abs(last - first) + 1;
-        }
+        itemRotationBufferSystem.resolveSurface(itemSurfaceStruct, shelfOrientation, corner, boxMin, boxSize);
 
         for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++)
-            boxes.add(extent[axis]);
+            boxes.add(boxMin[axis]);
+
+        for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++)
+            boxes.add(boxSize[axis]);
+
+        usedLengths.add(0);
     }
 
     // Put Away \\

@@ -76,6 +76,11 @@ All stay Structs because the chain cannot hold them: the parsed records a menu f
 
 ## Traps
 
+- **Long text is set once, then drawn from its lines.** `TypesetUtility.flow` breaks a marked text (`BookPipeline.md`)
+  into the lines and pages of a `TextFlowStruct`; `ElementInstance` shows two of its pages. Set it again only when the
+  text or the page's size changes.
+- **A font may name an italic file**, rasterized into the same atlas. The atlas holds one channel, so a font's shader
+  reads coverage from red.
 - **A workshop station opens as a chest too**, with the crafting panel (`menus/workshop/`) where a second list would be;
   `InventoryBranch.moveTo` follows the piece to another station, and `InventoryWorkBranch` turns rubbing into strokes.
 - **The inventory opens a body as it opens a chest.** `InventorySessionInstance` holds the `RemainsInstance`; closing or

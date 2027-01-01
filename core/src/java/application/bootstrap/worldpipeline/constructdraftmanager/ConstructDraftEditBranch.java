@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.constructdraftmanager;
 import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.craftingmanager.CraftingManager;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
+import application.bootstrap.furnishingpipeline.FurnishingSetting;
 import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructRoofKind;
@@ -161,6 +162,8 @@ class ConstructDraftEditBranch extends BranchPackage {
                     : paintRoof(constructDraftSessionInstance, constructDraftStoreyStruct, cell);
             case FURNITURE -> erasing ? removeFurniture(constructDraftStoreyStruct, cell)
                     : placeFurniture(constructDraftSessionInstance, constructDraftStoreyStruct, cell);
+            case FILL -> markFilling(constructDraftStoreyStruct, cell, erasing ? FurnishingSetting.FILLING_NAME_NONE
+                    : constructDraftManager.getFillingName(constructDraftSessionInstance.getFillingIndex()));
             default -> paintLayer(constructDraftStoreyStruct.getLayer(
                     constructDraftSessionInstance.getTool().getLayer()), cell,
                     resolveData(constructDraftSessionInstance), erasing);
@@ -223,7 +226,8 @@ class ConstructDraftEditBranch extends BranchPackage {
         constructDraftStoreyStruct.getFurniture().add(new ConstructDraftFurnitureStruct(
                 constructDraftManager.getFurnishingName(constructDraftSessionInstance.getFurnitureIndex()), cell,
                 constructDraftSessionInstance.getSpin(),
-                WorldSetting.CONSTRUCT_DRAFT_DEFAULT_CHANCE, LootSetting.LOOT_TABLE_NAME_NONE));
+                WorldSetting.CONSTRUCT_DRAFT_DEFAULT_CHANCE, LootSetting.LOOT_TABLE_NAME_NONE,
+                FurnishingSetting.FILLING_NAME_NONE));
 
         return true;
     }
@@ -240,6 +244,29 @@ class ConstructDraftEditBranch extends BranchPackage {
         return true;
     }
 
+    private static boolean markFilling(
+            ConstructDraftStoreyStruct constructDraftStoreyStruct,
+            int cell,
+            String fillingName) {
+
+        int index = constructDraftStoreyStruct.findFurniture(cell);
+
+        if (index == EngineSetting.INDEX_NOT_FOUND)
+            return false;
+
+        ConstructDraftFurnitureStruct constructDraftFurnitureStruct =
+                constructDraftStoreyStruct.getFurniture().get(index);
+
+        if (constructDraftFurnitureStruct.getFillingName().equals(fillingName))
+            return false;
+
+        constructDraftStoreyStruct.getFurniture().set(index, new ConstructDraftFurnitureStruct(
+                constructDraftFurnitureStruct.getFurnishingName(), cell, constructDraftFurnitureStruct.getSpin(),
+                constructDraftFurnitureStruct.getChance(), constructDraftFurnitureStruct.getLootName(), fillingName));
+
+        return true;
+    }
+
     // Inspect \\
 
     String findProblem(ConstructDraftSessionInstance constructDraftSessionInstance, int cell) {
@@ -252,8 +279,14 @@ class ConstructDraftEditBranch extends BranchPackage {
 
         String locked = findLockProblem(constructDraftSessionInstance, toolUnlockNames[tool.ordinal()]);
 
-        if (!locked.isEmpty() || tool != ConstructDraftTool.FURNITURE)
+        if (!locked.isEmpty())
             return locked;
+
+        if (tool == ConstructDraftTool.FILL)
+            return findFillProblem(constructDraftSessionInstance, cell);
+
+        if (tool != ConstructDraftTool.FURNITURE)
+            return CraftingSetting.DRAFTING_PROBLEM_NONE;
 
         if (constructDraftManager.getFurnitureCount() == 0)
             return WorldSetting.CONSTRUCT_DRAFT_PROBLEM_NO_FURNITURE;
@@ -263,6 +296,16 @@ class ConstructDraftEditBranch extends BranchPackage {
 
         return findLockProblem(constructDraftSessionInstance, WorldSetting.CONSTRUCT_DRAFT_UNLOCK_FURNITURE
                 + constructDraftManager.getFurnishingName(constructDraftSessionInstance.getFurnitureIndex()));
+    }
+
+    private String findFillProblem(ConstructDraftSessionInstance constructDraftSessionInstance, int cell) {
+
+        if (constructDraftManager.getFillingCount() == 0)
+            return WorldSetting.CONSTRUCT_DRAFT_PROBLEM_NO_FILLING;
+
+        return constructDraftSessionInstance.getDrawnStorey().findFurniture(cell) == EngineSetting.INDEX_NOT_FOUND
+                ? WorldSetting.CONSTRUCT_DRAFT_PROBLEM_NOTHING_TO_FILL
+                : CraftingSetting.DRAFTING_PROBLEM_NONE;
     }
 
     private String findLockProblem(ConstructDraftSessionInstance constructDraftSessionInstance, String unlockName) {
@@ -354,6 +397,7 @@ class ConstructDraftEditBranch extends BranchPackage {
             case ROOF -> stepRoofKind(constructDraftSessionInstance, step);
             case FURNITURE -> stepFurniture(constructDraftSessionInstance, step);
             case WEAR -> stepWear(constructDraftSessionInstance, step);
+            case FILL -> stepFilling(constructDraftSessionInstance, step);
             default -> {
             }
         }
@@ -383,6 +427,15 @@ class ConstructDraftEditBranch extends BranchPackage {
         if (count > 0)
             constructDraftSessionInstance.setFurnitureIndex(
                     Math.floorMod(constructDraftSessionInstance.getFurnitureIndex() + step, count));
+    }
+
+    private void stepFilling(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+
+        int count = constructDraftManager.getFillingCount();
+
+        if (count > 0)
+            constructDraftSessionInstance.setFillingIndex(
+                    Math.floorMod(constructDraftSessionInstance.getFillingIndex() + step, count));
     }
 
     // Naming \\

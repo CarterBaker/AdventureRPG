@@ -31,7 +31,8 @@ public enum DialogueMatter {
      * weather is. KNOWS holds when the speaker asked about something of the world that the one replying knows of,
      * PARTLY when it knows of it but not what was asked, UNTAUGHT when it knows nothing of what was asked about,
      * HALF_KNOWN when it only half remembers, HEARSAY when it has only heard talk of it, and GUARDED when it knows but
-     * would not tell the speaker.
+     * would not tell the speaker. TEACHES holds when the one replying teaches a class, and with it PROVEN when the
+     * speaker knows all that is taught there, OWNED when the speaker is enrolled and DEAR when it cannot pay.
      */
 
     TRADE,
@@ -96,7 +97,8 @@ public enum DialogueMatter {
     UNTAUGHT,
     HALF_KNOWN,
     HEARSAY,
-    GUARDED;
+    GUARDED,
+    TEACHES;
 
     // Values
     public static final DialogueMatter[] VALUES = values();

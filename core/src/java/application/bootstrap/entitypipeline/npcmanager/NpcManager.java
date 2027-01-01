@@ -17,6 +17,7 @@ import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.npc.NpcChatStruct;
 import application.bootstrap.entitypipeline.npc.NpcHandle;
+import application.bootstrap.entitypipeline.npc.NpcHouseholdRole;
 import application.bootstrap.entitypipeline.npc.NpcHouseholdStruct;
 import application.bootstrap.entitypipeline.npc.NpcLineageStruct;
 import application.bootstrap.entitypipeline.npc.NpcMind;
@@ -120,7 +121,8 @@ public class NpcManager extends ManagerPackage {
      * NpcKeeperBranch, trading with whoever spoke, one that keeps the peace, through NpcWardenBranch, settling what
      * they are charged with, one in need, through NpcNeedBranch, asking and being helped, one of standing, through
      * NpcRankBranch, raising whoever spoke, and one who keeps a shop or rules a seat, through NpcHoldingBranch, selling
-     * it and handing over its takings; brief() writes what stands between the two and, through NpcMomentBranch, the
+     * it and handing over its takings, and one who teaches, through NpcClassBranch, taking whoever spoke into its
+     * class; brief() writes what stands between the two and, through NpcMomentBranch, the
      * moment itself into a talk first. Residents also talk among themselves through NpcChatBranch, each line held as
      * the player's talk is, and call out through NpcSpeechBranch — greeting a player they see, crying out when struck —
      * every such line hung over the speaker's head for a while, read through getSpeeches(). A resident brought to no
@@ -188,6 +190,7 @@ public class NpcManager extends ManagerPackage {
     private NpcMomentBranch npcMomentBranch;
     private NpcSituationBranch npcSituationBranch;
     private NpcHoldingBranch npcHoldingBranch;
+    private NpcClassBranch npcClassBranch;
 
     // Palette
     private Object2IntOpenHashMap<String> npcName2NpcID;
@@ -283,6 +286,7 @@ public class NpcManager extends ManagerPackage {
         this.npcMomentBranch = create(NpcMomentBranch.class);
         this.npcSituationBranch = create(NpcSituationBranch.class);
         this.npcHoldingBranch = create(NpcHoldingBranch.class);
+        this.npcClassBranch = create(NpcClassBranch.class);
 
         // Systems
         create(NpcRenderSystem.class);
@@ -401,6 +405,7 @@ public class NpcManager extends ManagerPackage {
         npcSpeechBranch.advance(deltaTime);
         npcChatBranch.advance(deltaTime);
         npcInquestBranch.advance(deltaTime);
+        npcClassBranch.advance(playerScratch, deltaTime);
         npcEncounterBranch.advance(playerScratch);
 
         npcTripBranch.advance();
@@ -1632,6 +1637,7 @@ public class NpcManager extends ManagerPackage {
         npcRankBranch.brief(resident, entityInstance, dialogueExchangeInstance);
         npcLandBranch.brief(resident, dialogueExchangeInstance.getMatters());
         npcHoldingBranch.brief(resident, entityInstance, dialogueExchangeInstance.getMatters());
+        npcClassBranch.brief(resident, entityInstance, dialogueExchangeInstance.getMatters());
         loreHearerStruct.set(
                 residentEntityInstance.getConductHandle().getIdentity(),
                 residentEntityInstance.getCareerHandle().getActiveProfessionID(),
@@ -1699,6 +1705,11 @@ public class NpcManager extends ManagerPackage {
             }
             case ENCOUNTER -> encounterManager.settle(
                     resident, npcTableStruct.getEntityInstance(resident), entityInstance, dialogueExchangeInstance);
+            case ENROL -> {
+                npcClassBranch.enrol(resident, entityInstance);
+
+                yield false;
+            }
         };
     }
 
@@ -1709,6 +1720,9 @@ public class NpcManager extends ManagerPackage {
         if (entityInstance.getDispositionHandle()
                 .knowsName(residentEntityInstance.getConductHandle().getIdentity()))
             return DialogueTextUtility.toName(residentEntityInstance.getDispositionHandle().getName());
+
+        if (npcTableStruct.getRole(resident) == NpcHouseholdRole.STUDENT)
+            return EntitySetting.NPC_CALLED_STUDENT;
 
         return npcTableStruct.isYoung(resident)
                 ? EntitySetting.NPC_CALLED_YOUNG

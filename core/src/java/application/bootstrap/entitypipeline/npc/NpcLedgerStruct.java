@@ -4,8 +4,10 @@ import java.util.Arrays;
 
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
+import application.bootstrap.furnishingpipeline.FurnishingSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class NpcLedgerStruct extends StructPackage {
 
@@ -19,7 +21,8 @@ public class NpcLedgerStruct extends StructPackage {
      * Beside each, while the home is in the world: whether it was among the
      * things its house was last laid out with, the world item it stands as
      * (none while it does not) and last stood as, so a thing out in somebody's
-     * hand still has a place it belongs, the resident holding it in its hand
+     * hand still has a place it belongs, the filling of the place it stands at
+     * and what lies on it by that, the resident holding it in its hand
      * (none where unheld) and the members it serves by identity — the seats of
      * a bed, say. The derived part is kept while the home is in the same
      * tenure and made again for the next; the rest is let go with the home.
@@ -44,6 +47,10 @@ public class NpcLedgerStruct extends StructPackage {
     private WorldItemInstance[] stoodItems;
     private int[] holders;
 
+    // Filling
+    private short[] fillings;
+    private ObjectArrayList<WorldItemInstance>[] fills;
+
     // Seats
     private int[] seatStarts;
     private int[] seatCounts;
@@ -59,6 +66,7 @@ public class NpcLedgerStruct extends StructPackage {
         allocate(EntitySetting.NPC_HOUSEHOLD_MAX);
     }
 
+    @SuppressWarnings("unchecked")
     private void allocate(int capacity) {
 
         this.possessionIDs = possessionIDs == null ? new short[capacity] : Arrays.copyOf(possessionIDs, capacity);
@@ -72,6 +80,8 @@ public class NpcLedgerStruct extends StructPackage {
         this.stoodItems = stoodItems == null
                 ? new WorldItemInstance[capacity] : Arrays.copyOf(stoodItems, capacity);
         this.holders = holders == null ? new int[capacity] : Arrays.copyOf(holders, capacity);
+        this.fillings = fillings == null ? new short[capacity] : Arrays.copyOf(fillings, capacity);
+        this.fills = fills == null ? new ObjectArrayList[capacity] : Arrays.copyOf(fills, capacity);
         this.seatStarts = seatStarts == null ? new int[capacity] : Arrays.copyOf(seatStarts, capacity);
         this.seatCounts = seatCounts == null ? new int[capacity] : Arrays.copyOf(seatCounts, capacity);
     }
@@ -82,6 +92,7 @@ public class NpcLedgerStruct extends StructPackage {
 
         Arrays.fill(items, 0, count, null);
         Arrays.fill(stoodItems, 0, count, null);
+        Arrays.fill(fills, 0, count, null);
         this.tenure = tenure;
         this.count = 0;
         this.stood = false;
@@ -107,6 +118,8 @@ public class NpcLedgerStruct extends StructPackage {
             index--;
         }
 
+        fillings[index] = FurnishingSetting.FILLING_NONE;
+        fills[index] = null;
         possessionIDs[index] = possessionID;
         units[index] = unit;
         serials[index] = serial;
@@ -134,6 +147,8 @@ public class NpcLedgerStruct extends StructPackage {
 
     private void move(int from, int to) {
 
+        fillings[to] = fillings[from];
+        fills[to] = fills[from];
         possessionIDs[to] = possessionIDs[from];
         units[to] = units[from];
         serials[to] = serials[from];
@@ -220,6 +235,26 @@ public class NpcLedgerStruct extends StructPackage {
 
     public int getUnit(int entry) {
         return units[entry];
+    }
+
+    public void setFilling(int entry, short fillingID) {
+        fillings[entry] = fillingID;
+    }
+
+    public short getFilling(int entry) {
+        return fillings[entry];
+    }
+
+    public void addFill(int entry, WorldItemInstance worldItemInstance) {
+
+        if (fills[entry] == null)
+            fills[entry] = new ObjectArrayList<>();
+
+        fills[entry].add(worldItemInstance);
+    }
+
+    public ObjectArrayList<WorldItemInstance> getFills(int entry) {
+        return fills[entry];
     }
 
     public int getSerial(int entry) {

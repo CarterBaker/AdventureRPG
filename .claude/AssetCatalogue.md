@@ -1284,6 +1284,20 @@ One line per session that changed this file: the date, what was added or removed
   schemas `Constructs` (`dwellings`) and `Layouts` (`from_blocks`, `to_blocks`, `straight`).
 - 2027-01-01: Sea names. Removed `namings/places/sea/` `Bay`, `Calm`, `Firth`, `Floe`, `Sea`, `Strait` and `Trench`, which
   nothing used once the painted seas kept their own names.
+- 2027-01-01: Universities. New `courses/Courses`, the building `University` in `constructs/shared/` and
+  `constructs/desert/`, `npcs/Professor`, `schedules/Professor`, `livings/Student`, the activities `Attend`, `Study` and
+  `Teach`, and the schema `Courses`; students in `schedules/Villager` and `Shopkeeper`; a university in `layouts/City` and
+  `GridCity`; the profession, landmark, intent, quick replies and replies of a professor; the schemas `Activities`,
+  `Constructs`, `Livings`, `Phrases`, `QuickReplies`, `Replies`, `Schedules`, `Topics` and `Words`.
+- 2027-01-01: The books of the library (`assets/books/`) are real public domain works, not AI-made, and are not listed.
+  Made for them: the sprite `sprites/menus/book/Spread`, the menu `BookMenu`, the shop `Bookseller`, the item files
+  `items/books/`, the tables `furnishings/house/books/`; rewritten: `furnishings/house/Book`, `shops/GeneralStore`, the
+  `book` of `items/household/Household`, `needs/Needs`, the three `Shop` constructs, the schemas `Items` and `Shops`.
+- 2027-01-01: Furniture stands empty and the world fills it. Added the fillings, 18 book shapes, a couch, two pillows,
+  a mug, an inkwell, their items and furnishing tables and the Fillings schema; rewrote the bookshelf mesh (its books
+  are gone) and the book mesh, the furniture and household items, 28 constructs (marked places, a couch and a desk in
+  the Buergerhaus), five possessions (what they are filled with), the Structure Table menu (Fill) and the Items,
+  Constructs and Possessions schemas.
 
 ## Textures and Sprites (3092 files)
 
@@ -1327,6 +1341,10 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Sword`
 - `Title`
 - `ToolBar`
+
+### `assets/sprites/menus/book/`
+
+- `Spread`
 
 ### `assets/sprites/menus/character/`
 
@@ -3120,7 +3138,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (6143 files)
+## Data Files (6192 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -3150,11 +3168,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/activities/`
 
-`BreakStone.arpg`, `ChopWood.arpg`, `CollectPieces.arpg`, `Cook.arpg`, `CutThatch.arpg`, `Deathbed.arpg`, `Dig.arpg`,
-`DigClay.arpg`, `Drink.arpg`, `FellTimber.arpg`, `FetchMaterials.arpg`, `FetchWater.arpg`, `Gather.arpg`,
-`HawkWares.arpg`, `HireMender.arpg`, `KeepShop.arpg`, `Linger.arpg`, `MendBuilding.arpg`, `Play.arpg`,
-`PlayMusic.arpg`, `PlayWithToy.arpg`, `Potter.arpg`, `Read.arpg`, `RestByWay.arpg`, `SitAtHome.arpg`, `Sleep.arpg`,
-`SleepWithParents.arpg`, `Sweep.arpg`, `Tidy.arpg`, `Toil.arpg`, `Work.arpg`, `Write.arpg`
+`Attend.arpg`, `BreakStone.arpg`, `ChopWood.arpg`, `CollectPieces.arpg`, `Cook.arpg`, `CutThatch.arpg`, `Deathbed.arpg`,
+`Dig.arpg`, `DigClay.arpg`, `Drink.arpg`, `FellTimber.arpg`, `FetchMaterials.arpg`, `FetchWater.arpg`, `Gather.arpg`,
+`HawkWares.arpg`, `HireMender.arpg`, `KeepShop.arpg`, `Linger.arpg`, `MendBuilding.arpg`, `Play.arpg`, `PlayMusic.arpg`,
+`PlayWithToy.arpg`, `Potter.arpg`, `Read.arpg`, `RestByWay.arpg`, `SitAtHome.arpg`, `Sleep.arpg`,
+`SleepWithParents.arpg`, `Study.arpg`, `Sweep.arpg`, `Teach.arpg`, `Tidy.arpg`, `Toil.arpg`, `Work.arpg`, `Write.arpg`
 
 ### `assets/animations/humanoid/`
 
@@ -3818,7 +3836,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/constructs/desert/`
 
 `Chapel.arpg`, `CourtyardHouse.arpg`, `Farm.arpg`, `GreatTenement.arpg`, `House.arpg`, `Overpass.arpg`, `Shop.arpg`,
-`Smithy.arpg`, `TallHouse.arpg`, `Tavern.arpg`, `Tenement.arpg`, `Watchtower.arpg`, `Well.arpg`, `Windmill.arpg`
+`Smithy.arpg`, `TallHouse.arpg`, `Tavern.arpg`, `Tenement.arpg`, `University.arpg`, `Watchtower.arpg`, `Well.arpg`,
+`Windmill.arpg`
 
 ### `assets/constructs/fachwerk/`
 
@@ -3830,7 +3849,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/constructs/shared/`
 
-`Castle.arpg`, `Gatehouse.arpg`, `GreatTenement.arpg`, `Keep.arpg`, `TallHouse.arpg`, `Tenement.arpg`, `WallTower.arpg`
+`Castle.arpg`, `Gatehouse.arpg`, `GreatTenement.arpg`, `Keep.arpg`, `TallHouse.arpg`, `Tenement.arpg`,
+`University.arpg`, `WallTower.arpg`
 
 ### `assets/constructs/tudor/`
 
@@ -3874,6 +3894,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/contents/roots/`
 
 `Rootlets.arpg`, `Roots.arpg`
+
+### `assets/courses/`
+
+`Courses.arpg`
 
 ### `assets/coverings/grass/`
 
@@ -3970,6 +3994,14 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Fits.arpg`
 
+### `assets/fillings/house/`
+
+`Bookshelf.arpg`, `Couch.arpg`, `Desk.arpg`, `Dresser.arpg`, `Meal.arpg`, `Nightstand.arpg`
+
+### `assets/fillings/tavern/`
+
+`Drinks.arpg`
+
 ### `assets/furnishings/away/`
 
 `Fire.arpg`, `Pack.arpg`
@@ -3988,11 +4020,15 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/furnishings/house/`
 
-`Arms.arpg`, `Bench.arpg`, `Book.arpg`, `Bookshelf.arpg`, `Broom.arpg`, `Bucket.arpg`, `Chair.arpg`, `Cradle.arpg`,
-`Desk.arpg`, `Digging.arpg`, `Door.arpg`, `Dresser.arpg`, `Hammering.arpg`, `Hearth.arpg`, `Instrument.arpg`,
-`KitchenTable.arpg`, `Light.arpg`, `Mining.arpg`, `Nightstand.arpg`, `Pot.arpg`, `Purse.arpg`, `Rug.arpg`,
-`Shelf.arpg`, `Sideboard.arpg`, `SmallTable.arpg`, `Storage.arpg`, `Table.arpg`, `Toy.arpg`, `Wardrobe.arpg`,
-`Woodcutting.arpg`
+`Arms.arpg`, `Bench.arpg`, `Book.arpg`, `Bookshelf.arpg`, `Bowl.arpg`, `Broom.arpg`, `Bucket.arpg`, `Chair.arpg`,
+`Couch.arpg`, `Cradle.arpg`, `Desk.arpg`, `Digging.arpg`, `Door.arpg`, `Dresser.arpg`, `Food.arpg`, `Hammering.arpg`,
+`Hearth.arpg`, `Inkwell.arpg`, `Instrument.arpg`, `Keepsake.arpg`, `KitchenTable.arpg`, `Light.arpg`, `Mining.arpg`,
+`Mug.arpg`, `Nightstand.arpg`, `Paper.arpg`, `Pillow.arpg`, `Pot.arpg`, `Purse.arpg`, `Rug.arpg`, `Shelf.arpg`,
+`Sideboard.arpg`, `SmallTable.arpg`, `Storage.arpg`, `Table.arpg`, `Toy.arpg`, `Wardrobe.arpg`, `Woodcutting.arpg`
+
+### `assets/furnishings/house/books/`
+
+`Children.arpg`, `Devout.arpg`, `Poetry.arpg`, `Practical.arpg`, `Scholarly.arpg`, `Stories.arpg`
 
 ### `assets/furnishings/keep/`
 
@@ -4066,6 +4102,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/items/armor/`
 
 `Armor.arpg`
+
+### `assets/items/books/`
+
+One file for each author of a book (the items only; the texts are the real works).
 
 ### `assets/items/clothing/`
 
@@ -4146,8 +4186,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/livings/`
 
-`Adventurer.arpg`, `Drifter.arpg`, `InnGuest.arpg`, `Lodger.arpg`, `Outlaw.arpg`, `Peddler.arpg`,
-`RoughSleeper.arpg`, `Squatter.arpg`, `Wanderer.arpg`
+`Adventurer.arpg`, `Drifter.arpg`, `InnGuest.arpg`, `Lodger.arpg`, `Outlaw.arpg`, `Peddler.arpg`, `RoughSleeper.arpg`,
+`Squatter.arpg`, `Student.arpg`, `Wanderer.arpg`
 
 ### `assets/loottables/containers/`
 
@@ -4270,7 +4310,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/menus/`
 
-`BuildYard.arpg`, `Character.arpg`, `CharacterCreator.arpg`, `Dialogue.arpg`, `Easel.arpg`, `HUD.arpg`,
+`BookMenu.arpg`, `BuildYard.arpg`, `Character.arpg`, `CharacterCreator.arpg`, `Dialogue.arpg`, `Easel.arpg`, `HUD.arpg`,
 `Inventory.arpg`, `Launcher.arpg`, `MainMenu.arpg`, `NotebookMenu.arpg`, `PauseMenu.arpg`, `PhotoMode.arpg`,
 `Settings.arpg`, `Shipwright.arpg`, `ShopMenu.arpg`, `SongbookMenu.arpg`, `StructureBench.arpg`, `StructureTable.arpg`,
 `Workshop.arpg`
@@ -4353,7 +4393,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Armchair.arpg`, `Banner.arpg`, `Barrel.arpg`, `Bedroll.arpg`, `Bench.arpg`, `Berth.arpg`, `Bookshelf.arpg`,
 `CabinDoor.arpg`, `CabinDoorOpen.arpg`, `Candlestick.arpg`, `CaptainsBed.arpg`, `CaptainsChair.arpg`, `CargoCrate.arpg`,
-`CoatRack.arpg`, `Counter.arpg`, `CrewBunk.arpg`, `Cupboard.arpg`, `DiningTable.arpg`, `DoubleBed.arpg`,
+`CoatRack.arpg`, `Couch.arpg`, `Counter.arpg`, `CrewBunk.arpg`, `Cupboard.arpg`, `DiningTable.arpg`, `DoubleBed.arpg`,
 `DraftingTable.arpg`, `Dresser.arpg`, `Easel.arpg`, `Footstool.arpg`, `GalleyStove.arpg`, `GreatTable.arpg`,
 `Lantern.arpg`, `LongTable.arpg`, `MetalTable.arpg`, `MouldedChair.arpg`, `Nightstand.arpg`, `OakChair.arpg`,
 `OakDoor.arpg`, `OakDoorOpen.arpg`, `PanelLamp.arpg`, `Pew.arpg`, `RoundTable.arpg`, `Rug.arpg`, `ShopShelf.arpg`,
@@ -4362,7 +4402,15 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/mesh/items/household/`
 
-`Book.arpg`, `Broom.arpg`, `Bucket.arpg`, `CookingPot.arpg`, `Cradle.arpg`, `WoodenBowl.arpg`, `WoodenHorse.arpg`
+`Book.arpg`, `Broom.arpg`, `Bucket.arpg`, `CookingPot.arpg`, `Cradle.arpg`, `CrimsonPillow.arpg`, `Inkwell.arpg`,
+`LinenPillow.arpg`, `Mug.arpg`, `WoodenBowl.arpg`, `WoodenHorse.arpg`
+
+### `assets/mesh/items/household/books/`
+
+`MiddleCrimson.arpg`, `MiddleForest.arpg`, `MiddleLeather.arpg`, `MiddleLinen.arpg`, `MiddleNavy.arpg`,
+`MiddleUmber.arpg`, `ThickCrimson.arpg`, `ThickForest.arpg`, `ThickLeather.arpg`, `ThickLinen.arpg`, `ThickNavy.arpg`,
+`ThickUmber.arpg`, `ThinCrimson.arpg`, `ThinForest.arpg`, `ThinLeather.arpg`, `ThinLinen.arpg`, `ThinNavy.arpg`,
+`ThinUmber.arpg`
 
 ### `assets/mesh/items/instruments/`
 
@@ -4614,7 +4662,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Adventurer.arpg`, `Bandit.arpg`, `Blacksmith.arpg`, `Captain.arpg`, `Chancellor.arpg`, `Chief.arpg`, `Governor.arpg`,
 `Guard.arpg`, `Headman.arpg`, `HighPriest.arpg`, `King.arpg`, `Lord.arpg`, `Mayor.arpg`, `MerchantPrince.arpg`,
-`Miner.arpg`, `Peddler.arpg`, `Priest.arpg`, `Prior.arpg`, `Shopkeeper.arpg`, `Smuggler.arpg`, `Villager.arpg`
+`Miner.arpg`, `Peddler.arpg`, `Priest.arpg`, `Prior.arpg`, `Professor.arpg`, `Shopkeeper.arpg`, `Smuggler.arpg`,
+`Villager.arpg`
 
 ### `assets/particles/`
 
@@ -4788,7 +4837,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/schedules/`
 
-`FamilyGuest.arpg`, `Shopkeeper.arpg`, `Trader.arpg`, `Traveller.arpg`, `Villager.arpg`, `Wayfarer.arpg`
+`FamilyGuest.arpg`, `Professor.arpg`, `Shopkeeper.arpg`, `Trader.arpg`, `Traveller.arpg`, `Villager.arpg`,
+`Wayfarer.arpg`
 
 ### `assets/scenarios/`
 
@@ -4799,19 +4849,19 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `Activities.arpg`, `Animations.arpg`, `AnimationTrees.arpg`, `Architectures.arpg`, `Aspects.arpg`, `Atoms.arpg`,
 `Attributes.arpg`, `AwayLives.arpg`, `Behaviors.arpg`, `Biomes.arpg`, `Blocks.arpg`, `BodySlots.arpg`,
 `BoneControls.arpg`, `Brushes.arpg`, `BuildMaterials.arpg`, `Calendars.arpg`, `CaveBiomes.arpg`, `Clouds.arpg`,
-`Constructs.arpg`, `ConstructStages.arpg`, `Contents.arpg`, `Coverings.arpg`, `Crimes.arpg`, `DamageTypes.arpg`,
-`Deeds.arpg`, `Economies.arpg`, `Encounters.arpg`, `Entities.arpg`, `FBOs.arpg`, `Features.arpg`, `Fits.arpg`,
-`Furnishings.arpg`, `Genders.arpg`, `Governments.arpg`, `Guises.arpg`, `Heraldries.arpg`, `Histories.arpg`,
-`Instruments.arpg`, `Intents.arpg`, `ItemCategories.arpg`, `ItemPatterns.arpg`, `Items.arpg`, `Landmarks.arpg`,
-`Layouts.arpg`, `Livings.arpg`, `LootTables.arpg`, `Lores.arpg`, `Materials.arpg`, `Moods.arpg`, `Namings.arpg`,
-`Needs.arpg`, `NoteSets.arpg`, `Npcs.arpg`, `Particles.arpg`, `Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`,
-`Planets.arpg`, `Possessions.arpg`, `Professions.arpg`, `QuickReplies.arpg`, `Races.arpg`, `Ranks.arpg`, `Recipes.arpg`,
-`Relations.arpg`, `Replies.arpg`, `Rigs.arpg`, `Scenarios.arpg`, `Schedules.arpg`, `Seasons.arpg`, `Shaders.arpg`,
-`ShipStyles.arpg`, `Shipyards.arpg`, `Shops.arpg`, `Shortcuts.arpg`, `Skills.arpg`, `Snows.arpg`, `SocialClasses.arpg`,
-`Songs.arpg`, `SoundCues.arpg`, `Sounds.arpg`, `Species.arpg`, `Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`,
-`Substances.arpg`, `Talks.arpg`, `TextureAliases.arpg`, `Threads.arpg`, `Tiers.arpg`, `Tools.arpg`, `Topics.arpg`,
-`Trades.arpg`, `Traits.arpg`, `Transitions.arpg`, `Trees.arpg`, `Trips.arpg`, `UBOs.arpg`, `Universes.arpg`,
-`Vehicles.arpg`, `Verdicts.arpg`, `Weapons.arpg`, `Weathers.arpg`, `Words.arpg`, `Works.arpg`
+`Constructs.arpg`, `ConstructStages.arpg`, `Contents.arpg`, `Courses.arpg`, `Coverings.arpg`, `Crimes.arpg`,
+`DamageTypes.arpg`, `Deeds.arpg`, `Economies.arpg`, `Encounters.arpg`, `Entities.arpg`, `FBOs.arpg`, `Features.arpg`,
+`Fillings.arpg`, `Fits.arpg`, `Furnishings.arpg`, `Genders.arpg`, `Governments.arpg`, `Guises.arpg`, `Heraldries.arpg`,
+`Histories.arpg`, `Instruments.arpg`, `Intents.arpg`, `ItemCategories.arpg`, `ItemPatterns.arpg`, `Items.arpg`,
+`Landmarks.arpg`, `Layouts.arpg`, `Livings.arpg`, `LootTables.arpg`, `Lores.arpg`, `Materials.arpg`, `Moods.arpg`,
+`Namings.arpg`, `Needs.arpg`, `NoteSets.arpg`, `Npcs.arpg`, `Particles.arpg`, `Passes.arpg`, `PhotoFilters.arpg`,
+`Phrases.arpg`, `Planets.arpg`, `Possessions.arpg`, `Professions.arpg`, `QuickReplies.arpg`, `Races.arpg`, `Ranks.arpg`,
+`Recipes.arpg`, `Relations.arpg`, `Replies.arpg`, `Rigs.arpg`, `Scenarios.arpg`, `Schedules.arpg`, `Seasons.arpg`,
+`Shaders.arpg`, `ShipStyles.arpg`, `Shipyards.arpg`, `Shops.arpg`, `Shortcuts.arpg`, `Skills.arpg`, `Snows.arpg`,
+`SocialClasses.arpg`, `Songs.arpg`, `SoundCues.arpg`, `Sounds.arpg`, `Species.arpg`, `Sprites.arpg`, `Stamps.arpg`,
+`Stats.arpg`, `Substances.arpg`, `Talks.arpg`, `TextureAliases.arpg`, `Threads.arpg`, `Tiers.arpg`, `Tools.arpg`,
+`Topics.arpg`, `Trades.arpg`, `Traits.arpg`, `Transitions.arpg`, `Trees.arpg`, `Trips.arpg`, `UBOs.arpg`,
+`Universes.arpg`, `Vehicles.arpg`, `Verdicts.arpg`, `Weapons.arpg`, `Weathers.arpg`, `Words.arpg`, `Works.arpg`
 
 ### `assets/seasons/`
 
@@ -5025,7 +5075,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/shops/`
 
-`Draughtsman.arpg`, `Fence.arpg`, `GeneralStore.arpg`, `Luthier.arpg`, `Outfitter.arpg`, `Peddler.arpg`, `Seat.arpg`,
+`Bookseller.arpg`, `Draughtsman.arpg`, `Fence.arpg`, `GeneralStore.arpg`, `Luthier.arpg`, `Outfitter.arpg`, `Peddler.arpg`, `Seat.arpg`,
 `Smith.arpg`
 
 ### `assets/shortcuts/`

@@ -1,5 +1,6 @@
 package application.bootstrap.menupipeline.font;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.shaderpipeline.texture.TextureHandle;
 import engine.root.HandlePackage;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -8,8 +9,8 @@ public class FontHandle extends HandlePackage {
 
     /*
      * Immutable font definition owned by FontManager. Holds the TextureHandle for the rasterized glyph atlas, the atlas
-     * pixel size, and two per-glyph tables keyed by codepoint — metrics for layout, TextureHandle for UVs. Never
-     * mutated after bootstrap completes.
+     * pixel size, and two per-glyph tables keyed by codepoint — metrics for layout, TextureHandle for UVs — which
+     * hold the italic letters past FONT_ITALIC_GLYPHS. Never mutated after bootstrap completes.
      */
 
     // Identity
@@ -71,4 +72,9 @@ public class FontHandle extends HandlePackage {
         return glyphHandles.get(codepoint);
     }
 
+    public int resolveGlyph(int codepoint, boolean italic) {
+        return italic && glyphs.containsKey(codepoint + MenuSetting.FONT_ITALIC_GLYPHS)
+                ? codepoint + MenuSetting.FONT_ITALIC_GLYPHS
+                : codepoint;
+    }
 }
