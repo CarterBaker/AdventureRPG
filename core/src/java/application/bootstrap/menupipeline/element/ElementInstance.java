@@ -47,6 +47,11 @@ public class ElementInstance extends InstancePackage {
     private TextFlowStruct textFlowStruct;
     private int page;
 
+    // Turn
+    private PageTurnStruct pageTurnStruct;
+    private float maskInsetLeft;
+    private float maskInsetRight;
+
     // Color
     private MenuColorStruct overrideMenuColorStruct;
 
@@ -232,6 +237,16 @@ public class ElementInstance extends InstancePackage {
 
         this.textFlowStruct = textFlowStruct;
         this.page = page;
+    }
+
+    public void setPageTurn(PageTurnStruct pageTurnStruct) {
+        this.pageTurnStruct = pageTurnStruct;
+    }
+
+    public void setMaskInsets(float maskInsetLeft, float maskInsetRight) {
+
+        this.maskInsetLeft = maskInsetLeft;
+        this.maskInsetRight = maskInsetRight;
     }
 
     public void setCaret(int caret) {
@@ -675,6 +690,18 @@ public class ElementInstance extends InstancePackage {
 
     public String getText() {
         return textOverride != null ? textOverride : elementData.getText();
+    }
+
+    public PageTurnStruct getPageTurn() {
+        return pageTurnStruct;
+    }
+
+    public float getMaskInsetLeft() {
+        return maskInsetLeft;
+    }
+
+    public float getMaskInsetRight() {
+        return maskInsetRight;
     }
 
     public TextFlowStruct getTextFlow() {

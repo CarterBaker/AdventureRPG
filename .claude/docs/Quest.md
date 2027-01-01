@@ -8,8 +8,9 @@ The settled design (the owner agreed it on 2026-12-25). The code is in `QuestPip
 
 - **Nobody writes quests.** People ask for what they really are in need of, worked out from the world as it stands. A
   household without a bed wants a bed; a bandit on the road is a bandit who is there.
-- **No markers.** What the player was asked goes into a notebook in the person's own words. Nothing is drawn on a map
-  or over a head. People tell the way as anybody would: how many paces, which way, along the road, by which building.
+- **No markers.** What the player was asked goes into a journal in the person's own words, if the player has one.
+  Nothing is drawn on a map or over a head. People tell the way as anybody would: how many paces, which way, along the
+  road, by which building.
 - **The world does not wait.** Take too long and somebody else sees to it.
 - **It is a formula** (`Population.md`). Whether someone has a need is a draw by who it is over a stretch of days. Only
   what the player wrote down, and what it changed, is saved.
@@ -37,16 +38,28 @@ for days, and its whole household will take what was brought.
 
 ## The way
 
-- Ask anybody where the smithy, the chapel, the inn or the castle is, or somebody whose name is in the notebook, or the
-  outlaw everybody is looking for. Paces, eight directions, "along the road" when one road leads there, and the
+- Ask anybody where the smithy, the chapel, the inn or the castle is, or somebody who asked the player for something, or
+  the outlaw everybody is looking for. Paces, eight directions, "along the road" when one road leads there, and the
   building it stands beside.
 - Whoever asked and never gave their name is asked after by their trade: "where is the blacksmith" finds the one in the
-  notebook when no building answers to the word.
+  player's memory when no building answers to the word.
 - What there is to ask after is data (`assets/landmarks/`). Someone asked after a place that is not near does not know.
 
-## The notebook
+## The journal
 
-- Its own key (J). What was written last stands at the top: who asked and how long ago, then what they said.
+The owner's words: "if you do not have one you will not be able to remember quests in-game when you get them, so a
+player needs to remember physically what they need and where to go without a journal to write in. J does nothing with no
+journal in inventory." And: "after a conversation the game should give text new quest opportunity, press (button) to
+write in journal."
+
+- **A thing to own.** Nobody starts with one. Booksellers, general stores and peddlers sell it for a few coins.
+- After a talk in which somebody asked for something, a line says there is a new quest opportunity and which key (J)
+  writes it down. Without a journal the line says to remember it well, and the key does nothing.
+- J writes down whatever was asked since a day ago and opens the journal there. What is older is forgotten: ask again.
+- **What is written belongs to that journal.** Sell it or lose it and the notes go with it; a new one starts empty.
+- **Unwritten is not undone.** What was asked still stands, can be brought and is paid for.
+- It opens as a book like every other (`Books.md`), a page for each thing asked, the last at the front: who asked and
+  how long ago, then what they said.
 - Who asked is written by their trade until they have given their name, and by name from then on, old lines too.
-- What is over stands below in one line, either seen to or too late. The oldest of those are torn out.
-- It is saved with the character.
+- What is over says so under the words, either seen to or too late. The oldest of those are torn out.
+- It is saved with the character, and which journal each note stands in.

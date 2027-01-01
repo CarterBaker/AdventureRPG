@@ -16,8 +16,8 @@ and every player's notebook. The design is `Quest.md`. `.claude/CLAUDE.md` still
 
 Elsewhere: `NpcNeedBranch` (`entitypipeline/npcmanager/`) works out what a resident needs and writes it into a talk;
 `NpcWayBranch` tells the way and finds landmarks; `NpcPossessionBranch.findLack()` and `supply()` read and mend a
-household's ledger; `NotebookBranch` (`menupipeline/.../menus/notebook/`) is the page; `NotebookArpgBranch`
-(`savepipeline/savemanager/`) saves it.
+household's ledger; `NotebookBranch` (`menupipeline/.../menus/notebook/`) writes a journal out as a book, which
+`BookBranch` opens; `NotebookArpgBranch` (`savepipeline/savemanager/`) saves it.
 
 ## Who owns each operation
 
@@ -35,6 +35,10 @@ household's ledger; `NotebookBranch` (`menupipeline/.../menus/notebook/`) is the
   (`SaveManager.getGivenDay`), and `NpcPossessionBranch.walkUnit()` lays it over the formula.
 - **A fallen outlaw:** `NpcManager.fall()` calls `hearFall()`, which adds the stolen thing to what it drops, or marks
   the record `MET`.
+
+- **The journal:** a `NotebookInstance` holds everything asked, written down or not. `findJournal()` finds the item
+  (`journal` in its definition), `writeDown()` enters what was said within `QUEST_RECALLED_DAYS` in it, by the item's
+  `journalIdentity`, given when first written in. `takeHeard()` tells `HUDBranch` that there is something to write.
 
 ## Recipes
 

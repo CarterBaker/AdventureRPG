@@ -37,6 +37,7 @@ public final class QuestSetting {
 
     // Quest Manager
     public static final float QUEST_GIFT_REGARD_SCALE = 2f;
+    public static final double QUEST_RECALLED_DAYS = 1.0;
     public static final double QUEST_FORGOTTEN_DAYS = 30.0;
     public static final int QUEST_CLOSED_MAX = 40;
     public static final double QUEST_DAY_NEVER = Double.POSITIVE_INFINITY;

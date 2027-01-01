@@ -95,6 +95,9 @@ class ItemArpgBranch extends BranchPackage {
             itemArpg.add(SaveSetting.ITEM_ARPG_KEY_WORK,
                     buildWork(itemInstance.getWork(), itemInstance.getContainerInstance()));
 
+        if (itemInstance.getJournalIdentity() != ItemSetting.ITEM_JOURNAL_NONE)
+            itemArpg.addProperty(SaveSetting.ITEM_ARPG_KEY_JOURNAL, itemInstance.getJournalIdentity());
+
         return itemArpg;
     }
 
@@ -235,6 +238,9 @@ class ItemArpgBranch extends BranchPackage {
 
         if (itemInstance.hasContainer() && ArpgUtility.hasObject(itemArpg, SaveSetting.ITEM_ARPG_KEY_WORK))
             restoreWork(itemArpg.getAsObject(SaveSetting.ITEM_ARPG_KEY_WORK), itemInstance);
+
+        if (ArpgUtility.hasNumber(itemArpg, SaveSetting.ITEM_ARPG_KEY_JOURNAL))
+            itemInstance.setJournalIdentity(itemArpg.get(SaveSetting.ITEM_ARPG_KEY_JOURNAL).getAsLong());
 
         return itemInstance;
     }

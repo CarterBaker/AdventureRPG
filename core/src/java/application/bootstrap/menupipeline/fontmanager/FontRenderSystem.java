@@ -5,6 +5,7 @@ import application.bootstrap.geometrypipeline.compositebuffermanager.CompositeBu
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.menupipeline.MenuSetting;
+import application.bootstrap.menupipeline.element.PageTurnStruct;
 import application.bootstrap.menupipeline.font.FontInstance;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.render.MaskStruct;
@@ -71,11 +72,15 @@ public class FontRenderSystem extends SystemPackage {
     public void submit(
             FontInstance fontInstance,
             float screenX, float screenY, float scale,
+            PageTurnStruct pageTurnStruct,
             MaskStruct maskStruct,
             FBOInstance fBOInstance,
             WindowInstance windowInstance) {
 
-        fontInstance.prepareComposite(screenX, screenY, scale);
+        if (pageTurnStruct == null)
+            fontInstance.prepareComposite(screenX, screenY, scale);
+        else
+            fontInstance.bendComposite(screenX, screenY, scale, pageTurnStruct);
 
         if (!fontInstance.hasGlyphs())
             return;

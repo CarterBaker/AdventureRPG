@@ -306,7 +306,9 @@ public class MenuSetting {
     public static final int ENTRY_HUD_NOTE = 0;
     public static final String HUD_PRICE_SEPARATOR = ", ";
     public static final float HUD_NEWS_SECONDS = 8f;
-    public static final String HUD_WRITTEN_FORMAT = "Written in your notebook (%s)";
+    public static final String HUD_QUEST_FORMAT = "New quest opportunity. Press %s to write it in your journal.";
+    public static final String HUD_QUEST_NO_JOURNAL =
+            "New quest opportunity. You have no journal to write it in, so remember it well.";
     public static final String HUD_REMAINS_SEARCH_FORMAT = "%s to search, %s to drag";
     public static final String HUD_REMAINS_RELEASE_FORMAT = "%s to let go";
     public static final String HUD_LAND_CLAIMED = "This ground is yours. Whoever rules here keeps your rent.";
@@ -369,13 +371,10 @@ public class MenuSetting {
     public static final Color SHOP_DEAR_COLOR = new Color(0.55f, 0.5f, 0.45f, 1f);
 
     // Notebook
-    public static final String MENU_NOTEBOOK = "NotebookMenu/Notebook";
-    public static final String MENU_NOTEBOOK_EMPTY = "NotebookMenu/notebook_empty";
-    public static final String MENU_NOTEBOOK_ASKER = "NotebookMenu/notebook_asker";
-    public static final String MENU_NOTEBOOK_LINE = "NotebookMenu/notebook_line";
-    public static final String MENU_NOTEBOOK_OUTCOME = "NotebookMenu/notebook_outcome";
-    public static final int ENTRY_NOTEBOOK_LIST = 0;
-    public static final int NOTEBOOK_LINE_LENGTH = 56;
+    public static final String NOTEBOOK_TITLE = "Journal";
+    public static final String NOTEBOOK_TEXT_EMPTY = "Nothing is written in it yet.";
+    public static final String NOTEBOOK_HEADING_FORMAT = "#%s\n\n%s\n";
+    public static final String NOTEBOOK_OUTCOME_FORMAT = "\n_%s_\n";
     public static final String NOTEBOOK_TEXT_MET = "It is done. They have yet to hear of it.";
     public static final String NOTEBOOK_TEXT_LATE = "Too late. Somebody else saw to it.";
     public static final String NOTEBOOK_SEPARATOR = ", ";
@@ -389,15 +388,34 @@ public class MenuSetting {
     public static final String MENU_BOOK_CONTENTS_TITLE = "BookMenu/book_contents_title";
     public static final String MENU_BOOK_CONTENTS_ROW = "BookMenu/book_contents_row";
     public static final String ELEMENT_BOOK_CONTENTS_ROW_LABEL = "book_contents_row_label";
-    public static final int ENTRY_BOOK_LEFT = 0;
-    public static final int ENTRY_BOOK_RIGHT = 1;
-    public static final int ENTRY_BOOK_CONTENTS = 2;
-    public static final int ENTRY_BOOK_SECTION = 3;
-    public static final int ENTRY_BOOK_PROGRESS = 4;
+    public static final String ELEMENT_BOOK_TEXT = "book_text";
+    public static final String ELEMENT_BOOK_FOOTER = "book_footer";
+    public static final int ENTRY_BOOK_SPREAD = 0;
+    public static final int ENTRY_BOOK_LEFT = 1;
+    public static final int ENTRY_BOOK_RIGHT = 2;
+    public static final int ENTRY_BOOK_FRONT = 3;
+    public static final int ENTRY_BOOK_BACK = 4;
+    public static final int ENTRY_BOOK_RIGHT_CONTENTS = 5;
+    public static final int ENTRY_BOOK_FRONT_CONTENTS = 6;
+    public static final int BOOK_PAGE_FACES = 4;
     public static final int BOOK_SPREAD_PAGES = 2;
     public static final int BOOK_LINES_MIN = 12;
     public static final int BOOK_LINES_MAX = 28;
     public static final String BOOK_PROGRESS_FORMAT = "Page %d of %d, %d%% of the book";
+    public static final String MENU_BOOK_CONTENTS_LINE = "BookMenu/book_contents_line";
+    public static final String BOOK_COVER_UNIFORM = "u_cover";
+    public static final String BOOK_LOOK_UNIFORM = "u_book";
+    public static final String BOOK_SHEETS_UNIFORM = "u_sheets";
+    public static final String BOOK_TURN_UNIFORM = "u_turn";
+    public static final float BOOK_SPREAD_ASPECT = 1.5385f;
+    public static final float BOOK_PAGE_WIDTH = 0.47f;
+    public static final float BOOK_PAGE_HEIGHT = 0.94f;
+    public static final float BOOK_LEAF_LIFT = 0.07f;
+    public static final float BOOK_LEAF_BEND = 1.7f;
+    public static final float BOOK_LEAF_BEND_LEAST = 0.01f;
+    public static final float BOOK_TURN_SECONDS = 0.65f;
+    public static final int BOOK_AGE_SALT = 1;
+    public static final int BOOK_TINT_SALT = 2;
 
     // Character Creator Menus
     public static final String MENU_CREATOR = "CharacterCreator/Creator";
@@ -657,7 +675,7 @@ public class MenuSetting {
     public static final String SETTINGS_BINDING_DRAG = "Drag Body";
     public static final String SETTINGS_BINDING_BLOCK = "Block";
     public static final String SETTINGS_BINDING_INVENTORY = "Inventory";
-    public static final String SETTINGS_BINDING_NOTEBOOK = "Notebook";
+    public static final String SETTINGS_BINDING_NOTEBOOK = "Journal";
     public static final String SETTINGS_BINDING_SCREENSHOT = "Screenshot";
     public static final String SETTINGS_BINDING_PHOTO_PANEL = "Photo Mode Panel";
     public static final String SETTINGS_BINDING_ROTATE_ITEM = "Rotate Item";

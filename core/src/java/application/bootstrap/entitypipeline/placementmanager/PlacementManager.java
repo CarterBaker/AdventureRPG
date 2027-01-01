@@ -180,7 +180,7 @@ public class PlacementManager extends ManagerPackage {
             timeSinceLastPlacement = 0;
             bookManager.open(
                     entityInstance.getConductHandle().getIdentity(),
-                    entityInstance.getInventoryHandle().getMainHand().getItemDefinitionHandle().getBookID());
+                    entityInstance.getInventoryHandle().getMainHand());
             return;
         }
 
@@ -266,7 +266,7 @@ public class PlacementManager extends ManagerPackage {
 
         ItemInstance itemInstance = entityInstance.getInventoryHandle().getMainHand();
 
-        return itemInstance != null && !itemInstance.isUnpaid() && itemInstance.getItemDefinitionHandle().isBook()
+        return itemInstance != null && !itemInstance.isUnpaid() && itemInstance.getItemDefinitionHandle().isReadable()
                 && !entityInstance.getEntityInputHandle().isWalk();
     }
 

@@ -1,5 +1,6 @@
 package application.bootstrap.questpipeline.quest;
 
+import application.bootstrap.itempipeline.ItemSetting;
 import engine.root.StructPackage;
 
 public class QuestRecordStruct extends StructPackage {
@@ -46,6 +47,7 @@ public class QuestRecordStruct extends StructPackage {
     private String said;
     private double saidDay;
     private QuestState state;
+    private long journalIdentity;
 
     // Constructor \\
 
@@ -121,6 +123,10 @@ public class QuestRecordStruct extends StructPackage {
 
         this.said = said;
         this.saidDay = saidDay;
+    }
+
+    public void enter(long journalIdentity) {
+        this.journalIdentity = journalIdentity;
     }
 
     public void setState(QuestState state) {
@@ -215,5 +221,13 @@ public class QuestRecordStruct extends StructPackage {
 
     public QuestState getState() {
         return state;
+    }
+
+    public long getJournalIdentity() {
+        return journalIdentity;
+    }
+
+    public boolean isWrittenDown() {
+        return journalIdentity != ItemSetting.ITEM_JOURNAL_NONE;
     }
 }

@@ -1,8 +1,12 @@
 package application.bootstrap.bookpipeline.bookmanager;
 
+import application.bootstrap.bookpipeline.BookSetting;
+import application.bootstrap.bookpipeline.book.BookData;
 import application.bootstrap.bookpipeline.book.BookHandle;
 import application.bootstrap.bookpipeline.book.BookInstance;
 import application.bootstrap.bookpipeline.book.BookmarkInstance;
+import application.bootstrap.bookpipeline.util.BookTextUtility;
+import application.bootstrap.itempipeline.item.ItemInstance;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.registry.RegistryUtility;
@@ -64,11 +68,13 @@ public class BookManager extends ManagerPackage {
 
     // On-Demand \\
 
-    public void open(long readerIdentity, int bookID) {
+    public void open(long readerIdentity, ItemInstance itemInstance) {
 
-        resolveBookmark(readerIdentity).open(bookID);
+        int bookID = itemInstance.getItemDefinitionHandle().getBookID();
 
-        if (bookID2BookHandle.get(bookID) == null)
+        resolveBookmark(readerIdentity).open(itemInstance);
+
+        if (bookID != BookSetting.BOOK_NONE && bookID2BookHandle.get(bookID) == null)
             bookLoader.requestAsync(bookID);
     }
 
@@ -81,6 +87,30 @@ public class BookManager extends ManagerPackage {
 
         BookInstance bookInstance = create(BookInstance.class);
 
+        bookInstance.constructor(bookHandle);
+
+        return bookInstance;
+    }
+
+    public BookInstance createWrittenBook(
+            String title,
+            String note,
+            String[] sectionTitles,
+            String[] sectionTexts) {
+
+        int[] sectionLengths = new int[sectionTexts.length];
+        byte[][] deflatedTexts = new byte[sectionTexts.length][];
+
+        for (int i = 0; i < sectionTexts.length; i++) {
+            sectionLengths[i] = sectionTexts[i].length();
+            deflatedTexts[i] = BookTextUtility.deflate(sectionTexts[i]);
+        }
+
+        BookHandle bookHandle = create(BookHandle.class);
+        BookInstance bookInstance = create(BookInstance.class);
+
+        bookHandle.constructor(new BookData(
+                BookSetting.BOOK_NONE, title, title, note, "", sectionTitles, sectionLengths, deflatedTexts));
         bookInstance.constructor(bookHandle);
 
         return bookInstance;

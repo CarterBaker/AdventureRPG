@@ -610,7 +610,12 @@ def convert(book, folder):
     for number in book['ids']:
         blocks, visible = sections_of(os.path.join(folder, number + '.html'), options)
         report['visible'] += visible
+        if 'clean' in options:
+            blocks = [(k, l, re.sub(options['clean'], ' ', t).strip() if k == 'head' else t) for k, l, t in blocks]
+            blocks = [b for b in blocks if b[0] != 'head' or b[2]]
         depth = split_level(blocks, options)
+        if 'lift' in options:
+            blocks = [(k, depth if k == 'head' and re.search(options['lift'], t) else l, t) for k, l, t in blocks]
         kept, gone = choose(deepen(cut(blocks, options), depth), book, options)
         report['dropped'] += gone
         kept = gather(kept)
@@ -633,7 +638,7 @@ def read_library(path):
             continue
         parts = [p.strip() for p in line.split(' | ')] + [''] * 7
         options = {}
-        for o in re.split(r' (?=(?:play|bare|level=|from=|to=|drop=|table=))', parts[4]):
+        for o in re.split(r' (?=(?:play|bare|level=|from=|to=|drop=|clean=|lift=|table=))', parts[4]):
             if o:
                 key, _, value = o.partition('=')
                 options[key] = value or '1'
@@ -658,7 +663,9 @@ KINDS = {  # kind: (what the description calls it, the table it goes in, how oft
     'essays': ('Essays', 'Scholarly', 1), 'history': ('A history', 'Scholarly', 1), 'life': ('A life, set down', 'Scholarly', 1),
     'travels': ('An account of travels', 'Scholarly', 1), 'science': ('A study of nature', 'Scholarly', 1),
     'scripture': ('A devout book', 'Devout', 3), 'craft': ('A book of useful knowledge', 'Practical', 3)}
-COVERS = ('Leather', 'Crimson', 'Linen', 'Forest', 'Navy', 'Umber')
+COVERS = {  # cover: the color its boards have when the book lies open
+    'Leather': [0.36, 0.22, 0.13], 'Crimson': [0.42, 0.10, 0.10], 'Linen': [0.62, 0.55, 0.42],
+    'Forest': [0.14, 0.27, 0.17], 'Navy': [0.12, 0.18, 0.32], 'Umber': [0.25, 0.17, 0.12]}
 SIZES = ((200000, 'Thin', 0.3, 8), (700000, 'Middle', 0.6, 15), (1 << 40, 'Thick', 1.1, 26))  # length, mesh, kg, silver
 ARTICLES = ('a', 'an', 'the')
 
@@ -684,11 +691,12 @@ def item_of(book, name, length):
     _, size, weight, value = next(s for s in SIZES if length < s[0])
     words = [w for w in book['title'].split() if w.lower() not in ARTICLES]
     author = book['author']
+    cover = list(COVERS)[zlib.crc32((author + book['title']).encode()) % len(COVERS)]
     return {'name': name[0].lower() + name[1:],
             'display_name': book['title'] + (', by ' + author if len(words) < 3 and author != 'Anonymous' else ''),
-            'mesh': 'items/household/books/' + size + COVERS[zlib.crc32((author + book['title']).encode()) % len(COVERS)],
+            'mesh': 'items/household/books/' + size + cover,
             'category': 'misc', 'weight': weight, 'made_of': {'Paper': 0.8, 'Leather': 0.2}, 'value': value,
-            'book': pascal(author) + '/' + name, 'spine': True,
+            'book': pascal(author) + '/' + name, 'cover': COVERS[cover], 'spine': True,
             'description': kind + (' by ' + author if author != 'Anonymous' else ', by someone whose name is lost') + '.'}
 
 

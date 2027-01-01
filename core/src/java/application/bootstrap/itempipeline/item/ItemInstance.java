@@ -24,7 +24,8 @@ public class ItemInstance extends InstancePackage {
      * carries it's unless it still belongs to another, as a shop's goods do until they are paid for: it then names its
      * owner by identity, and stacks only with that owner's. Carried out of that owner's place unpaid it is stolen, and
      * whoever has it may use it as its own, though it names its owner still. One made by a being's own hands is marked
-     * so, and a workshop station carries the work lying on it.
+     * so, and a workshop station carries the work lying on it. A journal written in carries an identity of its own,
+     * which whatever is written in it names.
      */
 
     // Internal
@@ -52,6 +53,9 @@ public class ItemInstance extends InstancePackage {
     private boolean crafted;
     private WorkInstance workInstance;
 
+    // Journal
+    private long journalIdentity;
+
     // Constructor \\
 
     public void constructor(ItemDefinitionHandle itemDefinitionHandle) {
@@ -72,6 +76,9 @@ public class ItemInstance extends InstancePackage {
 
         // Owner
         this.ownerIdentity = ProgressionSetting.IDENTITY_NONE;
+
+        // Journal
+        this.journalIdentity = ItemSetting.ITEM_JOURNAL_NONE;
 
         // Storage
         if (!itemDefinitionHandle.isContainer())
@@ -248,6 +255,16 @@ public class ItemInstance extends InstancePackage {
 
     public void setWork(WorkInstance workInstance) {
         this.workInstance = workInstance;
+    }
+
+    // Journal \\
+
+    public long getJournalIdentity() {
+        return journalIdentity;
+    }
+
+    public void setJournalIdentity(long journalIdentity) {
+        this.journalIdentity = journalIdentity;
     }
 
     // Accessible \\

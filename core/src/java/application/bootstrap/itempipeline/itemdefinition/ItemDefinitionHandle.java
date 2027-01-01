@@ -6,6 +6,7 @@ import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.itempipeline.fit.FitHandle;
 import application.bootstrap.itempipeline.itempattern.ItemPatternHandle;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
+import engine.graphics.color.Color;
 import engine.root.HandlePackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -341,5 +342,17 @@ public class ItemDefinitionHandle extends HandlePackage {
 
     public boolean isBook() {
         return itemDefinitionData.isBook();
+    }
+
+    public boolean isJournal() {
+        return itemDefinitionData.isJournal();
+    }
+
+    public boolean isReadable() {
+        return itemDefinitionData.isReadable();
+    }
+
+    public Color getCoverColor() {
+        return itemDefinitionData.getCoverColor();
     }
 }

@@ -1,6 +1,7 @@
 package application.bootstrap.menupipeline.font;
 
 import application.bootstrap.menupipeline.MenuSetting;
+import application.bootstrap.menupipeline.element.PageTurnStruct;
 import application.bootstrap.menupipeline.element.TextAlign;
 import application.bootstrap.menupipeline.util.TypesetUtility;
 import application.bootstrap.shaderpipeline.ShaderSetting;
@@ -21,7 +22,8 @@ public class FontInstance extends InstancePackage {
      * after frame lays nothing out again. flowText() lays text over a label's lines instead: broken at spaces where the
      * width runs out, drawn smaller until it fits them, on baselines that stay put whatever letters stand on them, with
      * a caret, when the label has one, blinking over the text at the place typed text goes in, moving none of it.
-     * layPage() lays one page of a long text already set in lines.
+     * layPage() lays one page of a long text already set in lines, and bendComposite() lays whatever was laid out on a
+     * leaf being turned.
      */
 
     // Internal
@@ -555,10 +557,7 @@ public class FontInstance extends InstancePackage {
         if (!textDirty && screenX == lastScreenX && screenY == lastScreenY && scale == lastScale)
             return;
 
-        int laidGlyphs = glyphCount + (caretLaid ? 1 : 0);
-
-        if (instanceData.length < laidGlyphs * MenuSetting.FONT_FLOATS_PER_INSTANCE)
-            instanceData = new float[laidGlyphs * MenuSetting.FONT_FLOATS_PER_INSTANCE];
+        int laidGlyphs = reserveInstances();
 
         for (int i = 0; i < laidGlyphs; i++) {
 
@@ -581,6 +580,35 @@ public class FontInstance extends InstancePackage {
         lastScreenY = screenY;
         lastScale = scale;
         textDirty = false;
+    }
+
+    public void bendComposite(float screenX, float screenY, float scale, PageTurnStruct pageTurnStruct) {
+
+        prepareComposite(screenX, screenY, scale);
+
+        for (int i = 0; i < glyphCount; i++) {
+
+            int idx = i * MenuSetting.FONT_FLOATS_PER_INSTANCE;
+            float bottom = instanceData[idx + MenuSetting.FONT_GLYPH_Y];
+
+            pageTurnStruct.place(instanceData[idx + MenuSetting.FONT_GLYPH_X]);
+            instanceData[idx + MenuSetting.FONT_GLYPH_X] = pageTurnStruct.getPlacedX();
+            instanceData[idx + MenuSetting.FONT_GLYPH_Y] = pageTurnStruct.raise(bottom);
+            instanceData[idx + MenuSetting.FONT_GLYPH_WIDTH] *= pageTurnStruct.getNarrowing();
+            instanceData[idx + MenuSetting.FONT_GLYPH_HEIGHT] *= pageTurnStruct.getEnlarging();
+        }
+
+        this.textDirty = true;
+    }
+
+    private int reserveInstances() {
+
+        int laidGlyphs = glyphCount + (caretLaid ? 1 : 0);
+
+        if (instanceData.length < laidGlyphs * MenuSetting.FONT_FLOATS_PER_INSTANCE)
+            instanceData = new float[laidGlyphs * MenuSetting.FONT_FLOATS_PER_INSTANCE];
+
+        return laidGlyphs;
     }
 
     // Color \\

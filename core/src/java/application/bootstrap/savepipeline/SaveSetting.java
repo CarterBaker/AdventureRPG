@@ -23,7 +23,7 @@ public class SaveSetting {
 
     // Universe Save Branch
     public static final long EPOCH_NONE = Long.MIN_VALUE;
-    public static final int SAVE_FORMAT = 4;
+    public static final int SAVE_FORMAT = 5;
     public static final String UNIVERSE_SAVE_KEY_FORMAT = "format";
     public static final String UNIVERSE_SAVE_KEY_EPOCH = "epoch";
     public static final String UNIVERSE_SAVE_KEY_UNIVERSE = "universe";
@@ -59,6 +59,7 @@ public class SaveSetting {
     public static final String ITEM_ARPG_KEY_CRAFTED = "crafted";
     public static final String ITEM_ARPG_KEY_CONTENTS = "contents";
     public static final String ITEM_ARPG_KEY_WORK = "work";
+    public static final String ITEM_ARPG_KEY_JOURNAL = "journal";
     public static final String WORK_ARPG_KEY_RECIPE = "recipe";
     public static final String WORK_ARPG_KEY_KIND = "kind";
     public static final String WORK_ARPG_KEY_BATCHES = "batches";
@@ -115,6 +116,7 @@ public class SaveSetting {
     public static final String NOTEBOOK_ARPG_KEY_SAID = "said";
     public static final String NOTEBOOK_ARPG_KEY_SAID_DAY = "said_day";
     public static final String NOTEBOOK_ARPG_KEY_DUE_DAY = "due_day";
+    public static final String NOTEBOOK_ARPG_KEY_JOURNAL = "journal";
     public static final String NOTEBOOK_ARPG_KEY_IDENTITY = "identity";
     public static final String NOTEBOOK_ARPG_KEY_HOME = "home";
     public static final String NOTEBOOK_ARPG_KEY_NAME = "name";

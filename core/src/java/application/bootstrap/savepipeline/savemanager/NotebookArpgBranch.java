@@ -18,9 +18,9 @@ class NotebookArpgBranch extends BranchPackage {
 
     /*
      * Turns a player's notebook into ARPG and back, for the save and the restore of a character. Every record goes in
-     * whole: who asked and where it lives, what it wants, whom it is about and where that one was last known to be,
-     * the pay, the days it was written and will be too late, the words it was told in, and how far it has come. A
-     * record whose need no longer exists is left out.
+     * whole: who asked and where it lives, what it wants, whom it is about and where that one was last known to be, the
+     * pay, the days it was written and will be too late, the words it was told in, how far it has come, and the journal
+     * it was written in. A record whose need no longer exists is left out.
      */
 
     // Internal
@@ -73,6 +73,8 @@ class NotebookArpgBranch extends BranchPackage {
 
         if (questRecordStruct.getDueDay() < QuestSetting.QUEST_DAY_NEVER)
             recordArpg.addProperty(SaveSetting.NOTEBOOK_ARPG_KEY_DUE_DAY, questRecordStruct.getDueDay());
+
+        recordArpg.addProperty(SaveSetting.NOTEBOOK_ARPG_KEY_JOURNAL, questRecordStruct.getJournalIdentity());
 
         return recordArpg;
     }
@@ -157,6 +159,7 @@ class NotebookArpgBranch extends BranchPackage {
                 recordArpg.get(SaveSetting.NOTEBOOK_ARPG_KEY_SAID_DAY).getAsDouble());
         questRecordStruct.setState(ArpgUtility.toEnum(
                 recordArpg.get(SaveSetting.NOTEBOOK_ARPG_KEY_STATE).getAsString(), QuestState.class));
+        questRecordStruct.enter(recordArpg.get(SaveSetting.NOTEBOOK_ARPG_KEY_JOURNAL).getAsLong());
 
         return questRecordStruct;
     }

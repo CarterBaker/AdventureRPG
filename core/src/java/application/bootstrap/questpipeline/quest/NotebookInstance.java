@@ -7,16 +7,18 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class NotebookInstance extends InstancePackage {
 
     /*
-     * One player's notebook: everything it was asked for, in the order it was written down, what is done and what came
-     * too late among it. Only so many of the closed ones are kept, the oldest torn out first. takeWritten() hands out
-     * once that something new was written, so the player can be told where to find it.
+     * Everything one player was ever asked for, in the order it was asked, what is done and what came too late among
+     * it: what the player would know if it forgot nothing, and what people go by. Only what was written into a journal
+     * can be read again, and each record names the one it stands in. Only so many of the closed ones are kept, the
+     * oldest dropped first. takeHeard() hands out once that something new was asked, so the player can be told to write
+     * it down.
      */
 
     // Records
     private ObjectArrayList<QuestRecordStruct> records;
 
-    // Written
-    private boolean written;
+    // Heard
+    private boolean heard;
 
     // Internal \\
 
@@ -32,7 +34,7 @@ public class NotebookInstance extends InstancePackage {
     public void write(QuestRecordStruct questRecordStruct) {
 
         records.add(questRecordStruct);
-        this.written = true;
+        this.heard = true;
     }
 
     public void restore(QuestRecordStruct questRecordStruct) {
@@ -42,7 +44,7 @@ public class NotebookInstance extends InstancePackage {
     public void clear() {
 
         records.clear();
-        this.written = false;
+        this.heard = false;
     }
 
     public void close(QuestRecordStruct questRecordStruct, QuestState state) {
@@ -60,11 +62,11 @@ public class NotebookInstance extends InstancePackage {
                 records.remove(i);
     }
 
-    public boolean takeWritten() {
+    public boolean takeHeard() {
 
-        boolean taken = written;
+        boolean taken = heard;
 
-        this.written = false;
+        this.heard = false;
 
         return taken;
     }

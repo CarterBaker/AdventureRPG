@@ -3,10 +3,12 @@ package application.bootstrap.questpipeline.questmanager;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.progressionpipeline.deedmanager.DeedManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
+import application.bootstrap.progressionpipeline.util.IdentityUtility;
 import application.bootstrap.questpipeline.QuestSetting;
 import application.bootstrap.questpipeline.need.NeedHandle;
 import application.bootstrap.questpipeline.needmanager.NeedManager;
@@ -17,6 +19,7 @@ import application.bootstrap.shoppipeline.shopmanager.ShopManager;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
 import engine.root.ManagerPackage;
+import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -24,10 +27,11 @@ public class QuestManager extends ManagerPackage {
 
     /*
      * Holds the notebook of every player, by its identity, and settles what comes of what it writes in it. What people
-     * lack is worked out by the people themselves; note() writes down what one of them asked for in its own words,
-     * findBrought() finds the thing among what a player carries, complete() hands it over for the pay and the thanks
-     * promised, or for the thanks alone, and miss() strikes out what somebody else saw to. The save writes a notebook's
-     * records out and lays them back through resolveNotebook().
+     * lack is worked out by the people themselves; note() keeps what one of them asked for in its own words,
+     * writeDown() puts whatever was asked within the day into the journal a player carries, findBrought() finds the
+     * thing among what a player carries, complete() hands it over for the pay and the thanks promised, or for the
+     * thanks alone, and miss() strikes out what somebody else saw to. The save writes a notebook's records out and lays
+     * them back through resolveNotebook().
      */
 
     // Internal
@@ -92,6 +96,52 @@ public class QuestManager extends ManagerPackage {
         questRecordStruct.write(said.toString(), clockManager.getCalendarDay());
         notebookInstance.write(questRecordStruct);
     }
+
+    // Journal \\
+
+    public ItemInstance findJournal(EntityInstance playerEntityInstance) {
+
+        shopManager.collectCarried(playerEntityInstance, itemScratch);
+
+        ItemInstance journalItemInstance = null;
+
+        for (int i = 0; i < itemScratch.size(); i++)
+            if (itemScratch.get(i).getItemDefinitionHandle().isJournal() && !itemScratch.get(i).isUnpaid()
+                    && (journalItemInstance == null
+                            || journalItemInstance.getJournalIdentity() == ItemSetting.ITEM_JOURNAL_NONE))
+                journalItemInstance = itemScratch.get(i);
+
+        return journalItemInstance;
+    }
+
+    public boolean writeDown(EntityInstance playerEntityInstance, ItemInstance journalItemInstance) {
+
+        ObjectArrayList<QuestRecordStruct> records = resolveNotebook(playerEntityInstance).getRecords();
+        double day = clockManager.getCalendarDay();
+        boolean written = false;
+
+        for (int i = 0; i < records.size(); i++) {
+
+            QuestRecordStruct questRecordStruct = records.get(i);
+
+            if (questRecordStruct.isWrittenDown() || questRecordStruct.getState().isClosed()
+                    || day - questRecordStruct.getSaidDay() > QuestSetting.QUEST_RECALLED_DAYS)
+                continue;
+
+            if (journalItemInstance.getJournalIdentity() == ItemSetting.ITEM_JOURNAL_NONE)
+                journalItemInstance.setJournalIdentity(IdentityUtility.fromPossession(
+                        playerEntityInstance.getConductHandle().getIdentity(),
+                        RegistryUtility.toNameSeed(journalItemInstance.getItemDefinitionHandle().getItemName()),
+                        Long.hashCode(questRecordStruct.getKey())));
+
+            questRecordStruct.enter(journalItemInstance.getJournalIdentity());
+            written = true;
+        }
+
+        return written;
+    }
+
+    // Tidy \\
 
     public void tidy(EntityInstance playerEntityInstance) {
 

@@ -148,7 +148,9 @@ class BlockPieceBranch extends BranchPackage {
                 ItemSetting.ITEM_CLAIM_NONE,
                 ItemSetting.ITEM_TEACHES_NONE,
                 ItemSetting.ITEM_CONCEALS_NONE,
-                BookSetting.BOOK_NONE);
+                BookSetting.BOOK_NONE,
+                false,
+                null);
 
         ItemDefinitionHandle itemDefinitionHandle = create(ItemDefinitionHandle.class);
 

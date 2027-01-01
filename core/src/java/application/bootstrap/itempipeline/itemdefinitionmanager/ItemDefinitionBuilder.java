@@ -46,6 +46,7 @@ import application.bootstrap.universepipeline.substancemanager.SubstanceManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
 import engine.root.BuilderPackage;
+import engine.graphics.color.Color;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -94,7 +95,8 @@ class ItemDefinitionBuilder extends BuilderPackage {
      * "library" a paper's design is copied into, the asset it is copied from as its "source" and the "name" it is kept
      * under. "claim_blocks" makes a paper the deed to a square of land that many blocks across, and "teaches" one that
      * sets down the recipe it names. "conceals" is the share of a face that wearing it hides. "book" names the whole
-     * text an item is read for. A "serving" says what eating or drinking the item does: its "kind", the "verb" for
+     * text an item is read for, "journal" makes it one its reader writes in what it is asked for, and "cover" is the
+     * color either is bound in. A "serving" says what eating or drinking the item does: its "kind", the "verb" for
      * having it, the share of "health" it gives back over its "seconds", the "stats" it lends for as long as it
      * "lasts", and its "cue". "leaves" names what is left once an item is used up, and "scoops" the block one takes up
      * where it lies to become the item "scooped" names. Bootstrap-only.
@@ -301,7 +303,9 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 ArpgUtility.getString(
                         itemArpg, ItemSetting.ITEM_DEFINITION_KEY_TEACHES, ItemSetting.ITEM_TEACHES_NONE),
                 parseConceals(itemArpg, itemName),
-                parseBook(itemArpg));
+                parseBook(itemArpg),
+                ArpgUtility.getBoolean(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_JOURNAL, false),
+                parseCover(itemArpg, itemName));
 
         ItemDefinitionHandle itemDefinitionHandle = create(ItemDefinitionHandle.class);
 
@@ -343,6 +347,27 @@ class ItemDefinitionBuilder extends BuilderPackage {
         String bookName = ArpgUtility.getString(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_BOOK, "");
 
         return bookName.isEmpty() ? BookSetting.BOOK_NONE : bookManager.getBookIDFromBookName(bookName);
+    }
+
+    private Color parseCover(ArpgObjectStruct itemArpg, String itemName) {
+
+        boolean readable = itemArpg.has(ItemSetting.ITEM_DEFINITION_KEY_BOOK)
+                || itemArpg.has(ItemSetting.ITEM_DEFINITION_KEY_JOURNAL);
+
+        if (readable != itemArpg.has(ItemSetting.ITEM_DEFINITION_KEY_COVER))
+            throwException("Item '" + itemName + "' — whatever is read names the color of its \"cover\", and "
+                    + "nothing else does.");
+
+        if (!readable)
+            return null;
+
+        ArpgArrayStruct coverArpg = ArpgUtility.validateArray(
+                itemArpg, ItemSetting.ITEM_DEFINITION_KEY_COVER, ItemSetting.ITEM_COVER_CHANNELS);
+
+        return new Color(
+                coverArpg.get(EngineSetting.RGBA_RED_OFFSET).getAsFloat(),
+                coverArpg.get(EngineSetting.RGBA_GREEN_OFFSET).getAsFloat(),
+                coverArpg.get(EngineSetting.RGBA_BLUE_OFFSET).getAsFloat());
     }
 
     // Coverage \\

@@ -14,9 +14,12 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
+- 246 (`BookPagesAndJournal`), BASE 245, holds books that look real and turn their pages, the journal as an item, the
+  King James Bible and the Koran. `SAVE_FORMAT` is 5, so the next start asks to delete the saves from before it. The
+  next delivery is 247, BASE 246.
 - 245 (`UniversitiesAndBooks`), BASE 244, holds universities with classes, 1,449 real books to read and furniture the
   world fills. It is about 330 MB, nearly all of it the books. `SAVE_FORMAT` is 4, so the next start asks to delete the
-  saves from before it. The next delivery is 246, BASE 245.
+  saves from before it.
 - 244 (`CitiesAndSituations`), BASE 243, holds how people live (governments, livings, classes), situations with fame,
   disguises and wanted posters, big cities with apartment buildings, and a fix for a crash in people who repair
   buildings. Seven word lists for open seas are gone. `SAVE_FORMAT` is 3, so the next start asks to delete the saves
@@ -37,6 +40,26 @@ this file before every delivery and send it with the zip.
 - **The model's weights** go in as ordinary files, never through Git LFS.
 - **Saves:** the owner does not care about save data in development, so nothing reads old saves. The start finds them
   and asks to delete them. **Raise `SaveSetting.SAVE_FORMAT` whenever anything written under `Saves/` changes.**
+
+## Recent work (246, books that look real, and the journal)
+
+- **Owner's words:** "like elderscrolls we will need page turning and all of that when reading a book. all pages should
+  be proc genned so none look the same, colors based on the book. so some more yellow than others. etc.journal should be
+  this way and use the same assets/features/code", and for the journal `docs/Quest.md`.
+- **Built** (`docs/BookPipeline.md`): every book opens with its own cover, paper and page edges, all from its seed, and
+  its leaf bends over as it is turned. The journal is an item, sold cheaply, read on the same screen; J writes in it and
+  opens it, and does nothing without one. The old notebook page is gone. `SAVE_FORMAT` is 5.
+- **Added on the owner's word** ("Yes the bibles in the game"): the King James Bible and the Koran (Rodwell's
+  translation), so the library is 1,451 books. The Bible's text needs Crown permission in the United Kingdom only
+  (`docs/Books.md`, Rights).
+- **Chosen here, open to change:** nobody starts with a journal; what was not written still stands and is paid for;
+  notes belong to the one journal; what was asked can be written within a day.
+- **Seen in the game:** four books with different covers and paper, pages turned both ways, the line after being asked
+  with and without a journal, two things written, the journal the same after a save and load. The game and the editor
+  start with no errors.
+- **Not seen:** a journal paid for at a counter (three shops stock it); a page turning at full speed (the test machine
+  draws too slowly, so the turn was looked at stage by stage).
+- **Could follow:** a sound for the turning page; none exists yet.
 
 ## Recent work (245, universities and classes)
 
@@ -62,8 +85,7 @@ this file before every delivery and send it with the zip.
 - **Seen in the game:** Hamlet and Emma opened, the contents followed to a chapter, pages turned, a bookseller stocked
   with 21 titles; the game and the editor start with no errors.
 - **Not seen:** a bookseller's house walked into.
-- **Waiting on the owner:** the King James Bible and the Koran (left out until the owner says so). Books still protected
-  abroad (Christie and others) are in the list as `waiting` and were left out on the owner's word.
+- **Left out on the owner's word:** books still protected abroad (Christie and others), in the list as `waiting`.
 - **Before the game is sold:** a lawyer should see `docs/Books.md`, Rights.
 
 ## Recent work (245, furniture filled by the world)

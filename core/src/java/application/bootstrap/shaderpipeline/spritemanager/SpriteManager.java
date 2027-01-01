@@ -123,12 +123,18 @@ public class SpriteManager extends ManagerPackage {
     }
 
     public SpriteInstance cloneSprite(String spriteName) {
+        return cloneSprite(spriteName, null);
+    }
+
+    public SpriteInstance cloneSprite(String spriteName, String materialName) {
 
         SpriteHandle spriteHandle = getSpriteHandleFromSpriteName(spriteName);
 
         SpriteLoader spriteLoader = (SpriteLoader) internalLoader;
 
-        MaterialInstance materialInstance = materialManager.cloneMaterial(spriteLoader.getDefaultMaterialID());
+        MaterialInstance materialInstance = materialManager.cloneMaterial(materialName != null
+                ? materialManager.getMaterialIDFromMaterialName(materialName)
+                : spriteLoader.getDefaultMaterialID());
 
         materialInstance.setUniform(ShaderSetting.UNIFORM_SPRITE, spriteHandle.getGpuHandle());
 

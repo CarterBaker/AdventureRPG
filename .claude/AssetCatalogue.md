@@ -1298,6 +1298,11 @@ One line per session that changed this file: the date, what was added or removed
   are gone) and the book mesh, the furniture and household items, 28 constructs (marked places, a couch and a desk in
   the Buergerhaus), five possessions (what they are filled with), the Structure Table menu (Fill) and the Items,
   Constructs and Possessions schemas.
+- 2027-01-01: Books that look real, and the journal. Added the sprite `sprites/menus/book/Paper` (a paper tile the
+  shader reads) in place of `Spread`, `shaders/menus/book/BookSpreadShader`, `materials/menus/BookSpreadMaterial` and the
+  item `items/misc/Journals`; rewrote `menus/BookMenu`, the shops `Bookseller`, `GeneralStore` and `Peddler`, the schema
+  `Items`, every file in `items/books/` (the color of each cover) and the tables `furnishings/house/Book` and
+  `house/books/Devout` (two more books); removed `menus/NotebookMenu`.
 
 ## Textures and Sprites (3092 files)
 
@@ -1344,7 +1349,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/sprites/menus/book/`
 
-- `Spread`
+- `Paper`
 
 ### `assets/sprites/menus/character/`
 
@@ -2867,6 +2872,10 @@ One folder a planet, `Jupiter`, `Luna`, `Mars`, `Mercury`, `Neptune`, `Pluto`, `
 `OceanSurface.glsl`, `OceanTessellation.glsl`, `WaterLight.glsl`, `WaterReflection.glsl`, `WaterSceneData.glsl`,
 `WaterShading.glsl`
 
+### `assets/shaders/menus/book/`
+
+`BookSpreadShader.arpg`, `BookSpreadShader.fsh`, `BookSpreadShader.vsh`
+
 ### `assets/shaders/particles/bubble/`
 
 `BubbleShader.fsh`, `BubbleShader.vsh`
@@ -4145,7 +4154,7 @@ One file for each author of a book (the items only; the texts are the real works
 
 ### `assets/items/misc/`
 
-`Blueprints.arpg`, `Misc.arpg`, `RecipePapers.arpg`
+`Blueprints.arpg`, `Journals.arpg`, `Misc.arpg`, `RecipePapers.arpg`
 
 ### `assets/items/remains/`
 
@@ -4238,6 +4247,10 @@ One file for each author of a book (the items only; the texts are the real works
 `WorldEditorBrushMaterial.arpg`, `WorldEditorGlobeMaterial.arpg`, `WorldEditorHeightMaterial.arpg`,
 `WorldEditorImageMaterial.arpg`, `WorldMapGlobeTileMaterial.arpg`, `WorldMapMarkerMaterial.arpg`, `WorldMapTileMaterial.arpg`
 
+### `assets/materials/menus/`
+
+`BookSpreadMaterial.arpg`
+
 ### `assets/materials/fonts/`
 
 `StandardFontMaterial.arpg`
@@ -4311,7 +4324,7 @@ One file for each author of a book (the items only; the texts are the real works
 ### `assets/menus/`
 
 `BookMenu.arpg`, `BuildYard.arpg`, `Character.arpg`, `CharacterCreator.arpg`, `Dialogue.arpg`, `Easel.arpg`, `HUD.arpg`,
-`Inventory.arpg`, `Launcher.arpg`, `MainMenu.arpg`, `NotebookMenu.arpg`, `PauseMenu.arpg`, `PhotoMode.arpg`,
+`Inventory.arpg`, `Launcher.arpg`, `MainMenu.arpg`, `PauseMenu.arpg`, `PhotoMode.arpg`,
 `Settings.arpg`, `Shipwright.arpg`, `ShopMenu.arpg`, `SongbookMenu.arpg`, `StructureBench.arpg`, `StructureTable.arpg`,
 `Workshop.arpg`
 

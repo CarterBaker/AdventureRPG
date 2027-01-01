@@ -1,6 +1,7 @@
 package application.bootstrap.bookpipeline.book;
 
 import application.bootstrap.bookpipeline.BookSetting;
+import application.bootstrap.itempipeline.item.ItemInstance;
 import engine.root.InstancePackage;
 import it.unimi.dsi.fastutil.ints.Int2LongLinkedOpenHashMap;
 
@@ -16,7 +17,7 @@ public class BookmarkInstance extends InstancePackage {
     private Int2LongLinkedOpenHashMap bookID2Place;
 
     // State
-    private int openedBookID;
+    private ItemInstance openedItemInstance;
 
     // Internal \\
 
@@ -30,17 +31,17 @@ public class BookmarkInstance extends InstancePackage {
 
     // Management \\
 
-    public void open(int bookID) {
-        this.openedBookID = bookID;
+    public void open(ItemInstance itemInstance) {
+        this.openedItemInstance = itemInstance;
     }
 
-    public int takeOpened() {
+    public ItemInstance takeOpened() {
 
-        int bookID = openedBookID;
+        ItemInstance itemInstance = openedItemInstance;
 
-        this.openedBookID = BookSetting.BOOK_NONE;
+        this.openedItemInstance = null;
 
-        return bookID;
+        return itemInstance;
     }
 
     public void mark(int bookID, int section, int character) {
@@ -53,7 +54,7 @@ public class BookmarkInstance extends InstancePackage {
     public void clear() {
 
         bookID2Place.clear();
-        this.openedBookID = BookSetting.BOOK_NONE;
+        this.openedItemInstance = null;
     }
 
     // Accessible \\

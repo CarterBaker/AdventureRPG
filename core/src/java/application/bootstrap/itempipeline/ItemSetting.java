@@ -144,6 +144,10 @@ public class ItemSetting {
     public static final float ITEM_CONCEALS_NONE = 0f;
     public static final int ITEM_CLAIM_NONE = 0;
     public static final String ITEM_DEFINITION_KEY_BOOK = "book";
+    public static final String ITEM_DEFINITION_KEY_JOURNAL = "journal";
+    public static final String ITEM_DEFINITION_KEY_COVER = "cover";
+    public static final int ITEM_COVER_CHANNELS = 3;
+    public static final long ITEM_JOURNAL_NONE = 0L;
     public static final String ITEM_DEFINITION_KEY_SERVING = "serving";
     public static final String ITEM_SERVING_KEY_KIND = "kind";
     public static final String ITEM_SERVING_KEY_VERB = "verb";

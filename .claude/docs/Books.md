@@ -11,6 +11,7 @@ Design of the library: what people read in the world, where the texts come from,
   players to read, the full works of Shakespeare, Edgar Allan Poe etc." They replace books written for the game.
 - "Not just Poe and William, all and I mean all public domain classics."
 - Christie and the others still protected abroad: "Leave them out for now."
+- The King James Bible and the Koran: "Yes the bibles in the game".
 - Shelves are empty furniture; the generated world fills them (`Furnishing`, house fillings).
 
 ## Rules
@@ -19,6 +20,8 @@ Design of the library: what people read in the world, where the texts come from,
   lists, indexes, captions of pictures, and the archive's own notes and licence.
 - **A book is a thing.** It stands on a shelf, is bought, carried, read in the hand and put down again. Its size follows
   its length and its cover its name, so a title always looks the same.
+- **An open book looks like one.** Cover, page edges, two pages, and a leaf that bends over as it is turned. Every
+  book's paper is its own, some whiter, some far yellower, and no two pages are alike, by the book's seed.
 - **What lies where follows the seed.** A house draws from `house/Book`, by its identity like every other furnishing, so
   the same shelf always holds the same books until the player moves one.
 - **Tables:** Stories, Children, Poetry, Scholarly, Devout and Practical. `house/Book` draws from all of them. The
@@ -38,6 +41,10 @@ Not legal advice: this is how the list was sorted, and a lawyer should look at i
   year each died, and what is unsure.
 
 **Unsure:**
+
+- **The King James Bible in the United Kingdom.** It is free everywhere else. There the Crown holds the right to print
+  it, and Cambridge University Press gives the permission (its rights page says so). Whether a game's text counts as
+  printing is a question for the lawyer, before selling there.
 - The archive checks the United States only. The years of death are what the rule for other countries rests on, and they
   come from the archive's own catalogue.
 - A few translators' years of death are not known. They are in only where the translation was printed before about 1900;
@@ -51,5 +58,5 @@ Not legal advice: this is how the list was sorted, and a lawyer should look at i
 ## Waiting
 
 In the list and marked `waiting`, so not in the game: authors still protected abroad (Christie until the end of 2046,
-Wodehouse, Hemingway and others, each with its year), translators nobody could be found for (Heidi), and the King James
-Bible and the Koran, left for the owner to decide because people hold them holy. No free translation was found for Kafka.
+Wodehouse, Hemingway and others, each with its year), and translators nobody could be found for (Heidi). No free
+translation was found for Kafka.

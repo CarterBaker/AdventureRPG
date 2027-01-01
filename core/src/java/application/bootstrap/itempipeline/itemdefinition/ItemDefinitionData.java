@@ -11,6 +11,7 @@ import application.bootstrap.itempipeline.itempattern.ItemPatternHandle;
 import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
+import engine.graphics.color.Color;
 import engine.root.DataPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -127,6 +128,8 @@ public class ItemDefinitionData extends DataPackage {
 
     // Book
     private final int bookID;
+    private final boolean journal;
+    private final Color coverColor;
 
     // Constructor \\
 
@@ -176,7 +179,9 @@ public class ItemDefinitionData extends DataPackage {
             int claimBlocks,
             String taughtRecipeName,
             float concealment,
-            int bookID) {
+            int bookID,
+            boolean journal,
+            Color coverColor) {
 
         // Identity
         this.itemName = itemName;
@@ -261,6 +266,8 @@ public class ItemDefinitionData extends DataPackage {
 
         // Book
         this.bookID = bookID;
+        this.journal = journal;
+        this.coverColor = coverColor;
     }
 
     // Accessible \\
@@ -576,5 +583,17 @@ public class ItemDefinitionData extends DataPackage {
 
     public boolean isBook() {
         return bookID != BookSetting.BOOK_NONE;
+    }
+
+    public boolean isJournal() {
+        return journal;
+    }
+
+    public boolean isReadable() {
+        return journal || isBook();
+    }
+
+    public Color getCoverColor() {
+        return coverColor;
     }
 }

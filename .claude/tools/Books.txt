@@ -41,8 +41,8 @@ The Fall of the Nibelungs | Anonymous | poems | 3636 |  | author ?; translated b
 The Green Fairy Book | Anonymous | tales | 7277 |  | author ?; edited by Andrew Lang 1912
 The Grey Fairy Book | Anonymous | tales | 6746 |  | author ?; edited by Andrew Lang 1912
 The Kalevala | Anonymous | poems | 5186 |  | author ?; translated by John Martin Crawford 1916
-The King James Bible | Anonymous | scripture | 10 |  | author ? | waiting: scripture people hold holy, left for the owner to decide; the Crown holds printing rights in the UK
-The Koran | Anonymous | scripture | 2800 |  | author ?; translated by J. M. Rodwell 1900; introduction by G. Margoliouth 1924 | waiting: scripture people hold holy, left for the owner to decide
+The King James Bible | Anonymous | scripture | 10 | from=Called Genesis clean=^The (Old|New) Testament of the King James.*$ | author ? | in on the owner's word; free everywhere but the United Kingdom, where the Crown holds the right to print it
+The Koran | Anonymous | scripture | 2800 | from=(?i)^introduction lift=^SURA clean=\d+|(?<=[.\d])-|\[[IVXLC.]+\] | author ?; translated by J. M. Rodwell 1900; introduction by G. Margoliouth 1924 | in on the owner's word
 The Mabinogion | Anonymous | tales | 5160 |  | author ?; translated by Lady Schreiber 1895
 The Mahabharata | Anonymous | poems | 19630 |  | author ?; translated by Romesh Chunder Dutt 1909
 The Olive Fairy Book | Anonymous | tales | 27826 |  | author ?; edited by Andrew Lang 1912

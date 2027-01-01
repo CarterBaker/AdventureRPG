@@ -10,6 +10,7 @@ import application.bootstrap.menupipeline.element.ElementStateStruct;
 import application.bootstrap.menupipeline.element.ElementType;
 import application.bootstrap.menupipeline.element.LayoutStruct;
 import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.menupipeline.element.PageTurnStruct;
 import application.bootstrap.menupipeline.element.StackDirection;
 import application.bootstrap.menupipeline.element.TextAlign;
 import application.bootstrap.menupipeline.font.FontInstance;
@@ -33,7 +34,8 @@ public class MenuRenderSystem extends SystemPackage {
     /*
      * Renders every visible menu element tree each frame. Resolves each element's active state, sprite and color,
      * including hover, pointed and themed colors, fits label text to its element, and poses animated elements from the
-     * menu's clock, and turns rotated ones, before drawing.
+     * menu's clock, and turns rotated ones, before drawing. Whatever stands in an element with a page turn is drawn
+     * bent with that leaf, and not at all while nothing is turned.
      */
 
     // Internal
@@ -57,6 +59,7 @@ public class MenuRenderSystem extends SystemPackage {
     private ElementPoseStruct elementPoseStruct;
     private float alphaScale;
     private boolean hoverScope;
+    private PageTurnStruct scopePageTurnStruct;
 
     // Internal \\
 
@@ -154,11 +157,15 @@ public class MenuRenderSystem extends SystemPackage {
         ElementData elementData = elementInstance.getElementData();
         ElementType type = elementData.getType();
 
-        if (type == ElementType.CANVAS_AREA)
+        if (type == ElementType.CANVAS_AREA || isTurnedAway(elementInstance))
             return;
 
         float parentAlphaScale = alphaScale;
         boolean parentHoverScope = hoverScope;
+        PageTurnStruct parentPageTurnStruct = scopePageTurnStruct;
+
+        if (elementInstance.getPageTurn() != null)
+            this.scopePageTurnStruct = elementInstance.getPageTurn();
 
         if (elementData.hasAnimation())
             applyAnimation(elementInstance, elementData.getAnimation());
@@ -203,6 +210,11 @@ public class MenuRenderSystem extends SystemPackage {
 
         alphaScale = parentAlphaScale;
         hoverScope = parentHoverScope;
+        scopePageTurnStruct = parentPageTurnStruct;
+    }
+
+    private boolean isTurnedAway(ElementInstance elementInstance) {
+        return elementInstance.getPageTurn() != null && !elementInstance.getPageTurn().isTurning();
     }
 
     // Animation \\
@@ -488,7 +500,9 @@ public class MenuRenderSystem extends SystemPackage {
                 + (elementInstance.getComputedH() - fontInstance.getTextHeight() * scale) * EngineSetting.HALF
                 - fontInstance.getTextBottom() * scale;
 
-        fontRenderSystem.submit(fontInstance, x, y, scale, currentMask(), targetFboFBOInstance, currentWindowInstance);
+        fontRenderSystem.submit(
+                fontInstance, x, y, scale, scopePageTurnStruct, currentMask(), targetFboFBOInstance,
+                currentWindowInstance);
     }
 
     private void pushFlowedFontRenderCall(
@@ -519,6 +533,7 @@ public class MenuRenderSystem extends SystemPackage {
                 elementInstance.getComputedLeft() + MenuSetting.FONT_FIT_PADDING_X_PIXELS,
                 elementInstance.getComputedTop() + elementInstance.getComputedH(),
                 scale,
+                scopePageTurnStruct,
                 currentMask(),
                 targetFboFBOInstance,
                 currentWindowInstance);
@@ -540,6 +555,7 @@ public class MenuRenderSystem extends SystemPackage {
                 elementInstance.getComputedLeft(),
                 elementInstance.getComputedTop() + elementInstance.getComputedH(),
                 scale,
+                scopePageTurnStruct,
                 currentMask(),
                 targetFboFBOInstance,
                 currentWindowInstance);
@@ -617,9 +633,10 @@ public class MenuRenderSystem extends SystemPackage {
 
     private void pushMask(ElementInstance elementInstance) {
 
-        int x = (int) elementInstance.getComputedLeft();
+        int x = (int) (elementInstance.getComputedLeft() + elementInstance.getMaskInsetLeft());
         int y = (int) elementInstance.getComputedTop();
-        int w = (int) elementInstance.getComputedW();
+        int w = Math.max(0, (int) (elementInstance.getComputedW()
+                - elementInstance.getMaskInsetLeft() - elementInstance.getMaskInsetRight()));
         int h = (int) elementInstance.getComputedH();
 
         if (maskDepth > 0) {

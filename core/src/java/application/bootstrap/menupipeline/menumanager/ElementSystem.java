@@ -114,7 +114,7 @@ public class ElementSystem extends SystemPackage {
                 ? menuNodeStruct.getSpriteNameOverride()
                 : elementData.getSpriteName();
         SpriteInstance spriteInstance = sourceName != null
-                ? spriteManager.cloneSprite(sourceName)
+                ? spriteManager.cloneSprite(sourceName, elementData.hasFont() ? null : elementData.getMaterialName())
                 : null;
 
         // State sprites

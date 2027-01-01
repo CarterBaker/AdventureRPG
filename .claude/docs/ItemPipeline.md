@@ -129,7 +129,8 @@ triggers and material sources. Categories, body slots, fits and patterns are con
 
 - A pattern choice that `portrays` a part of somebody wanted picks its option by `feature` (`showPortrait`), as one that
   `shows` arms does by `arms`. `conceals` is the share of a face an item hides; masks go in the Face slot (31).
-- **An item with `book` is read, not placed**, on the activate key; with Control it is set down (`BookPipeline.md`).
+- **An item with `book` or `journal` is read, not placed**, on the activate key; with Control it is set down
+  (`BookPipeline.md`). Both need `cover`, the color of their boards, and nothing else may have it.
 - Item models are per frame: a model's uniforms are read when the frame draws, so every transformed draw needs its
   own pooled model.
 - A part's look mask is unread (`ITEM_LOOK_MASK_UNREAD`) until its mesh is first built: which finishes it wears is

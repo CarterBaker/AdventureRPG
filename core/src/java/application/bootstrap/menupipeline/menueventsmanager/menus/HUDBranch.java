@@ -42,9 +42,9 @@ public class HUDBranch extends BranchPackage {
      * how to read it, a recipe's paper, whether it is known, or a deed to land, whether the ground it stands on may be
      * claimed, each written once as it changes. Facing a book that lies about, it says which one it is. While it faces
      * a workshop station, what is being made there and what to do next, looked at anew a few times a second. For a
-     * while after something new was written in the notebook it says which key opens it, and after land was claimed that
-     * it is the player's. Facing one of the dead it says which keys search and drag it, and while dragging one, which
-     * lets it go. None of the menus ever takes input.
+     * while after the player was asked for something it says so, and which key writes it in the journal, and after land
+     * was claimed that it is the player's. Facing one of the dead it says which keys search and drag it, and while
+     * dragging one, which lets it go. None of the menus ever takes input.
      */
 
     // Internal
@@ -198,7 +198,7 @@ public class HUDBranch extends BranchPackage {
         if (itemInstance != null)
             shownNews = null;
         else if (shownNews == null && worldItemInstance != null
-                && worldItemInstance.getItemDefinitionHandle().isBook())
+                && worldItemInstance.getItemDefinitionHandle().isReadable())
             shownNews = worldItemInstance.getItemDefinitionHandle().getDisplayName();
 
         if (playing && shopInstance == null)
@@ -251,7 +251,7 @@ public class HUDBranch extends BranchPackage {
                     itemInstance.getItemDefinitionHandle().getServing().getVerb(),
                     InputNameUtility.getName(KeyBindings.WALK), InputNameUtility.getName(KeyBindings.ACTIVATE));
 
-        if (itemInstance.getItemDefinitionHandle().isBook())
+        if (itemInstance.getItemDefinitionHandle().isReadable())
             return String.format(
                     MenuSetting.HUD_BOOK_FORMAT, itemInstance.getItemDefinitionHandle().getDisplayName(),
                     InputNameUtility.getName(KeyBindings.ACTIVATE), InputNameUtility.getName(KeyBindings.WALK),
@@ -269,8 +269,10 @@ public class HUDBranch extends BranchPackage {
 
         this.newsSeconds = Math.max(0f, newsSeconds - internal.getDeltaTime());
 
-        if (questManager.resolveNotebook(playerEntityInstance).takeWritten())
-            tell(String.format(MenuSetting.HUD_WRITTEN_FORMAT, InputNameUtility.getName(KeyBindings.NOTEBOOK)));
+        if (questManager.resolveNotebook(playerEntityInstance).takeHeard())
+            tell(questManager.findJournal(playerEntityInstance) != null
+                    ? String.format(MenuSetting.HUD_QUEST_FORMAT, InputNameUtility.getName(KeyBindings.NOTEBOOK))
+                    : MenuSetting.HUD_QUEST_NO_JOURNAL);
 
         if (holdingManager.takeClaimed())
             tell(MenuSetting.HUD_LAND_CLAIMED);

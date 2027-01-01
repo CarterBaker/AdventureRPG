@@ -37,11 +37,12 @@ testing, menu drawing and the hierarchy panels. `.claude/CLAUDE.md` still applie
   per window by `RuntimeContext`, with `menueventsmanager/MenuEventsManager`, whose branches answer the game menus'
   callbacks: `menus/` (main, load, pause, photo mode, HUD, the title of a place entered, defeat), `menus/settings/`,
   `menus/charactercreator/`, `menus/character/`, `menus/inventory/` (each with its `*SessionInstance`, one per open
-  window), `menus/dialogue/`, `menus/music/`, `menus/shop/` (a keeper's list), `menus/notebook/` (what the player was
-  asked for), `menus/shipwright/`, `menus/shipdesign/`, `menus/structuretable/`, `menus/structurebench/`, with the
-  shared buttons and progression text in `menus/` and the name input in the pipeline's `util/`. Menu files name these
-  classes by package (`application.bootstrap.menupipeline.menueventsmanager...`), so a move rewrites every menu that
-  names one. Their constants are `MenuSetting`'s, one label per menu or feature, after the pipeline's own.
+  window), `menus/dialogue/`, `menus/music/`, `menus/shop/` (a keeper's list), `menus/book/` (`BookPipeline.md`),
+  `menus/notebook/` (writes the journal), `menus/shipwright/`, `menus/shipdesign/`, `menus/structuretable/`,
+  `menus/structurebench/`, with the shared buttons and progression text in `menus/` and the name input in the pipeline's
+  `util/`. Menu files name these classes by package (`application.bootstrap.menupipeline.menueventsmanager...`), so a
+  move rewrites every menu that names one. Their constants are `MenuSetting`'s, one label per menu or feature, after the
+  pipeline's own.
 
 ## Settings
 
@@ -76,6 +77,10 @@ All stay Structs because the chain cannot hold them: the parsed records a menu f
 
 ## Traps
 
+- **All text is drawn after all sprites**, in one batch. A sprite never hides a label: narrow the label's mask
+  (`ElementInstance.setMaskInsets`), as the book's turning page does.
+- A sprite element may name a `material` of its own, whose shader then draws it (`BookMenu`). A `PageTurnStruct` on an
+  element bends every label inside it.
 - **Long text is set once, then drawn from its lines.** `TypesetUtility.flow` breaks a marked text (`BookPipeline.md`)
   into the lines and pages of a `TextFlowStruct`; `ElementInstance` shows two of its pages. Set it again only when the
   text or the page's size changes.

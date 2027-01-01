@@ -73,7 +73,8 @@ its last day, unread until its chunk is there).
 logged and skipped whole. `known_names` holds the identities of everybody who told the character their name, and each
 notebook entry the asker's `title` beside its name. Food and drink at work are kept as the item's name and how long
 ago it was had (`servings`). `bookmarks` holds, for every book left part way, its name, section and character
-(`BookmarkArpgBranch`), and `SAVE_FORMAT` is 4 since.
+(`BookmarkArpgBranch`). An item that is a journal keeps its identity as `journal`, and each notebook entry the `journal`
+it was written in; `SAVE_FORMAT` is 5 since.
 
 ## Stale saves
 
