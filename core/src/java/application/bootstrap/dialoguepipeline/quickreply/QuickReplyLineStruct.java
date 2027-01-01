@@ -23,6 +23,7 @@ public class QuickReplyLineStruct extends StructPackage {
     private final String text;
     private final String defaultText;
     private final boolean subjectNamed;
+    private final boolean beingNamed;
 
     // Occasion
     private final String occasion;
@@ -60,6 +61,7 @@ public class QuickReplyLineStruct extends StructPackage {
         this.text = text;
         this.defaultText = defaultText;
         this.subjectNamed = DialogueTextUtility.namesValue(text, DialogueValue.SUBJECT);
+        this.beingNamed = DialogueTextUtility.namesValue(text, DialogueValue.NAME);
 
         // Occasion
         this.occasion = occasion;
@@ -97,6 +99,10 @@ public class QuickReplyLineStruct extends StructPackage {
 
     public boolean isSubjectNamed() {
         return subjectNamed;
+    }
+
+    public boolean isBeingNamed() {
+        return beingNamed;
     }
 
     public String getOccasion() {

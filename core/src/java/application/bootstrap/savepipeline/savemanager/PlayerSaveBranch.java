@@ -9,6 +9,7 @@ import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.progression.DiscoveryHandle;
+import application.bootstrap.entitypipeline.progression.DispositionHandle;
 import application.bootstrap.entitypipeline.progression.NourishmentHandle;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
@@ -43,9 +44,10 @@ class PlayerSaveBranch extends BranchPackage {
      * the chart followed. The inventory records the item in every filled equipment box, how many a stack holds, the
      * boxes left hidden, and — for any container item — everything packed inside it with where it rests, however deeply
      * nested. The discoveries record every name the player has found, in the order found, and the notebook everything
-     * it was asked for (NotebookArpgBranch). The away life records the game day the character was last seen on and the
-     * life it has made while away: the day it began, the days lived and stages reached, and every structure it stood.
-     * The look is the character and the inventory alone, without a place, for copying how any being appears.
+     * it was asked for (NotebookArpgBranch). The known names record who has given the player their name, by identity.
+     * The away life records the game day the character was last seen on and the life it has made while away: the day it
+     * began, the days lived and stages reached, and every structure it stood. The look is the character and the
+     * inventory alone, without a place, for copying how any being appears.
      */
 
     // Internal
@@ -96,6 +98,9 @@ class PlayerSaveBranch extends BranchPackage {
         playerArpg.add(
                 SaveSetting.PLAYER_SAVE_KEY_SERVINGS, buildServings(playerEntityInstance.getNourishmentHandle()));
         playerArpg.add(SaveSetting.PLAYER_SAVE_KEY_NOTEBOOK, notebookArpgBranch.build(playerEntityInstance));
+        playerArpg.add(
+                SaveSetting.PLAYER_SAVE_KEY_KNOWN_NAMES,
+                buildKnownNames(playerEntityInstance.getDispositionHandle()));
         playerArpg.add(SaveSetting.PLAYER_SAVE_KEY_AWAY, buildAwayLife(awayLifeRecordInstance));
 
         ArpgUtility.writeObject(characterFile, playerArpg);
@@ -159,6 +164,16 @@ class PlayerSaveBranch extends BranchPackage {
         }
 
         return servingsArpg;
+    }
+
+    private ArpgArrayStruct buildKnownNames(DispositionHandle dispositionHandle) {
+
+        ArpgArrayStruct knownNamesArpg = new ArpgArrayStruct();
+
+        for (long identity : dispositionHandle.getKnownIdentities())
+            knownNamesArpg.add(identity);
+
+        return knownNamesArpg;
     }
 
     private ArpgObjectStruct buildAwayLife(AwayLifeRecordInstance awayLifeRecordInstance) {

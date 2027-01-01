@@ -30,36 +30,25 @@ import it.unimi.dsi.fastutil.objects.ObjectIterator;
 public class MapManager extends ManagerPackage {
 
     /*
-     * Owns the world map: a pyramid of tiles generated on the fly and shared
-     * by every view that shows the world from above. The finest level shows
-     * one block per texel, one macro tile per tile, every level above joins
-     * four tiles into one, and level zero is the first whose tile covers the
-     * world's shorter side, whatever the world's size: a tile past the edge
-     * hangs over it, and only its part inside is drawn, so a world of any
-     * size stands whole in a few tiles.
-     * resolveView() picks the level whose texels best match a view's zoom,
-     * asks for the tiles it shows, and stands a coarser tile already drawn in
-     * for any tile still generating, so detail sharpens in place as tiles
-     * arrive. Tiles generate on the WorldMap pool, upload under a per-frame
-     * budget, have the real chunks under them drawn in once a view shows them
-     * at the finest level, and are recycled with their textures once no view
-     * has shown them for longest; the level zero tiles are always kept, so the
-     * whole world shows at once. Tile indices wrap with the world. Live edits
-     * mark the tiles they reach stale — an edited region of the world image,
-     * or every tile once a biome is rebuilt — and a stale tile keeps showing
-     * until its fresh pixels upload, so edits sharpen in place. Views may also
-     * show the shared day and night and weather overlays MapOverlayBranch
-     * keeps over their tiles, and any map can ask where the players stand.
-     * The editor may hand over one preview layout, drawn on every tile it
-     * reaches as if it stood but never laid into the world; changing it marks
-     * the tiles under the old and the new one stale.
-     * On a globe the pyramid stands on the block cube's six faces, level
-     * zero a face to a tile, so every tile is a square of one face; a view
-     * refines each face's tiles until a texel shows no wider than a pixel,
-     * keeping only those the camera sees above the horizon and inside the
-     * window, and hands each over with the window rectangle it shows in and
-     * its square of its face, which the globe's shader keeps it to. Edits
-     * reach the tiles within the cap of the globe they touch.
+     * Owns the world map: a pyramid of tiles generated on the fly and shared by every view that shows the world from
+     * above. The finest level shows one block per texel, one macro tile per tile, every level above joins four tiles
+     * into one, and level zero is the first whose tile covers the world's shorter side, whatever the world's size: a
+     * tile past the edge hangs over it, and only its part inside is drawn, so a world of any size stands whole in a few
+     * tiles. resolveView() picks the level whose texels best match a view's zoom, asks for the tiles it shows, and
+     * stands a coarser tile already drawn in for any tile still generating, so detail sharpens in place as tiles
+     * arrive. Tiles generate on the WorldMap pool, upload under a per-frame budget, have the real chunks under them
+     * drawn in once a view shows them at the finest level, and are recycled with their textures once no view has shown
+     * them for longest; the level zero tiles are always kept, so the whole world shows at once. Tile indices wrap with
+     * the world. Live edits mark the tiles they reach stale — an edited region of the world image, or every tile once a
+     * biome is rebuilt — and a stale tile keeps showing until its fresh pixels upload, so edits sharpen in place. Views
+     * may also show the shared day and night and weather overlays MapOverlayBranch keeps over their tiles, and any map
+     * can ask where the players stand. The editor may hand over one preview layout, drawn on every tile it reaches as
+     * if it stood but never laid into the world; changing it marks the tiles under the old and the new one stale. On a
+     * globe the pyramid stands on the block cube's six faces, level zero a face to a tile, so every tile is a square of
+     * one face; a view refines each face's tiles until a texel shows no wider than a pixel, keeping only those the
+     * camera sees above the horizon and inside the window, and hands each over with the window rectangle it shows in
+     * and its square of its face, which the globe's shader keeps it to. Edits reach the tiles within the cap of the
+     * globe they touch.
      */
 
     // Internal
@@ -69,6 +58,7 @@ public class MapManager extends ManagerPackage {
     private MapChunkBranch mapChunkBranch;
     private MapDaylightBranch mapDaylightBranch;
     private MapWeatherBranch mapWeatherBranch;
+    private MapKingdomBranch mapKingdomBranch;
     private MapMarkerBranch mapMarkerBranch;
 
     // World
@@ -125,6 +115,7 @@ public class MapManager extends ManagerPackage {
         this.mapChunkBranch = create(MapChunkBranch.class);
         this.mapDaylightBranch = create(MapDaylightBranch.class);
         this.mapWeatherBranch = create(MapWeatherBranch.class);
+        this.mapKingdomBranch = create(MapKingdomBranch.class);
         this.mapMarkerBranch = create(MapMarkerBranch.class);
 
         // Palette
@@ -177,6 +168,7 @@ public class MapManager extends ManagerPackage {
         evictStaleTiles();
         mapDaylightBranch.update(worldHandle, frame);
         mapWeatherBranch.update(worldHandle, frame);
+        mapKingdomBranch.update(worldHandle, frame);
     }
 
     // World \\
@@ -531,6 +523,9 @@ public class MapManager extends ManagerPackage {
 
         if (mapViewStruct.isShowingWeather())
             mapWeatherBranch.request(frame);
+
+        if (mapViewStruct.isShowingKingdoms())
+            mapKingdomBranch.request(frame);
     }
 
     // Markers \\
@@ -824,6 +819,10 @@ public class MapManager extends ManagerPackage {
         return mapWeatherBranch.isReady(worldHandle);
     }
 
+    public boolean hasKingdoms() {
+        return mapKingdomBranch.isReady(worldHandle);
+    }
+
     public int getDaylightTexture() {
         return mapDaylightBranch.getDaylightTexture();
     }
@@ -834,6 +833,14 @@ public class MapManager extends ManagerPackage {
 
     public int getWeatherTableTexture() {
         return mapWeatherBranch.getTableTexture();
+    }
+
+    public int getProvinceTexture() {
+        return mapKingdomBranch.getProvinceTexture();
+    }
+
+    public int getProvinceHolderTexture() {
+        return mapKingdomBranch.getHolderTexture();
     }
 
     public void resolveWeatherTurn(Vector2 out) {

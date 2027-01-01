@@ -51,9 +51,10 @@ class NpcNeedBranch extends BranchPackage {
      * thing their household lacks by its own ledger, an outlaw who really roams nearby, word for somebody who really
      * lives in another home. Whether one of them speaks of it is a draw by its identity over a stretch of days, so it
      * has the same need all that while and none after. brief() writes into a talk what a resident wants, what it is
-     * still waiting for, what the player has brought it, and the way to anybody or any place the player just named;
-     * settle() has the player write it down, takes what was brought, or strikes out what somebody else saw to; and
-     * hearFall() gives up what a fallen outlaw had taken and tells the notebook of whoever felled it.
+     * still waiting for, what the player has brought it, and the way to anybody or any place the player just named, one
+     * who never gave the player its name spoken of by its profession; settle() has the player write it down, takes what
+     * was brought, or strikes out what somebody else saw to; and hearFall() gives up what a fallen outlaw had taken and
+     * tells the notebook of whoever felled it.
      */
 
     // Internal
@@ -182,7 +183,7 @@ class NpcNeedBranch extends BranchPackage {
 
         if (isAwaiting(questRecordStruct, npcTableStruct.getHomeIdentity(resident))) {
             dialogueMatterStruct.add(DialogueMatter.AWAITED);
-            dialogueMatterStruct.beginWords(DialogueValue.WHOM).append(questRecordStruct.getAskerName());
+            dialogueMatterStruct.beginWords(DialogueValue.WHOM).append(resolveAsker(entityInstance, questRecordStruct));
             return;
         }
 
@@ -227,7 +228,7 @@ class NpcNeedBranch extends BranchPackage {
             questRecordStruct = findNeed(resident, entityInstance);
 
             if (questRecordStruct != null)
-                questManager.note(entityInstance, questRecordStruct, dialogueExchangeInstance.getSaid());
+                questManager.note(entityInstance, questRecordStruct, dialogueExchangeInstance.getWritten());
 
             return;
         }
@@ -259,12 +260,14 @@ class NpcNeedBranch extends BranchPackage {
             CharSequence heard,
             DialogueMatterStruct dialogueMatterStruct) {
 
-        if (heard.isEmpty() || briefPerson(resident, entityInstance, heard, dialogueMatterStruct)
-                || !npcWayBranch.findLandmark(npcTableStruct.getEntityInstance(resident), heard))
+        if (heard.isEmpty() || briefPerson(resident, entityInstance, heard, dialogueMatterStruct))
             return;
 
-        briefPlace(resident, npcWayBranch.getFoundCalled(), npcWayBranch.getFoundX(), npcWayBranch.getFoundZ(),
-                dialogueMatterStruct);
+        if (npcWayBranch.findLandmark(npcTableStruct.getEntityInstance(resident), heard))
+            briefPlace(resident, npcWayBranch.getFoundCalled(), npcWayBranch.getFoundX(), npcWayBranch.getFoundZ(),
+                    dialogueMatterStruct);
+        else
+            briefUnnamed(resident, entityInstance, heard, dialogueMatterStruct);
     }
 
     private boolean briefPerson(
@@ -297,6 +300,35 @@ class NpcNeedBranch extends BranchPackage {
         }
 
         return false;
+    }
+
+    private void briefUnnamed(
+            int resident,
+            EntityInstance entityInstance,
+            CharSequence heard,
+            DialogueMatterStruct dialogueMatterStruct) {
+
+        ObjectArrayList<QuestRecordStruct> records = questManager.resolveNotebook(entityInstance).getRecords();
+        String worldName = entityInstance.getWorldHandle().getWorldName();
+
+        for (int i = 0; i < records.size(); i++) {
+
+            QuestRecordStruct questRecordStruct = records.get(i);
+
+            if (questRecordStruct.getState().isClosed() || !questRecordStruct.getWorldName().equals(worldName)
+                    || !names(heard, questRecordStruct.getAskerTitle()))
+                continue;
+
+            briefPlace(resident, resolveAsker(entityInstance, questRecordStruct), questRecordStruct.getAskerX(),
+                    questRecordStruct.getAskerZ(), dialogueMatterStruct);
+            return;
+        }
+    }
+
+    private static String resolveAsker(EntityInstance entityInstance, QuestRecordStruct questRecordStruct) {
+        return entityInstance.getDispositionHandle().knowsName(questRecordStruct.getAskerIdentity())
+                ? questRecordStruct.getAskerName()
+                : EntitySetting.NPC_NEED_UNNAMED_PREFIX + questRecordStruct.getAskerTitle().toLowerCase();
     }
 
     private void briefPlace(
@@ -420,6 +452,7 @@ class NpcNeedBranch extends BranchPackage {
         questRecordStruct.ask(
                 identity, npcTableStruct.getHomeIdentity(resident),
                 DialogueTextUtility.toName(entityInstance.getDispositionHandle().getName()),
+                dialogueManager.resolveTitle(entityInstance),
                 npcPlaceBranch.getPlaces().getAnchorX(home) + WorldSetting.BLOCK_CENTER_OFFSET,
                 npcPlaceBranch.getPlaces().getAnchorZ(home) + WorldSetting.BLOCK_CENTER_OFFSET);
         questRecordStruct.promise(needHandle.getPay(), day + needHandle.getDays());

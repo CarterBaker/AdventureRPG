@@ -6,8 +6,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class LayoutHandle extends HandlePackage {
 
     /*
-     * Persistent layout. Wraps LayoutData and delegates all access through
-     * it.
+     * Persistent layout. Wraps LayoutData and delegates all access through it.
      */
 
     // Internal
@@ -37,12 +36,24 @@ public class LayoutHandle extends HandlePackage {
         return layoutData.getDisplayName();
     }
 
+    public boolean hasNaming() {
+        return layoutData.hasNaming();
+    }
+
+    public String getNamingName() {
+        return layoutData.getNamingName();
+    }
+
     public LayoutPlacement getPlacement() {
         return layoutData.getPlacement();
     }
 
     public float getWeight() {
         return layoutData.getWeight();
+    }
+
+    public int getSeat() {
+        return layoutData.getSeat();
     }
 
     public int getRadiusBlocks() {

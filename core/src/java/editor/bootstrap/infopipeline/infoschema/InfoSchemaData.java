@@ -15,9 +15,11 @@ public class InfoSchemaData extends DataPackage {
      * when the game registers them so, and required names are the entries the
      * game cannot start without. Fixed entries are the game's own: they are
      * edited and deleted, but no new one is made or copied. Pairs tell which
-     * entries stand for many names the game makes of them. Unique keys name the top-level fields
-     * no two entries may share, and the schemas and resource directories its
-     * fields reference are what its entries depend on.
+     * entries stand for many names the game makes of them, and pieces which
+     * entries are also named in another schema. The schemas its entries are
+     * named in are its own and then that one. Unique keys name the top-level
+     * fields no two entries may share, and the schemas and resource
+     * directories its fields reference are what its entries depend on.
      */
 
     // Identity
@@ -34,6 +36,8 @@ public class InfoSchemaData extends DataPackage {
     private final ObjectArrayList<String> requiredNames;
     private final boolean fixedEntries;
     private final InfoPairStruct infoPairStruct;
+    private final InfoPieceStruct infoPieceStruct;
+    private final ObjectArrayList<String> namedInSchemaNames;
 
     // Fields
     private final InfoFieldStruct rootInfoFieldStruct;
@@ -57,6 +61,7 @@ public class InfoSchemaData extends DataPackage {
             ObjectArrayList<String> requiredNames,
             boolean fixedEntries,
             InfoPairStruct infoPairStruct,
+            InfoPieceStruct infoPieceStruct,
             InfoFieldStruct rootInfoFieldStruct,
             ObjectArrayList<String> uniqueKeys,
             ObjectArrayList<String> referencedSchemaNames,
@@ -76,6 +81,10 @@ public class InfoSchemaData extends DataPackage {
         this.requiredNames = requiredNames;
         this.fixedEntries = fixedEntries;
         this.infoPairStruct = infoPairStruct;
+        this.infoPieceStruct = infoPieceStruct;
+        this.namedInSchemaNames = infoPieceStruct != null
+                ? ObjectArrayList.of(schemaName, infoPieceStruct.getTargetSchemaName())
+                : ObjectArrayList.of(schemaName);
 
         // Fields
         this.rootInfoFieldStruct = rootInfoFieldStruct;
@@ -130,6 +139,14 @@ public class InfoSchemaData extends DataPackage {
 
     public InfoPairStruct getPairs() {
         return infoPairStruct;
+    }
+
+    public InfoPieceStruct getPieces() {
+        return infoPieceStruct;
+    }
+
+    public ObjectArrayList<String> getNamedInSchemaNames() {
+        return namedInSchemaNames;
     }
 
     public InfoFieldStruct getRootField() {

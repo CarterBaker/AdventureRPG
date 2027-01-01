@@ -473,6 +473,8 @@ public class EngineSetting {
     public static final String SHADER_PATH = "shaders";
     public static final String SHOP_PATH = "shops";
     public static final String CRIME_PATH = "crimes";
+    public static final String NAMING_PATH = "namings";
+    public static final String HERALDRY_PATH = "heraldries";
     public static final String NEED_PATH = "needs";
     public static final String LANDMARK_PATH = "landmarks";
     public static final String ASPECT_PATH = "aspects";
@@ -850,6 +852,8 @@ public class EngineSetting {
     public static final float SCREEN_CLEAR_ALPHA_TRANSPARENT = 0f;
     public static final int OPENGL_VERSION_MAJOR = 4;
     public static final int OPENGL_VERSION_MINOR = 1;
+    public static final String DIALOG_TYPE_YES_NO = "yesno";
+    public static final String DIALOG_ICON_WARNING = "warning";
     public static final String USER_HOME_PROPERTY = "user.home";
     public static final String PATH_SEPARATOR = "/";
     public static final char PATH_ORDER_SEPARATOR = '\0';

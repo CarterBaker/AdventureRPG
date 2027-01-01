@@ -7,8 +7,8 @@ import engine.input.Buttons;
 public class WorldEditorSetting {
 
     /*
-     * Every constant the world editor pipeline owns, the window it runs in
-     * included: its manager and branches first, then its runtime context.
+     * Every constant the world editor pipeline owns, the window it runs in included: its manager and branches first,
+     * then its runtime context.
      */
 
     // World Planet
@@ -197,6 +197,8 @@ public class WorldEditorSetting {
     public static final String WORLD_MAP_STATUS_X = "X ";
     public static final String WORLD_MAP_STATUS_Z = "   Z ";
     public static final String WORLD_MAP_STATUS_SEPARATOR = "   |   ";
+    public static final String WORLD_MAP_STATUS_WITHIN = ", ";
+    public static final String WORLD_MAP_STATUS_FREE_LAND = "Free land";
     public static final String WORLD_MAP_STATUS_SCALE = "Blocks per pixel ";
     public static final String WORLD_MAP_STATUS_SCALE_FORMAT = "%.3g";
     public static final String WORLD_MAP_STATUS_LATITUDE = "Latitude ";
@@ -325,6 +327,9 @@ public class WorldEditorSetting {
     public static final String WORLD_MAP_UNIFORM_SUN_DIRECTION = "u_sunDirection";
     public static final String WORLD_MAP_UNIFORM_SHOW_DAY_NIGHT = "u_showDayNight";
     public static final String WORLD_MAP_UNIFORM_SHOW_WEATHER = "u_showWeather";
+    public static final String WORLD_MAP_UNIFORM_SHOW_KINGDOMS = "u_showKingdoms";
+    public static final String WORLD_MAP_UNIFORM_PROVINCE_TEXTURE = "u_provinceTexture";
+    public static final String WORLD_MAP_UNIFORM_HOLDER_TEXTURE = "u_holderTexture";
     public static final String WORLD_MAP_UNIFORM_FACE = "u_face";
     public static final String WORLD_MAP_UNIFORM_FACE_RECT = "u_faceRect";
     public static final String WORLD_MAP_UNIFORM_GLOBE_CAMERA = "u_globeCamera";
@@ -352,6 +357,7 @@ public class WorldEditorSetting {
     public static final float WORLD_MAP_CLICK_SLOP_PIXELS = 4f;
 
     // World Map Layer
+    public static final String WORLD_MAP_LAYER_KINGDOMS = "Kingdoms";
     public static final String WORLD_MAP_LAYER_DAY_NIGHT = "Day And Night";
     public static final String WORLD_MAP_LAYER_WEATHER = "Weather";
     public static final String WORLD_MAP_LAYER_PLAYER = "Player";

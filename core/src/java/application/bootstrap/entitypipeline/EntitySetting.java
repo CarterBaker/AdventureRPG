@@ -685,6 +685,8 @@ public class EntitySetting {
     public static final String NPC_KEY_GRANTS = "grants";
     public static final String NPC_KEY_RULES = "rules";
     public static final int NPC_RULING_NONE = 0;
+    public static final String NPC_KEY_VASSAL = "vassal";
+    public static final String NPC_KEY_WEARS_ARMS = "wears_arms";
     public static final String NPC_KEY_SLAIN_UNSEEN = "slain_unseen";
     public static final String NPC_KEY_SIGHT_BLOCKS = "sight_blocks";
     public static final String NPC_KEY_LEASH_BLOCKS = "leash_blocks";
@@ -783,6 +785,7 @@ public class EntitySetting {
     public static final String NPC_RELATION_MATE = "mate";
     public static final String NPC_RELATION_PARENT = "parent";
     public static final String NPC_RELATION_SIBLING = "sibling";
+    public static final String NPC_CALLED_YOUNG = "Child";
     public static final long NPC_HOUSEHOLD_FLOOR_SALT = 0x2DE92C6F592B0275L;
     public static final long NPC_HOUSEHOLD_MATE_SALT = 0x4A7484AA6EA6E483L;
     public static final long NPC_HOUSEHOLD_AGE_GAP_SALT = 0x5CB0A9DCBD41FBD4L;
@@ -865,7 +868,6 @@ public class EntitySetting {
     public static final double NPC_WAY_LANDMARK_BLOCKS = 48.0;
     public static final double NPC_WAY_ROAD_MIN_BLOCKS = 150.0;
     public static final double NPC_WAY_ROAD_BLOCKS = 128.0;
-    public static final double NPC_SEAT_REACH_BLOCKS = 1200.0;
     public static final double NPC_SEAT_OWN_BLOCKS = 160.0;
     public static final String NPC_SEAT_TITLE_SEPARATOR = " ";
     public static final double NPC_LAND_CLEAR_BLOCKS = 4.0;
@@ -881,6 +883,7 @@ public class EntitySetting {
     public static final String NPC_WAY_BY = ", by ";
 
     // Npc Need Branch
+    public static final String NPC_NEED_UNNAMED_PREFIX = NPC_WAY_ARTICLE + " ";
     public static final double NPC_NEED_MESSAGE_BLOCKS_MIN = 40.0;
     public static final int NPC_NEED_MESSAGE_TRIES = 6;
     public static final long NPC_NEED_SALT = 0x20596801CC92D33DL;

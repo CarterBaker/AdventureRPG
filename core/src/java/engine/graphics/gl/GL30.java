@@ -59,5 +59,7 @@ public interface GL30 extends GL20 {
             int depth,
             int format, int type, ByteBuffer pixels);
 
+    void glGenerateMipmap(int target);
+
     void glDrawBuffers(int[] buffers);
 }

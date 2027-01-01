@@ -14,15 +14,123 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
+- 242 (`EverythingTo243`), BASE 241, is one zip with everything finished since 241: the first step of the kingdoms (who
+  holds the land, with seats, banners and colours), names for towns and oceans, people shown by their trade until they
+  give their name, a name for every stretch of land and water and the provinces beneath them, six build materials no
+  longer marked red, the talking model trained again on telling the past, children who never agree to go along, and the
+  question about old saves at start. Every biome painted on a map needs a `tongue`. Every other zip sent after 241
+  (numbered 242 to 244) is used up. The next delivery is 243, BASE 242.
 - 241 (`PeopleTalkAndLore`), BASE 240, holds people who know things, the newly trained talking model, the Dialogue and
-  Language Trainers, the history people know of, the Lore tab and the start in the Second Age. It goes on `main` at 240
-  (`EverythingTo244`); every other zip sent before it is used up. The next delivery is 242, BASE 241.
+  Language Trainers, the history people know of, the Lore tab and the start in the Second Age. It is on `main`.
 - **The model's weights** go in as ordinary files, never through Git LFS.
-- **Saves:** saves from before 240 stop the game and the editor at start ("Missing required field: 'universe'"): delete
-  the `Saves` folder. The owner does not care about save data in development, so nothing reads old ones. The game also
-  stops at saves of another universe or seed, and at a world's memory file without one of its lists.
+- **Saves:** the owner does not care about save data in development, so nothing reads old saves. The start finds them
+  and asks to delete them. **Raise `SaveSetting.SAVE_FORMAT` whenever anything written under `Saves/` changes.**
 
-## Recent work (241, what people know of the past)
+## Recent work (242, old saves cleaned up at start)
+
+- **Owner's words:** "editor should detect and ask if you want to delete old saves, close on no delete the files on yes.
+  automatic cleanup. handled neatly on start in it's own appropriate system".
+- **Built:** `StaleSaveBranch` (`docs/SavePipeline.md`, Stale saves), in the save pipeline and not the kernel, because
+  it must know the universe's name and seeds; the save pipeline now wakes right after the universe's. The universe's
+  save file carries a format number.
+- **Seen:** the editor asks for saves from before 240, from 241, of another world seed, with a damaged universe file and
+  with none; no closes with every file left, yes deletes and opens; good saves and an empty folder are not asked about.
+  In the game, yes led to the main menu, a new character was made, and the next start continued it without asking.
+- **Not seen:** the dialog as Windows draws it, and over a fullscreen game.
+- **Open:** the owner reported a crash at start on 241 (1 January) without a log. Saves from before 240 crash 241, and
+  so does a kernel library not rebuilt since 240; nothing else did here.
+
+## Recent work (242, names for towns and oceans)
+
+- **Owner's words:** "yes towns get names in the same style and the name pops up rpg style same as the rest"; "all of it
+  in the math forumlae for seed/time/location + player offsets"; "oceans should be named for oceans, should be much
+  larger [...] you sail into my games version of the bermuda triangle or something or teh red sea or whatever it should
+  know".
+- **Built** (`docs/Place.md`): every settlement has a name (`naming` in its layout, `PlaceManager.resolveTown`,
+  `SettlementManager.findTown`), shown on entering with the place and the kingdom beneath, said by people asked where
+  they are (`tell_town`), and shown in the World Map's status line. Every sea shows its ocean beneath it in the title,
+  and a few storied waters have a name of their own. Provinces at sea are named for their isles, their numbers and
+  borders unchanged.
+- **Measured** on TerraArcana: 400 towns with 386 names and none of 467 neighbouring pairs alike; 4 oceans of 139,000 to
+  275,000 square kilometres, about 40 painted seas, 10 storied waters; 0 of 2,000 spots answering otherwise when asked
+  again. A new sea comes about every 45 minutes at 10 metres a second.
+- **Seen in the game:** the titles of two towns, two seas and two storied waters; the editor starts with no errors.
+  **Not seen:** a voyage by ship, and a person saying the town's name on screen.
+- **The painted seas keep their names** (Glasswater Sea, Sea of Lanterns and 34 more): their biomes name no
+  `place_naming`. The coordinator chose this while the owner was away; to have one named from the word lists instead,
+  give its biome a `place_naming` under `places/sea/` in Properties. Until the owner has answered, the lists and the sea
+  cell (`PLACE_STRETCH_SEA_CELL_BLOCKS`) that only such seas use are kept; no painted sea reads them today.
+- **Nothing happens in storied waters yet.**
+
+## Recent work (242, who holds the land)
+
+- **Owner's words:** in `docs/Kingdom.md`, with the whole design. This is step 1 of the plan.
+- **Built:** every province belongs to a kingdom or to nobody, worked out from the seed and the day alone. Kingdoms
+  have a name, a coat of arms and a capital with a castle where the king sits; every other province is held by a lord.
+  Banners and guards show the arms, the title on entering names the kingdom, the World Map has a Kingdoms layer, and
+  people say who rules and whom that ruler answers to.
+- **Measured:** `docs/Kingdom.md`. Towns that are the seat of a province stand where none did before, so generated
+  worlds differ from those of the last delivery. Speed is the same: generation 56.8 to 57.5 ms a chunk before and
+  after, meshing 17.8 to 18.6 ms; the checksums change to `8e76e5f8298bb00b` and `61295c811bbdf033`.
+- **Limit met:** no more than 255 texture tiles may carry a roughness, growth, tint or emissive map. The dyed cloths
+  have none for that reason.
+- **Saves:** `SAVE_FORMAT` is 2. A shield's pattern has more finishes to pick from, so the looks saved before mean other
+  ones, and towns stand where none did.
+- **The sea and bare rock:** no kingdom holds the sea, and land is claimed by what it is worth, so barren rocks far
+  out stay free. Thirteen island biomes name no building style, so nobody builds there and no kingdom rises on them;
+  kingdoms of the mainland hold the good ones near them.
+- **Next steps of the plan:** towns that grow and shrink, children who succeed, armies and battles, governments and
+  economies, building styles of their own, languages (taught at a university, never from a book), and a kingdom of the
+  player's own.
+
+## Recent work (242, named places and provinces)
+
+- **Owner's words:** "I want biomes to be exactly like they are"; "things like swamps and stuff and hills and mountains
+  and the little regions that spawn inside big ones all need to have an auto name assigned"; "names themselves may need
+  to be a system. then the rpg thing when you enter them".
+- **Built:** a naming system (`docs/NamingPipeline.md`): a kind of thing, a tongue and a seed give a name. Places and
+  provinces (`docs/Place.md`): every stretch of a biome, every small biome in it and the fixed borders beneath, worked
+  out on any thread and never saved. The title on entering (`PlaceTitleBranch`), and the names in the World Map's status
+  line in the editor.
+- **Changed on the way:** letters are drawn from a larger picture, since a title showed them blurred, with an empty edge
+  round each, since slivers of one letter showed beside another ("Materials" in the editor's menu bar had one).
+- **Measured** on TerraArcana: 25,666 places and 6,144 provinces at a grid of 1 km; the same answer whatever was asked
+  before, 0 of 4,000 differing; no break at the cube's edges (56 of 20,000 pairs a metre apart differ there, 45 of
+  20,000 elsewhere); every edge between two biomes is an edge between two places, and 85 to 98% of each cube face's
+  coast is a province's edge; 75 of 75,195 borders of places and 15 of 18,300 of provinces have one name on both sides.
+  About 11 microseconds a spot asked cold. World generation and meshing checksums are unchanged.
+- **Seen in the game:** the title by day and by night; the editor starts with no errors. **Not seen:** play with a mouse
+  and keyboard, so how often titles come is the owner's to judge (`MenuSetting`, Place Title).
+- **Not built:** people who know the places round them, a sound under the title.
+
+## Recent work (242, names are kept until given)
+
+- **Owner's words:** "i should not know an npc's name until asked and given, so a box should not say their name it
+  should say shopkeep or villager or farmer or wahtever until asked"; what it says comes from the profession.
+- **Built:** everybody is shown by their profession's title, a child as Child, until they give their own name when
+  asked. It holds for the dialogue, the notebook, what people ask for, and the way to somebody in the notebook ("where
+  is the blacksmith"). Whoever will not give a name stays their trade. The language model may not let one slip.
+- **Mended:** the notebook wrote down what somebody asked for as an empty line whenever the language model worded the
+  answer (since 240).
+- **Each character knows for itself** (`known_names` in its save); a second character in the same world starts with
+  nobody's name. Characters saved before this are refused.
+- **Shown by name still, on purpose:** the editor's trainers and the Preview read-out, and whoever rules a place when
+  asked who rules it. Hearing a name from somebody else does not make it known.
+- **Open to the owner:** people know the player's own name without being told it.
+
+## Recent work (242, build materials marked red)
+
+- **Owner's words:** "build materials in hierarchy has red entries, errors."
+- **Was wrong:** the files were right and the game read them. The editor did not know that what a block breaks into is
+  an item (`block:<name>`), so Earth, Ice, Plaster, Stone, Thatch and Tile, shown and ordered as blocks, were marked and
+  could not be saved.
+- **Built:** the schemas `Blocks` and `Contents` say with `pieces` which entries are items too (`docs/ARPG.md`). Checks,
+  lists of choices, saves and deletes all go by it: a block whose piece something names is not deleted or made
+  unbreakable without saying so.
+- **Checked:** no entry of any kind in the Hierarchy is red now; names of no block, or of one that cannot be broken,
+  still are.
+
+## Recent work (241 and 242, what people know of the past)
 
 - **Owner's words:** "have npc's know things based on intillect"; "Most lore should be like battles fought and won and
   who controls what. This will need to tie into factions system, and territory"; "do not invent lore beyond what I gave
@@ -43,7 +151,16 @@ this file before every delivery and send it with the zip.
   a least count can be made.
 - **Next, with the owner's designs:** factions and territory, then battles and who controls what told from them.
 - **Open with the owner:** what the technology was.
-- **The model was not trained on this yet:** the new answers use the lines the game builds, which it may reword.
+- **The model is trained on this (2027-01-01):** 400 talks in `assets/talks/telling/` teach it to tell a thing surely,
+  half remembered, as hearsay, in part, or to keep it back. Only the owner's history and the game's own facts are in
+  them. Tested on lines kept out of all training: 318 of 409 ordinary lines (321 before), 182 of 219 unusual ones
+  (176 before), 95 of 117 quick replies (93 before), so as good as before. Of 68 answers about the past most are the
+  written line, told with the right doubt, and a few are in the person's own words. "What age is it right now" is
+  still taken as the time of day, and "when did this age start" as asking the person's own age.
+- **Asking why:** `why` is a kind of question of its own in `Aspects.arpg`, so "why did people make magic" gets the
+  reason from whoever knows it.
+- **Children never go along with anybody:** the safety check found a child answering "I would like that. Not now, but
+  ask me again" to being asked to somebody's house. They now refuse and name a grown-up (`young_ask_home`).
 
 ## Recent work (241, training the model inside the engine)
 
@@ -59,7 +176,7 @@ this file before every delivery and send it with the zip.
   engine; `docs/Dialogue.md` 8). It learns every answer that stood and every talk marked `teach`, beside talks it knows,
   on the processor, with the editor free to use. Standard low-rank adapters: the weights that ship are never written
   over.
-- **The training talks are in the project:** 12,003 talks in `assets/talks/`, open in the Hierarchy and Properties.
+- **The training talks are in the project:** 12,403 talks in `assets/talks/`, open in the Hierarchy and Properties.
 - **New kernel** `LanguageLearn` (kernel library version 3: rebuild the natives), checked against PyTorch.
 - **What was taught is the owner's:** `assets/taught/Village.arpg` is written by Train and never goes in a delivery. A
   delivery with new weights leaves it unused until Train is pressed again.

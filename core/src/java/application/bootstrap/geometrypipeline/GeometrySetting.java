@@ -187,6 +187,9 @@ public class GeometrySetting {
     public static final int SKINNED_BONE_MASK_CAPACITY = SKINNED_BONE_MASK_TEXELS * EngineSetting.COLOR_CHANNEL_COUNT
             * SKINNED_BONE_MASK_BITS;
     public static final int SKINNED_VARIANT_TEXELS = 1;
+    public static final int SKINNED_TILE_SWAP_MAX = 2;
+    public static final int SKINNED_TILE_SWAP_CHANNELS = 2;
+    public static final int SKINNED_TILE_SWAP_PAINTED_CHANNEL = 1;
     public static final int SKINNED_CUT_COUNT_CHANNEL = 2;
     public static final int SKINNED_CUT_MAX = 6;
     public static final int SKINNED_CUT_TEXELS = 2;

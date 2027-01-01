@@ -12,11 +12,12 @@ public enum DialogueValue {
      * speaker is known to have done and FINE what making it good costs, WANT what the one replying is in need of, WHOM
      * the one it is about, WAY the way to them and REWARD what is given for it, and PLACE what the speaker asked the
      * way to and ROUTE the way there. RANK is the rank talked of and WANTING what the speaker lacks for it, RULER
-     * whoever rules here and SEAT the way to where they rule from, ASKING what the keeper would sell its shop for and
-     * TAKINGS what is waiting for its owner. HUSH is what a witness would take to hold its tongue. HOUR is the part of
-     * the day it is, DATE the day itself, SEASON the season and LAND the world they stand on, DOING what the one
-     * replying is busy with, AGE how many years old it is, and SAID what it said last. KNOWN is everything it
-     * knows of the thing it was asked about and LORE the part of it that answers what was asked.
+     * whoever rules here, SEAT the way to where they rule from, REALM the kingdom that holds the land and CROWN who
+     * wears its crown, ASKING what the keeper would sell its shop for and TAKINGS what is waiting for its owner. HUSH
+     * is what a witness would take to hold its tongue. HOUR is the part of the day it is, DATE the day itself, SEASON
+     * the season, LAND the world they stand on and TOWN the town they stand in, DOING what the one replying is busy
+     * with, AGE how many years old it is, and SAID what it said last. KNOWN is everything it knows of the thing it was
+     * asked about and LORE the part of it that answers what was asked.
      */
 
     PLAYER,
@@ -40,6 +41,8 @@ public enum DialogueValue {
     WANTING,
     RULER,
     SEAT,
+    REALM,
+    CROWN,
     ASKING,
     TAKINGS,
     HUSH,
@@ -47,6 +50,7 @@ public enum DialogueValue {
     DATE,
     SEASON,
     LAND,
+    TOWN,
     DOING,
     AGE,
     SAID,

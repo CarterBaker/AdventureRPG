@@ -108,6 +108,9 @@ A rebind replaces the Data in place under the same ID. `ShortcutUtility` is the 
   `InfoValidationBranch` the one judge of whether the game loads a file, `InfoIntegrityBranch` keeps disk loadable
   (no set of files is written while one holds an error), `InfoDraftBranch` the New and Duplicate draft,
   `InfoDeleteBranch` the delete plan, `InfoHierarchyBranch` a schema's tab.
+- An entry may be named in more schemas than its own (`InfoPieceStruct`: a block's piece is an item).
+  `InfoSchemaHandle.getNamedInSchemaNames` lists where an entry's names go, `InfoManager.getNamingSchemas` whose entries
+  name a schema; check, save and delete walk those, never a schema's own files alone.
 - Local reference paths are read step by step (`InfoLocalStepStruct`); each step consumes
   `InfoSetting.INFO_LOCAL_STEP_SEGMENTS` segments of the path.
 - Trap: a schema's diagnostic context strings are built by `describeSchema` and `describeField` in

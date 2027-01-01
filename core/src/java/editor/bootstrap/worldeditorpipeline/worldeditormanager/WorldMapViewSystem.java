@@ -22,6 +22,7 @@ import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
 import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
 import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 import editor.bootstrap.worldeditorpipeline.worldeditor.WorldMapLayer;
+import engine.input.Input;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.extras.Coordinate2Long;
@@ -31,39 +32,26 @@ import engine.util.mathematics.vectors.Vector3Double;
 public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubject {
 
     /*
-     * Where the world map looks and what it follows. While the game is being
-     * played the map shows the planet the player stands on and follows them,
-     * their position and facing read every frame through the engine's map
-     * markers, whichever planet is picked in the hierarchy; picking another
-     * planet there shows that one instead and lets go of the player, and so
-     * does dragging the map, which stays on the ground it shows. With no game
-     * it shows the planet last picked, and Follow Player in the Properties
-     * tab snaps it back. A followed player who flies off into space is shown
-     * among the planets on StarMapSystem's map of the star system, which
-     * zooming out past the globe opens too; a click on a planet there shows
-     * its globe. The
-     * shared overlays, day and night and weather, and the character's arrow
-     * show as the map's layers say. Scrolling zooms about the pointer, from a few pixels per block
-     * out to the whole world, and dragging pans; panning lets go of the
-     * character, and following snaps the view back onto it. A press on the
-     * character's arrow, while shown, picks it up instead, and dropping it anywhere else
-     * moves that window's character to the block column under it. A click
-     * that does not drag selects the biome under the pointer in the
-     * hierarchy. The settled view is handed to the engine's map each frame,
-     * which answers with the tiles to draw. Positions are world blocks,
-     * wrapped like the world itself, and screen positions are window pixels
-     * with y up. The flat view is shared with the tabs stacked with it
-     * through the view camera's plane: one handed to it is taken, letting go
-     * of the character, and every move of its own is handed on. A globe
-     * world is shown on its globe instead, a ball of unit
-     * radius the shared view camera orbits and closes on from its surface,
-     * anchored as the World Editor's globe is, so it stays in the middle of
-     * the view and either button turns it, the two tabs sharing one view
-     * unless this one is following or showing the star system;
-     * following turns the view to look straight down on the character,
-     * orbiting lets go of it, a press is read where its pick ray strikes the
-     * ball, at the world's own position there, and the view's centre is the
-     * ground under the window's middle.
+     * Where the world map looks and what it follows. While the game is being played the map shows the planet the player
+     * stands on and follows them, their position and facing read every frame through the engine's map markers,
+     * whichever planet is picked in the hierarchy; picking another planet there shows that one instead and lets go of
+     * the player, and so does dragging the map, which stays on the ground it shows. With no game it shows the planet
+     * last picked, and Follow Player in the Properties tab snaps it back. A followed player who flies off into space is
+     * shown among the planets on StarMapSystem's map of the star system, which zooming out past the globe opens too; a
+     * click on a planet there shows its globe. The shared overlays, day and night and weather, and the character's
+     * arrow show as the map's layers say. Scrolling zooms about the pointer, from a few pixels per block out to the
+     * whole world, and dragging pans; panning lets go of the character, and following snaps the view back onto it. A
+     * press on the character's arrow, while shown, picks it up instead, and dropping it anywhere else moves that
+     * window's character to the block column under it. A click that does not drag selects the biome under the pointer
+     * in the hierarchy. The settled view is handed to the engine's map each frame, which answers with the tiles to
+     * draw. Positions are world blocks, wrapped like the world itself, and screen positions are window pixels with y
+     * up. The flat view is shared with the tabs stacked with it through the view camera's plane: one handed to it is
+     * taken, letting go of the character, and every move of its own is handed on. A globe world is shown on its globe
+     * instead, a ball of unit radius the shared view camera orbits and closes on from its surface, anchored as the
+     * World Editor's globe is, so it stays in the middle of the view and either button turns it, the two tabs sharing
+     * one view unless this one is following or showing the star system; following turns the view to look straight down
+     * on the character, orbiting lets go of it, a press is read where its pick ray strikes the ball, at the world's own
+     * position there, and the view's centre is the ground under the window's middle.
      */
 
     // Internal
@@ -244,7 +232,8 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
 
         mapViewStruct.set(
                 worldHandle, centerX, centerZ, blocksPerPixel, windowInstance.getWidth(), windowInstance.getHeight());
-        mapViewStruct.setOverlays(isShowingDayNight(), isShowingWeather());
+        mapViewStruct.setOverlays(
+                isShowingDayNight(), isShowingWeather(), worldMapLayerSystem.isShown(WorldMapLayer.KINGDOMS));
     }
 
     // Globe \\

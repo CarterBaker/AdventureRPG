@@ -51,7 +51,8 @@ import it.unimi.dsi.fastutil.objects.ObjectIterator;
 public class SaveManager extends ManagerPackage {
 
     /*
-     * Owns the character saves and the universe's. The game has one universe to a computer and every character is a
+     * Owns the character saves and the universe's. It wakes before every pipeline that reads a save, so stale ones are
+     * cleared away first, and whatever is written under the saves keeps the universe's file beside it. The game has one universe to a computer and every character is a
      * player in it, so the moment of real time its clock counts from is kept once for all its planets, letting time
      * pass everywhere while no one plays, and a planet's own state, the cells changed after generation and the
      * structures players stood, is kept once in the world's saves and shared by every character, apart from the
@@ -85,6 +86,7 @@ public class SaveManager extends ManagerPackage {
     private RemainsArpgBranch remainsArpgBranch;
     private VehicleSaveBranch vehicleSaveBranch;
     private UniverseSaveBranch universeSaveBranch;
+    private StaleSaveBranch staleSaveBranch;
     private WorldItemBranch worldItemBranch;
     private WorldStreamManager worldStreamManager;
     private ClockManager clockManager;
@@ -125,6 +127,7 @@ public class SaveManager extends ManagerPackage {
         create(VehicleArpgBranch.class);
         this.vehicleSaveBranch = create(VehicleSaveBranch.class);
         this.universeSaveBranch = create(UniverseSaveBranch.class);
+        this.staleSaveBranch = create(StaleSaveBranch.class);
         this.worldItemBranch = create(WorldItemBranch.class);
 
         // Directory
@@ -162,6 +165,8 @@ public class SaveManager extends ManagerPackage {
 
     @Override
     protected void awake() {
+
+        staleSaveBranch.clear();
 
         ObjectArrayList<String> characterNames = getCharacterNames();
 
@@ -385,6 +390,9 @@ public class SaveManager extends ManagerPackage {
     }
 
     public boolean writeStructurePlacements(WorldHandle worldHandle, WorldPlacementStruct[] placements) {
+
+        keepUniverse();
+
         return placementSaveBranch.write(worldHandle, placements);
     }
 
@@ -632,7 +640,11 @@ public class SaveManager extends ManagerPackage {
         npcManager.keepWitnesses(worldHandle, worldMemoryInstance.getUntoldCrimes());
         forgetFaded(worldMemoryInstance, clockManager.getCalendarDay());
         worldMemoryBranch.write(worldHandle);
-        universeSaveBranch.writeEpoch(clockManager.getClockHandle().getEpochStart());
+        keepUniverse();
+    }
+
+    private void keepUniverse() {
+        universeSaveBranch.write(clockManager.getClockHandle().getEpochStart());
     }
 
     // Library \\
@@ -650,10 +662,12 @@ public class SaveManager extends ManagerPackage {
     }
 
     public boolean writeLibraryEntry(SaveLibrary library, String name, ArpgObjectStruct arpg) {
+
+        keepUniverse();
+
         return librarySaveBranch.write(library, name, arpg);
     }
 
-    // False when the entry stays
     public boolean deleteLibraryEntry(SaveLibrary library, String name) {
         return librarySaveBranch.delete(library, name);
     }

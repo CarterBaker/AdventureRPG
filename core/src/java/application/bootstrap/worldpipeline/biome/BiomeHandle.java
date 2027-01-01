@@ -43,6 +43,18 @@ public class BiomeHandle extends HandlePackage {
         return biomeData.hasDisplayName();
     }
 
+    public String getPlaceNamingName() {
+        return biomeData.getPlaceNamingName();
+    }
+
+    public boolean hasPlaceNaming() {
+        return biomeData.hasPlaceNaming();
+    }
+
+    public String getTongueName() {
+        return biomeData.getTongueName();
+    }
+
     public short getBiomeID() {
         return biomeData.getBiomeID();
     }

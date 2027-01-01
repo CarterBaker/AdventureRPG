@@ -11,7 +11,8 @@ testing, menu drawing and the hierarchy panels. `.claude/CLAUDE.md` still applie
   `HierarchyManager` (fonts before menus, since menus need fonts at load; panels lay out after the frame's menus have
   drawn and dispatched clicks).
 - **`fontmanager/`:** `FontManager` (the font palette), `FontLoader` (every TTF and OTF under the fonts folder),
-  `FontBuilder` (rasterize, pack into an atlas, upload as a one-layer texture array through `TextureManager`),
+  `FontBuilder` (rasterize large, pack into an atlas with an empty gutter round every glyph, upload as a one-layer
+  texture array with two halved copies for small text, through `TextureManager`),
   `FontRasterizerUtility` and `FontGLSLUtility` (package-private helpers), `FontRenderSystem` (glyph instances into
   the shared composite path, one buffer per window and font).
 - **`menumanager/`:** `MenuManager` (the menu palette and every open and close), `MenuLoader` and `MenuBuilder` (menu
@@ -34,13 +35,13 @@ testing, menu drawing and the hierarchy panels. `.claude/CLAUDE.md` still applie
   rewritten in the settings).
 - **The game's menus:** `menumanager/MenuSystem` (the UI target) and `MainMenuSystem` (opens the main menu) are created
   per window by `RuntimeContext`, with `menueventsmanager/MenuEventsManager`, whose branches answer the game menus'
-  callbacks: `menus/` (main, load, pause, photo mode, HUD, defeat), `menus/settings/`, `menus/charactercreator/`,
-  `menus/character/`, `menus/inventory/` (each with its `*SessionInstance`, one per open window), `menus/dialogue/`,
-  `menus/music/`, `menus/shop/` (a keeper's list), `menus/notebook/` (what the player was asked for), `menus/shipwright/`, `menus/shipdesign/`, `menus/structuretable/`, `menus/structurebench/`, with the
-  shared buttons and progression text in `menus/` and the name input in the pipeline's `util/`. Menu
-  files name these classes by package (`application.bootstrap.menupipeline.menueventsmanager...`), so a move rewrites
-  every menu that names one. Their constants are `MenuSetting`'s, one label per menu or feature, after the pipeline's
-  own.
+  callbacks: `menus/` (main, load, pause, photo mode, HUD, the title of a place entered, defeat), `menus/settings/`,
+  `menus/charactercreator/`, `menus/character/`, `menus/inventory/` (each with its `*SessionInstance`, one per open
+  window), `menus/dialogue/`, `menus/music/`, `menus/shop/` (a keeper's list), `menus/notebook/` (what the player was
+  asked for), `menus/shipwright/`, `menus/shipdesign/`, `menus/structuretable/`, `menus/structurebench/`, with the
+  shared buttons and progression text in `menus/` and the name input in the pipeline's `util/`. Menu files name these
+  classes by package (`application.bootstrap.menupipeline.menueventsmanager...`), so a move rewrites every menu that
+  names one. Their constants are `MenuSetting`'s, one label per menu or feature, after the pipeline's own.
 
 ## Settings
 
@@ -85,6 +86,9 @@ All stay Structs because the chain cannot hold them: the parsed records a menu f
   while menus still load (a tab the saved layout reopened) requests its file at once (`MenuManager.createInjected`).
 - **Callbacks are resolved once.** `ElementHitSystem` caches each callback's class, method and argument; a method
   renamed in code must be renamed in every menu file.
+- **The place title** (`PlaceTitleBranch`, menu `HUD/Place`, `Place.md`) is opened by name when the player has settled
+  in a new place and closes itself; its fade is the menu file's own animation, which must end with
+  `PLACE_TITLE_SECONDS`.
 - **Themed colours are read live** from the user settings on every resolve, so a palette change shows at once; never
   cache a themed colour's RGBA.
 - **A released label's buffers live until the next frame.** Text is queued as menus render and drawn after them, so

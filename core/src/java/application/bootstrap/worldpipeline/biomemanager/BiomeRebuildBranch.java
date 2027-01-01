@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.biomemanager;
 
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
+import application.bootstrap.namingpipeline.namingmanager.NamingManager;
 import application.bootstrap.weatherpipeline.seasonmanager.SeasonManager;
 import application.bootstrap.weatherpipeline.weathermanager.WeatherManager;
 import application.bootstrap.worldpipeline.WorldSetting;
@@ -25,14 +26,11 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class BiomeRebuildBranch extends BranchPackage {
 
     /*
-     * Builds the handle for a live biome edit and proves it can go live
-     * before anything changes. Once the boot loaders are released nothing can
-     * be loaded on demand, so every biome, block, covering, content, weather,
-     * season, tree, cave biome and architecture it names must already be
-     * registered, and every covering must host the ground it is laid on; its
-     * variants must not belong to another parent or chain back into it; and
-     * the last biome painted on the world map must keep its color. A biome
-     * keeps the ID its name was first registered under. Every refusal is a
+     * Builds the handle for a live biome edit and proves it can go live before anything changes. Once the boot loaders
+     * are released nothing can be loaded on demand, so every naming, biome, block, covering, content, weather, season,
+     * tree, cave biome and architecture it names must already be registered, and every covering must host the ground it
+     * is laid on; its variants must not belong to another parent or chain back into it; and the last biome painted on
+     * the world map must keep its color. A biome keeps the ID its name was first registered under. Every refusal is a
      * catchable InternalException.
      */
 
@@ -46,6 +44,7 @@ class BiomeRebuildBranch extends BranchPackage {
     private TreeManager treeManager;
     private ArchitectureManager architectureManager;
     private CaveBiomeManager caveBiomeManager;
+    private NamingManager namingManager;
 
     // Internal \\
 
@@ -61,6 +60,7 @@ class BiomeRebuildBranch extends BranchPackage {
         this.treeManager = get(TreeManager.class);
         this.architectureManager = get(ArchitectureManager.class);
         this.caveBiomeManager = get(CaveBiomeManager.class);
+        this.namingManager = get(NamingManager.class);
     }
 
     // Build \\
@@ -70,6 +70,7 @@ class BiomeRebuildBranch extends BranchPackage {
         BiomeData biomeData = BiomeArpgUtility.parse(
                 biomeName, biomeManager.registerBiomeName(biomeName), biomeArpg);
 
+        validateNamings(biomeData);
         validateVariants(biomeData);
         validateBlocks(biomeData);
         validateCoverings(biomeData);
@@ -88,6 +89,14 @@ class BiomeRebuildBranch extends BranchPackage {
     }
 
     // Validation \\
+
+    private void validateNamings(BiomeData biomeData) {
+
+        String owner = WorldSetting.BIOME_NAMING_OWNER + biomeData.getBiomeName();
+
+        namingManager.requireNaming(owner, biomeData.getPlaceNamingName(), false);
+        namingManager.requireNaming(owner, biomeData.getTongueName(), true);
+    }
 
     private void validateVariants(BiomeData biomeData) {
 

@@ -2,7 +2,10 @@ package application.bootstrap.worldpipeline.layoutmanager;
 
 import java.util.Comparator;
 
+import application.bootstrap.namingpipeline.namingmanager.NamingManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
+import application.bootstrap.worldpipeline.layout.LayoutData;
 import application.bootstrap.worldpipeline.layout.LayoutDraftStruct;
 import application.bootstrap.worldpipeline.layout.LayoutHandle;
 import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
@@ -24,21 +27,18 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class LayoutManager extends ManagerPackage {
 
     /*
-     * Owns the layout palette, every shape a place can take, each of a kind
-     * naming the formula that plans it, and is the one home of pathed
-     * layouts, the arrangement of roads, walls and constructs on lots that
-     * settlements, the roads between them, and any later pathed content such
-     * as dungeons are planned as. Every layout is resolved in awake(), before
-     * any chunk generates; one edited live keeps its handle and ID and takes
-     * the new data. A planner grows a LayoutDraftStruct, fitting each lot
-     * through here so lots always face and keep clear of their roads alike,
-     * and seals it into an immutable LayoutPlanStruct. From then on the
-     * layout has its yards levelled, is laid into chunks, sampled for distant terrain and the map,
-     * and asked what ground it claims only through here, whatever planned
-     * it. Layout IDs are assigned in registration order.
+     * Owns the layout palette, every shape a place can take, each of a kind naming the formula that plans it, and is
+     * the one home of pathed layouts, the arrangement of roads, walls and constructs on lots that settlements, the
+     * roads between them, and any later pathed content such as dungeons are planned as. Every layout is resolved in
+     * awake(), before any chunk generates; one edited live keeps its handle and ID and takes the new data. A planner
+     * grows a LayoutDraftStruct, fitting each lot through here so lots always face and keep clear of their roads alike,
+     * and seals it into an immutable LayoutPlanStruct. From then on the layout has its yards levelled, is laid into
+     * chunks, sampled for distant terrain and the map, and asked what ground it claims only through here, whatever
+     * planned it. Layout IDs are assigned in registration order.
      */
 
     // Internal
+    private NamingManager namingManager;
     private LayoutLotBranch layoutLotBranch;
     private LayoutYardBranch layoutYardBranch;
     private LayoutStampBranch layoutStampBranch;
@@ -67,6 +67,11 @@ public class LayoutManager extends ManagerPackage {
     }
 
     @Override
+    protected void get() {
+        this.namingManager = get(NamingManager.class);
+    }
+
+    @Override
     protected void awake() {
 
         internalLoader.requestAll();
@@ -92,6 +97,11 @@ public class LayoutManager extends ManagerPackage {
         layoutHandles.add(layoutHandle);
     }
 
+    void validateNaming(LayoutData layoutData) {
+        namingManager.requireNaming(
+                WorldSetting.LAYOUT_NAMING_OWNER + layoutData.getLayoutName(), layoutData.getNamingName(), false);
+    }
+
     // On-Demand \\
 
     public void request(String layoutName) {
@@ -108,7 +118,10 @@ public class LayoutManager extends ManagerPackage {
             throw new InternalException("Layout \"" + layoutName
                     + "\" is not a loaded layout — only a layout the game started with can be edited live.");
 
-        layoutHandle.constructor(LayoutArpgUtility.parse(layoutName, layoutHandle.getLayoutID(), layoutArpg));
+        LayoutData layoutData = LayoutArpgUtility.parse(layoutName, layoutHandle.getLayoutID(), layoutArpg);
+
+        validateNaming(layoutData);
+        layoutHandle.constructor(layoutData);
     }
 
     // Draft \\
@@ -217,6 +230,15 @@ public class LayoutManager extends ManagerPackage {
             double worldZ,
             double marginBlocks) {
         return layoutSurfaceBranch.isClaimed(worldHandle, plans, worldX, worldZ, marginBlocks);
+    }
+
+    public LayoutPlanStruct findTown(
+            WorldHandle worldHandle,
+            ObjectArrayList<LayoutPlanStruct> plans,
+            double worldX,
+            double worldY,
+            double worldZ) {
+        return layoutSurfaceBranch.findTown(worldHandle, plans, worldX, worldY, worldZ);
     }
 
     public void findVisit(

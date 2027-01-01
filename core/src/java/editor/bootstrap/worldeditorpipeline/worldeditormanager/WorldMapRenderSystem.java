@@ -38,24 +38,18 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class WorldMapRenderSystem extends SystemPackage {
 
     /*
-     * Draws the world map into this window's scene target: one quad per draw
-     * the engine's map resolved for this view this frame, each showing its
-     * part of a map tile texture, then an icon for every hand placement of
-     * the world through PlacementIconSystem, then the arrow marking the character, at the copy of its
-     * position nearest the view's centre and turned to its facing, or under the pointer while
-     * it is being dragged. Each tile
-     * carries the world region it covers and the shared overlay textures, so
-     * its shader can shade day and night and weather over it when the view
-     * shows them. Tile quads are pooled with their own materials and grow
-     * only to the most tiles a frame has needed. On a globe each tile is a
-     * quad over the window rectangle it shows in, whose shader casts the
-     * view's rays at the ball and keeps only what lands on the tile's square
-     * of its block face, darkening it by the sun's own direction from that
-     * planet and laying its weather over it, the clouds drifting with the
-     * weather's own flow; icons and the arrow stand where the ball shows
-     * their place, hidden on its far side. Zoomed out to the star system,
-     * StarMapRenderSystem draws it in place of the world and the arrow stands
-     * where the player is among the planets, or over the one they are on.
+     * Draws the world map into this window's scene target: one quad per draw the engine's map resolved for this view
+     * this frame, each showing its part of a map tile texture, then an icon for every hand placement of the world
+     * through PlacementIconSystem, then the arrow marking the character, at the copy of its position nearest the view's
+     * centre and turned to its facing, or under the pointer while it is being dragged. Each tile carries the world
+     * region it covers and the shared overlay textures, so its shader can shade day and night and weather over it when
+     * the view shows them. Tile quads are pooled with their own materials and grow only to the most tiles a frame has
+     * needed. On a globe each tile is a quad over the window rectangle it shows in, whose shader casts the view's rays
+     * at the ball and keeps only what lands on the tile's square of its block face, darkening it by the sun's own
+     * direction from that planet, coloring its land by the kingdom that holds it and laying its weather over it, the
+     * clouds drifting with the weather's own flow; icons and the arrow stand where the ball shows their place, hidden
+     * on its far side. Zoomed out to the star system, StarMapRenderSystem draws it in place of the world and the arrow
+     * stands where the player is among the planets, or over the one they are on.
      */
 
     // Internal
@@ -347,6 +341,7 @@ public class WorldMapRenderSystem extends SystemPackage {
             materialInstance.setUniform(WorldEditorSetting.WORLD_MAP_UNIFORM_CUBE_AXIS_Y, cubeAxisY);
             materialInstance.setUniform(WorldEditorSetting.WORLD_MAP_UNIFORM_CUBE_AXIS_Z, cubeAxisZ);
             materialInstance.setUniform(WorldEditorSetting.WORLD_MAP_UNIFORM_SUN_DIRECTION, sunDirection);
+            applyKingdoms(materialInstance);
             applyOverlays(materialInstance);
 
             renderManager.pushRenderCall(
@@ -363,6 +358,21 @@ public class WorldMapRenderSystem extends SystemPackage {
                 worldMapLayerSystem.isShown(WorldMapLayer.SUN),
                 worldMapLayerSystem.isShown(WorldMapLayer.MOON),
                 worldMapLayerSystem.isShown(WorldMapLayer.ATMOSPHERE));
+    }
+
+    private void applyKingdoms(MaterialInstance materialInstance) {
+
+        boolean showing = worldMapViewSystem.getMapView().isShowingKingdoms() && mapManager.hasKingdoms();
+
+        materialInstance.setUniform(WorldEditorSetting.WORLD_MAP_UNIFORM_SHOW_KINGDOMS, showing ? 1f : 0f);
+
+        if (!showing)
+            return;
+
+        materialInstance.setUniform(
+                WorldEditorSetting.WORLD_MAP_UNIFORM_PROVINCE_TEXTURE, mapManager.getProvinceTexture());
+        materialInstance.setUniform(
+                WorldEditorSetting.WORLD_MAP_UNIFORM_HOLDER_TEXTURE, mapManager.getProvinceHolderTexture());
     }
 
     private boolean projectGlobe(WindowInstance windowInstance, double worldX, double worldZ) {

@@ -9,12 +9,10 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class WorldMapLayerSystem extends SystemPackage {
 
     /*
-     * Keeps the World Map window's layer stack: the layer picked, Player when
-     * it opens, and whether each layer is shown. The Layers tab lists the
-     * stack top first, each layer named by its enum name, and its eyes show
-     * or hide the day and night, the weather and the character's arrow, the
-     * revision moving with every change so the tab lays it out again. The
-     * space layers are listed only while the world is a globe.
+     * Keeps the World Map window's layer stack: the layer picked, Player when it opens, and whether each layer is
+     * shown. The Layers tab lists the stack top first, each layer named by its enum name, and its eyes show or hide the
+     * kingdoms, the day and night, the weather and the character's arrow, the revision moving with every change so the
+     * tab lays it out again. The layers only a globe has are listed only while the world is one.
      */
 
     // Internal
@@ -71,7 +69,7 @@ public class WorldMapLayerSystem extends SystemPackage {
 
             WorldMapLayer listed = WorldMapLayer.VALUES[i];
 
-            if (listed.isSpace() && !worldMapViewSystem.isShown())
+            if (listed.isOnGlobe() && !worldMapViewSystem.isShown())
                 continue;
 
             roots.add(new LayerNodeStruct(

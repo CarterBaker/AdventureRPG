@@ -7,23 +7,22 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class AtlasUtility extends EngineUtility {
 
     /*
-     * Stateless atlas packing. Runs MaxRects best short side fit over
-     * AtlasTileData to find the smallest square power-of-two canvas, writes
-     * each tile's position back, and returns the atlas size. Compositing stays
-     * with each pipeline's builder.
+     * Stateless atlas packing. Runs MaxRects best short side fit over AtlasTileData to find the smallest square
+     * power-of-two canvas, leaving an empty gutter between tiles so filtering never reads a neighbour, writes each
+     * tile's position back, and returns the atlas size. Compositing stays with each pipeline's builder.
      */
 
     // Entry Point \\
 
-    public static int pack(ObjectArrayList<? extends AtlasTileData> tiles) {
+    public static int pack(ObjectArrayList<? extends AtlasTileData> tiles, int gutter) {
 
         if (tiles == null || tiles.isEmpty())
             throwException("[AtlasUtility] Cannot pack an empty tile list");
 
         ObjectArrayList<? extends AtlasTileData> sorted = sorted(tiles);
-        int canvasSize = minCanvasSize(sorted);
+        int canvasSize = minCanvasSize(sorted, gutter);
 
-        while (!tryPack(sorted, canvasSize))
+        while (!tryPack(sorted, canvasSize, gutter))
             canvasSize <<= 1;
 
         return canvasSize;
@@ -46,7 +45,7 @@ public class AtlasUtility extends EngineUtility {
         return sorted;
     }
 
-    private static int minCanvasSize(ObjectArrayList<? extends AtlasTileData> sorted) {
+    private static int minCanvasSize(ObjectArrayList<? extends AtlasTileData> sorted, int gutter) {
 
         int maxSide = 0;
         int totalArea = 0;
@@ -54,13 +53,11 @@ public class AtlasUtility extends EngineUtility {
         for (int i = 0; i < sorted.size(); i++) {
             AtlasTileData atlasTileData = sorted.get(i);
 
-            if (atlasTileData.getTileWidth() > maxSide)
-                maxSide = atlasTileData.getTileWidth();
+            int width = atlasTileData.getTileWidth() + gutter;
+            int height = atlasTileData.getTileHeight() + gutter;
 
-            if (atlasTileData.getTileHeight() > maxSide)
-                maxSide = atlasTileData.getTileHeight();
-
-            totalArea += atlasTileData.getTileWidth() * atlasTileData.getTileHeight();
+            maxSide = Math.max(maxSide, Math.max(width, height));
+            totalArea += width * height;
         }
 
         return nextPow2(Math.max(maxSide, (int) Math.ceil(Math.sqrt(totalArea))));
@@ -69,7 +66,9 @@ public class AtlasUtility extends EngineUtility {
     // Packing \\
 
     private static boolean tryPack(
-            ObjectArrayList<? extends AtlasTileData> tiles, int canvasSize) {
+            ObjectArrayList<? extends AtlasTileData> tiles,
+            int canvasSize,
+            int gutter) {
 
         ObjectArrayList<int[]> free = new ObjectArrayList<>();
 
@@ -80,15 +79,16 @@ public class AtlasUtility extends EngineUtility {
 
         for (int i = 0; i < tiles.size(); i++) {
             AtlasTileData atlasTileData = tiles.get(i);
-            int[] placement = bestShortSideFit(free, atlasTileData.getTileWidth(), atlasTileData.getTileHeight());
+            int width = atlasTileData.getTileWidth() + gutter;
+            int height = atlasTileData.getTileHeight() + gutter;
+            int[] placement = bestShortSideFit(free, width, height);
 
             if (placement == null)
                 return false;
 
             px[i] = placement[0];
             py[i] = placement[1];
-            splitFreeRects(
-                    free, placement[0], placement[1], atlasTileData.getTileWidth(), atlasTileData.getTileHeight());
+            splitFreeRects(free, placement[0], placement[1], width, height);
             pruneContained(free);
         }
 

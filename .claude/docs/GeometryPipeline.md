@@ -82,7 +82,8 @@ scratch (`RiggedMeshScratchStruct`, `SubCellGridStruct`, `SubVoxelQuadListStruct
 `MacroStandInStruct`), immutable records inside a Data (`RigBoneStruct` and the rig's IK, spring, collider and part
 records; `SkinnedOverlayStruct`, `SkinnedVariantStruct`), packed per-draw rows (`SkinnedAppearanceStruct`,
 `SkinnedBoneMaskStruct`, whose `SEVERED` mode keeps some bones and carries the cuts of a parted body, two texels each
-after the spring mask) and a ray's result (`SubVoxelHitStruct`).
+after the spring mask), the two pairs of texture tiles a worn model shows in place of its painted ones
+(`SkinnedTileSwapStruct`, one texel in the appearance's variant) and a ray's result (`SubVoxelHitStruct`).
 
 ## Setting notes
 

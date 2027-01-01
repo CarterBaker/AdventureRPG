@@ -53,7 +53,7 @@ nothing written about it. What no data says (how haggling works, what a banishme
   itself, with numbers in figures. The first fact under an aspect is the one given as the answer. Keep it to four or
   so: all of them are read by the model each time.
 - **A new way of asking:** a phrase under the aspect in `assets/aspects/Aspects.arpg`. Aspects are listed by which one
-  wins when a line raises several, so "how do I make" is `make` and not `how`.
+  wins when a line raises several, so "how do I make" is `make` and not `how`, and "why did they make" is `why`.
 - **A new part of the game to know of:** a `LoreSourceBranch` with its place in `LoreSetting.LORE_SOURCE_*`, created in
   `LoreManager`.
 - **The written lore is edited while the game runs** by the Lore tab: `retireLores()`, `rebuildLore()` for each entry,

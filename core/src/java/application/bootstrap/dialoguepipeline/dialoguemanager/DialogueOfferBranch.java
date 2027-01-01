@@ -2,6 +2,7 @@ package application.bootstrap.dialoguepipeline.dialoguemanager;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueMatter;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueOfferStruct;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueProfileStruct;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueTopicState;
@@ -20,11 +21,12 @@ class DialogueOfferBranch extends BranchPackage {
      * Chooses the quick replies a talk offers its speaker, for DialogueManager. Every line the player's settings leave
      * on is weighed against the talk as it stands: before anything is said only a line for the opening is offered,
      * after a turn a line following the intent just meant or one for any turn, and a line naming topics only while the
-     * talk is on one of them, never one naming the subject before a topic was raised. The being must be one the line's
-     * condition permits — its regard, relation, nature, mood and trade — so a beast is only offered lines written for
-     * beasts. A line is worth its weight, more for meeting the occasion and the topic, and a little shuffled by the
-     * being's name and its last words, so the offer changes from being to being and turn to turn; the best are kept,
-     * and their values of the talk are filled in as the wording fills a reply's.
+     * talk is on one of them, never one naming the subject before a topic was raised, nor one naming the being before
+     * it gave the speaker its name. The being must be one the line's condition permits — its regard, relation, nature,
+     * mood and trade — so a beast is only offered lines written for beasts. A line is worth its weight, more for
+     * meeting the occasion and the topic, and a little shuffled by the being's name and its last words, so the offer
+     * changes from being to being and turn to turn; the best are kept, and their values of the talk are filled in as
+     * the wording fills a reply's.
      */
 
     // Internal
@@ -48,6 +50,7 @@ class DialogueOfferBranch extends BranchPackage {
         ObjectArrayList<QuickReplyLineStruct> lines = quickReplyManager.getLines();
         DialogueProfileStruct dialogueProfileStruct = dialogueExchangeInstance.getProfile();
         DialogueTopicState topicState = dialogueExchangeInstance.getTopicState();
+        boolean named = (dialogueProfileStruct.getMatters() & DialogueMatter.NAMED.toMask()) != 0;
         int shuffle = DialogueFeatureUtility.mix(
                 DialogueSetting.QUICK_REPLY_SALT,
                 dialogueExchangeInstance.getSaidHash(),
@@ -61,6 +64,7 @@ class DialogueOfferBranch extends BranchPackage {
 
             if (!quickReplyLineStruct.isOn()
                     || (quickReplyLineStruct.isSubjectNamed() && topicState == DialogueTopicState.NONE)
+                    || (quickReplyLineStruct.isBeingNamed() && !named)
                     || !quickReplyLineStruct.getCondition().permits(dialogueProfileStruct, topicState))
                 continue;
 

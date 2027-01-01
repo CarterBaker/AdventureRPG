@@ -6,10 +6,11 @@ import engine.util.mathematics.matrices.Matrix4;
 public class ItemPatternData extends DataPackage {
 
     /*
-     * Immutable item pattern loaded from ARPG: how one kind of held item is put together. Its grip
-     * matrix brings the point held to the middle of the hand and turns the item about its handle. Its choices are the parts first,
-     * every one modelled in the item's own space so they meet without being placed, then the finishes, the textures
-     * the whole item swaps together. Owned by ItemPatternHandle for the engine lifetime.
+     * Immutable item pattern loaded from ARPG: how one kind of held item is put together. Its grip matrix brings the
+     * point held to the middle of the hand and turns the item about its handle. Its choices are the parts first, every
+     * one modelled in the item's own space so they meet without being placed, then the finishes, the textures the whole
+     * item swaps together, and it knows whether any of them shows a part of a coat of arms. Owned by ItemPatternHandle
+     * for the engine lifetime.
      */
 
     // Identity
@@ -21,6 +22,7 @@ public class ItemPatternData extends DataPackage {
     // Choices
     private final ItemPatternChoiceStruct[] choices;
     private final int partCount;
+    private final boolean showsArms;
 
     // Constructor \\
 
@@ -28,7 +30,8 @@ public class ItemPatternData extends DataPackage {
             String itemPatternName,
             Matrix4 gripMatrix,
             ItemPatternChoiceStruct[] choices,
-            int partCount) {
+            int partCount,
+            boolean showsArms) {
 
         // Identity
         this.itemPatternName = itemPatternName;
@@ -39,6 +42,7 @@ public class ItemPatternData extends DataPackage {
         // Choices
         this.choices = choices;
         this.partCount = partCount;
+        this.showsArms = showsArms;
     }
 
     // Accessible \\
@@ -61,5 +65,9 @@ public class ItemPatternData extends DataPackage {
 
     public int getPartCount() {
         return partCount;
+    }
+
+    public boolean showsArms() {
+        return showsArms;
     }
 }

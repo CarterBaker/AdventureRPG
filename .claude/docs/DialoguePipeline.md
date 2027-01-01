@@ -60,7 +60,8 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 
   `DialogueLoader`/`DialogueBuilder` load the lessons; `LessonStruct` (`lesson/`) writes itself with `toArpg()`.
 - **Per being:** `entitypipeline/progression/DispositionHandle` (name, traits, moods and their settle time,
-  relations and bonds, and the names it was asked to call others by) and `LifeHandle` (birth and death day, the
+  relations and bonds, the names it was asked to call others by, and the identities of those who gave it their own
+  name) and `LifeHandle` (birth and death day, the
   tenure of its line, parent), both reset in `ProgressionManager.resetBeing`.
 - **NPCs:** `NpcData` carries `traitIDs`, `traitPoolIDs`, `traitDraws`, `bonds` (`NpcBondStruct`: npc, relation,
   `blocks` between homes, `chance` per pair). `NpcLifeBranch.trace` works out a spot's holder now (`NpcLineageStruct`:
@@ -171,6 +172,8 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | Where a household's thing stands | `NpcPossessionBranch.layOut`, the whole home at once; `standAgain` puts one back where it stood |
 | What a being still remembers of a player | `SaveManager.recallBeing` (`resolveRemembered`, from the day kept); forgotten records dropped by `forgetFaded` as the world is saved |
 | What a being calls a speaker | `DialogueBeingBranch.read` (`resolveCalledName`, `DialogueWordingBranch.nickname`); asked names `DialogueManager.callBeing` |
+| What a player is shown a being called | `NpcManager.resolveCalled` (a resident) and `DialogueManager.resolveTitle` (by profession alone), never `DispositionHandle.getName` |
+| A being giving its name | `DialogueManager.introduceBeing`, from the `introduce` action in `NpcManager.act` only |
 | The being the player faces | `PlayerManager.findFacedEntityForWindow` (through `CombatManager.findTarget`) |
 | A resident in talk | `NpcManager.beginTalk` / `endTalk`, `confront`, `frighten`, `overhear` |
 
@@ -285,6 +288,12 @@ model tables the learn branch owns (`DialogueWeightStruct`), the profile a turn 
 - **`<player>` is what the being calls the speaker,** resolved in `read` before every turn and offer; the speaker's
   own name is only the last fallback. The `nickname` phrase draws by a seed of the two identities, never
   `exchange.roll()`, so naming the speaker never moves a talk's rolls.
+- **A name is given by the reply's action, never read out of what was said.** `tell_name` carries `introduce`, and its
+  lines must each hold `<name>`. The name shown is the written one, so the model may word the line as it likes.
+- **Only a line that gives the name may hold it.** When the written line does not name the being, a wording from the
+  model that does is refused (`DialogueVoiceBranch.isFit`), or a shy person's refusal would tell it anyway.
+- **A given name never opens a line** of `tell_name`: words are made lower case and the line's first letter upper
+  again, so the name reads as an ordinary word there.
 - **A naming intent with no name heard falls to `confused`** in `DialogueUnderstandBranch.hear`, so its replies may
   always name `<given>`.
 

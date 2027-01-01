@@ -14,6 +14,7 @@ import application.bootstrap.furnishingpipeline.FurnishingSetting;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.itempipeline.ItemSetting;
+import application.bootstrap.kingdompipeline.KingdomSetting;
 import application.bootstrap.languagepipeline.LanguageSetting;
 import application.bootstrap.lightingpipeline.LightingSetting;
 import application.bootstrap.lootpipeline.LootSetting;
@@ -72,7 +73,8 @@ public class ShaderSetting {
             LanguageSetting.class,
             DialogueSetting.class,
             SaveSetting.class,
-            MenuSetting.class
+            MenuSetting.class,
+            KingdomSetting.class
     };
 
     // Shader Builder

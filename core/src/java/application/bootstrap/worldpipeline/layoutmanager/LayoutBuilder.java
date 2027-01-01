@@ -12,10 +12,9 @@ import engine.util.arpg.ArpgUtility;
 class LayoutBuilder extends BuilderPackage {
 
     /*
-     * Parses one layout ARPG file into a LayoutData through
-     * LayoutArpgUtility, the one definition of the format, under the ID
-     * LayoutManager assigns its name, and wraps it in a LayoutHandle. Every
-     * value is validated at load, so a malformed layout fails at boot.
+     * Parses one layout ARPG file into a LayoutData through LayoutArpgUtility, the one definition of the format, under
+     * the ID LayoutManager assigns its name, and wraps it in a LayoutHandle. Every value is validated at load, so a
+     * malformed layout fails at boot.
      */
 
     // Internal
@@ -41,6 +40,8 @@ class LayoutBuilder extends BuilderPackage {
         } catch (InternalException e) {
             return throwException(e.getMessage(), e.getCause());
         }
+
+        layoutManager.validateNaming(layoutData);
 
         LayoutHandle layoutHandle = create(LayoutHandle.class);
 

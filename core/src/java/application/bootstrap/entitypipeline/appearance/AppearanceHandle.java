@@ -19,6 +19,9 @@ import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedAppearanceStr
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedBoneMaskStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedInput;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedMaskMode;
+import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedTileSwapStruct;
+import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemFeatureSwapStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemWornModelStruct;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
@@ -42,16 +45,17 @@ public class AppearanceHandle extends HandlePackage {
      * that hands the lot to a skinned draw, each shading model input fed from the color or amount its race binds, and
      * each painted layer in its color, amount and style where the gender places it, and resetToDefaults() returns
      * everything to the race and the gender's preset, while copyLook() takes on another's look whole. wear() takes on
-     * the gear an inventory shows, each body slot's item as the model it is worn as on this rig and gender, the body
-     * bones those models cover gathered into one mask cut from the body, and each feature shown as the one the gear
-     * turns it into, as hair lies flat beneath a helmet, while the feature chosen for the character stays what it is
-     * and returns when the gear comes off. The first piece in the body's box order that turns a feature has its way, so
-     * a hat worn over a hairband decides the hair. resolveSprings() runs each of the rig's spring chains only while the
-     * body, a feature or a worn model weighs onto it, so long hair and a cape swing and a bald, bare body simulates
-     * nothing. A feature or worn model skinned to a rig of its own that follows the body's — a hair style's or a
-     * cloak's own skeleton, bones and spring chains and all — is posed by a follower of that rig (the leader pose
-     * approach), laid over the body's pose once the body has animated (followPose) and simulating its own chains in the
-     * body's frame. Every array is allocated once in constructor(). Lives on EntityInstance.
+     * the gear an inventory shows, each body slot's item as the model it is worn as on this rig and gender in the
+     * finishes of its own look, the body bones those models cover gathered into one mask cut from the body, and each
+     * feature shown as the one the gear turns it into, as hair lies flat beneath a helmet, while the feature chosen for
+     * the character stays what it is and returns when the gear comes off. The first piece in the body's box order that
+     * turns a feature has its way, so a hat worn over a hairband decides the hair. resolveSprings() runs each of the
+     * rig's spring chains only while the body, a feature or a worn model weighs onto it, so long hair and a cape swing
+     * and a bald, bare body simulates nothing. A feature or worn model skinned to a rig of its own that follows the
+     * body's — a hair style's or a cloak's own skeleton, bones and spring chains and all — is posed by a follower of
+     * that rig (the leader pose approach), laid over the body's pose once the body has animated (followPose) and
+     * simulating its own chains in the body's frame. Every array is allocated once in constructor(). Lives on
+     * EntityInstance.
      */
 
     // Internal
@@ -92,6 +96,7 @@ public class AppearanceHandle extends HandlePackage {
 
     // Worn
     private ItemWornModelStruct[] wornModels;
+    private SkinnedTileSwapStruct[] wornTileSwaps;
     private SkinnedBoneMaskStruct skinnedBoneMaskStruct;
     private boolean bodyCovered;
     private FeatureHandle[] shownFeatures;
@@ -158,9 +163,13 @@ public class AppearanceHandle extends HandlePackage {
 
         // Worn
         this.wornModels = new ItemWornModelStruct[equipmentBoxCount];
+        this.wornTileSwaps = new SkinnedTileSwapStruct[equipmentBoxCount];
         this.skinnedBoneMaskStruct = new SkinnedBoneMaskStruct();
         this.shownFeatures = new FeatureHandle[FeatureSlot.VALUES.length];
         this.wornRevision = EngineSetting.INDEX_NOT_FOUND;
+
+        for (int i = 0; i < equipmentBoxCount; i++)
+            wornTileSwaps[i] = new SkinnedTileSwapStruct();
 
         // Followers
         this.featureFollowers = new AnimationFollowerStruct[FeatureSlot.VALUES.length];
@@ -492,18 +501,29 @@ public class AppearanceHandle extends HandlePackage {
 
         int boxCount = Math.min(wornModels.length, equipmentBoxes.length);
 
-        for (int i = 0; i < boxCount; i++) {
-
-            EquipmentBoxStruct equipmentBoxStruct = equipmentBoxes[i];
-
-            wornModels[i] = !equipmentBoxStruct.isHand() && inventoryHandle.isShown(equipmentBoxStruct)
-                    ? inventoryHandle.getItem(equipmentBoxStruct).getItemDefinitionHandle()
-                            .getWornModel(
-                                    appearanceData.getRigHandle(), genderID, equipmentBoxStruct.getEquipmentSide())
-                    : null;
-        }
+        for (int i = 0; i < boxCount; i++)
+            wearBox(i, equipmentBoxes[i], inventoryHandle);
 
         resolveWorn();
+    }
+
+    private void wearBox(int boxIndex, EquipmentBoxStruct equipmentBoxStruct, InventoryHandle inventoryHandle) {
+
+        wornModels[boxIndex] = null;
+        wornTileSwaps[boxIndex].clear();
+
+        if (equipmentBoxStruct.isHand() || !inventoryHandle.isShown(equipmentBoxStruct))
+            return;
+
+        ItemInstance itemInstance = inventoryHandle.getItem(equipmentBoxStruct);
+        ItemDefinitionHandle itemDefinitionHandle = itemInstance.getItemDefinitionHandle();
+
+        wornModels[boxIndex] = itemDefinitionHandle.getWornModel(
+                appearanceData.getRigHandle(), genderID, equipmentBoxStruct.getEquipmentSide());
+
+        if (wornModels[boxIndex] != null && itemDefinitionHandle.hasItemPattern())
+            itemDefinitionHandle.getItemPatternHandle().writeTileSwaps(
+                    itemInstance.getLook(), wornTileSwaps[boxIndex]);
     }
 
     public void setWornModel(int boxIndex, ItemWornModelStruct itemWornModelStruct) {
@@ -530,6 +550,10 @@ public class AppearanceHandle extends HandlePackage {
 
     public ItemWornModelStruct getWornModel(int boxIndex) {
         return wornModels[boxIndex];
+    }
+
+    public SkinnedTileSwapStruct getWornTileSwaps(int boxIndex) {
+        return wornTileSwaps[boxIndex];
     }
 
     public int getWornModelCount() {

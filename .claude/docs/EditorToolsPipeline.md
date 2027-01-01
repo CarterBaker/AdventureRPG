@@ -40,6 +40,7 @@ rules are in `Editor.md` and the editor core (tabs, tools, Layers, Properties, i
 | `WorldHeightBranch`, `WorldTreeBranch` | Height brush values and live tree edits |
 | `WorldPlacementBranch`, `WorldSelectionBranch` | Hand placements (settlements, constructs, cameras) on the image; picking, box select, moving |
 | `WorldPlacementHistoryBranch`, `worldeditor/WorldPlacementEditStruct` | Undo and redo of hand placements; one placement as it stood before and after |
+| `WorldMapMenuSystem` | The World Map's menu and its status line: the biome under the pointer and, on a globe, its town, its place, the stretch around it and its province or ocean |
 | `WorldMapRowSystem` | The World Map's own rows in Properties (following the player) |
 | `WorldMapViewSystem` | What the World Map shows and follows: the played planet, a picked one, the star system |
 | `StarMapSystem` | The star system in view units: when it opens and closes, where every body and the player stand, what the pointer is on |

@@ -15,17 +15,14 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class SettlementCollectBranch extends BranchPackage {
 
     /*
-     * Async — gathers every settlement and every road between settlements
-     * that reaches a stretch of the world, from the cells around it. A cell's
-     * site is settled first and planned only when it stands near enough to
-     * reach the stretch, and a road only when both its ends stand and the
-     * straight run between them, widened by how far a road may wander, comes
-     * near enough. Roads come before settlements, so a settlement's walls and
-     * buildings stand over the roads leading in, and each in the fixed order
-     * of its wrapped cell, so every caller lays and sees overlapping layouts
-     * alike. On a globe the cells are walked in the stretch's own face frame
-     * and folded onto the cells they truly are, and every centre and bound is
-     * carried between frames before it is measured.
+     * Async — gathers every settlement and every road between settlements that reaches a stretch of the world, from
+     * the cells around it. A cell's site is settled first and planned only when it stands near enough to reach the
+     * stretch, and a road only when both its ends stand and the straight run between them, widened by how far a road
+     * may wander, comes near enough. Roads come before settlements, so a settlement's walls and buildings stand over
+     * the roads leading in, and each in the fixed order of its wrapped cell, so every caller lays and sees overlapping
+     * layouts alike. On a globe the cells are walked in the stretch's own face frame and folded onto the cells they
+     * truly are, and every centre and bound is carried between frames before it is measured. Whoever asks only which
+     * town a point stands in is spared the roads.
      */
 
     // Internal
@@ -53,6 +50,17 @@ class SettlementCollectBranch extends BranchPackage {
             double maxX,
             double maxZ,
             ObjectArrayList<LayoutPlanStruct> out) {
+        collect(worldHandle, minX, minZ, maxX, maxZ, true, out);
+    }
+
+    private void collect(
+            WorldHandle worldHandle,
+            double minX,
+            double minZ,
+            double maxX,
+            double maxZ,
+            boolean withRoads,
+            ObjectArrayList<LayoutPlanStruct> out) {
 
         out.clear();
 
@@ -65,7 +73,9 @@ class SettlementCollectBranch extends BranchPackage {
         SettlementCollectAsyncContainer scratch = collectContainer.getInstance();
 
         try {
-            collectLinks(scratch, worldHandle, minX, minZ, maxX, maxZ, countX);
+            if (withRoads)
+                collectLinks(scratch, worldHandle, minX, minZ, maxX, maxZ, countX);
+
             collectSettlements(scratch, worldHandle, minX, minZ, maxX, maxZ, countX, countZ);
             out.addAll(scratch.orderedLayouts);
         } finally {
@@ -79,6 +89,16 @@ class SettlementCollectBranch extends BranchPackage {
         ObjectArrayList<LayoutPlanStruct> layouts = scratch.layouts;
 
         collect(worldHandle, x - margin, z - margin, x + margin, z + margin, layouts);
+
+        return layouts;
+    }
+
+    ObjectArrayList<LayoutPlanStruct> collectTownsAt(WorldHandle worldHandle, double x, double z) {
+
+        SettlementCollectAsyncContainer scratch = collectContainer.getInstance();
+        ObjectArrayList<LayoutPlanStruct> layouts = scratch.layouts;
+
+        collect(worldHandle, x, z, x, z, false, layouts);
 
         return layouts;
     }

@@ -41,12 +41,12 @@ public class DialogueManager extends ManagerPackage {
      * those it knows — so barks and chatter between beings are answered and worded exactly as talk is. offer() lists
      * the quick replies a speaker may say next instead of typing. drawTraits() draws the traits a being of an identity
      * is made with, a child keeping some of its parent's, disposeBeing() gives a being those traits, its name and
-     * resting moods as it enters the world, relateBeings() binds two of them, and callBeing() has one call another by
-     * the name it gave. Turns are answered on the main thread; a turn costs microseconds and allocates only the words
-     * it reads. A talk a player holds is lent a language model besides, by DialogueVoiceBranch: openVoice() begins it,
-     * listen() has the model work out what was heard before converse() is called, and speak() has it word the answer
-     * and followSpeech() takes up what it wrote once that is whole, each of them worked on the language thread and
-     * asked after once a frame.
+     * resting moods as it enters the world, relateBeings() binds two of them, callBeing() has one call another by the
+     * name it gave, and introduceBeing() has one give another its own, known to that one from then on. Turns are
+     * answered on the main thread; a turn costs microseconds and allocates only the words it reads. A talk a player
+     * holds is lent a language model besides, by DialogueVoiceBranch: openVoice() begins it, listen() has the model
+     * work out what was heard before converse() is called, and speak() has it word the answer and followSpeech() takes
+     * up what it wrote once that is whole, each of them worked on the language thread and asked after once a frame.
      */
 
     // Internal
@@ -300,6 +300,14 @@ public class DialogueManager extends ManagerPackage {
         dialogueBeingBranch.call(entityInstance, otherEntityInstance, name);
     }
 
+    public void introduceBeing(EntityInstance entityInstance, EntityInstance otherEntityInstance) {
+        dialogueBeingBranch.introduce(entityInstance, otherEntityInstance);
+    }
+
+    public String resolveTitle(EntityInstance entityInstance) {
+        return dialogueBeingBranch.resolveTitle(entityInstance);
+    }
+
     public float resolveSociability(EntityInstance entityInstance) {
 
         DispositionHandle dispositionHandle = entityInstance.getDispositionHandle();
@@ -313,6 +321,10 @@ public class DialogueManager extends ManagerPackage {
 
     public void recallCalledName(EntityInstance entityInstance, long otherIdentity, String name) {
         entityInstance.getDispositionHandle().call(otherIdentity, name);
+    }
+
+    public void recallKnownName(EntityInstance entityInstance, long otherIdentity) {
+        entityInstance.getDispositionHandle().learnName(otherIdentity);
     }
 
     // Lessons \\

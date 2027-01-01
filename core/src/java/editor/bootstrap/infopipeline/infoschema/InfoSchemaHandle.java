@@ -67,6 +67,14 @@ public class InfoSchemaHandle extends HandlePackage {
         return infoSchemaData.getPairs();
     }
 
+    public InfoPieceStruct getPieces() {
+        return infoSchemaData.getPieces();
+    }
+
+    public ObjectArrayList<String> getNamedInSchemaNames() {
+        return infoSchemaData.getNamedInSchemaNames();
+    }
+
     public InfoFieldStruct getRootField() {
         return infoSchemaData.getRootField();
     }

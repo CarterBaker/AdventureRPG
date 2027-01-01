@@ -3,6 +3,8 @@ package application.bootstrap.worldpipeline.biomemanager;
 import java.io.File;
 
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
+import application.bootstrap.namingpipeline.namingmanager.NamingManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeCaveBiomeStruct;
 import application.bootstrap.worldpipeline.biome.BiomeData;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
@@ -20,12 +22,10 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class BiomeBuilder extends BuilderPackage {
 
     /*
-     * Parses biome ARPG into BiomeData wrapped in a BiomeHandle through
-     * BiomeArpgUtility, the one definition of the format, under the ID
-     * BiomeManager assigns its name. Everything is validated at load, so a
-     * malformed biome fails at boot — every tree it grows, every cave biome
-     * it holds beneath it and every content its veins set included, each
-     * loaded on demand if it is not yet.
+     * Parses biome ARPG into BiomeData wrapped in a BiomeHandle through BiomeArpgUtility, the one definition of the
+     * format, under the ID BiomeManager assigns its name. Everything is validated at load, so a malformed biome fails
+     * at boot — what its places are named by, every tree it grows, every cave biome it holds beneath it and every
+     * content its veins set included, each loaded on demand if it is not yet.
      */
 
     // Internal
@@ -33,6 +33,7 @@ class BiomeBuilder extends BuilderPackage {
     private TreeManager treeManager;
     private CaveBiomeManager caveBiomeManager;
     private ContentManager contentManager;
+    private NamingManager namingManager;
 
     // Internal \\
 
@@ -43,6 +44,7 @@ class BiomeBuilder extends BuilderPackage {
         this.treeManager = get(TreeManager.class);
         this.caveBiomeManager = get(CaveBiomeManager.class);
         this.contentManager = get(ContentManager.class);
+        this.namingManager = get(NamingManager.class);
     }
 
     // Build \\
@@ -58,6 +60,11 @@ class BiomeBuilder extends BuilderPackage {
         } catch (InternalException e) {
             return throwException(e.getMessage(), e.getCause());
         }
+
+        String owner = WorldSetting.BIOME_NAMING_OWNER + biomeName;
+
+        namingManager.requireNaming(owner, biomeData.getPlaceNamingName(), false);
+        namingManager.requireNaming(owner, biomeData.getTongueName(), true);
 
         ObjectArrayList<BiomeTreeStruct> trees = biomeData.getTrees();
 

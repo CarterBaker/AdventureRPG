@@ -4,14 +4,16 @@
  * One tile of the World Map on a globe world, drawn as a ray-cast quad: each pixel's ray is struck against the
  * globe, turned into the block cube's frame, and kept only where it lands on this tile's face and within its square
  * of that face, read there by the equal-angle mapping the tile pyramid is cut by. The weather is read at the same
- * place in its side-by-side face images, its clouds about the globe as the flow has turned them, the night falls
- * where the planet's own sun stands low, and the globe is shaded toward its limb so its roundness reads.
+ * place in its side-by-side face images, and so is who holds the land, its clouds about the globe as the flow has
+ * turned them, the night falls where the planet's own sun stands low, and the globe is shaded toward its limb so its
+ * roundness reads.
  */
 
 #include "includes/Angles.glsl"
 #include "includes/GlobeFace.glsl"
 #include "editor/includes/GlobeView.glsl"
 #include "editor/includes/WorldMapOverlay.glsl"
+#include "editor/includes/WorldMapKingdom.glsl"
 
 in vec2 vQuadUV;
 
@@ -69,6 +71,9 @@ void main() {
 
     vec2 local = (share - u_faceRect.xy) / (u_faceRect.zw - u_faceRect.xy);
     vec3 color = texture(u_tileTexture, mix(u_uvRect.xy, u_uvRect.zw, local)).rgb;
+
+    if (u_showKingdoms > 0.5)
+        color = applyWorldMapKingdoms(color, share, face);
 
     if (u_showWeather > 0.5) {
         vec3 turned = turnWithWeather(point);

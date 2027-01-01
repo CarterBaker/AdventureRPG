@@ -27,7 +27,8 @@ household's ledger; `NotebookBranch` (`menupipeline/.../menus/notebook/`) is the
   not).
 - **What a talk may say:** `NpcNeedBranch.brief()` adds the need's matter (`ROBBED`, `MENACED`, `LACKING`, `CRAVING`,
   `MESSAGE`) and how far it has come (`ASKED`, `READY`, `SEEN_TO`, `AWAITED`, `STOLEN`), and fills `<want>`, `<whom>`,
-  `<way>` and `<reward>`. `briefWay()` adds `KNOWN_WAY` with `<place>` and `<route>`.
+  `<way>` and `<reward>`. What is asked for somebody the player was never given the name of says their trade
+  (`briefUnnamed`). `briefWay()` adds `KNOWN_WAY` with `<place>` and `<route>`.
 - **What a reply does:** the actions `ask` (writes it down), `receive`, `receive_gift` and `miss`, settled by
   `NpcNeedBranch.settle()`, which calls `QuestManager.note()`, `complete()` or `miss()`.
 - **A thing brought to a household** is kept in the world's memory by its owner and day
@@ -47,6 +48,10 @@ household's ledger; `NotebookBranch` (`menupipeline/.../menus/notebook/`) is the
 
 ## Traps
 
+- **The notebook is written from `DialogueExchangeInstance.getWritten()`,** never `getSaid()`: an action is carried out
+  while the language model still words the answer, when nothing is said yet.
+- **A record keeps both the asker's name and its title.** Whoever shows it asks the player's
+  `DispositionHandle.knowsName` first; showing `getAsker` straight away would give a name nobody told.
 - **The record drawn by `findNeed()` is new each time.** Only `note()` puts one in the notebook.
 - **`findNeed()` runs when a talk begins or goes on, never per frame.** It allocates and may work out the lineage of
   another home.

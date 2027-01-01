@@ -41,11 +41,15 @@ table and the builder's bench is in `World.md`.
 - **World Map.** A view out over where the player is. In a game it shows the planet being played on and follows the
   player to any other; dragging it, or picking another planet, lets go of them, and Follow Player in Properties goes
   back. Out of a game it shows the planet picked. Tiles are generated on the fly (`MapManager`). On a globe it shares
-  the World Editor's anchored view unless it is following or showing the star system: the tile pyramid stands on the cube's faces, refined by size and culled at the horizon
-  (`MapManager.resolveGlobeView`), each tile a ray-cast quad (`editor/worldmap/WorldMapGlobeTileShader`). Layers: Player over Weather over Day
-  And Night, eyes only (`WorldMapLayerSystem`); the weather and the day and night are the shown planet's own, on any planet (`MapPipeline.md`). Every
-  globe view casts and projects through one `GlobeViewStruct`.
+  the World Editor's anchored view unless it is following or showing the star system: the tile pyramid stands on the
+  cube's faces, refined by size and culled at the horizon (`MapManager.resolveGlobeView`), each tile a ray-cast quad
+  (`editor/worldmap/WorldMapGlobeTileShader`). Layers: Player over Weather over Day And Night over Kingdoms (land in the
+  color of whoever holds it, on a globe), eyes only (`WorldMapLayerSystem`); the weather and the day and night are the
+  shown planet's own, on any planet (`MapPipeline.md`). Every globe view casts and projects through one
+  `GlobeViewStruct`.
 
+- **Names.** The World Map's status line says what the pointer is over: the biome, then the town, the place, the land or
+  sea around it and the province or the ocean (`Place.md`), so a name can be looked up without going there.
 - **The star system** (`StarMapSystem`, `StarMapRenderSystem`, `StarMapLabelSystem`). The wheel zoomed out past the
   farthest globe opens it, zoomed in again closes it, and a followed player out in space is always shown on it, in the
   middle. Distances are true; a planet or star too small to see is held at a few pixels, larger for a larger one. Paths
@@ -80,7 +84,8 @@ table and the builder's bench is in `World.md`.
   then one Step node per step in order, labelled with its number and part. A step's eye hides the layer its part lays
   (streets, walls, passages or lots), shared by every step of that layer; a passage shows as
   its floor. The node picked opens its numbers
-  (`LayoutPlannerParameter`, a step showing only what its part reads) and a step's Role and Fill
+  (`LayoutPlannerParameter`, a step showing only what its part reads; the layout's `Seat` says what it is fit to be the
+  seat of, `KingdomPipeline.md`) and a step's Role and Fill
   (`LayoutPlannerRole`, stepped through the tags of the construct type its part draws) in Properties; leading roles,
   terrace and adding or removing steps stay the Info Panel's. The Roads node edits road
   constructs (`LayoutPlannerNode.editsRoad`): Road steps street, road, path, and the numbers are those of the road

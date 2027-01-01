@@ -64,6 +64,11 @@ public class MapSetting {
     public static final float MAP_WEATHER_WIND_MAX = 4f;
     public static final float MAP_WEATHER_GAS_DEPTH = 0.35f;
 
+    // Map Kingdom
+    public static final int MAP_KINGDOM_TEXELS = 512;
+    public static final int MAP_KINGDOM_HOLDER_ROWS = 2;
+    public static final int MAP_KINGDOM_CHANNEL_MAX = 255;
+
     // Map Shade
     public static final float MAP_SLOPE_END = 0.75f;
     public static final float MAP_SLOPE_START = 0.35f;

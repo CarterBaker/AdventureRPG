@@ -328,6 +328,11 @@ between two replies is strong.
   (`rename_me`: "call me Rowan") takes the name given from what was said: the last word the dictionary does not know
   or tags `name`, else the last noun said after a `function` word ("call me sir"); one that gives none is not
   understood. Its `rename_accept` reply's `rename` action has the being call the speaker by it from then on.
+- **Nobody's name is known until they give it** (owner's rule). A being is shown by its profession's title for its
+  gender (Blacksmith, Merchant, Villager), a child as `NPC_CALLED_YOUNG`, over the dialogue, in the notebook and in
+  the words of whoever asks for something. Asking and being answered gives it (`tell_name`, action `introduce`); being
+  turned away (`refuse_name`) does not, nor does hearing it from somebody else. Each character keeps the identities of
+  those who told them, in its own save, so one character knows nothing another was told.
 - **Moods** are levels from 0 to 1. Each rests at the sum of what the being's traits lean it to and fades toward rest
   by its half life, settled in closed form whenever the being is next talked to. The strongest mood past
   `DIALOGUE_MOOD_THRESHOLD` is the dominant mood; none is calm.
@@ -369,7 +374,8 @@ All of this is on `DispositionHandle` (per being) and read into a `DialogueProfi
 ## 6. Actions
 
 A reply's `action`: `none`, `leave` (ends the talk), `attack` (the resident turns on the speaker), `flee` (it runs
-from them for as long as they stay its foe) and `rename` (it calls the speaker by the name the speaker gave); in trade
+from them for as long as they stay its foe), `rename` (it calls the speaker by the name the speaker gave) and
+`introduce` (it has given its own name, which the speaker knows from then on); in trade
 `pay`, `haggle`, `accept`, `refuse` and `browse`; at law `atone`, `dismiss` and `defy`, and over a killing it saw
 `bribe` and `hush`; over what somebody needs `ask`, `receive`, `receive_gift` and `miss`; over rank and property
 `raise`, `sell_shop` and `hand_takings`. `DialogueAction` holds them; `NpcManager.act(resident, other, exchange)` is
@@ -479,7 +485,9 @@ player's `bribe` and `hush` are intents like any other, and `<hush>` is the pric
   two columns of three. The Reply bindings move the mark (up past the first row flips back), Say Reply or a click says
   the line marked, exactly as if it had been typed, and the paper flips back to show the answer; typing flips back too.
   A quick reply is at most `QUICK_REPLY_LENGTH_MAX` characters and may name `<player>`, `<name>`, `<title>` and
-  `<subject>`, filled in as the being's reply fills them. It comes `after` the `opening` (nothing said yet) or the
+  `<subject>`, filled in as the being's reply fills them. A line naming `<name>` is offered only to a speaker who was
+  told it, and "What's your name?" only to one who was not (the matter `named`).
+  It comes `after` the `opening` (nothing said yet) or the
   intents it follows, any turn when it names none; it suits its `topics` when it names any; and its `when` must permit
   the being (its regard, relation, nature, mood and trade; a beast only ever gets lines naming a wordless trait). A
   line is worth its `weight`, plus `QUICK_REPLY_OCCASION_FIT` for meeting the occasion and `QUICK_REPLY_TOPIC_FIT` for
@@ -527,8 +535,10 @@ it, a talk trained in the editor included. The console trainer runs without it, 
 - **The moment** (`NpcMomentBranch`). What is true just then reaches both the rules, as matters a reply, phrase, topic
   or quick reply may ask for, and the model, as names in its brief: `busy`, `hurt` (the being), `armed` and `bleeding`
   (the speaker), `death` (somebody lies dead near), and `raining`, `snowing`, `foggy`, `windy`, `cold`, `hot`. The
-  values `<doing>`, `<date>`, `<season>` and `<land>` carry its facts. A new one is a matter, its name in
-  `DialogueSetting`, its value in the schemas, and training, since the model only knows the names it was taught.
+  values `<doing>`, `<date>`, `<season>`, `<land>` and `<town>` carry its facts, `<town>` only under the matter `town`,
+  which holds in a town with a name; the model is not told of it and keeps the name as it stands in the line. A new one
+  is a matter, its name in `DialogueSetting`, its value in the schemas, and training, since the model only knows the
+  names it was taught.
 - **What people know.** Asked about anything the game holds, a being is given the facts it would know of it
   (`LorePipeline.md`), after its brief as `Known:`, and answers out of those. What it says may leave facts out but never
   add one: every name and number must be among them, each number beside the word it stood beside there. Asked about a
@@ -543,7 +553,9 @@ it, a talk trained in the editor included. The console trainer runs without it, 
   more often than not.
 - **Children.** A being not yet of age (`young`) is offered no reply about courting: every advance to one is answered
   by `young_refuse` alone. The model hears what is said to a child but never speaks for one: a child says the lines
-  built. Quick replies that court are never offered for one. Keep the condition on anything courting added.
+  built. Quick replies that court are never offered for one. Keep the condition on anything courting added. Asked
+  along, asked over or asked leave for something, a child sends the asker to a grown-up (`young_ask_home`) and never
+  agrees, obeys or says "another time"; every other reply to those, and `obey_order`, is closed to one.
 - **Somebody who says they want to die** (`despair`) is answered with care whatever the being thinks of them, never
   with a joke or a threat. That reply stays `line`. Hearing it is never left to a guess: the intent carries `signs`,
   words that settle it wherever they stand in a line ("cut myself", "tried to end it"), in small letters without
@@ -561,15 +573,14 @@ it, a talk trained in the editor included. The console trainer runs without it, 
 
 ## 11. Numbers
 
-131 intents (118 heard from words) with 5,620 examples, 282 replies for people and 8 for beasts, 385 quick replies.
+131 intents (118 heard from words) with 5,631 examples, 289 replies for people and 8 for beasts, 385 quick replies.
 Measured in the trainer on a four-core 2.6 GHz cloud machine:
 
 | Measure | Value |
 |---|---|
-| Understanding, 409 lines kept out of all training | 321 (78.5%); the linear model of delivery 235 had 143 (35.0%) |
-| Understanding, 219 lines written for the 25 newest situations, kept out too | 176 (80.4%) |
-| Understanding, 117 quick replies told apart from the moment they belong to, never trained on | 93 (79.5%) |
-| Understanding, all 818 test lines, half of them trained on since | 711 (86.9%) |
+| Understanding, 409 lines kept out of all training | 318 (77.8%); the linear model of delivery 235 had 143 (35.0%) |
+| Understanding, 219 lines written for the 25 newest situations, kept out too | 182 (83.1%) |
+| Understanding, 117 quick replies told apart from the moment they belong to, never trained on | 95 (81.2%) |
 | Working out what was meant | about 0.5 s; 2.3 s right after a long written line, which is read in first |
 | From the line sent to the whole answer shown | median 1.7 s, worst 2.4 s over those; nearly 4 s right after a long written line |
 | Answers said in the model's own words, the rest falling back to the line written | 9 of 26 everyday ones |

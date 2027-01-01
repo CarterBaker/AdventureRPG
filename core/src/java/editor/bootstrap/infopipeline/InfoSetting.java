@@ -169,6 +169,10 @@ public class InfoSetting {
     public static final String INFO_SCHEMA_KEY_SECOND = "second";
     public static final String INFO_SCHEMA_KEY_NAME_JOIN = "name_join";
     public static final String INFO_SCHEMA_KEY_SECOND_JOIN = "second_join";
+    public static final String INFO_SCHEMA_KEY_PIECES = "pieces";
+    public static final String INFO_SCHEMA_KEY_PIECES_IN = "in";
+    public static final String INFO_SCHEMA_KEY_PIECES_PREFIX = "prefix";
+    public static final String INFO_SCHEMA_KEY_PIECES_FIELD = "field";
     public static final String INFO_SCHEMA_KEY_FIELDS = "fields";
     public static final String INFO_SCHEMA_KEY_REFERENCE_FORM = "reference_form";
     public static final String INFO_SCHEMA_KEY_KEY = "key";

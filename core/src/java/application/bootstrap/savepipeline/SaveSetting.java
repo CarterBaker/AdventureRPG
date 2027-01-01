@@ -13,8 +13,18 @@ public class SaveSetting {
     public static final float WORLD_MEMORY_NAME_KEPT_YEARS = 2f;
     public static final float WORLD_MEMORY_GIVEN_KEPT_YEARS = 20f;
 
+    // Stale Save Branch
+    public static final String STALE_SAVE_TITLE = "Old saves";
+    public static final String STALE_SAVE_QUESTION =
+            "The saves on this computer were made by another version of the game or in another universe, and this one"
+                    + " cannot load them.\n\nDelete them and carry on? Every character, every change made to the world"
+                    + " and everything drawn by players (ships, buildings and designs) goes with them.\n\nNo closes and"
+                    + " leaves the saves as they are.";
+
     // Universe Save Branch
     public static final long EPOCH_NONE = Long.MIN_VALUE;
+    public static final int SAVE_FORMAT = 2;
+    public static final String UNIVERSE_SAVE_KEY_FORMAT = "format";
     public static final String UNIVERSE_SAVE_KEY_EPOCH = "epoch";
     public static final String UNIVERSE_SAVE_KEY_UNIVERSE = "universe";
     public static final String UNIVERSE_SAVE_KEY_WORLD_SEED = "world_seed";
@@ -108,6 +118,7 @@ public class SaveSetting {
     public static final String NOTEBOOK_ARPG_KEY_IDENTITY = "identity";
     public static final String NOTEBOOK_ARPG_KEY_HOME = "home";
     public static final String NOTEBOOK_ARPG_KEY_NAME = "name";
+    public static final String NOTEBOOK_ARPG_KEY_TITLE = "title";
     public static final String NOTEBOOK_ARPG_KEY_X = "x";
     public static final String NOTEBOOK_ARPG_KEY_Z = "z";
 
@@ -124,6 +135,7 @@ public class SaveSetting {
     public static final String PLAYER_SAVE_KEY_SERVED = "served";
     public static final String PLAYER_SAVE_KEY_AGE = "age";
     public static final String PLAYER_SAVE_KEY_NOTEBOOK = "notebook";
+    public static final String PLAYER_SAVE_KEY_KNOWN_NAMES = "known_names";
     public static final String PLAYER_SAVE_KEY_AWAY = "away";
     public static final String PLAYER_SAVE_KEY_SEEN_DAY = "seen_day";
     public static final String PLAYER_SAVE_KEY_BEGAN_DAY = "began_day";

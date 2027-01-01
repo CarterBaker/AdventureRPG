@@ -15,7 +15,7 @@ the players' markers. `MapPipeline` creates `MapManager` after the world and oce
 
 | Folder | Holds |
 |---|---|
-| `mapmanager/` | `MapManager` (the pyramid, tile pool, views, stale marks, globe tiles), `MapGenerationBranch` (async tile generation on the WorldMap pool), `MapChunkBranch` (real chunk tops over finest tiles), `MapDaylightBranch` (a flat world's day and night), `MapWeatherBranch` (the weather image and table), `MapMarkerBranch` (player markers), `MapTileAsyncContainer` (per-thread tile scratch) |
+| `mapmanager/` | `MapManager` (the pyramid, tile pool, views, stale marks, globe tiles), `MapGenerationBranch` (async tile generation on the WorldMap pool), `MapChunkBranch` (real chunk tops over finest tiles), `MapDaylightBranch` (a flat world's day and night), `MapWeatherBranch` (the weather image and table), `MapKingdomBranch` (who holds each province, `KingdomPipeline.md`), `MapMarkerBranch` (player markers), `MapTileAsyncContainer` (per-thread tile scratch) |
 | `map/` | `MapTileInstance` (one pooled tile and its texture), `MapViewStruct` (a window onto the map, owned by its viewer), `MapDrawStruct` (one quad to draw), `MapMarkerStruct` |
 | `util/` | `MapShadeUtility` (one texel's colour, shared by generated tiles and chunk tops) |
 

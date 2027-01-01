@@ -89,11 +89,19 @@ class InfoDeleteBranch extends BranchPackage {
         this.infoDocumentInstance = deletedInfoDocumentInstance;
         this.entryName = deletedEntryName;
         this.deleteName = deletedName;
-        this.names = infoIntegrityBranch.collectDeletedNames(deletedInfoDocumentInstance, deletedEntryName);
+        this.names = new ObjectOpenHashSet<>();
 
-        infoIntegrityBranch.collectReferrerLinks(
-                deletedInfoDocumentInstance.getSchema().getSchemaName(), names, deletedInfoDocumentInstance,
-                deletedEntryName, links);
+        ObjectArrayList<String> schemaNames = deletedInfoDocumentInstance.getSchema().getNamedInSchemaNames();
+
+        for (int i = 0; i < schemaNames.size(); i++) {
+
+            ObjectOpenHashSet<String> schemaDeletedNames = infoIntegrityBranch.collectDeletedNames(
+                    deletedInfoDocumentInstance, deletedEntryName, schemaNames.get(i));
+
+            infoIntegrityBranch.collectReferrerLinks(
+                    schemaNames.get(i), schemaDeletedNames, deletedInfoDocumentInstance, deletedEntryName, links);
+            names.addAll(schemaDeletedNames);
+        }
 
         for (int i = 0; i < links.size(); i++)
             planLink(links.get(i));

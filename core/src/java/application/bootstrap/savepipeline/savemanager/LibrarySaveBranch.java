@@ -77,7 +77,6 @@ class LibrarySaveBranch extends BranchPackage {
         return ArpgUtility.tryWriteObject(file, arpg);
     }
 
-    // False when the entry stays
     boolean delete(SaveLibrary library, String name) {
 
         File file = resolveFile(library, name);

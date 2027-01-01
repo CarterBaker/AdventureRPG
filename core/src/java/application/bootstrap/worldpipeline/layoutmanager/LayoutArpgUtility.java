@@ -22,19 +22,15 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class LayoutArpgUtility extends EngineUtility {
 
     /*
-     * The single definition of the layout format. A layout names its
-     * "placement", free when it names none, its "weight" among free sites,
-     * its "radius_blocks", the "ground" it may stand on, the "link" road it
-     * is joined to its neighbours by, and its "steps": each names the "part"
-     * it runs, the "odds" it runs at all, and only the settings its part
-     * reads, every one its part requires among them. A step may not need
-     * what no step before it gives. Every range is two whole numbers, least
-     * and most, every chance and odds from 0 to 1, and a layout's reach, its
-     * radius or what its steps lay out to past a margin, whichever is the
-     * greater, is held within what one settlement cell's neighbours look
-     * across. A malformed field throws a catchable InternalException naming
-     * the layout, so LayoutBuilder fails the boot on it while a live rebuild
-     * from the editor reports it and keeps the layout it already had.
+     * The single definition of the layout format. A layout names the "naming" its places are named from, if they are
+     * named at all, its "placement", free when it names none, its "weight" among free sites, its "radius_blocks", the
+     * "ground" it may stand on, the "link" road it is joined to its neighbours by, and its "steps": each names the
+     * "part" it runs, the "odds" it runs at all, and only the settings its part reads, every one its part requires
+     * among them. A step may not need what no step before it gives. Every range is two whole numbers, least and most,
+     * every chance and odds from 0 to 1, and a layout's reach, its radius or what its steps lay out to past a margin,
+     * whichever is the greater, is held within what one settlement cell's neighbours look across. A malformed field
+     * throws a catchable InternalException naming the layout, so LayoutBuilder fails the boot on it while a live
+     * rebuild from the editor reports it and keeps the layout it already had.
      */
 
     // Parse \\
@@ -71,9 +67,11 @@ class LayoutArpgUtility extends EngineUtility {
                 layoutID,
                 RegistryUtility.toNameSeed(layoutName),
                 ArpgUtility.getString(arpg, WorldSetting.LAYOUT_KEY_DISPLAY_NAME, layoutName),
+                parseNamingName(arpg),
                 ArpgUtility.getEnum(arpg, WorldSetting.LAYOUT_KEY_PLACEMENT, LayoutPlacement.class,
                         LayoutPlacement.FREE),
                 weight,
+                ArpgUtility.getInt(arpg, WorldSetting.LAYOUT_KEY_SEAT, 0),
                 radiusBlocks,
                 minGroundHeightBlocks,
                 maxGroundHeightBlocks,
@@ -81,6 +79,14 @@ class LayoutArpgUtility extends EngineUtility {
                 steps,
                 ArpgUtility.getEnum(arpg, WorldSetting.LAYOUT_KEY_LINK, LayoutRoadKind.class, LayoutRoadKind.PATH),
                 reachBlocks);
+    }
+
+    private static String parseNamingName(ArpgObjectStruct arpg) {
+
+        String namingName = ArpgUtility.getString(
+                arpg, WorldSetting.LAYOUT_KEY_NAMING, WorldSetting.LAYOUT_NAMING_NONE);
+
+        return namingName.equals(WorldSetting.LAYOUT_NAMING_NONE) ? null : namingName;
     }
 
     // Steps \\

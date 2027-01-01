@@ -5,13 +5,17 @@ import engine.root.StructPackage;
 public class ItemPatternOptionStruct extends StructPackage {
 
     /*
-     * One option of an item pattern's choice: the resource it stands for, a part's mesh or a finish's texture, how
-     * likely it is against the others open to the same piece of gear, and the lowest and highest gear tier it is
-     * open to.
+     * One option of an item pattern's choice: the resource it stands for, a part's mesh or a finish's texture with its
+     * tile, how likely it is against the others open to the same piece of gear, the lowest and highest gear tier it is
+     * open to, and what it is called in a coat of arms, empty where it shows none.
      */
 
     // Identity
     private final String resourceName;
+    private final int tile;
+
+    // Arms
+    private final String armsName;
 
     // Roll
     private final float weight;
@@ -20,10 +24,20 @@ public class ItemPatternOptionStruct extends StructPackage {
 
     // Constructor \\
 
-    public ItemPatternOptionStruct(String resourceName, float weight, short lowestTierID, short highestTierID) {
+    public ItemPatternOptionStruct(
+            String resourceName,
+            int tile,
+            String armsName,
+            float weight,
+            short lowestTierID,
+            short highestTierID) {
 
         // Identity
         this.resourceName = resourceName;
+        this.tile = tile;
+
+        // Arms
+        this.armsName = armsName;
 
         // Roll
         this.weight = weight;
@@ -35,6 +49,14 @@ public class ItemPatternOptionStruct extends StructPackage {
 
     public String getResourceName() {
         return resourceName;
+    }
+
+    public int getTile() {
+        return tile;
+    }
+
+    public String getArmsName() {
+        return armsName;
     }
 
     public short getLowestTierID() {

@@ -40,14 +40,36 @@ public class InfoPairStruct extends StructPackage {
 
     public void addNames(ArpgObjectStruct entryArpg, String entryName, ObjectArrayList<String> names) {
 
+        ObjectArrayList<String> firstNames = collectFirstNames(entryArpg);
+
+        for (int i = 0; i < firstNames.size(); i++)
+            addNamesOfFirst(entryArpg, entryName, firstNames.get(i), names);
+    }
+
+    public ObjectArrayList<String> collectFirstNames(ArpgObjectStruct entryArpg) {
+
         ArpgArrayStruct firstsArpg = entryArpg.getAsArray(firstKey);
-        ArpgArrayStruct secondsArpg = entryArpg.getAsArray(secondKey);
+        ObjectArrayList<String> firstNames = new ObjectArrayList<>(firstsArpg.size());
 
         for (int i = 0; i < firstsArpg.size(); i++)
-            for (int j = 0; j < secondsArpg.size(); j++)
-                if (firstsArpg.get(i).isValue() && secondsArpg.get(j).isValue())
-                    names.add(toLocalName(firstsArpg.get(i).getAsString()) + nameJoin + entryName + secondJoin
-                            + toLocalName(secondsArpg.get(j).getAsString()));
+            if (firstsArpg.get(i).isValue())
+                firstNames.add(toLocalName(firstsArpg.get(i).getAsString()));
+
+        return firstNames;
+    }
+
+    public void addNamesOfFirst(
+            ArpgObjectStruct entryArpg,
+            String entryName,
+            String firstName,
+            ObjectArrayList<String> names) {
+
+        ArpgArrayStruct secondsArpg = entryArpg.getAsArray(secondKey);
+
+        for (int i = 0; i < secondsArpg.size(); i++)
+            if (secondsArpg.get(i).isValue())
+                names.add(firstName + nameJoin + entryName + secondJoin
+                        + toLocalName(secondsArpg.get(i).getAsString()));
     }
 
     private String toLocalName(String name) {

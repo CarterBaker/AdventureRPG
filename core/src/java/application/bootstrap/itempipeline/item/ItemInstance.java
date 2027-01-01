@@ -6,30 +6,25 @@ import application.bootstrap.craftingpipeline.work.WorkInstance;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.kingdompipeline.heraldry.ArmsStruct;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.InstancePackage;
 
 public class ItemInstance extends InstancePackage {
 
     /*
-     * One real item — worn, held, lying in a container, or standing in the
-     * world. Handed out by ItemManager. A container item carries its own
-     * ContainerInstance, so a backpack or chest keeps what it holds wherever
-     * it goes, and its weight includes everything inside it. A stackable item
-     * stands for a whole stack of its kind, up to its stack size; absorb() is
-     * the one path that moves count from one stack into another, and a stack
-     * absorbed down to nothing is spent and dropped by whoever held it; only
-     * items alike in their gear stack. A piece of gear also carries its own
-     * level, tier, condition, rolled bonuses and look, which parts and
-     * finishes of its pattern it is made of, set when it is forged through
-     * ProgressionManager; everything else stays at level one, the lowest tier
-     * and new. Condition wears from one toward zero, and at zero the gear is
-     * old, never broken. An item is whoever carries it's unless it still
-     * belongs to another, as a shop's goods do until they are paid for: it
-     * then names its owner by identity, and stacks only with that owner's.
-     * Carried out of that owner's place unpaid it is stolen, and whoever has it may use it as its own, though it names
-     * its owner still. One made by a being's own hands is marked so, and a workshop station carries the work lying on
-     * it.
+     * One real item — worn, held, lying in a container, or standing in the world. Handed out by ItemManager. A
+     * container item carries its own ContainerInstance, so a backpack or chest keeps what it holds wherever it goes,
+     * and its weight includes everything inside it. A stackable item stands for a whole stack of its kind, up to its
+     * stack size; absorb() is the one path that moves count from one stack into another, and a stack absorbed down to
+     * nothing is spent and dropped by whoever held it; only items alike in their gear stack. A piece of gear also
+     * carries its own level, tier, condition, rolled bonuses and look, which parts and finishes of its pattern it is
+     * made of, set when it is forged through ProgressionManager; everything else stays at level one, the lowest tier
+     * and new. Condition wears from one toward zero, and at zero the gear is old, never broken. An item is whoever
+     * carries it's unless it still belongs to another, as a shop's goods do until they are paid for: it then names its
+     * owner by identity, and stacks only with that owner's. Carried out of that owner's place unpaid it is stolen, and
+     * whoever has it may use it as its own, though it names its owner still. One made by a being's own hands is marked
+     * so, and a workshop station carries the work lying on it.
      */
 
     // Internal
@@ -175,6 +170,11 @@ public class ItemInstance extends InstancePackage {
 
     public void setLook(long look) {
         this.look = look;
+    }
+
+    public void showArms(ArmsStruct armsStruct) {
+        if (itemDefinitionHandle.hasItemPattern())
+            this.look = itemDefinitionHandle.getItemPatternHandle().showArms(look, armsStruct);
     }
 
     public float getCondition() {

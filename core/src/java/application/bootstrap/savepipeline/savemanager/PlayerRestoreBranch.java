@@ -1,5 +1,6 @@
 package application.bootstrap.savepipeline.savemanager;
 
+import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
@@ -43,9 +44,9 @@ class PlayerRestoreBranch extends BranchPackage {
      * location wrapped into its bounds. The race and gender are taken on first, so the appearance restores onto their
      * model. An item that no longer exists or fits is logged and left out, and whatever was worn goes back on even
      * where the being is now too low a level for it. The discoveries replace the being's, each recorded through
-     * ProgressionManager as it was first found, what it ate and drank goes on lasting from where it was, and the away
-     * life is read into the record given. A look — a character and inventory without a place — restores onto any being
-     * the same way.
+     * ProgressionManager as it was first found, what it ate and drank goes on lasting from where it was, whoever gave
+     * it their name is known by it again through DialogueManager, and the away life is read into the record given. A
+     * look — a character and inventory without a place — restores onto any being the same way.
      */
 
     // Internal
@@ -58,6 +59,7 @@ class PlayerRestoreBranch extends BranchPackage {
     private WorldStreamManager worldStreamManager;
     private ProgressionManager progressionManager;
     private ItemDefinitionManager itemDefinitionManager;
+    private DialogueManager dialogueManager;
     private ItemArpgBranch itemArpgBranch;
     private ProgressionArpgBranch progressionArpgBranch;
     private NotebookArpgBranch notebookArpgBranch;
@@ -76,6 +78,7 @@ class PlayerRestoreBranch extends BranchPackage {
         this.worldStreamManager = get(WorldStreamManager.class);
         this.progressionManager = get(ProgressionManager.class);
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
+        this.dialogueManager = get(DialogueManager.class);
         this.itemArpgBranch = get(ItemArpgBranch.class);
         this.progressionArpgBranch = get(ProgressionArpgBranch.class);
         this.notebookArpgBranch = get(NotebookArpgBranch.class);
@@ -100,6 +103,7 @@ class PlayerRestoreBranch extends BranchPackage {
         restoreDiscoveries(playerArpg, playerEntityInstance);
         restoreServings(playerArpg, playerEntityInstance);
         notebookArpgBranch.restore(playerArpg, playerEntityInstance);
+        restoreKnownNames(playerArpg, playerEntityInstance);
         restoreAwayLife(playerArpg, playerEntityInstance, awayLifeRecordInstance);
 
         return true;
@@ -163,6 +167,16 @@ class PlayerRestoreBranch extends BranchPackage {
                             ArpgUtility.validateString(servingArpg, SaveSetting.PLAYER_SAVE_KEY_SERVED)),
                     ArpgUtility.validateFloat(servingArpg, SaveSetting.PLAYER_SAVE_KEY_AGE));
         }
+    }
+
+    // Known Names \\
+
+    private void restoreKnownNames(ArpgObjectStruct playerArpg, EntityInstance playerEntityInstance) {
+
+        ArpgArrayStruct knownNamesArpg = playerArpg.getAsArray(SaveSetting.PLAYER_SAVE_KEY_KNOWN_NAMES);
+
+        for (int i = 0; i < knownNamesArpg.size(); i++)
+            dialogueManager.recallKnownName(playerEntityInstance, knownNamesArpg.get(i).getAsLong());
     }
 
     // Away Life \\
@@ -400,6 +414,7 @@ class PlayerRestoreBranch extends BranchPackage {
                 && ArpgUtility.hasArray(playerArpg, SaveSetting.PLAYER_SAVE_KEY_DISCOVERIES)
                 && ArpgUtility.hasArray(playerArpg, SaveSetting.PLAYER_SAVE_KEY_SERVINGS)
                 && ArpgUtility.hasArray(playerArpg, SaveSetting.PLAYER_SAVE_KEY_NOTEBOOK)
+                && ArpgUtility.hasArray(playerArpg, SaveSetting.PLAYER_SAVE_KEY_KNOWN_NAMES)
                 && ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_AWAY)
                 && isLookValid(playerArpg);
     }

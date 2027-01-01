@@ -35,8 +35,11 @@ saved. `.claude/CLAUDE.md` still applies in full.
   from, written when the first character is made; the time on every planet is worked out from it, so it passes while
   no one plays. Leaving a planet writes what it remembers (`SaveManager.leaveWorld`).
 - **Saves belong to one universe.** The same file keeps the universe's name and the three seeds everything is
-  drawn from (`UniversePipeline.md`, Seeds). Opened with another universe or seed the game stops and says so, since what
-  players did would lie on other ground among other people: move the `Saves` folder away to begin anew.
+  drawn from (`UniversePipeline.md`, Seeds), and the format the saves were written in. What players did in another
+  universe or under another seed would lie on other ground among other people, and an older format cannot be read.
+- **Old saves are cleaned up at start (owner's rule).** The game and the editor find saves they cannot load before
+  anything reads one and ask whether to delete them: yes deletes everything under `Saves/`, the libraries of ships,
+  structures and designs included, and carries on; no closes. Nothing ever converts an old save.
 - **World items are kept by the world.** Every world item a player changes is kept in the world's
   `Saves/Planets/<Planet>/Items.arpg` (`WorldItemBranch`, canonical chunk axes, read on the main thread as the world's
   clock is wired and laid back over every chunk generated, `SaveManager.applyItems`): an item generation stands that a

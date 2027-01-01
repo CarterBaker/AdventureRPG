@@ -5,6 +5,7 @@ import application.bootstrap.combatpipeline.combatmanager.CombatManager;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
+import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
@@ -16,11 +17,9 @@ import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.npc.NpcChatStruct;
 import application.bootstrap.entitypipeline.npc.NpcHandle;
 import application.bootstrap.entitypipeline.npc.NpcHouseholdStruct;
-import application.bootstrap.entitypipeline.npc.NpcJourneyStruct;
 import application.bootstrap.entitypipeline.npc.NpcLineageStruct;
 import application.bootstrap.entitypipeline.npc.NpcMind;
 import application.bootstrap.entitypipeline.npc.NpcPlaceKind;
-import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcRoamStruct;
 import application.bootstrap.entitypipeline.npc.NpcSpeechStruct;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
@@ -30,6 +29,7 @@ import application.bootstrap.entitypipeline.remains.RemainsInstance;
 import application.bootstrap.entitypipeline.remainsmanager.RemainsManager;
 import application.bootstrap.itempipeline.container.ContainerSlotStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.kingdompipeline.kingdommanager.KingdomManager;
 import application.bootstrap.lawpipeline.crime.CrimeRecordStruct;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import application.bootstrap.lorepipeline.lore.LoreHearerStruct;
@@ -49,7 +49,6 @@ import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
-import application.bootstrap.worldpipeline.util.ColumnHeightUtility;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -61,7 +60,6 @@ import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager
 import engine.graphics.color.Color;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
-import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
@@ -113,25 +111,26 @@ public class NpcManager extends ManagerPackage {
      * resident's regard for whoever spoke it, moving the regard of those in earshot who think well of that resident. A
      * resident a being talks with, between beginTalk() and endTalk(), stands and attends to it while calm; confront()
      * turns it on that being and frighten() sets it running from it, as its own reply decides; act() is the one way any
-     * reply's action is carried out, whoever spoke, a resident agreeing to call whoever spoke by the name it gave among
-     * them, one keeping a shop, through NpcKeeperBranch, trading with whoever spoke, one that keeps the peace, through
-     * NpcWardenBranch, settling what they are charged with, one in need, through NpcNeedBranch, asking and being
-     * helped, one of standing, through NpcRankBranch, raising whoever spoke, and one who keeps a shop or rules a seat,
-     * through NpcHoldingBranch, selling it and handing over its takings; brief() writes what stands between the two
-     * and, through NpcMomentBranch, the moment itself into a talk first. Residents also talk among themselves through
-     * NpcChatBranch, each line held as the player's talk is, and call out through NpcSpeechBranch — greeting a player
-     * they see, crying out when struck — every such line hung over the speaker's head for a while, read through
-     * getSpeeches(). A resident brought to no health falls through defeat(): at the end of the frame its body is left
-     * lying to RemainsManager, still wearing and carrying what it had and one draw of its loot table, by its identity,
-     * at its level and by the luck of whatever felled it, and it is a resident no more. Whoever saw a player do it runs
-     * to tell of it through NpcWitnessBranch, and whoever comes upon the body has it looked into through
-     * NpcInquestBranch. A fall no trace of its life holds can only come of what a player set going, so the day it fell
-     * is kept in the world's saves and every trace of its life ends it then: a member of a household is gone from its
-     * home for good, and a spot it held passes to its next holder, who comes in unseen. Every NPC is resolved in
-     * awake(), before any chunk generates. NPC IDs are assigned in registration order. While held — a recording plays
-     * back in their stead — residents still come and go with their chunks but neither think nor move, and are not
-     * drawn. While the game is paused they wait where they stand, drawn as they were. Outside the pipeline a resident
-     * is its slot in getResidents(), found from its body through findResident().
+     * reply's action is carried out, whoever spoke, a resident agreeing to call whoever spoke by the name it gave or
+     * giving its own among them, resolveCalled() being what it is called until it has, one keeping a shop, through
+     * NpcKeeperBranch, trading with whoever spoke, one that keeps the peace, through NpcWardenBranch, settling what
+     * they are charged with, one in need, through NpcNeedBranch, asking and being helped, one of standing, through
+     * NpcRankBranch, raising whoever spoke, and one who keeps a shop or rules a seat, through NpcHoldingBranch, selling
+     * it and handing over its takings; brief() writes what stands between the two and, through NpcMomentBranch, the
+     * moment itself into a talk first. Residents also talk among themselves through NpcChatBranch, each line held as
+     * the player's talk is, and call out through NpcSpeechBranch — greeting a player they see, crying out when struck —
+     * every such line hung over the speaker's head for a while, read through getSpeeches(). A resident brought to no
+     * health falls through defeat(): at the end of the frame its body is left lying to RemainsManager, still wearing
+     * and carrying what it had and one draw of its loot table, by its identity, at its level and by the luck of
+     * whatever felled it, and it is a resident no more. Whoever saw a player do it runs to tell of it through
+     * NpcWitnessBranch, and whoever comes upon the body has it looked into through NpcInquestBranch. A fall no trace of
+     * its life holds can only come of what a player set going, so the day it fell is kept in the world's saves and
+     * every trace of its life ends it then: a member of a household is gone from its home for good, and a spot it held
+     * passes to its next holder, who comes in unseen. Every NPC is resolved in awake(), before any chunk generates. NPC
+     * IDs are assigned in registration order. While held — a recording plays back in their stead — residents still come
+     * and go with their chunks but neither think nor move, and are not drawn. While the game is paused they wait where
+     * they stand, drawn as they were. Outside the pipeline a resident is its slot in getResidents(), found from its
+     * body through findResident().
      */
 
     // Internal
@@ -140,6 +139,7 @@ public class NpcManager extends ManagerPackage {
     private MovementManager movementManager;
     private CombatManager combatManager;
     private RemainsManager remainsManager;
+    private KingdomManager kingdomManager;
     private WorldStreamManager worldStreamManager;
     private ProgressionManager progressionManager;
     private StatManager statManager;
@@ -299,6 +299,7 @@ public class NpcManager extends ManagerPackage {
         this.movementManager = get(MovementManager.class);
         this.combatManager = get(CombatManager.class);
         this.remainsManager = get(RemainsManager.class);
+        this.kingdomManager = get(KingdomManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.progressionManager = get(ProgressionManager.class);
         this.statManager = get(StatManager.class);
@@ -878,7 +879,10 @@ public class NpcManager extends ManagerPackage {
             WorldSpawnPaletteHandle worldSpawnPaletteHandle,
             WorldSpawnStruct worldSpawnStruct) {
 
-        NpcHandle npcHandle = getNpcHandleFromNpcID(worldSpawnStruct.getNpcID());
+        NpcHandle npcHandle = npcSeatBranch.resolveHolder(
+                chunkInstance.getWorldHandle(),
+                resolvePlace(chunkInstance, worldSpawnStruct),
+                getNpcHandleFromNpcID(worldSpawnStruct.getNpcID()));
         NpcLineageStruct npcLineageStruct = npcLifeBranch.trace(
                 resolveSpotIdentity(chunkInstance, worldSpawnStruct),
                 chunkInstance.getWorldHandle(),
@@ -1089,7 +1093,8 @@ public class NpcManager extends ManagerPackage {
                 EngineSetting.CELL_CENTER_OFFSET - size.z * EngineSetting.HALF);
         WorldPositionUtility.settleChunk(entityInstance.getWorldHandle(), entityInstance.getWorldPositionStruct());
         entityManager.dressEntity(entityInstance, npcHandle.getGearTableIDs(),
-                npcLifeBranch.resolveNature(entityInstance.getConductHandle().getIdentity()));
+                npcLifeBranch.resolveNature(entityInstance.getConductHandle().getIdentity()),
+                npcHandle.wearsArms() ? kingdomManager.findArms(chunkInstance) : null);
 
         int resident = npcTableStruct.add(
                 npcHandle,
@@ -1557,6 +1562,11 @@ public class NpcManager extends ManagerPackage {
 
                 yield false;
             }
+            case INTRODUCE -> {
+                dialogueManager.introduceBeing(npcTableStruct.getEntityInstance(resident), entityInstance);
+
+                yield false;
+            }
             case ATTACK -> {
                 confront(resident, entityInstance);
 
@@ -1598,6 +1608,19 @@ public class NpcManager extends ManagerPackage {
                 yield false;
             }
         };
+    }
+
+    public String resolveCalled(int resident, EntityInstance entityInstance) {
+
+        EntityInstance residentEntityInstance = npcTableStruct.getEntityInstance(resident);
+
+        if (entityInstance.getDispositionHandle()
+                .knowsName(residentEntityInstance.getConductHandle().getIdentity()))
+            return DialogueTextUtility.toName(residentEntityInstance.getDispositionHandle().getName());
+
+        return npcTableStruct.isYoung(resident)
+                ? EntitySetting.NPC_CALLED_YOUNG
+                : dialogueManager.resolveTitle(residentEntityInstance);
     }
 
     public LandVerdict surveyLand(EntityInstance entityInstance, int claimBlocks) {

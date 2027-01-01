@@ -1,5 +1,7 @@
 package editor.bootstrap.worldeditorpipeline.worldeditormanager;
 
+import application.bootstrap.kingdompipeline.kingdom.KingdomStruct;
+import application.bootstrap.kingdompipeline.kingdommanager.KingdomManager;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
@@ -10,7 +12,12 @@ import application.bootstrap.universepipeline.space.SpaceFrameStruct;
 import application.bootstrap.universepipeline.spacemanager.SpaceManager;
 import application.bootstrap.universepipeline.universemanager.UniverseManager;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
+import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
+import application.bootstrap.worldpipeline.place.PlaceSpotStruct;
+import application.bootstrap.worldpipeline.placemanager.PlaceManager;
+import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
@@ -25,14 +32,12 @@ import engine.root.SystemPackage;
 public class WorldMapMenuSystem extends SystemPackage {
 
     /*
-     * Opens the status bar over the world map. It names the block under the
-     * pointer, or the view's centre while the pointer is elsewhere, with the
-     * biome there. The biome is sampled only when the named block changes, and
-     * the label rewrites only on change. Over the star system it names the
-     * planet under the pointer, else the one nearest the player in space or
-     * the one in the middle, with how far it lies from its star, the universe
-     * they are in and how far it lies from a player out in space, rounded so
-     * it reads steadily.
+     * Opens the status bar over the world map. It names the block under the pointer, or the view's centre while the
+     * pointer is elsewhere, with the biome there and, on a globe, what the town and the place there, the land around
+     * it and its province are called. They are sampled only when the named block changes, and the label rewrites only
+     * on change. Over the star system it names the planet under the pointer, else the one nearest the player in space
+     * or the one in the middle, with how far it lies from its star, the universe they are in and how far it lies from
+     * a player out in space, rounded so it reads steadily.
      */
 
     // Internal
@@ -40,6 +45,9 @@ public class WorldMapMenuSystem extends SystemPackage {
     private FBOManager fboManager;
     private WorldGenerationManager worldGenerationManager;
     private BiomeManager biomeManager;
+    private PlaceManager placeManager;
+    private SettlementManager settlementManager;
+    private KingdomManager kingdomManager;
     private EditorInputSystem editorInputSystem;
     private WorldMapViewSystem worldMapViewSystem;
     private WorldEditorManager worldEditorManager;
@@ -55,7 +63,9 @@ public class WorldMapMenuSystem extends SystemPackage {
     private WorldHandle sampledWorldHandle;
     private long sampledBlockX;
     private long sampledBlockZ;
-    private String biomeName;
+    private SurfacePointStruct surfacePointStruct;
+    private PlaceSpotStruct placeSpotStruct;
+    private String groundNames;
     private String shownStatus;
 
     // Star Map
@@ -72,6 +82,8 @@ public class WorldMapMenuSystem extends SystemPackage {
         this.terrainSurfaceSampleStruct = new TerrainSurfaceSampleStruct();
         this.sampledBlockX = Long.MIN_VALUE;
         this.sampledBlockZ = Long.MIN_VALUE;
+        this.surfacePointStruct = new SurfacePointStruct();
+        this.placeSpotStruct = new PlaceSpotStruct();
     }
 
     @Override
@@ -81,6 +93,9 @@ public class WorldMapMenuSystem extends SystemPackage {
         this.fboManager = get(FBOManager.class);
         this.worldGenerationManager = get(WorldGenerationManager.class);
         this.biomeManager = get(BiomeManager.class);
+        this.placeManager = get(PlaceManager.class);
+        this.settlementManager = get(SettlementManager.class);
+        this.kingdomManager = get(KingdomManager.class);
         this.editorInputSystem = get(EditorInputSystem.class);
         this.worldMapViewSystem = get(WorldMapViewSystem.class);
         this.worldEditorManager = get(WorldEditorManager.class);
@@ -192,12 +207,12 @@ public class WorldMapMenuSystem extends SystemPackage {
             sampledBlockX = blockX;
             sampledBlockZ = blockZ;
             worldGenerationManager.sampleSurface(worldHandle, blockX, blockZ, terrainSurfaceSampleStruct);
-            biomeName = biomeManager.getDisplayName(terrainSurfaceSampleStruct.getBlend().getDominantBiome());
+            groundNames = resolveGroundNames(worldHandle, blockX, blockZ);
         }
 
         String place = WorldEditorSetting.WORLD_MAP_STATUS_X + blockX
                 + WorldEditorSetting.WORLD_MAP_STATUS_Z + blockZ
-                + WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR + biomeName;
+                + WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR + groundNames;
 
         if (!worldMapViewSystem.isShown())
             return place + WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR + WorldEditorSetting.WORLD_MAP_STATUS_SCALE
@@ -213,5 +228,39 @@ public class WorldMapMenuSystem extends SystemPackage {
                 + WorldEditorSetting.WORLD_MAP_STATUS_LONGITUDE
                 + String.format(
                 WorldEditorSetting.WORLD_MAP_STATUS_DEGREES_FORMAT, worldMapViewSystem.getPointerLongitude());
+    }
+
+    private String resolveGroundNames(WorldHandle worldHandle, long blockX, long blockZ) {
+
+        String biomeName = biomeManager.getDisplayName(terrainSurfaceSampleStruct.getBlend().getDominantBiome());
+
+        if (!worldHandle.isGlobe())
+            return biomeName;
+
+        surfacePointStruct.setCanonicalHome(worldHandle, blockX, blockZ);
+        placeManager.resolvePlaces(surfacePointStruct.resolveBlock(blockX, blockZ), placeSpotStruct);
+
+        String names = biomeName + WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR;
+        LayoutPlanStruct layoutPlanStruct = settlementManager.findTown(
+                worldHandle, blockX, terrainSurfaceSampleStruct.getGroundHeightBlocks(), blockZ);
+
+        if (layoutPlanStruct != null)
+            names += placeManager.resolveTown(worldHandle, layoutPlanStruct).getPlaceName()
+                    + WorldEditorSetting.WORLD_MAP_STATUS_WITHIN;
+
+        if (placeSpotStruct.isWithinStretch())
+            names += placeSpotStruct.getPlace().getPlaceName() + WorldEditorSetting.WORLD_MAP_STATUS_WITHIN;
+
+        return names + placeSpotStruct.getStretch().getPlaceName() + WorldEditorSetting.WORLD_MAP_STATUS_WITHIN
+                + placeSpotStruct.getSurroundings().getPlaceName() + WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR
+                + resolveHolderName(worldHandle);
+    }
+
+    private String resolveHolderName(WorldHandle worldHandle) {
+
+        KingdomStruct kingdomStruct = kingdomManager.findKingdom(
+                worldHandle, placeSpotStruct.getProvince().getPlaceID());
+
+        return kingdomStruct != null ? kingdomStruct.getKingdomName() : WorldEditorSetting.WORLD_MAP_STATUS_FREE_LAND;
     }
 }

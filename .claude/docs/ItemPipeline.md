@@ -85,6 +85,8 @@ place real items are made) and
   built the first time it is seen (about a millisecond) and kept by the finishes that part really wears
   (`ItemPatternHandle.findMeshHandle`), so two swords that differ in their leather share a blade. Every renderer
   draws an item as `getMeshCount` meshes, whatever kind it is.
+- **Showing arms and worn finishes:** a choice may show a part of whoever's coat of arms, and a worn model takes its
+  item's finishes as swapped tiles (`KingdomPipeline.md`, Showing arms on an item).
 - **How it sits in the hand:** the pattern's `grip` is the point of the item, in metres, that lies in the palm, with
   +Z along the handle, a blade's width along X and a single edge toward −X; `turn` turns the item about its handle in
   degrees (a shield's face looks away from the arm). The hand's anchor is the race's (`EntityPipeline.md`).

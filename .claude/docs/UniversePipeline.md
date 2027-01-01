@@ -112,8 +112,8 @@ Three seeds, each for one thing, so any of them can be changed and the other two
   town and to a river. The bloodline seed from 43, for homes lived in, children, heirs and three generations under a
   roof. The personality seed from 27, for all 22 traits being met and none crowding out the rest.
 - What a shop has out on a day is drawn from the shop alone, and no seed of the universe changes it.
-- **Saves belong to one universe and its seeds.** `Saves/Universe.arpg` names them all, and the game refuses to play
-  saves on others (`SavePipeline.md`).
+- **Saves belong to one universe and its seeds.** `Saves/Universe.arpg` names them all, and a start that
+  finds saves of others asks whether to delete them (`SavePipeline.md`, Stale saves).
 
 ## Moons with a ground
 

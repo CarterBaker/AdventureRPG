@@ -6,10 +6,11 @@ public class QuestRecordStruct extends StructPackage {
 
     /*
      * One thing somebody asks for, as a player's notebook and its save keep it: the need it is and the key it is known
-     * by, which the same need of the same being at the same time always has; who asks and where they live; what is
-     * wanted; whom it is about, a being or a home elsewhere, and where they were last known to be; what is given for it
-     * and until which day it is wanted; and, once written down, the words it was asked in, the day, and how far it has
-     * come. Worked out afresh by whoever speaks to the one who asks until it is written down, and kept from then on.
+     * by, which the same need of the same being at the same time always has; who asks, by name and by profession, and
+     * where they live; what is wanted; whom it is about, a being or a home elsewhere, and where they were last known to
+     * be; what is given for it and until which day it is wanted; and, once written down, the words it was asked in, the
+     * day, and how far it has come. Worked out afresh by whoever speaks to the one who asks until it is written down,
+     * and kept from then on.
      */
 
     // Identity
@@ -21,6 +22,7 @@ public class QuestRecordStruct extends StructPackage {
     private long askerIdentity;
     private long askerHome;
     private String askerName;
+    private String askerTitle;
     private double askerX;
     private double askerZ;
 
@@ -56,6 +58,7 @@ public class QuestRecordStruct extends StructPackage {
 
         // Asker
         this.askerName = "";
+        this.askerTitle = "";
 
         // Wanted
         this.called = "";
@@ -72,11 +75,18 @@ public class QuestRecordStruct extends StructPackage {
 
     // Management \\
 
-    public void ask(long askerIdentity, long askerHome, String askerName, double askerX, double askerZ) {
+    public void ask(
+            long askerIdentity,
+            long askerHome,
+            String askerName,
+            String askerTitle,
+            double askerX,
+            double askerZ) {
 
         this.askerIdentity = askerIdentity;
         this.askerHome = askerHome;
         this.askerName = askerName;
+        this.askerTitle = askerTitle;
         this.askerX = askerX;
         this.askerZ = askerZ;
     }
@@ -141,6 +151,10 @@ public class QuestRecordStruct extends StructPackage {
 
     public String getAskerName() {
         return askerName;
+    }
+
+    public String getAskerTitle() {
+        return askerTitle;
     }
 
     public double getAskerX() {

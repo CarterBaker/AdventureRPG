@@ -18,6 +18,9 @@ import application.bootstrap.weatherpipeline.util.SnowUtility;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
 import application.bootstrap.weatherpipeline.weatherpatternmanager.WeatherPatternManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
+import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
+import application.bootstrap.worldpipeline.placemanager.PlaceManager;
+import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
@@ -28,8 +31,8 @@ class NpcMomentBranch extends BranchPackage {
     /*
      * Writes the moment a talk is held in into it before every turn, for NpcManager.brief(), so what a resident says
      * fits what both can see: its own age and whether it is a child, what it is busy with, the part of the day by the
-     * sun where it is, the date, the season and the world they stand on, the weather over them and how warm it is,
-     * whether whoever it talks with has a weapon in hand or is bleeding, whether it is hurt itself, and whether
+     * sun where it is, the date, the season, the world and the town they stand in, the weather over them and how warm
+     * it is, whether whoever it talks with has a weapon in hand or is bleeding, whether it is hurt itself, and whether
      * somebody lies dead before it.
      */
 
@@ -40,6 +43,9 @@ class NpcMomentBranch extends BranchPackage {
     private SnowManager snowManager;
     private WeatherPatternManager weatherPatternManager;
     private WorldStreamManager worldStreamManager;
+    private SettlementManager settlementManager;
+    private PlaceManager placeManager;
+    private NpcFrameBranch npcFrameBranch;
     private NpcInquestBranch npcInquestBranch;
 
     // Land
@@ -62,6 +68,9 @@ class NpcMomentBranch extends BranchPackage {
         this.snowManager = get(SnowManager.class);
         this.weatherPatternManager = get(WeatherPatternManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
+        this.settlementManager = get(SettlementManager.class);
+        this.placeManager = get(PlaceManager.class);
+        this.npcFrameBranch = get(NpcFrameBranch.class);
         this.npcInquestBranch = get(NpcInquestBranch.class);
     }
 
@@ -73,6 +82,7 @@ class NpcMomentBranch extends BranchPackage {
 
         briefSelf(resident, residentEntityInstance, dialogueMatterStruct);
         briefTime(residentEntityInstance, dialogueMatterStruct);
+        briefPlace(residentEntityInstance, dialogueMatterStruct);
         briefWeather(residentEntityInstance, dialogueMatterStruct);
         briefSpeaker(entityInstance, dialogueMatterStruct);
     }
@@ -137,7 +147,6 @@ class NpcMomentBranch extends BranchPackage {
         calendarHandle.appendAge(clockHandle.getCurrentAge(), dateStringBuilder);
         dialogueMatterStruct.beginWords(DialogueValue.SEASON).append(resolveSeasonName(
                 clockManager.getSeasonOfDay(worldHandle, (long) Math.floor(clockManager.getCalendarDay()))));
-        dialogueMatterStruct.beginWords(DialogueValue.LAND).append(resolveLandName(worldHandle));
     }
 
     private String resolveHourName(double localTimeOfDay) {
@@ -159,6 +168,31 @@ class NpcMomentBranch extends BranchPackage {
         }
 
         return this.seasonName;
+    }
+
+    // Place \\
+
+    private void briefPlace(EntityInstance residentEntityInstance, DialogueMatterStruct dialogueMatterStruct) {
+
+        WorldHandle worldHandle = residentEntityInstance.getWorldHandle();
+
+        dialogueMatterStruct.beginWords(DialogueValue.LAND).append(resolveLandName(worldHandle));
+
+        if (!worldHandle.isGlobe())
+            return;
+
+        npcFrameBranch.locate(residentEntityInstance);
+
+        LayoutPlanStruct layoutPlanStruct = settlementManager.findTown(
+                worldHandle, npcFrameBranch.getLocatedX(),
+                residentEntityInstance.getWorldPositionStruct().getPosition().y, npcFrameBranch.getLocatedZ());
+
+        if (layoutPlanStruct == null)
+            return;
+
+        dialogueMatterStruct.add(DialogueMatter.TOWN);
+        dialogueMatterStruct.beginWords(DialogueValue.TOWN).append(
+                placeManager.resolveTown(worldHandle, layoutPlanStruct).getPlaceName());
     }
 
     private String resolveLandName(WorldHandle worldHandle) {

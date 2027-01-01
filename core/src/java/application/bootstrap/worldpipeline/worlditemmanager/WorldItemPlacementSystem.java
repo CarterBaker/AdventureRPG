@@ -8,6 +8,7 @@ import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionMa
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
+import application.bootstrap.kingdompipeline.kingdommanager.KingdomManager;
 import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
@@ -37,23 +38,18 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class WorldItemPlacementSystem extends SystemPackage {
 
     /*
-     * Single entry point for placing and removing world items, opening them
-     * where they stand, and turning one into another item in its place, as a
-     * door swings open or a cannon is loaded. Chunk loads stage item palettes
-     * off the main thread, commit them on it as they stand in the world, and
-     * push those near enough to be drawn to WorldItemRenderSystem; runtime placement stands an item on a spot
-     * WorldItemSpaceSystem resolved, updating the subchunk, chunk palette and
-     * renderer together. resolveItemInstance() keeps an item's real contents
-     * on its subchunk struct, filling a container found furnished with loot
-     * the first time it is needed, whether a construct furnished it or a
-     * household came by it and placeFurniture() stood it, or makes it as the
-     * world's saves kept it; every item knows how it came to stand, and the
-     * real item made is kept by the world's saves as a player changes it.
-     * placeGood() stands a shop's good, which the shop keeps account of and
-     * nobody opens before it is paid for. swingItem() draws a door as it looks
-     * open and lets everybody through while it stays the item it was, and
-     * shutItem() ends that. composeTransform() is the one
-     * CPU-side placement of a world item — its block-space model matrix relative to a
+     * Single entry point for placing and removing world items, opening them where they stand, and turning one into
+     * another item in its place, as a door swings open or a cannon is loaded. Chunk loads stage item palettes off the
+     * main thread, commit them on it as they stand in the world, and push those near enough to be drawn to
+     * WorldItemRenderSystem; runtime placement stands an item on a spot WorldItemSpaceSystem resolved, updating the
+     * subchunk, chunk palette and renderer together. resolveItemInstance() keeps an item's real contents on its
+     * subchunk struct, filling a container found furnished with loot the first time it is needed, whether a construct
+     * furnished it or a household came by it and placeFurniture() stood it, or makes it as the world's saves kept it; a
+     * thing that shows a coat of arms shows those of whoever holds the land it stands on; every item knows how it came
+     * to stand, and the real item made is kept by the world's saves as a player changes it. placeGood() stands a shop's
+     * good, which the shop keeps account of and nobody opens before it is paid for. swingItem() draws a door as it
+     * looks open and lets everybody through while it stays the item it was, and shutItem() ends that.
+     * composeTransform() is the one CPU-side placement of a world item — its block-space model matrix relative to a
      * chunk, turned exactly as the item shader turns it.
      */
 
@@ -69,6 +65,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
     private SaveManager saveManager;
     private NpcManager npcManager;
     private ShopManager shopManager;
+    private KingdomManager kingdomManager;
 
     // Scratch
     private WorldItemPlacementStruct scratchWorldItemPlacementStruct;
@@ -96,6 +93,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
         this.saveManager = get(SaveManager.class);
         this.npcManager = get(NpcManager.class);
         this.shopManager = get(ShopManager.class);
+        this.kingdomManager = get(KingdomManager.class);
     }
 
     // Chunk Load Flow \\
@@ -118,7 +116,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
             ObjectArrayList<WorldItemStruct> structs = worldItemPaletteHandle.getItems();
 
             for (int j = 0; j < structs.size(); j++) {
-                WorldItemInstance worldItemInstance = buildInstance(structs.get(j), chunkCoordinate);
+                WorldItemInstance worldItemInstance = buildInstance(structs.get(j), chunkInstance);
 
                 if (worldItemInstance != null)
                     worldItemInstancePaletteHandle.stageItem(worldItemInstance);
@@ -196,7 +194,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
 
         subChunkInstance.getWorldItemPaletteHandle().addItem(worldItemStruct);
 
-        WorldItemInstance worldItemInstance = buildInstance(worldItemStruct, chunkCoordinate, itemDefinitionHandle);
+        WorldItemInstance worldItemInstance = buildInstance(worldItemStruct, chunkInstance, itemDefinitionHandle);
 
         chunkInstance.getWorldItemInstancePaletteHandle().addItem(worldItemInstance);
 
@@ -277,7 +275,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
                         WorldItemOrigin.DERIVED,
                         null,
                         null),
-                chunkCoordinate, itemDefinitionHandle);
+                chunkInstance, itemDefinitionHandle);
 
         worldItemInstance.setAjar(true);
         worldItemRenderSystem.hideItem(worldItemInstance);
@@ -398,7 +396,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
 
     // Instances \\
 
-    private WorldItemInstance buildInstance(WorldItemStruct worldItemStruct, long chunkCoordinate) {
+    private WorldItemInstance buildInstance(WorldItemStruct worldItemStruct, ChunkInstance chunkInstance) {
 
         int itemID = worldItemStruct.packedItem & EngineSetting.REGISTRY_ITEM_ID_MASK;
 
@@ -410,12 +408,12 @@ public class WorldItemPlacementSystem extends SystemPackage {
         if (itemDefinitionHandle == null)
             return null;
 
-        return buildInstance(worldItemStruct, chunkCoordinate, itemDefinitionHandle);
+        return buildInstance(worldItemStruct, chunkInstance, itemDefinitionHandle);
     }
 
     private WorldItemInstance buildInstance(
             WorldItemStruct worldItemStruct,
-            long chunkCoordinate,
+            ChunkInstance chunkInstance,
             ItemDefinitionHandle itemDefinitionHandle) {
 
         int SVR = EngineSetting.SUB_VOXEL_RESOLUTION;
@@ -426,9 +424,10 @@ public class WorldItemPlacementSystem extends SystemPackage {
         int packedBlockCoordinate = Coordinate3Int.pack(subX / SVR, subY / SVR, subZ / SVR);
         WorldItemInstance worldItemInstance = create(WorldItemInstance.class);
 
-        worldItemInstance.constructor(worldItemStruct, itemDefinitionHandle, chunkCoordinate, packedBlockCoordinate,
+        worldItemInstance.constructor(worldItemStruct, itemDefinitionHandle, chunkInstance.getCoordinate(),
+                packedBlockCoordinate,
                 worldItemStruct.packedPosition, worldItemStruct.packedItem,
-                resolveLook(worldItemStruct, itemDefinitionHandle, chunkCoordinate),
+                resolveLook(worldItemStruct, itemDefinitionHandle, chunkInstance),
                 itemModelManager.getMeshCount(itemDefinitionHandle));
         worldItemSpaceSystem.resolveBounds(worldItemInstance);
 
@@ -438,7 +437,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
     private long resolveLook(
             WorldItemStruct worldItemStruct,
             ItemDefinitionHandle itemDefinitionHandle,
-            long chunkCoordinate) {
+            ChunkInstance chunkInstance) {
 
         if (!itemDefinitionHandle.hasItemPattern())
             return ItemSetting.ITEM_LOOK_DEFAULT;
@@ -446,11 +445,16 @@ public class WorldItemPlacementSystem extends SystemPackage {
         if (worldItemStruct.itemInstance != null)
             return worldItemStruct.itemInstance.getLook();
 
-        return worldItemStruct.kept != null
-                ? saveManager.restoreLook(worldItemStruct.kept, itemDefinitionHandle)
-                : itemDefinitionHandle.getItemPatternHandle().rollLook(
-                        resolvePlaceSeed(chunkCoordinate, worldItemStruct.packedPosition),
-                        ProgressionSetting.TIER_NONE);
+        if (worldItemStruct.kept != null)
+            return saveManager.restoreLook(worldItemStruct.kept, itemDefinitionHandle);
+
+        long look = itemDefinitionHandle.getItemPatternHandle().rollLook(
+                resolvePlaceSeed(chunkInstance.getCoordinate(), worldItemStruct.packedPosition),
+                ProgressionSetting.TIER_NONE);
+
+        return itemDefinitionHandle.getItemPatternHandle().showsArms()
+                ? itemDefinitionHandle.getItemPatternHandle().showArms(look, kingdomManager.findArms(chunkInstance))
+                : look;
     }
 
     // Utility \\

@@ -84,6 +84,7 @@ public class InfoManager extends ManagerPackage {
             String>>> schemaName2ReplaceListeners;
 
     // Dependencies
+    private Object2ObjectOpenHashMap<String, ObjectArrayList<InfoSchemaHandle>> schemaName2NamingSchemas;
     private Object2ObjectOpenHashMap<String, ObjectArrayList<InfoSchemaHandle>> schemaName2ReferrerSchemas;
     private Object2ObjectOpenHashMap<String, ObjectArrayList<InfoSchemaHandle>> directory2ReferrerSchemas;
 
@@ -135,6 +136,7 @@ public class InfoManager extends ManagerPackage {
         this.schemaName2ReplaceListeners = new Object2ObjectOpenHashMap<>();
 
         // Dependencies
+        this.schemaName2NamingSchemas = new Object2ObjectOpenHashMap<>();
         this.schemaName2ReferrerSchemas = new Object2ObjectOpenHashMap<>();
         this.directory2ReferrerSchemas = new Object2ObjectOpenHashMap<>();
 
@@ -161,8 +163,30 @@ public class InfoManager extends ManagerPackage {
     protected void awake() {
 
         internalLoader.requestAll();
+        registerNamingSchemas();
         registerDependencies();
         registerTabs();
+    }
+
+    private void registerNamingSchemas() {
+
+        for (InfoSchemaHandle infoSchemaHandle : schemaName2InfoSchemaHandle.values())
+            schemaName2NamingSchemas.put(infoSchemaHandle.getSchemaName(), ObjectArrayList.of(infoSchemaHandle));
+
+        for (InfoSchemaHandle infoSchemaHandle : schemaName2InfoSchemaHandle.values()) {
+
+            if (infoSchemaHandle.getPieces() == null)
+                continue;
+
+            ObjectArrayList<InfoSchemaHandle> namingSchemas =
+                    schemaName2NamingSchemas.get(infoSchemaHandle.getPieces().getTargetSchemaName());
+
+            if (namingSchemas == null)
+                throwException("Info schema '" + infoSchemaHandle.getSchemaName() + "' names its pieces in unknown "
+                        + "schema '" + infoSchemaHandle.getPieces().getTargetSchemaName() + "'.");
+
+            namingSchemas.add(infoSchemaHandle);
+        }
     }
 
     private void registerDependencies() {
@@ -1695,6 +1719,10 @@ public class InfoManager extends ManagerPackage {
             throwException("Unknown info schema '" + schemaName + "'.");
 
         return infoSchemaHandle;
+    }
+
+    ObjectArrayList<InfoSchemaHandle> getNamingSchemas(String schemaName) {
+        return schemaName2NamingSchemas.get(schemaName);
     }
 
     ObjectArrayList<InfoSchemaHandle> getReferrerSchemas(String schemaName) {

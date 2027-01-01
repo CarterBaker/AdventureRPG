@@ -12,22 +12,17 @@ import engine.util.mathematics.vectors.Vector3;
 public class SkinnedAppearanceStruct extends StructPackage {
 
     /*
-     * The appearance one skinned draw writes into its instance's palette row
-     * after the bones: a header texel (x = SkinnedMaskMode, y = the number of
-     * painted layers), one texel per color input of the shading models
-     * (SkinnedInput), their amount inputs four to a texel, the bone mask, four
-     * texels per painted layer up to SKINNED_LAYER_MAX (how it is drawn, its
-     * region or spot pattern, its color and amount, and the tile and relief of
-     * the style worn), the tile of the material variant the part drawn shows
-     * (zero for a part showing its own texture) and the bone mask of every bone
-     * a spring chain simulates, whose cloth the wind flutters, two texels per
-     * place a severed body is cut (its middle and radius, and the way it faces,
-     * where the body is drawn), counted in the header's z, followed by the
-     * morph weights of the mesh they were resolved for — a mesh worn over it
-     * plays them through the body morph each of its own morphs follows, and any
-     * other mesh drawn with this appearance, hair worn on the body, gets zero
-     * weights. Reused as a mutable scratch by whoever submits skinned draws,
-     * holding the weights array it is lent, never a copy.
+     * The appearance one skinned draw writes into its instance's palette row after the bones: a header texel (x =
+     * SkinnedMaskMode, y = the number of painted layers), one texel per color input of the shading models
+     * (SkinnedInput), their amount inputs four to a texel, the bone mask, four texels per painted layer up to
+     * SKINNED_LAYER_MAX (how it is drawn, its region or spot pattern, its color and amount, and the tile and relief of
+     * the style worn), the tile of the material variant the part drawn shows or the tiles it swaps (zero for a part
+     * showing its own texture) and the bone mask of every bone a spring chain simulates, whose cloth the wind flutters,
+     * two texels per place a severed body is cut (its middle and radius, and the way it faces, where the body is
+     * drawn), counted in the header's z, followed by the morph weights of the mesh they were resolved for — a mesh worn
+     * over it plays them through the body morph each of its own morphs follows, and any other mesh drawn with this
+     * appearance, hair worn on the body, gets zero weights. Reused as a mutable scratch by whoever submits skinned
+     * draws, holding the weights array it is lent, never a copy.
      */
 
     // Texels
@@ -143,6 +138,10 @@ public class SkinnedAppearanceStruct extends StructPackage {
 
         Arrays.fill(texels, base, base + GeometrySetting.SKINNED_VARIANT_TEXELS * EngineSetting.COLOR_CHANNEL_COUNT,
                 0f);
+    }
+
+    public void setTileSwaps(SkinnedTileSwapStruct skinnedTileSwapStruct) {
+        skinnedTileSwapStruct.write(texels, getVariantTexel() * EngineSetting.COLOR_CHANNEL_COUNT);
     }
 
     public void setInputColor(SkinnedInput skinnedInput, Color color) {

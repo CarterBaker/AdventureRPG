@@ -13,6 +13,7 @@ import application.bootstrap.geometrypipeline.GeometryPipeline;
 import application.bootstrap.historypipeline.HistoryPipeline;
 import application.bootstrap.imagepipeline.ImagePipeline;
 import application.bootstrap.itempipeline.ItemPipeline;
+import application.bootstrap.kingdompipeline.KingdomPipeline;
 import application.bootstrap.languagepipeline.LanguagePipeline;
 import application.bootstrap.lawpipeline.LawPipeline;
 import application.bootstrap.lightingpipeline.LightingPipeline;
@@ -21,6 +22,7 @@ import application.bootstrap.lorepipeline.LorePipeline;
 import application.bootstrap.mappipeline.MapPipeline;
 import application.bootstrap.menupipeline.MenuPipeline;
 import application.bootstrap.musicpipeline.MusicPipeline;
+import application.bootstrap.namingpipeline.NamingPipeline;
 import application.bootstrap.oceanpipeline.OceanPipeline;
 import application.bootstrap.physicspipeline.PhysicsPipeline;
 import application.bootstrap.progressionpipeline.ProgressionPipeline;
@@ -74,9 +76,12 @@ public class ApplicationBootstrapAssembly extends AssemblyPackage {
         create(VehiclePipeline.class);
         create(ShipwrightPipeline.class);
         create(UniversePipeline.class);
+        create(SavePipeline.class);
         create(EntityPipeline.class);
+        create(NamingPipeline.class);
         create(WorldPipeline.class);
         create(LorePipeline.class);
+        create(KingdomPipeline.class);
         create(ContentPipeline.class);
         create(CombatPipeline.class);
         create(CalendarPipeline.class);
@@ -87,6 +92,5 @@ public class ApplicationBootstrapAssembly extends AssemblyPackage {
         create(LightingPipeline.class);
         create(MenuPipeline.class);
         create(SettingsPipeline.class);
-        create(SavePipeline.class);
     }
 }

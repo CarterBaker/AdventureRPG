@@ -122,7 +122,8 @@ is in `Syntax.md`.
 ## No backwards compatibility
 
 No migration, fallback, relocation or deprecated path for anything old. When a format or rule changes, every asset
-changes with it in the same delivery; an outdated file fails loudly.
+changes with it in the same delivery; an outdated file fails loudly. A change to anything written under `Saves/` raises
+`SaveSetting.SAVE_FORMAT`, and the next start asks the player to delete what is older (`SavePipeline.md`).
 
 ## Naming and conventions
 

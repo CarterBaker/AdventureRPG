@@ -59,9 +59,7 @@ class NotebookArpgBranch extends BranchPackage {
         recordArpg.addProperty(SaveSetting.NOTEBOOK_ARPG_KEY_KEY, questRecordStruct.getKey());
         recordArpg.addProperty(SaveSetting.NOTEBOOK_ARPG_KEY_WORLD, questRecordStruct.getWorldName());
         recordArpg.addProperty(SaveSetting.NOTEBOOK_ARPG_KEY_STATE, questRecordStruct.getState().name());
-        recordArpg.add(SaveSetting.NOTEBOOK_ARPG_KEY_ASKER, buildPerson(
-                questRecordStruct.getAskerIdentity(), questRecordStruct.getAskerHome(),
-                questRecordStruct.getAskerName(), questRecordStruct.getAskerX(), questRecordStruct.getAskerZ()));
+        recordArpg.add(SaveSetting.NOTEBOOK_ARPG_KEY_ASKER, buildAsker(questRecordStruct));
         recordArpg.add(SaveSetting.NOTEBOOK_ARPG_KEY_SUBJECT, buildPerson(
                 questRecordStruct.getSubjectIdentity(), questRecordStruct.getSubjectHome(),
                 questRecordStruct.getSubjectName(), questRecordStruct.getSubjectX(),
@@ -77,6 +75,17 @@ class NotebookArpgBranch extends BranchPackage {
             recordArpg.addProperty(SaveSetting.NOTEBOOK_ARPG_KEY_DUE_DAY, questRecordStruct.getDueDay());
 
         return recordArpg;
+    }
+
+    private ArpgObjectStruct buildAsker(QuestRecordStruct questRecordStruct) {
+
+        ArpgObjectStruct askerArpg = buildPerson(
+                questRecordStruct.getAskerIdentity(), questRecordStruct.getAskerHome(),
+                questRecordStruct.getAskerName(), questRecordStruct.getAskerX(), questRecordStruct.getAskerZ());
+
+        askerArpg.addProperty(SaveSetting.NOTEBOOK_ARPG_KEY_TITLE, questRecordStruct.getAskerTitle());
+
+        return askerArpg;
     }
 
     private ArpgObjectStruct buildPerson(long identity, long home, String name, double x, double z) {
@@ -124,6 +133,7 @@ class NotebookArpgBranch extends BranchPackage {
                 askerArpg.get(SaveSetting.NOTEBOOK_ARPG_KEY_IDENTITY).getAsLong(),
                 askerArpg.get(SaveSetting.NOTEBOOK_ARPG_KEY_HOME).getAsLong(),
                 askerArpg.get(SaveSetting.NOTEBOOK_ARPG_KEY_NAME).getAsString(),
+                askerArpg.get(SaveSetting.NOTEBOOK_ARPG_KEY_TITLE).getAsString(),
                 askerArpg.get(SaveSetting.NOTEBOOK_ARPG_KEY_X).getAsDouble(),
                 askerArpg.get(SaveSetting.NOTEBOOK_ARPG_KEY_Z).getAsDouble());
         questRecordStruct.want(

@@ -179,7 +179,7 @@ class InfoValidationBranch extends BranchPackage {
 
         ObjectOpenHashSet<String> savedNames = new ObjectOpenHashSet<>();
 
-        infoReferenceBranch.addSavedNames(infoDocumentInstance, savedNames);
+        infoReferenceBranch.addSavedNames(infoDocumentInstance, infoSchemaHandle.getSchemaName(), savedNames);
 
         this.entryName = null;
         segments.clear();

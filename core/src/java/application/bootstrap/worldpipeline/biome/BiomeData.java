@@ -11,29 +11,25 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class BiomeData extends DataPackage {
 
     /*
-     * Persistent biome record: registry and display names and every curve world
-     * generation shapes this biome with — continentalness, erosion and
-     * peaks-valleys splines, detail amplitude and wavelength, height scale,
-     * and whether they lay heights of their own or offsets over a host —
-     * its cliffs, ridges, coast, rivers, caves, the cave biomes it holds
-     * beneath it and its veins, the rock its steep faces
-     * bare and the slope they bare it from, the coverings it lays over its
-     * surface, rock and underwater ground and the tint it lends every
-     * covering growing in it, plus its ocean flag, the level of
-     * its own still water, fixed or relative to the host ground at the heart
-     * of each of its lakes, its beach biome and the probable biomes chained
-     * into it, the trees it grows and how it spreads them, and the
-     * architectures settlements on it may be built in, none letting no
-     * settlement grow there on its own, the away life a player who stays
-     * away from the game lives on it, none taking its world's, and how readily
-     * beings who roam the world are found on it, and how many degrees Celsius
-     * warmer than its season it stands, below zero for colder. Omitted curves
-     * default to TerrainShapeUtility's.
+     * Persistent biome record: registry and display names, the naming its places are named by, none when they are
+     * called as it is, the tongue everything in it is named in, and every curve world generation shapes this biome with
+     * — continentalness, erosion and peaks-valleys splines, detail amplitude and wavelength, height scale, and whether
+     * they lay heights of their own or offsets over a host — its cliffs, ridges, coast, rivers, caves, the cave biomes
+     * it holds beneath it and its veins, the rock its steep faces bare and the slope they bare it from, the coverings
+     * it lays over its surface, rock and underwater ground and the tint it lends every covering growing in it, plus its
+     * ocean flag, the level of its own still water, fixed or relative to the host ground at the heart of each of its
+     * lakes, its beach biome and the probable biomes chained into it, the trees it grows and how it spreads them, and
+     * the architectures settlements on it may be built in, none letting no settlement grow there on its own, the away
+     * life a player who stays away from the game lives on it, none taking its world's, and how readily beings who roam
+     * the world are found on it, and how many degrees Celsius warmer than its season it stands, below zero for colder.
+     * Omitted curves default to TerrainShapeUtility's.
      */
 
     // Identity
     private final String biomeName;
     private final String displayName;
+    private final String placeNamingName;
+    private final String tongueName;
     private final short biomeID;
 
     // Colors
@@ -94,6 +90,8 @@ public class BiomeData extends DataPackage {
     public BiomeData(
             String biomeName,
             String displayName,
+            String placeNamingName,
+            String tongueName,
             short biomeID,
             Color biomeColor,
             Object2ObjectOpenHashMap<String, ObjectArrayList<String>> seasonWeatherNames,
@@ -135,6 +133,8 @@ public class BiomeData extends DataPackage {
 
         this.biomeName = biomeName;
         this.displayName = displayName;
+        this.placeNamingName = placeNamingName;
+        this.tongueName = tongueName;
         this.biomeID = biomeID;
 
         this.biomeColor = biomeColor;
@@ -195,6 +195,18 @@ public class BiomeData extends DataPackage {
 
     public boolean hasDisplayName() {
         return displayName != null;
+    }
+
+    public String getPlaceNamingName() {
+        return placeNamingName;
+    }
+
+    public boolean hasPlaceNaming() {
+        return placeNamingName != null;
+    }
+
+    public String getTongueName() {
+        return tongueName;
     }
 
     public short getBiomeID() {

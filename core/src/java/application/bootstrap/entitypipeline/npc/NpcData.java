@@ -12,8 +12,9 @@ public class NpcData extends DataPackage {
      * residents of other NPCs by, the schedule its residents keep their days by (the reserved ID for none, wandering
      * about their spot), the tags of the constructs its residents work at, whether they mend buildings, their own and
      * for whoever hires them, the possessions a household of it keeps, the ranks it can raise others to, how strongly
-     * it rules the land about it (nothing for one who does not), and the deed that killing it unseen is (the reserved
-     * ID for none). Owned by NpcHandle for the engine lifetime.
+     * it rules the land about it (nothing for one who does not), the NPC that holds its seat where no kingdom has its
+     * crown (the reserved ID where it holds it anywhere), whether it serves in the arms of whoever holds its land, and
+     * the deed that killing it unseen is (the reserved ID for none). Owned by NpcHandle for the engine lifetime.
      */
 
     // Identity
@@ -56,6 +57,8 @@ public class NpcData extends DataPackage {
     // Standing
     private final short[] rankIDs;
     private final int ruling;
+    private final short vassalNpcID;
+    private final boolean wearsArms;
     private final short slainUnseenDeedID;
 
     // Constructor \\
@@ -82,6 +85,8 @@ public class NpcData extends DataPackage {
             short shopID,
             short[] rankIDs,
             int ruling,
+            short vassalNpcID,
+            boolean wearsArms,
             short slainUnseenDeedID) {
 
         // Identity
@@ -124,6 +129,8 @@ public class NpcData extends DataPackage {
         // Standing
         this.rankIDs = rankIDs;
         this.ruling = ruling;
+        this.vassalNpcID = vassalNpcID;
+        this.wearsArms = wearsArms;
         this.slainUnseenDeedID = slainUnseenDeedID;
     }
 
@@ -153,6 +160,14 @@ public class NpcData extends DataPackage {
 
     public int getRuling() {
         return ruling;
+    }
+
+    public short getVassalNpcID() {
+        return vassalNpcID;
+    }
+
+    public boolean wearsArms() {
+        return wearsArms;
     }
 
     public short getSlainUnseenDeedID() {

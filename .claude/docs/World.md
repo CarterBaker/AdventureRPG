@@ -44,7 +44,8 @@ The editor tabs that author them are in `EditorWorld.md`; the shared drafting co
   and overpasses stay layered). Nothing is required or mirrored; wear crumbles a storey from its name seed, the same
   every build.
 - **Layouts.** The shape of every place stood up from constructs (`assets/layouts/`, Layouts schema, `LayoutManager`):
-  its `placement` (`free`, grown by free settlement sites, or `placed`, only where a world names it), and its `steps`,
+  its `placement` (`free`, grown by free settlement sites, or `placed`, only where a world names it), what it is named
+  by (`naming`, `Place.md`), and its `steps`,
   each a `part` run in order with only the keys that part reads and the `odds` it runs at all (owner's decision: one
   formula and one branch per part, variety from data):
   - `center` places its role by `site` (middle, high ground, hillside, waterside, edge); `ring` rings it with a street;

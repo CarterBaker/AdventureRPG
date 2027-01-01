@@ -7,7 +7,6 @@ import application.bootstrap.dialoguepipeline.dialogue.DialogueAction;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueOfferStruct;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
-import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcChatStruct;
@@ -712,6 +711,9 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
         refreshOffer();
 
+        if (!speaking)
+            setText(MenuSetting.ENTRY_DIALOGUE_SAID_NAME, resolveName(partner));
+
         if (dialogueExchangeInstance.getAction() != DialogueAction.BROWSE)
             return;
 
@@ -796,8 +798,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
     private String resolveName(int speaker) {
         return speaker != EntitySetting.NPC_TABLE_SLOT_NONE
-                ? DialogueTextUtility.toName(
-                        residentsNpcTableStruct.getEntityInstance(speaker).getDispositionHandle().getName())
+                ? npcManager.resolveCalled(speaker, playerManager.getPlayerForWindow(talkMenuInstance.getWindowID()))
                 : DialogueSetting.DIALOGUE_TEXT_NONE;
     }
 

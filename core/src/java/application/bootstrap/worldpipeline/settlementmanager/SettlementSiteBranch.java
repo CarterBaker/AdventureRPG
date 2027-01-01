@@ -23,17 +23,14 @@ import it.unimi.dsi.fastutil.objects.ObjectLists;
 class SettlementSiteBranch extends BranchPackage {
 
     /*
-     * Async — settles whether a settlement stands in one settlement cell, and
-     * what it is. A settlement placed by hand in the cell always stands, of
-     * the layout it names, in the architecture it names or else the one its
-     * biome builds it in, planned from the numbered layout it names or else
-     * the one its cell grows, ignoring every rule. Otherwise, where the world
-     * grows settlements on its own, the cell rolls once whether one stands,
-     * its centre falls a margin inside the cell, its biome picks one of the
-     * architectures it allows, the architecture picks one of the village
-     * layouts it grows by their weights, and the ground must be dry, within
-     * the layout's heights and level enough across its streets. Every roll is a
-     * pure function of the world's seed and the cell.
+     * Async — settles whether a settlement stands in one settlement cell, and what it is. A settlement placed by hand
+     * in the cell always stands, of the layout it names, in the architecture it names or else the one its biome builds
+     * it in, planned from the numbered layout it names or else the one its cell grows, ignoring every rule. Otherwise,
+     * where the world grows settlements on its own, the cell rolls once whether one stands, its centre falls a margin
+     * inside the cell, its biome picks one of the architectures it allows, the architecture picks one of the village
+     * layouts it grows by their weights, and the ground must be dry, within the layout's heights and level enough
+     * across its streets. The cell a province is ruled from always stands, and draws only layouts that are seats. Every
+     * roll is a pure function of the world's seed and the cell.
      */
 
     // Internal
@@ -42,6 +39,7 @@ class SettlementSiteBranch extends BranchPackage {
     private ArchitectureManager architectureManager;
     private LayoutManager layoutManager;
     private SettlementManager settlementManager;
+    private SettlementSeatBranch settlementSeatBranch;
     private SettlementSiteAsyncContainer siteContainer;
 
     // Internal \\
@@ -59,6 +57,7 @@ class SettlementSiteBranch extends BranchPackage {
         this.architectureManager = get(ArchitectureManager.class);
         this.layoutManager = get(LayoutManager.class);
         this.settlementManager = get(SettlementManager.class);
+        this.settlementSeatBranch = get(SettlementSeatBranch.class);
     }
 
     // Site \\
@@ -73,7 +72,16 @@ class SettlementSiteBranch extends BranchPackage {
         if (!worldHandle.hasNaturalSettlements())
             return null;
 
-        return resolveNaturalSite(worldHandle, cellX, cellZ);
+        SettlementSiteStruct seatSettlementSiteStruct = settlementSeatBranch.resolveSeat(worldHandle, cellX, cellZ);
+
+        if (seatSettlementSiteStruct != null)
+            return seatSettlementSiteStruct;
+
+        return roll(
+                worldHandle.getSeed() ^ WorldSetting.SETTLEMENT_SITE_SALT, cellX, cellZ,
+                WorldSetting.SETTLEMENT_CHANCE_SALT) < WorldSetting.SETTLEMENT_CELL_CHANCE
+                        ? resolveNaturalSite(worldHandle, cellX, cellZ, 0)
+                        : null;
     }
 
     SettlementSiteStruct resolvePlacementSite(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
@@ -160,13 +168,9 @@ class SettlementSiteBranch extends BranchPackage {
 
     // Natural \\
 
-    private SettlementSiteStruct resolveNaturalSite(WorldHandle worldHandle, int cellX, int cellZ) {
+    SettlementSiteStruct resolveNaturalSite(WorldHandle worldHandle, int cellX, int cellZ, int leastSeat) {
 
         long seed = worldHandle.getSeed() ^ WorldSetting.SETTLEMENT_SITE_SALT;
-
-        if (roll(seed, cellX, cellZ, WorldSetting.SETTLEMENT_CHANCE_SALT) >= WorldSetting.SETTLEMENT_CELL_CHANCE)
-            return null;
-
         int cellSize = WorldSetting.SETTLEMENT_CELL_SIZE_BLOCKS;
         int margin = WorldSetting.SETTLEMENT_CELL_MARGIN_BLOCKS;
         int usable = cellSize - EngineSetting.RADIUS_SIDES * margin;
@@ -184,7 +188,7 @@ class SettlementSiteBranch extends BranchPackage {
                 (int) (roll(seed, cellX, cellZ, WorldSetting.SETTLEMENT_ARCHITECTURE_SALT) * allowed.size()));
         ArchitectureHandle architectureHandle = resolveArchitecture(allowed.get(pick), worldHandle.getWorldName());
         LayoutHandle layoutHandle = settlementManager.drawLayout(
-                architectureHandle, roll(seed, cellX, cellZ, WorldSetting.SETTLEMENT_TYPE_SALT));
+                architectureHandle, leastSeat, roll(seed, cellX, cellZ, WorldSetting.SETTLEMENT_TYPE_SALT));
 
         if (layoutHandle == null || !standsOnGround(worldHandle, layoutHandle, centerX, centerZ))
             return null;

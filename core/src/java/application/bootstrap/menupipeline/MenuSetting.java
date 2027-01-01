@@ -18,9 +18,11 @@ public class MenuSetting {
     public static final String UNIFORM_FONT_ATLAS = "u_fontAtlas";
 
     // Font Builder
-    public static final int FONT_RASTER_SIZE = 24;
+    public static final int FONT_RASTER_SIZE = 96;
     public static final String FONT_DEFAULT_CHARSET =
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?:;'\"-+*/\\()[]{}@#$%^&=<>|~`_";
+    public static final int FONT_MIP_MAX_LEVEL = 2;
+    public static final int FONT_ATLAS_GUTTER_PIXELS = 1 << (FONT_MIP_MAX_LEVEL + 1);
     public static final String FONT_DEFAULT_MATERIAL = "fonts/StandardFontMaterial";
 
     // Font Instance
@@ -286,6 +288,18 @@ public class MenuSetting {
     public static final String HUD_SCOOP_FORMAT = "%s: fill it, facing water.";
     public static final String HUD_BLUEPRINT_COPIED = "This design is on your drafting table.";
     public static final String HUD_BLUEPRINT_FORMAT = "%s: copy this design for your drafting table.";
+
+    // Place Title
+    public static final float PLACE_TITLE_SECONDS = 6f;
+    public static final float PLACE_TITLE_LOOK_SECONDS = 0.5f;
+    public static final float PLACE_TITLE_ENTER_SECONDS = 1.5f;
+    public static final String PLACE_TITLE_NONE = "";
+    public static final float PLACE_TITLE_FORGET_SECONDS = 480f;
+    public static final int PLACE_TITLE_SEEN_CAPACITY = 32;
+    public static final String MENU_HUD_PLACE = "HUD/Place";
+    public static final int ENTRY_HUD_PLACE_NAME = 0;
+    public static final int ENTRY_HUD_PLACE_AROUND = 1;
+    public static final int ENTRY_HUD_PLACE_KINGDOM = 2;
 
     // Dialogue
     public static final String MENU_DIALOGUE = "Dialogue/Talk";

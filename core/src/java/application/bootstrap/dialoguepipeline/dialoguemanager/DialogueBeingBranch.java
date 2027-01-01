@@ -37,11 +37,12 @@ class DialogueBeingBranch extends BranchPackage {
      * as it stands toward a speaker, its moods first faded toward rest for the game time since they were last settled,
      * in one step however long that was, and the speaker named as the being calls it: by the name it asked to be
      * called, else by a nickname the being's regard and bond draw, else by its own name, after its title when its
-     * profession gives it one, with whether it knows the speaker and what it said last among the matters. keep() has
-     * the exchange remember how the being stands toward the speaker before a turn, and restore() puts it back there, so
-     * a turn turned down is answered again from the same place. write() takes back what a turn changed: the regard it
-     * moved, through ProgressionManager, and the moods it left. call() has a being call another by the name it gave
-     * from then on.
+     * profession gives it one, with whether it knows the speaker, whether the speaker was given its name and what it
+     * said last among the matters. keep() has the exchange remember how the being stands toward the speaker before a
+     * turn, and restore() puts it back there, so a turn turned down is answered again from the same place. write()
+     * takes back what a turn changed: the regard it moved, through ProgressionManager, and the moods it left. call()
+     * has a being call another by the name it gave from then on, introduce() has one know another's name from then on,
+     * and resolveTitle() is what a being is called by its profession, for whoever was never given its name.
      */
 
     // Internal
@@ -223,7 +224,7 @@ class DialogueBeingBranch extends BranchPackage {
         String speakerName = resolveAddress(speakerEntityInstance);
 
         settle(dispositionHandle);
-        brief(dialogueExchangeInstance, opinion);
+        brief(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance, opinion);
         dialogueProfileStruct.clear();
         dialogueProfileStruct.setName(dispositionHandle.getName());
         dialogueProfileStruct
@@ -235,9 +236,7 @@ class DialogueBeingBranch extends BranchPackage {
         dialogueProfileStruct
                 .setRelationID(dispositionHandle.getRelationID(speakerEntityInstance.getConductHandle().getIdentity()));
 
-        if (professionID != EngineSetting.REGISTRY_RESERVED_ID)
-            dialogueProfileStruct.setTitle(professionManager.getProfessionHandleFromProfessionID(professionID)
-                    .getTitle(listenerEntityInstance.getGenderID()));
+        dialogueProfileStruct.setTitle(resolveTitle(listenerEntityInstance));
 
         for (int i = 0; i < dispositionHandle.getTraitCount(); i++) {
 
@@ -255,12 +254,20 @@ class DialogueBeingBranch extends BranchPackage {
                 dialogueProfileStruct));
     }
 
-    private void brief(DialogueExchangeInstance dialogueExchangeInstance, float opinion) {
+    private void brief(
+            DialogueExchangeInstance dialogueExchangeInstance,
+            EntityInstance listenerEntityInstance,
+            EntityInstance speakerEntityInstance,
+            float opinion) {
 
         DialogueMatterStruct dialogueMatterStruct = dialogueExchangeInstance.getMatters();
 
         if (Math.abs(opinion) >= DialogueSetting.DIALOGUE_MET_AFFINITY)
             dialogueMatterStruct.add(DialogueMatter.MET);
+
+        if (speakerEntityInstance.getDispositionHandle()
+                .knowsName(listenerEntityInstance.getConductHandle().getIdentity()))
+            dialogueMatterStruct.add(DialogueMatter.NAMED);
 
         if (dialogueExchangeInstance.getSaid().isEmpty())
             return;
@@ -315,6 +322,24 @@ class DialogueBeingBranch extends BranchPackage {
         entityInstance.getDispositionHandle()
                 .call(otherEntityInstance.getConductHandle().getIdentity(), name.toString());
     }
+
+    // Introduce \\
+
+    void introduce(EntityInstance entityInstance, EntityInstance otherEntityInstance) {
+        otherEntityInstance.getDispositionHandle().learnName(entityInstance.getConductHandle().getIdentity());
+    }
+
+    String resolveTitle(EntityInstance entityInstance) {
+
+        short professionID = entityInstance.getCareerHandle().getActiveProfessionID();
+
+        return professionID != EngineSetting.REGISTRY_RESERVED_ID
+                ? professionManager.getProfessionHandleFromProfessionID(professionID)
+                        .getTitle(entityInstance.getGenderID())
+                : DialogueSetting.DIALOGUE_TEXT_NONE;
+    }
+
+    // Settle \\
 
     private void settle(DispositionHandle dispositionHandle) {
 

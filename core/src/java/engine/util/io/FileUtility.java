@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.stream.Stream;
 
@@ -18,8 +19,8 @@ public class FileUtility extends EngineUtility {
     /*
      * Filesystem helpers shared across all bootstrap loading paths. Covers
      * directory validation, filtered file collection at varying depths,
-     * extension inspection, path-relative name resolution, name validation,
-     * and name format conversion. Every collection comes in the order Windows
+     * deleting a folder with all it holds, extension inspection, path-relative
+     * name resolution, name validation, and name format conversion. Every collection comes in the order Windows
      * lists folders, by name with case ignored and a folder's content in its
      * place among its neighbours, so every machine loads assets in one order.
      */
@@ -94,6 +95,17 @@ public class FileUtility extends EngineUtility {
 
         return path.toUpperCase(Locale.ROOT).replace(File.separatorChar, EngineSetting.PATH_ORDER_SEPARATOR)
                 + EngineSetting.PATH_ORDER_SEPARATOR + path;
+    }
+
+    // Deletion \\
+
+    public static void deleteDirectory(File directory) {
+        try (Stream<Path> stream = Files.walk(directory.toPath())) {
+            for (Path path : stream.sorted(Comparator.reverseOrder()).toList())
+                Files.delete(path);
+        } catch (IOException e) {
+            throwException("Failed to delete directory: " + directory.getAbsolutePath(), e);
+        }
     }
 
     // File Name \\

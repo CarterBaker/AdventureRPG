@@ -20,6 +20,7 @@ import org.lwjgl.glfw.GLFWImage;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GLCapabilities;
+import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 public class Lwjgl3WindowPlatform implements WindowPlatform {
 
@@ -33,7 +34,10 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
      * whatever lies behind. Frame calls act on the window's OS state, and a
      * close asked for in code goes through the application exactly as the OS
      * close button does. A window's icon is read back from the sprite's
-     * texture once, as a sprite cursor is.
+     * texture once, as a sprite cursor is. A question is asked in the system's
+     * own dialog, with no the answer Enter gives; the main window belongs to
+     * it meanwhile, so a fullscreen one is kept from minimizing as it loses
+     * the focus, which would hide the dialog with it.
      */
 
     // Application
@@ -457,6 +461,23 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
         }
 
         restoreContext(previousContext, previousCapabilities);
+    }
+
+    // Question \\
+
+    @Override
+    public boolean ask(String title, String question) {
+
+        long mainHandle = windowID2Handle.get(EngineSetting.MAIN_WINDOW_ID);
+
+        GLFW.glfwSetWindowAttrib(mainHandle, GLFW.GLFW_AUTO_ICONIFY, GLFW.GLFW_FALSE);
+
+        boolean agreed = TinyFileDialogs.tinyfd_messageBox(
+                title, question, EngineSetting.DIALOG_TYPE_YES_NO, EngineSetting.DIALOG_ICON_WARNING, false);
+
+        GLFW.glfwSetWindowAttrib(mainHandle, GLFW.GLFW_AUTO_ICONIFY, GLFW.GLFW_TRUE);
+
+        return agreed;
     }
 
     // Cursor Position \\

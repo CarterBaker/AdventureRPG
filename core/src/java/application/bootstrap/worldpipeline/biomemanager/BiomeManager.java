@@ -7,6 +7,7 @@ import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeom
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeBlendStruct;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
+import application.bootstrap.worldpipeline.biome.BiomeSpotStruct;
 import application.bootstrap.worldpipeline.biome.ProbableBiomeStruct;
 import application.bootstrap.worldpipeline.biome.ProbablePatchStruct;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
@@ -30,21 +31,17 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class BiomeManager extends ManagerPackage {
 
     /*
-     * Owns the biome palette and the biome field, the continuous function
-     * giving each biome's share at any world position. The world map is
-     * reconstructed through a kernel, warped where the world allows it, so
-     * painted borders blend, probable biomes scatter as shaped patches or sit
-     * at the center of their parent's patches, chaining their own probable
-     * biomes to any depth, and land meets ocean through its declared beach.
-     * Every biome's weight is also credited to the ground it stands on, its
-     * own or, for a relative biome, that of the absolute biome above it, and
-     * a biome holding still water relative to its host is scattered
-     * exclusively and tagged with the lake its chain belongs to. Biome IDs
-     * are assigned in registration order. Reads are lock-free: registries are
-     * copy-on-write snapshots and each worker memoizes map colors in its own
-     * scratch. Biomes can be rebuilt or retired live from an edited ARPG
-     * tree; the revision moves on every such change, so whatever derives from
-     * the field knows to refresh.
+     * Owns the biome palette and the biome field, the continuous function giving each biome's share at any world
+     * position. The world map is reconstructed through a kernel, warped where the world allows it, so painted borders
+     * blend, probable biomes scatter as shaped patches or sit at the center of their parent's patches, chaining their
+     * own probable biomes to any depth, and land meets ocean through its declared beach. Every biome's weight is also
+     * credited to the ground it stands on, its own or, for a relative biome, that of the absolute biome above it, and a
+     * biome holding still water relative to its host is scattered exclusively and tagged with the lake its chain
+     * belongs to. A spot is the same field asked without the blending: the one painted biome and the one patch a place
+     * lies in, for whatever is named rather than built. Biome IDs are assigned in registration order. Reads are
+     * lock-free: registries are copy-on-write snapshots and each worker memoizes map colors in its own scratch. Biomes
+     * can be rebuilt or retired live from an edited ARPG tree; the revision moves on every such change, so whatever
+     * derives from the field knows to refresh.
      */
 
     // Palette
@@ -289,6 +286,19 @@ public class BiomeManager extends ManagerPackage {
         outBiomeBlendStruct.reset();
 
         BiomeFieldAsyncContainer scratch = biomeFieldAsyncContainer.getInstance();
+        int mapBiomeCount = sampleMap(scratch, surfacePointStruct);
+
+        for (int i = 0; i < mapBiomeCount; i++) {
+            resolveChainLink(scratch, 0).resetRoot(scratch.mapBiomes[i]);
+            accumulateChain(scratch, scratch.mapBiomes[i], scratch.mapBiomeWeights[i], 0, outBiomeBlendStruct);
+        }
+
+        outBiomeBlendStruct.normalize();
+        resolveShoreBuffers(outBiomeBlendStruct);
+    }
+
+    private int sampleMap(BiomeFieldAsyncContainer scratch, SurfacePointStruct surfacePointStruct) {
+
         WorldHandle worldHandle = surfacePointStruct.getWorldHandle();
         Pixmap map = worldHandle.getWorld();
         long seed = worldHandle.getSeed();
@@ -298,17 +308,9 @@ public class BiomeManager extends ManagerPackage {
         else
             sampleTorusMap(scratch, surfacePointStruct, map, seed);
 
-        int mapBiomeCount = collectMapBiomes(scratch, map);
-
         scratch.probableSeed = seed ^ WorldSetting.BIOME_PROBABLE_SEED;
 
-        for (int i = 0; i < mapBiomeCount; i++) {
-            resolveChainLink(scratch, 0).resetRoot(scratch.mapBiomes[i]);
-            accumulateChain(scratch, scratch.mapBiomes[i], scratch.mapBiomeWeights[i], 0, outBiomeBlendStruct);
-        }
-
-        outBiomeBlendStruct.normalize();
-        resolveShoreBuffers(outBiomeBlendStruct);
+        return collectMapBiomes(scratch, map);
     }
 
     private void sampleTorusMap(
@@ -423,38 +425,14 @@ public class BiomeManager extends ManagerPackage {
 
             ProbableBiomeStruct probableBiomeStruct = probableBiomes.get(i);
             BiomeChainStruct childLinkBiomeChainStruct = resolveChainLink(scratch, depth + 1);
-            ProbablePatchStruct probablePatchStruct = childLinkBiomeChainStruct.probablePatchStruct;
 
-            if (probableBiomeStruct.isCentered())
-                BiomeFieldUtility.computeCenterCoverage(probableBiomeStruct, linkBiomeChainStruct.probablePatchStruct,
-                        probablePatchStruct);
-            else
-                computeScatterCoverage(scratch, probableBiomeStruct, false, probablePatchStruct);
+            BiomeHandle variantBiomeHandle = layVariant(
+                    scratch, biomeHandle, probableBiomeStruct, linkBiomeChainStruct, childLinkBiomeChainStruct);
 
-            if (probablePatchStruct.getCoverage() <= 0f)
+            if (variantBiomeHandle == null)
                 continue;
 
-            BiomeHandle variantBiomeHandle = getBiomeHandleFromBiomeName(probableBiomeStruct.getBiomeName());
-
-            if (!linkBiomeChainStruct.lake && variantBiomeHandle.hasRelativeStillWater()) {
-
-                if (!probableBiomeStruct.isCentered())
-                    computeScatterCoverage(scratch, probableBiomeStruct, true, probablePatchStruct);
-
-                if (probablePatchStruct.getCoverage() <= 0f)
-                    continue;
-
-                if (!probablePatchStruct.hasPatch())
-                    throwException("Biome \"" + variantBiomeHandle.getBiomeName() + "\" holds still water relative to "
-                            + "its host, but \"" + biomeHandle.getBiomeName() + "\" lists it to cover more than "
-                            + WorldSetting.BIOME_PROBABLE_INVERTED_COVERAGE + " of what its earlier entries leave, "
-                            + "which makes it the ground with pockets rather than patches — a lake reads its level "
-                            + "at the heart of its patch, so lower its chance or chain it beneath a lake of its own.");
-            }
-
-            childLinkBiomeChainStruct.linkBeneath(linkBiomeChainStruct, variantBiomeHandle);
-
-            float share = remaining * probablePatchStruct.getCoverage();
+            float share = remaining * childLinkBiomeChainStruct.probablePatchStruct.getCoverage();
 
             remaining -= share;
 
@@ -471,6 +449,47 @@ public class BiomeManager extends ManagerPackage {
         if (index != EngineSetting.INDEX_NOT_FOUND && linkBiomeChainStruct.lake && biomeHandle.hasRelativeStillWater())
             outBiomeBlendStruct.setLake(index, linkBiomeChainStruct.lakeHash, linkBiomeChainStruct.lakeCenterX,
                     linkBiomeChainStruct.lakeCenterZ, linkBiomeChainStruct.lakeOffsetBlocks);
+    }
+
+    private BiomeHandle layVariant(
+            BiomeFieldAsyncContainer scratch,
+            BiomeHandle biomeHandle,
+            ProbableBiomeStruct probableBiomeStruct,
+            BiomeChainStruct linkBiomeChainStruct,
+            BiomeChainStruct childLinkBiomeChainStruct) {
+
+        ProbablePatchStruct probablePatchStruct = childLinkBiomeChainStruct.probablePatchStruct;
+
+        if (probableBiomeStruct.isCentered())
+            BiomeFieldUtility.computeCenterCoverage(
+                    probableBiomeStruct, linkBiomeChainStruct.probablePatchStruct, probablePatchStruct);
+        else
+            computeScatterCoverage(scratch, probableBiomeStruct, false, probablePatchStruct);
+
+        if (probablePatchStruct.getCoverage() <= 0f)
+            return null;
+
+        BiomeHandle variantBiomeHandle = getBiomeHandleFromBiomeName(probableBiomeStruct.getBiomeName());
+
+        if (!linkBiomeChainStruct.lake && variantBiomeHandle.hasRelativeStillWater()) {
+
+            if (!probableBiomeStruct.isCentered())
+                computeScatterCoverage(scratch, probableBiomeStruct, true, probablePatchStruct);
+
+            if (probablePatchStruct.getCoverage() <= 0f)
+                return null;
+
+            if (!probablePatchStruct.hasPatch())
+                throwException("Biome \"" + variantBiomeHandle.getBiomeName() + "\" holds still water relative to "
+                        + "its host, but \"" + biomeHandle.getBiomeName() + "\" lists it to cover more than "
+                        + WorldSetting.BIOME_PROBABLE_INVERTED_COVERAGE + " of what its earlier entries leave, "
+                        + "which makes it the ground with pockets rather than patches — a lake reads its level "
+                        + "at the heart of its patch, so lower its chance or chain it beneath a lake of its own.");
+        }
+
+        childLinkBiomeChainStruct.linkBeneath(linkBiomeChainStruct, variantBiomeHandle);
+
+        return variantBiomeHandle;
     }
 
     private void computeScatterCoverage(
@@ -527,6 +546,88 @@ public class BiomeManager extends ManagerPackage {
         }
 
         biomeBlendStruct.normalize();
+    }
+
+    // Biome Spot \\
+
+    // Any thread
+    public void sampleBiomeSpot(SurfacePointStruct surfacePointStruct, BiomeSpotStruct outBiomeSpotStruct) {
+
+        BiomeFieldAsyncContainer scratch = biomeFieldAsyncContainer.getInstance();
+        int mapBiomeCount = sampleMap(scratch, surfacePointStruct);
+        int strongest = 0;
+
+        for (int i = 1; i < mapBiomeCount; i++)
+            if (scratch.mapBiomeWeights[i] > scratch.mapBiomeWeights[strongest])
+                strongest = i;
+
+        BiomeHandle mapBiomeHandle = scratch.mapBiomes[strongest];
+
+        resolveSpotPixel(scratch, surfacePointStruct.getWorldHandle(), mapBiomeHandle, outBiomeSpotStruct);
+        resolveChainLink(scratch, 0).resetRoot(mapBiomeHandle);
+        resolveSpotPatch(scratch, mapBiomeHandle, outBiomeSpotStruct);
+    }
+
+    private void resolveSpotPixel(
+            BiomeFieldAsyncContainer scratch,
+            WorldHandle worldHandle,
+            BiomeHandle mapBiomeHandle,
+            BiomeSpotStruct outBiomeSpotStruct) {
+
+        int nearest = EngineSetting.INDEX_NOT_FOUND;
+
+        for (int i = 0; i < WorldSetting.BIOME_MAP_SAMPLE_COUNT; i++)
+            if ((nearest == EngineSetting.INDEX_NOT_FOUND || scratch.mapWeights[i] > scratch.mapWeights[nearest])
+                    && getPaintedBiome(worldHandle, scratch.mapPixelX[i], scratch.mapPixelZ[i]) == mapBiomeHandle)
+                nearest = i;
+
+        outBiomeSpotStruct.setMap(mapBiomeHandle, scratch.mapPixelX[nearest], scratch.mapPixelZ[nearest]);
+    }
+
+    private void resolveSpotPatch(
+            BiomeFieldAsyncContainer scratch,
+            BiomeHandle mapBiomeHandle,
+            BiomeSpotStruct outBiomeSpotStruct) {
+
+        BiomeHandle biomeHandle = mapBiomeHandle;
+
+        for (int depth = 0; biomeHandle != null; depth++) {
+
+            biomeHandle = resolveFillingVariant(scratch, biomeHandle, depth);
+
+            if (biomeHandle == null || !biomeHandle.hasPlaceNaming())
+                continue;
+
+            ProbablePatchStruct probablePatchStruct = scratch.chain.get(depth + 1).probablePatchStruct;
+
+            if (probablePatchStruct.hasPatch())
+                outBiomeSpotStruct.setPatch(biomeHandle, probablePatchStruct.getPatchHash());
+        }
+    }
+
+    private BiomeHandle resolveFillingVariant(BiomeFieldAsyncContainer scratch, BiomeHandle biomeHandle, int depth) {
+
+        ObjectArrayList<ProbableBiomeStruct> probableBiomes = biomeHandle.getProbableBiomes();
+        float remaining = 1f;
+
+        for (int i = 0; i < probableBiomes.size() && remaining > EngineSetting.HALF; i++) {
+
+            BiomeChainStruct childLinkBiomeChainStruct = resolveChainLink(scratch, depth + 1);
+            BiomeHandle variantBiomeHandle = layVariant(
+                    scratch, biomeHandle, probableBiomes.get(i), scratch.chain.get(depth), childLinkBiomeChainStruct);
+
+            if (variantBiomeHandle == null)
+                continue;
+
+            float share = remaining * childLinkBiomeChainStruct.probablePatchStruct.getCoverage();
+
+            if (share > EngineSetting.HALF)
+                return variantBiomeHandle;
+
+            remaining -= share;
+        }
+
+        return null;
     }
 
     // World Map Resolution \\

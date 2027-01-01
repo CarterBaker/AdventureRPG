@@ -66,10 +66,13 @@ public class ItemSetting {
     public static final String ITEM_PATTERN_KEY_TURN = "turn";
     public static final String ITEM_PATTERN_KEY_TEXTURE = "texture";
     public static final String ITEM_PATTERN_KEY_NAME = "name";
+    public static final String ITEM_PATTERN_KEY_SHOWS = "shows";
+    public static final String ITEM_PATTERN_KEY_ARMS = "arms";
     public static final String ITEM_PATTERN_KEY_OPTIONS = "options";
     public static final String ITEM_PATTERN_KEY_WEIGHT = "weight";
     public static final String ITEM_PATTERN_KEY_TIER = "tier";
     public static final String ITEM_PATTERN_KEY_LAST_TIER = "last_tier";
+    public static final String ITEM_PATTERN_ARMS_NONE = "";
     public static final String ITEM_PATTERN_TIER_ANY = "";
     public static final float ITEM_PATTERN_WEIGHT_DEFAULT = 1f;
 

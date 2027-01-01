@@ -5,19 +5,18 @@ import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 public enum WorldMapLayer {
 
     /*
-     * The World Map's layers, bottom first, as the Layers tab stacks them:
-     * on a globe the Stars, the Sun and the Moon behind the world, then
-     * Day And Night, the shared darkness laid over the night side, Weather,
-     * the shared cloud and rain over the land, on a globe its Atmosphere, and
-     * Player, the arrow marking the character. Each is shown or hidden by its
-     * eye, the overlays hidden and the character and the space layers shown
-     * when the map opens; the space layers (GlobeSpaceRenderSystem) are
-     * listed only on a globe.
+     * The World Map's layers, bottom first, as the Layers tab stacks them: on a globe the Stars, the Sun and the Moon
+     * behind the world and the Kingdoms in the colors of their banners, then Day And Night, the shared darkness laid
+     * over the night side, Weather, the shared cloud and rain over the land, on a globe its Atmosphere, and Player, the
+     * arrow marking the character. Each is shown or hidden by its eye, the overlays hidden and the character and the
+     * space layers shown when the map opens; the space layers (GlobeSpaceRenderSystem) and the Kingdoms are listed only
+     * on a globe.
      */
 
     STARS(WorldEditorSetting.GLOBE_SPACE_LAYER_STARS, true, true),
     SUN(WorldEditorSetting.GLOBE_SPACE_LAYER_SUN, true, true),
     MOON(WorldEditorSetting.GLOBE_SPACE_LAYER_MOON, true, true),
+    KINGDOMS(WorldEditorSetting.WORLD_MAP_LAYER_KINGDOMS, false, true),
     DAY_NIGHT(WorldEditorSetting.WORLD_MAP_LAYER_DAY_NIGHT, false, false),
     WEATHER(WorldEditorSetting.WORLD_MAP_LAYER_WEATHER, false, false),
     ATMOSPHERE(WorldEditorSetting.GLOBE_SPACE_LAYER_ATMOSPHERE, true, true),
@@ -29,15 +28,15 @@ public enum WorldMapLayer {
     // Internal
     private final String label;
     private final boolean shownByDefault;
-    private final boolean space;
+    private final boolean globe;
 
     // Constructor \\
 
-    WorldMapLayer(String label, boolean shownByDefault, boolean space) {
+    WorldMapLayer(String label, boolean shownByDefault, boolean globe) {
 
         this.label = label;
         this.shownByDefault = shownByDefault;
-        this.space = space;
+        this.globe = globe;
     }
 
     // Accessible \\
@@ -50,7 +49,7 @@ public enum WorldMapLayer {
         return shownByDefault;
     }
 
-    public boolean isSpace() {
-        return space;
+    public boolean isOnGlobe() {
+        return globe;
     }
 }

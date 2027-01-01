@@ -6,6 +6,7 @@ import engine.root.HandlePackage;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ShortOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 public class DispositionHandle extends HandlePackage {
 
@@ -16,9 +17,9 @@ public class DispositionHandle extends HandlePackage {
      * what each other being it is bound to is to it, by identity, with the
      * regard that bond starts from, and the name it calls each other being
      * that asked to be called by one, by identity; any other it calls by a
-     * nickname its regard and bond draw, or by name. Mood levels are indexed
-     * by mood ID. Only
-     * DialogueManager changes it. Lives on EntityInstance.
+     * nickname its regard and bond draw, or by name; and which others have
+     * given it their own name, by identity. Mood levels are indexed by mood
+     * ID. Only DialogueManager changes it. Lives on EntityInstance.
      */
 
     // Internal
@@ -42,6 +43,9 @@ public class DispositionHandle extends HandlePackage {
     // Called
     private Long2ObjectOpenHashMap<String> identity2CalledName;
 
+    // Known
+    private LongOpenHashSet knownIdentities;
+
     // Internal \\
 
     @Override
@@ -59,6 +63,9 @@ public class DispositionHandle extends HandlePackage {
 
         // Called
         this.identity2CalledName = new Long2ObjectOpenHashMap<>();
+
+        // Known
+        this.knownIdentities = new LongOpenHashSet();
     }
 
     @Override
@@ -97,6 +104,9 @@ public class DispositionHandle extends HandlePackage {
 
         // Called
         identity2CalledName.clear();
+
+        // Known
+        knownIdentities.clear();
     }
 
     public void addTrait(short traitID) {
@@ -124,6 +134,10 @@ public class DispositionHandle extends HandlePackage {
 
     public void call(long otherIdentity, String name) {
         identity2CalledName.put(otherIdentity, name);
+    }
+
+    public void learnName(long otherIdentity) {
+        knownIdentities.add(otherIdentity);
     }
 
     // Accessible \\
@@ -178,5 +192,13 @@ public class DispositionHandle extends HandlePackage {
 
     public Long2ObjectOpenHashMap<String> getCalledNames() {
         return identity2CalledName;
+    }
+
+    public boolean knowsName(long otherIdentity) {
+        return knownIdentities.contains(otherIdentity);
+    }
+
+    public LongOpenHashSet getKnownIdentities() {
+        return knownIdentities;
     }
 }

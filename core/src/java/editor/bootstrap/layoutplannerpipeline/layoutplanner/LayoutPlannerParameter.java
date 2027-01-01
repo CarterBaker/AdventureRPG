@@ -11,22 +11,19 @@ import engine.root.EngineSetting;
 public enum LayoutPlannerParameter implements PlannerParameter {
 
     /*
-     * Every number and choice of a layout the Layout Planner edits, and of
-     * the road construct its Roads node draws, one row of its node's
-     * Properties each: the node it belongs to, where it lies in the file —
-     * its group, empty for the file's own fields, its key, and for one end of
-     * a range which end — the name it is shown by, how far one step moves it,
-     * the bounds it is held within, whether it is whole, the value it reads
-     * as while the file leaves it out, and for a choice the enum whose names
-     * it cycles through. The two ends of a range never cross. A Step node's
-     * parameters lie in its step among the layout's steps and show only where
-     * the step's part reads their key. A step's leading roles and whether its
-     * lots terrace, and a road's blocks, bridge and tunnel, are edited in the
-     * Info Panel.
+     * Every number and choice of a layout the Layout Planner edits, and of the road construct its Roads node draws, one
+     * row of its node's Properties each: the node it belongs to, where it lies in the file — its group, empty for the
+     * file's own fields, its key, and for one end of a range which end — the name it is shown by, how far one step
+     * moves it, the bounds it is held within, whether it is whole, the value it reads as while the file leaves it out,
+     * and for a choice the enum whose names it cycles through. The two ends of a range never cross. A Step node's
+     * parameters lie in its step among the layout's steps and show only where the step's part reads their key. A step's
+     * leading roles and whether its lots terrace, and a road's blocks, bridge and tunnel, are edited in the Info Panel.
      */
 
     WEIGHT(LayoutPlannerNode.LAYOUT, "", WorldSetting.LAYOUT_KEY_WEIGHT, EngineSetting.INDEX_NOT_FOUND, "Weight",
             0.1f, 0f, LayoutPlannerSetting.LAYOUT_PLANNER_MAX_WEIGHT, false, 1f, null),
+    SEAT(LayoutPlannerNode.LAYOUT, "", WorldSetting.LAYOUT_KEY_SEAT, EngineSetting.INDEX_NOT_FOUND, "Ruler's seat",
+            1f, 0f, WorldSetting.SETTLEMENT_SEAT_OF_POWER, true, 0f, null),
     RADIUS(LayoutPlannerNode.LAYOUT, "", WorldSetting.LAYOUT_KEY_RADIUS_BLOCKS, EngineSetting.INDEX_NOT_FOUND, "Radius",
             1f, 1f, LayoutPlannerSetting.LAYOUT_PLANNER_MAX_REACH_BLOCKS, true,
             LayoutPlannerSetting.LAYOUT_PLANNER_DEFAULT_RADIUS_BLOCKS, null),

@@ -122,7 +122,8 @@ Train in the Language Trainer tab teaches the model without anything but the eng
   beside. When a delivery brings new weights the digest no longer fits: the model is used as it came, the log says so,
   and training again teaches the new one the same lessons. It is the owner's and never shipped in a delivery.
 - **The talks the model was made from** are `assets/talks/` (schema `Talks`): `everyday` (life, moods, moments, trade),
-  `known` (what people know of the world) and `heard` (lines on their own, for their meaning), a file for each meaning.
+  `known` (what people know of the world) and `heard` (lines on their own, for their meaning), a file for each meaning,
+  and `telling` (the past and the world told surely, half remembered, as hearsay or kept back), a file for each manner.
   They are read anew for each course by `TalkManager`, never at bootstrap. A talk with `teach` on is taught like a
   lesson; the rest are rehearsed. A change to a talk only reaches the model once `teach` is on.
 

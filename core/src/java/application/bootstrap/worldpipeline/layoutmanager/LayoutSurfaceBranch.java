@@ -25,17 +25,15 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class LayoutSurfaceBranch extends BranchPackage {
 
     /*
-     * Async — what planned layouts show at a point, and what ground they
-     * claim. Seen from afar a construct rises to the top of its footprint's
-     * column in that column's colors, a wall to its capped top, a bridge to
-     * its deck, a road on the land only recolors it, and a passage open to
-     * the sky sinks it to the shelf or floor that lies there; a tolerance widens
-     * every road, wall and lot so the coarse lattice of distant terrain still
-     * catches them, and a buried lot shows only the ground over it. A point
-     * is claimed when a lot, a road with its shoulder, an open passage or a
-     * wall comes within a margin of it, so trees and self-placing constructs stay off a
-     * settlement's ground. A point is visiting a lot when it stands within
-     * the box of the lot's construct, as a being walks into a building.
+     * Async — what planned layouts show at a point, and what ground they claim. Seen from afar a construct rises to the
+     * top of its footprint's column in that column's colors, a wall to its capped top, a bridge to its deck, a road on
+     * the land only recolors it, and a passage open to the sky sinks it to the shelf or floor that lies there; a
+     * tolerance widens every road, wall and lot so the coarse lattice of distant terrain still catches them, and a
+     * buried lot shows only the ground over it. A point is claimed when a lot, a road with its shoulder, an open
+     * passage or a wall comes within a margin of it, so trees and self-placing constructs stay off a settlement's
+     * ground. A point is visiting a lot when it stands within the box of the lot's construct, as a being walks into a
+     * building. It stands in a town when it is within the radius of a layout that lays streets, and in a layout without
+     * any only inside what it built or cut.
      */
 
     // Internal
@@ -244,43 +242,6 @@ class LayoutSurfaceBranch extends BranchPackage {
         return false;
     }
 
-    // Visit \\
-
-    void findVisit(
-            WorldHandle worldHandle,
-            ObjectArrayList<LayoutPlanStruct> plans,
-            double worldX,
-            double worldY,
-            double worldZ,
-            LayoutVisitStruct layoutVisitStruct) {
-
-        LayoutQueryAsyncContainer scratch = queryContainer.getInstance();
-
-        layoutVisitStruct.clear();
-
-        for (int p = 0; p < plans.size(); p++) {
-
-            LayoutPlanStruct layoutPlanStruct = plans.get(p);
-
-            scratch.frameTransformStruct.setFrames(worldHandle, worldX, worldZ, layoutPlanStruct.getReferenceX(),
-                    layoutPlanStruct.getReferenceZ());
-
-            double x = scratch.frameTransformStruct.mapX(worldX, worldZ);
-            double z = scratch.frameTransformStruct.mapZ(worldX, worldZ);
-
-            if (!layoutPlanStruct.overlaps(x, z, x, z))
-                continue;
-
-            LayoutLotStruct[] lots = layoutPlanStruct.getLots();
-
-            for (int i = 0; i < lots.length; i++)
-                if (lots[i].holds(x, worldY, z)) {
-                    layoutVisitStruct.set(layoutPlanStruct, lots[i]);
-                    return;
-                }
-        }
-    }
-
     private boolean claimsLot(LayoutPlanStruct layoutPlanStruct, double x, double z, double marginBlocks) {
 
         LayoutLotStruct[] lots = layoutPlanStruct.getLots();
@@ -359,6 +320,109 @@ class LayoutSurfaceBranch extends BranchPackage {
                     + passages[i].getPassage().getRoughBlocks() + marginBlocks)
                 return true;
         }
+
+        return false;
+    }
+
+    // Visit \\
+
+    void findVisit(
+            WorldHandle worldHandle,
+            ObjectArrayList<LayoutPlanStruct> plans,
+            double worldX,
+            double worldY,
+            double worldZ,
+            LayoutVisitStruct layoutVisitStruct) {
+
+        LayoutQueryAsyncContainer scratch = queryContainer.getInstance();
+
+        layoutVisitStruct.clear();
+
+        for (int p = 0; p < plans.size(); p++) {
+
+            LayoutPlanStruct layoutPlanStruct = plans.get(p);
+
+            scratch.frameTransformStruct.setFrames(worldHandle, worldX, worldZ, layoutPlanStruct.getReferenceX(),
+                    layoutPlanStruct.getReferenceZ());
+
+            double x = scratch.frameTransformStruct.mapX(worldX, worldZ);
+            double z = scratch.frameTransformStruct.mapZ(worldX, worldZ);
+
+            if (!layoutPlanStruct.overlaps(x, z, x, z))
+                continue;
+
+            LayoutLotStruct layoutLotStruct = findLot(layoutPlanStruct, x, worldY, z);
+
+            if (layoutLotStruct != null) {
+                layoutVisitStruct.set(layoutPlanStruct, layoutLotStruct);
+                return;
+            }
+        }
+    }
+
+    // Town \\
+
+    LayoutPlanStruct findTown(
+            WorldHandle worldHandle,
+            ObjectArrayList<LayoutPlanStruct> plans,
+            double worldX,
+            double worldY,
+            double worldZ) {
+
+        LayoutQueryAsyncContainer scratch = queryContainer.getInstance();
+
+        for (int i = 0; i < plans.size(); i++) {
+
+            LayoutPlanStruct layoutPlanStruct = plans.get(i);
+
+            if (layoutPlanStruct.getLayoutHandle() == null || !layoutPlanStruct.getLayoutHandle().hasNaming())
+                continue;
+
+            scratch.frameTransformStruct.setFrames(worldHandle, worldX, worldZ, layoutPlanStruct.getReferenceX(),
+                    layoutPlanStruct.getReferenceZ());
+
+            double x = scratch.frameTransformStruct.mapX(worldX, worldZ);
+            double z = scratch.frameTransformStruct.mapZ(worldX, worldZ);
+
+            if (isInStreets(layoutPlanStruct, x, z)
+                    || findLot(layoutPlanStruct, x, worldY, z) != null
+                    || isInPassage(layoutPlanStruct, x, worldY, z, scratch.roadQueryStruct))
+                return layoutPlanStruct;
+        }
+
+        return null;
+    }
+
+    private boolean isInStreets(LayoutPlanStruct layoutPlanStruct, double x, double z) {
+        return layoutPlanStruct.getPaths().length > 0
+                && Math.hypot(x - layoutPlanStruct.getReferenceX(), z - layoutPlanStruct.getReferenceZ())
+                        <= layoutPlanStruct.getLayoutHandle().getRadiusBlocks();
+    }
+
+    private LayoutLotStruct findLot(LayoutPlanStruct layoutPlanStruct, double x, double y, double z) {
+
+        LayoutLotStruct[] lots = layoutPlanStruct.getLots();
+
+        for (int i = 0; i < lots.length; i++)
+            if (lots[i].holds(x, y, z))
+                return lots[i];
+
+        return null;
+    }
+
+    private boolean isInPassage(
+            LayoutPlanStruct layoutPlanStruct,
+            double x,
+            double y,
+            double z,
+            RoadQueryStruct roadQueryStruct) {
+
+        PassagePathStruct[] passages = layoutPlanStruct.getPassages();
+        int blockY = (int) Math.floor(y);
+
+        for (int i = 0; i < passages.length; i++)
+            if (PassageProfileUtility.isHollow(passages[i], x, z, blockY, blockY + 1, roadQueryStruct))
+                return true;
 
         return false;
     }

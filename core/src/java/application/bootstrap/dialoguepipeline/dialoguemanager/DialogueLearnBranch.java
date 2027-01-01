@@ -397,7 +397,7 @@ class DialogueLearnBranch extends BranchPackage {
                 dialogueExchangeInstance.hasReply()
                         ? replyManager.getReplyHandleFromReplyID(dialogueExchangeInstance.getReplyID()).getReplyName()
                         : DialogueSetting.DIALOGUE_TEXT_NONE,
-                (worded ? dialogueExchangeInstance.getBuilt() : dialogueExchangeInstance.getSaid()).toString(),
+                dialogueExchangeInstance.getWritten().toString(),
                 dialogueExchangeInstance.getLineKeys().toIntArray(),
                 wordNames,
                 worded ? dialogueExchangeInstance.getCard() : DialogueSetting.DIALOGUE_TEXT_NONE,

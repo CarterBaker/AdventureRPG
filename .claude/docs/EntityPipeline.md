@@ -61,8 +61,10 @@ Builder`.
   depth are collision and spacing only (a human is 9/16 by 5/16).
 - **Spawn:** `EntityManager.spawnEntity` and `despawnEntity`; `createPuppet` makes an instance that is only drawn (a
   recording's actor). `rerollEntity` rolls an instance again in place.
-- **Dress:** `EntityManager.dressEntity(entity, lootTableIDs, seed)` draws loot tables and wears what they give: a
-  template's `outfit` when `rerollEntity` makes a new character, a resident's gear when `NpcManager` raises it.
+- **Dress:** `EntityManager.dressEntity(entity, lootTableIDs, seed, armsStruct)` draws loot tables and wears what they
+  give: a template's `outfit` when `rerollEntity` makes a new character, a resident's gear when `NpcManager` raises it.
+  The arms are those the gear shows, null for none: an NPC with `wears_arms` wears those of whoever holds the land
+  (`KingdomPipeline.md`).
 - **A new character's place:** `EntityManager.resolveStartChunk` draws random chunks until one lies in a biome people
   could live in with the sun well up, a set number of tries at most.
 - **Draw:** `EntityRenderSystem.pushCharacter` is the one way a character is drawn, for the player, residents, puppets

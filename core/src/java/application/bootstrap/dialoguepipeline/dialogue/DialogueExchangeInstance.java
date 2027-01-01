@@ -366,6 +366,10 @@ public class DialogueExchangeInstance extends InstancePackage {
         return builtStringBuilder;
     }
 
+    public StringBuilder getWritten() {
+        return isWorded() ? builtStringBuilder : saidStringBuilder;
+    }
+
     public boolean isWorded() {
         return !brief.isEmpty();
     }

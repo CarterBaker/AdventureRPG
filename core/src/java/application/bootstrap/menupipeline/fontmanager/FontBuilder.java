@@ -56,7 +56,7 @@ class FontBuilder extends BuilderPackage {
 
         ObjectArrayList<TextureTileStruct> tileStructs = buildTileStructs(tiles, name);
 
-        int atlasPixelSize = AtlasUtility.pack(tileStructs);
+        int atlasPixelSize = AtlasUtility.pack(tileStructs, MenuSetting.FONT_ATLAS_GUTTER_PIXELS);
         TextureArrayStruct textureArrayStruct = buildArrayStruct(name, atlasPixelSize, tileStructs, tiles);
 
         int gpuHandle = FontGLSLUtility.pushTextureArray(textureArrayStruct.getRawImageArray());

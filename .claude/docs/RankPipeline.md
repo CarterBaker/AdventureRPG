@@ -26,7 +26,8 @@ Holdings are in the world's memory (`SaveManager.getHoldings`), honors and grant
 - **Which rank a talk is about:** the one the speaker named by a word in its `asked`, else the first the giver has that
   the speaker is ready for, else the first it has not given (`NpcRankBranch.findRank`).
 - **Who rules:** `NpcSeatBranch.find(entity)`. A construct is a seat when a spawn certain to be there (not of a part,
-  chance 1) is an NPC with `rules`. The ruler is traced as its spawn would be (`NpcLifeBranch.trace`), so the name is
+  chance 1) is an NPC with `rules`, and a place answers to the seat of its province and to the crown of whichever
+  kingdom holds it (`KingdomPipeline.md`). The ruler is traced as its spawn would be (`NpcLifeBranch.trace`), so the name is
   the one of whoever stands there. The answer is kept for the chunk and the day, and dropped when anybody falls.
 - **A killed king:** `NpcRankBranch.hearFall()` performs the NPC's `slain_unseen` deed when a player killed it and
   `NpcPerceptionBranch.findNoticing` finds nobody.

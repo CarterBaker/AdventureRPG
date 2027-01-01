@@ -3,6 +3,7 @@ package application.bootstrap.menupipeline.fontmanager;
 import java.awt.image.BufferedImage;
 import java.nio.ByteBuffer;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import engine.assets.image.Pixmap;
 import engine.assets.image.PixmapUtility;
 import engine.graphics.gl.GL30;
@@ -15,7 +16,8 @@ class FontGLSLUtility extends EngineUtility {
     /*
      * GL30 texture array upload for the font pipeline. Mirrors the texture manager's upload path exactly — fonts are
      * single-layer arrays and go through the same GL path as everything else. GL_LINEAR instead of GL_NEAREST because
-     * fonts are not pixel art. Package-private — only FontManager internals may call these.
+     * fonts are not pixel art, and glyphs are drawn once at the size of a title, with a short chain of halved copies
+     * for the small text of the menus. Package-private — only FontManager internals may call these.
      */
 
     // GPU Upload \\
@@ -72,8 +74,11 @@ class FontGLSLUtility extends EngineUtility {
             pix.dispose();
         }
 
+        EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D_ARRAY, EngineSetting.GL_TEXTURE_MAX_LEVEL,
+                MenuSetting.FONT_MIP_MAX_LEVEL);
+        gl30.glGenerateMipmap(EngineSetting.GL_TEXTURE_2D_ARRAY);
         EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D_ARRAY, EngineSetting.GL_TEXTURE_MIN_FILTER,
-                EngineSetting.GL_LINEAR);
+                EngineSetting.GL_LINEAR_MIPMAP_LINEAR);
         EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D_ARRAY, EngineSetting.GL_TEXTURE_MAG_FILTER,
                 EngineSetting.GL_LINEAR);
         EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D_ARRAY, EngineSetting.GL_TEXTURE_WRAP_S,

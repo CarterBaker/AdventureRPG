@@ -130,8 +130,20 @@ public class NpcHandle extends HandlePackage {
         return npcData.getRuling();
     }
 
+    public boolean hasVassal() {
+        return npcData.getVassalNpcID() != EngineSetting.REGISTRY_RESERVED_ID;
+    }
+
+    public short getVassalNpcID() {
+        return npcData.getVassalNpcID();
+    }
+
     public boolean hasSlainUnseenDeed() {
         return npcData.getSlainUnseenDeedID() != EngineSetting.REGISTRY_RESERVED_ID;
+    }
+
+    public boolean wearsArms() {
+        return npcData.wearsArms();
     }
 
     public short getSlainUnseenDeedID() {

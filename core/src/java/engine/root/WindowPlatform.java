@@ -13,7 +13,9 @@ public interface WindowPlatform {
      * the cursor through to whatever lies behind it. A window that draws its
      * own frame minimizes, maximizes, closes and reads and sets its bounds in
      * screen units through the frame calls. A window's icon, shown on the
-     * taskbar and in the window switcher, is read from a sprite's texture.
+     * taskbar and in the window switcher, is read from a sprite's texture. A
+     * question that must be answered before any menu can draw is asked in the
+     * system's own dialog, which waits for a yes or a no.
      */
 
     void openWindow(WindowInstance windowInstance);
@@ -67,6 +69,8 @@ public interface WindowPlatform {
     void setFullscreen(boolean fullscreen);
 
     void setVsync(boolean vsync);
+
+    boolean ask(String title, String question);
 
     void exit();
 

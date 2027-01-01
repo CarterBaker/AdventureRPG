@@ -31,7 +31,7 @@ kernels have their own guide, `.claude/docs/KernelPipeline.md`. `.claude/CLAUDE.
 | `UtilityPackage` | The root of every engine class: logging (`debug`, `log`, `errorLog`, `timeStampLog`) and `throwException`, fatal outside an isolated context |
 | `SystemPackage` | The lifecycle of one system: `create`, `get`, `awake`, `release`, `start`, `update`, `fixedUpdate`, `lateUpdate`, `render`, `dispose`, each entered through its `internal*` twin, which checks the phase (`SystemContext.canEnterFrom`) and times it for the profiler |
 | `ManagerPackage` | Children: `create(Class)` makes and registers a system, `get(Class)` looks one up (the context's registry first, then the engine's), `registerSystem` is the one place a system enters a registry; a fetched loader becomes `internalLoader` |
-| `EnginePackage` | The game loop (`execute`), the state machine (`EngineState`: kernel, bootstrap, create, start, update, exit), the engine registry, contexts and their isolation, the fixed clock (`beginFixedClock`, `endFixedClock`), the asset manifest (`assetManifest()`) |
+| `EnginePackage` | The game loop (`execute`), the state machine (`EngineState`: kernel, bootstrap, create, start, update, exit), the engine registry, contexts and their isolation, the fixed clock (`beginFixedClock`, `endFixedClock`), the asset manifest (`assetManifest()`), and `abandonStart`, which ends a start the player turned back from with nothing disposed or saved |
 | `PipelinePackage`, `AssemblyPackage` | Managers that only create their members in order |
 | `LoaderPackage` | Scan (`scan`, `queueFile`), batched load (`LOADER_BATCH_SIZE` a frame), `onComplete`, `request(File)`; it releases itself once empty unless `persists()` |
 | `BuilderPackage`, `BranchPackage` | Special systems: one ARPG tree into Data and a Handle; one route of a manager's work |
@@ -41,6 +41,7 @@ kernels have their own guide, `.claude/docs/KernelPipeline.md`. `.claude/CLAUDE.
 | `DataPackage`, `StructPackage` | Plain objects with Java constructors |
 | `GameEngine`, `EditorEngine`, `LauncherEngine`, `TrainerEngine`, `BenchmarkEngine`, `FlightBenchmarkEngine` | The engines the entry points run: each creates the kernel assembly, then its bootstrap assembly and contexts (the trainer's and both benchmarks' under `application/runtime/trainer/` and `application/runtime/benchmark/`, their systems in `dialoguepipeline/dialoguemanager/` and `worldpipeline/worldstreammanager/`); the flight benchmark runs the game's `RuntimeContext` with one timing system added |
 | `EngineContext` | The platform singletons (`gl20`, `input`, the window platform), set once by the backend |
+| `WindowPlatform` | What the engine asks of the system's windows; `ask` puts a yes or no question in the system's own dialog, for what must be answered before a menu can draw (no quotes or apostrophes in its text: the dialog library refuses them) |
 | `EngineUtility` | Static access to the running engine for utilities: logging, `throwException`, async dispatch, camera instances |
 
 ## The kernel pipelines
@@ -76,7 +77,8 @@ has all of them.
   `toNameSeed`, and `createIDMask` with `hasID` for a set of IDs tested in a hot loop (a bitmask, one bit an ID). See
   `.claude/docs/Engine.md`, Registry IDs.
 - **Files** (`FileUtility`): directory checks, filtered collection (always in the order Windows lists folders, case
-  ignored, so every machine loads and registers in one order; never walk a folder of assets by hand), extensions,
+  ignored, so every machine loads and registers in one order; never walk a folder of assets by hand),
+  `deleteDirectory` (a folder with all it holds), extensions,
   resource names, name validation (a name every supported system can store: none of the characters Windows forbids, no
   control character, no trailing space or dot, none of Windows' reserved device names in any case), `toPascalCase`.
 - **Asset manifests** (`AssetManifestUtility`, `AssetManifestStruct`): the assets an engine queues at bootstrap.

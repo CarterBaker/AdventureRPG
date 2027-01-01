@@ -20,8 +20,9 @@ class NpcRankBranch extends BranchPackage {
     /*
      * People of standing and those they raise, for NpcManager. brief() writes into a talk with a player which rank the
      * one replying could raise it to, the one the player named or else the first it is worthy of, and what it still
-     * lacks for it, and who rules where the two stand and the way there. raise() gives the rank talked of. hearFall()
-     * credits a player who killed somebody it takes no being seen to kill, a king, when nobody noticed.
+     * lacks for it, and who rules where the two stand, the way there and the kingdom it all answers to. raise() gives
+     * the rank talked of. hearFall() credits a player who killed somebody it takes no being seen to kill, a king, when
+     * nobody noticed.
      */
 
     // Internal
@@ -101,7 +102,19 @@ class NpcRankBranch extends BranchPackage {
         if (npcTableStruct.getNpcHandle(resident).isRuler())
             dialogueMatterStruct.add(DialogueMatter.RULER);
 
-        if (!npcSeatBranch.find(entityInstance))
+        boolean ruled = npcSeatBranch.find(entityInstance);
+
+        if (npcSeatBranch.hasCrown()) {
+
+            dialogueMatterStruct.add(DialogueMatter.SWORN);
+            dialogueMatterStruct.beginWords(DialogueValue.REALM).append(npcSeatBranch.getKingdomName());
+            dialogueMatterStruct.beginWords(DialogueValue.CROWN).append(npcSeatBranch.getCrownName());
+
+            if (npcSeatBranch.isInCapital())
+                dialogueMatterStruct.add(DialogueMatter.CAPITAL);
+        }
+
+        if (!ruled)
             return;
 
         dialogueMatterStruct.add(DialogueMatter.RULED);

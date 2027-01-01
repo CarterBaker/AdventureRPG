@@ -4,8 +4,8 @@ The last delivery applied to this project. `.claude/Delivery.bat` writes this fi
 delivery and pushes it alone to `refs/delivery/status`; never edit it by hand. Claude compares that copy with
 the one on `main` to know whether the last delivery applied was committed and pushed.
 
-Delivery: 241
-Task: PeopleTalkAndLore
+Delivery: 242
+Task: EverythingTo243
 Applied: 2027-01-01
 
 ## Log
@@ -251,3 +251,4 @@ Applied: 2027-01-01
 - 239, 2026-12-31, WindowsLoadOrder
 - 240, 2026-12-31, EverythingTo244
 - 241, 2027-01-01, PeopleTalkAndLore
+- 242, 2027-01-01, EverythingTo243

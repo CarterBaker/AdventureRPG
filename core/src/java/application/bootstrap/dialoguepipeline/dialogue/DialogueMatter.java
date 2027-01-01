@@ -17,18 +17,20 @@ public enum DialogueMatter {
      * bring the one replying word. KNOWN_WAY holds when the one replying knows the way to what the speaker just named.
      * RAISABLE holds when the one replying has a rank to give that the speaker has yet to be raised to, PROVEN when the
      * speaker has all it asks, and RAISED when it was given already. RULED holds when somebody rules where the two
-     * stand and RULER when it is the one replying. FOR_SALE holds when the keeper would sell the speaker its shop, DEAR
-     * when the speaker has not the money for it, OWNED when the shop, or land under the ruler replying, is the
-     * speaker's already, and TAKINGS when something of its takings is waiting to be handed over. WITNESS holds when the
-     * one replying saw the speaker do something it means to tell, BRIBABLE when it would keep quiet for money and COWED
-     * when it would out of fear. YOUNG holds when the one replying is a child, ANSWERED when it has said something in
-     * this talk already, and MET when it has an opinion of the speaker to know it by. The rest are of the moment: BUSY
-     * when the one replying has something in hand, HURT when it is badly hurt, ARMED when the speaker has a weapon in
-     * hand and BLEEDING when the speaker bleeds, DEATH when somebody lies dead before them, and RAINING, SNOWING,
-     * FOGGY, WINDY, COLD and HOT as the weather is. KNOWS holds when the speaker asked about something of the world
-     * that the one replying knows of, PARTLY when it knows of it but not what was asked, UNTAUGHT when it knows
-     * nothing of what was asked about, HALF_KNOWN when it only half remembers, HEARSAY when it has only heard talk of
-     * it, and GUARDED when it knows but would not tell the speaker.
+     * stand and RULER when it is the one replying, SWORN when a kingdom holds that ground and CAPITAL when its crown
+     * sits there, and TOWN when the two stand in a town that has a name. FOR_SALE holds when the keeper would sell the
+     * speaker its shop, DEAR when the speaker has not the money for it, OWNED when the shop, or land under the ruler
+     * replying, is the speaker's already, and TAKINGS when something of its takings is waiting to be handed over.
+     * WITNESS holds when the one replying saw the speaker do something it means to tell, BRIBABLE when it would keep
+     * quiet for money and COWED when it would out of fear. YOUNG holds when the one replying is a child, ANSWERED when
+     * it has said something in this talk already, MET when it has an opinion of the speaker to know it by, and NAMED
+     * when it has given the speaker its name. The rest are of the moment: BUSY when the one replying has something in
+     * hand, HURT when it is badly hurt, ARMED when the speaker has a weapon in hand and BLEEDING when the speaker
+     * bleeds, DEATH when somebody lies dead before them, and RAINING, SNOWING, FOGGY, WINDY, COLD and HOT as the
+     * weather is. KNOWS holds when the speaker asked about something of the world that the one replying knows of,
+     * PARTLY when it knows of it but not what was asked, UNTAUGHT when it knows nothing of what was asked about,
+     * HALF_KNOWN when it only half remembers, HEARSAY when it has only heard talk of it, and GUARDED when it knows but
+     * would not tell the speaker.
      */
 
     TRADE,
@@ -60,6 +62,9 @@ public enum DialogueMatter {
     RAISED,
     RULED,
     RULER,
+    SWORN,
+    CAPITAL,
+    TOWN,
     FOR_SALE,
     DEAR,
     OWNED,
@@ -70,6 +75,7 @@ public enum DialogueMatter {
     YOUNG,
     ANSWERED,
     MET,
+    NAMED,
     BUSY,
     HURT,
     ARMED,

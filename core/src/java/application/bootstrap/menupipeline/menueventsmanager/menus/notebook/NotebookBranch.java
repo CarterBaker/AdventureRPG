@@ -2,7 +2,9 @@ package application.bootstrap.menupipeline.menueventsmanager.menus.notebook;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
+import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.entitypipeline.progression.DispositionHandle;
 import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
@@ -19,8 +21,9 @@ public class NotebookBranch extends BranchPackage {
     /*
      * Handles the player's notebook, opened and closed by its own binding while the player is in play. It lays out
      * everything the player was asked for, what was written last at the top and whatever is over and done with below:
-     * who asked and how long ago, then what they said in their own words, broken into the lines of the page, and under
-     * whatever has come further, how far. It names no place and marks no map; the words are all there is.
+     * who asked, by name once they gave it and by their profession until then, and how long ago, then what they said in
+     * their own words, broken into the lines of the page, and under whatever has come further, how far. It names no
+     * place and marks no map; the words are all there is.
      */
 
     // Internal
@@ -75,8 +78,10 @@ public class NotebookBranch extends BranchPackage {
 
     private void openMenu(WindowInstance windowInstance) {
 
-        ObjectArrayList<QuestRecordStruct> records = questManager.resolveNotebook(
-                playerManager.getPlayerForWindow(windowInstance.getWindowID())).getRecords();
+        EntityInstance playerEntityInstance = playerManager.getPlayerForWindow(windowInstance.getWindowID());
+        ObjectArrayList<QuestRecordStruct> records =
+                questManager.resolveNotebook(playerEntityInstance).getRecords();
+        DispositionHandle dispositionHandle = playerEntityInstance.getDispositionHandle();
 
         this.notebookMenuInstance = menuManager.openMenu(MenuSetting.MENU_NOTEBOOK, windowInstance);
 
@@ -86,8 +91,8 @@ public class NotebookBranch extends BranchPackage {
             return;
         }
 
-        populateRecords(records, false);
-        populateRecords(records, true);
+        populateRecords(records, dispositionHandle, false);
+        populateRecords(records, dispositionHandle, true);
     }
 
     public void closeMenu() {
@@ -96,15 +101,21 @@ public class NotebookBranch extends BranchPackage {
 
     // Records \\
 
-    private void populateRecords(ObjectArrayList<QuestRecordStruct> records, boolean closed) {
+    private void populateRecords(
+            ObjectArrayList<QuestRecordStruct> records,
+            DispositionHandle dispositionHandle,
+            boolean closed) {
         for (int i = records.size() - 1; i >= 0; i--)
             if (records.get(i).getState().isClosed() == closed)
-                populateRecord(records.get(i), closed);
+                populateRecord(records.get(i), dispositionHandle, closed);
     }
 
-    private void populateRecord(QuestRecordStruct questRecordStruct, boolean closed) {
+    private void populateRecord(
+            QuestRecordStruct questRecordStruct,
+            DispositionHandle dispositionHandle,
+            boolean closed) {
 
-        injectLine(MenuSetting.MENU_NOTEBOOK_ASKER, describeAsker(questRecordStruct));
+        injectLine(MenuSetting.MENU_NOTEBOOK_ASKER, describeAsker(questRecordStruct, dispositionHandle));
 
         String said = questRecordStruct.getSaid();
         int start = 0;
@@ -138,12 +149,16 @@ public class NotebookBranch extends BranchPackage {
         return space > start ? space : end;
     }
 
-    private String describeAsker(QuestRecordStruct questRecordStruct) {
+    private String describeAsker(QuestRecordStruct questRecordStruct, DispositionHandle dispositionHandle) {
 
         long days = (long) (Math.floor(clockManager.getCalendarDay()) - Math.floor(questRecordStruct.getSaidDay()));
 
         stringBuilder.setLength(0);
-        stringBuilder.append(questRecordStruct.getAskerName()).append(MenuSetting.NOTEBOOK_SEPARATOR);
+        stringBuilder
+                .append(dispositionHandle.knowsName(questRecordStruct.getAskerIdentity())
+                        ? questRecordStruct.getAskerName()
+                        : questRecordStruct.getAskerTitle())
+                .append(MenuSetting.NOTEBOOK_SEPARATOR);
 
         if (days <= 0)
             stringBuilder.append(MenuSetting.NOTEBOOK_TEXT_TODAY);

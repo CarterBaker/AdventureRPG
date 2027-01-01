@@ -21,7 +21,8 @@ save only what players change) is in `.claude/docs/Save.md`. `.claude/CLAUDE.md`
 | `BuildArpgBranch` | The one way the store of anything half built is kept and made again, a yard's and a house's alike: courses fitted, what was put in, what is ordered and when it comes |
 | `WorldItemBranch` | Every world item a player changed, per world |
 | `WorldMemoryBranch` | The world's memory file: read the first time the world is asked about, held, written with the saves |
-| `UniverseSaveBranch` | The universe's file: the moment its one clock counts from, the universe the saves were made in and the three seeds it was drawn from, which must all be there and be the ones it is opened with |
+| `UniverseSaveBranch` | The universe's file: the moment its one clock counts from, the format everything under `Saves/` was written in, the universe the saves were made in and the three seeds it was drawn from; `isCurrent()` is true only while all of them are there and are the ones being played |
+| `StaleSaveBranch` | Saves this game cannot load: asks once at start whether to delete them, before anything reads one |
 | `ItemArpgBranch` | The one way a real item is kept and made again (name, stack, whose it is, gear's level, tier, condition and bonuses, look, contents); whatever is as on a new item is left out |
 | `ProgressionArpgBranch` | What a character has become, in its save's `progression` block: level, progress, points, attributes, morality, trades, skills, deeds, professions, by name |
 | `RemainsArpgBranch` | The one way a body is kept and laid again: whose, by whom, its look, vessel, what is still worn, each part's place, turn and wound, in the canonical axes of its chunk |
@@ -68,7 +69,18 @@ its last day, unread until its chunk is there).
 ## A character save
 
 `PlayerRestoreBranch` applies a save only when it holds everything `PlayerSaveBranch` writes; one that lacks a part is
-logged and skipped whole. Food and drink at work are kept as the item's name and how long ago it was had (`servings`).
+logged and skipped whole. `known_names` holds the identities of everybody who told the character their name, and each
+notebook entry the asker's `title` beside its name. Food and drink at work are kept as the item's name and how long
+ago it was had (`servings`).
+
+## Stale saves
+
+`SavePipeline` is created right after the universe pipeline, so `SaveManager.awake()` runs before every pipeline that
+reads a save. Its first step, `StaleSaveBranch.clear()`, asks when there are files under `Saves/` and
+`UniverseSaveBranch.isCurrent()` is false: no file, one that cannot be read, another `SAVE_FORMAT`, another universe or
+another seed. The question is the system's own dialog (`WindowPlatform.ask`), since no menu can draw yet. Yes deletes
+the whole folder and the start carries on; no ends the process (`EnginePackage.abandonStart`) with nothing disposed or
+written. It is the same for the game, the editor and the tools that run the game's bootstrap.
 
 ## Work left on a station
 
@@ -77,6 +89,11 @@ name, so it is given back whole when given up after a load.
 
 ## Traps
 
+- **A change to anything written under `Saves/` raises `SaveSetting.SAVE_FORMAT`** in the same change: a key added,
+  renamed or read another way, in a character, a world's files or a library. Nothing else tells the start that older
+  saves no longer load; forget it and they crash the game or are skipped.
+- **Every write under `Saves/` keeps the universe's file beside it** (`SaveManager.keepUniverse`), or the next start
+  takes what was written for stale.
 - **Nothing else writes under `Saves/`.** A new kind of saved state is a branch here and a `SaveManager` method, kept
   with its day (`Save.md`).
 - **What a witness has not told is written as told** and joined into one wrong on reading

@@ -49,26 +49,19 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 public class EntityRenderSystem extends SystemPackage {
 
     /*
-     * The single entry point for drawing animated characters. Resets the shared
-     * skinned buffers once per frame, then pushCharacter() builds a character's
-     * model matrix from its footprint, yaw and size, placed relative to the
-     * chunk the viewer stands in across the world's wrap, plays its face, packs
-     * its appearance and the overlays its model places into its palette row,
-     * and submits its body, worn features and equipment as skinned and rigid
-     * draws, the body and its material those of the gender it wears, each
-     * feature with its own material when it names one. Gear with a model worn
-     * on the character's rig is skinned by the body's own bones, its morphs
-     * following the body's, and the body bones it covers are cut from the body
-     * beneath it; any other gear rides its anchor rigidly. A feature or worn
-     * model on a rig of its own that follows the body's is skinned by its
-     * follower's pose instead, the mask and the bones its springs carry laid
-     * onto that rig. Seen from its own eyes, its head and everything the head
-     * carries is masked away. pushRemains() draws one of the dead the same way,
-     * as much of it as is still there, with the places it was cut told to its
-     * shader. pushPreview() draws a posed character outside any world for
-     * editors, as much of it as the editor isolates, every feature material
-     * swapped for the viewport's own copy so no two viewports share a skinned
-     * batch. Runtime code never touches the skinned buffers directly.
+     * The single entry point for drawing animated characters. Resets the shared skinned buffers once per frame, then
+     * pushCharacter() builds a character's model matrix from its footprint, yaw and size, placed relative to the chunk
+     * the viewer stands in across the world's wrap, plays its face, packs its appearance and the overlays its model
+     * places into its palette row, and submits its body, worn features and equipment as skinned and rigid draws, the
+     * body and its material those of the gender it wears, each feature with its own material when it names one. Gear
+     * with a model worn on the character's rig is skinned by the body's own bones, its morphs following the body's, and
+     * the body bones it covers are cut from the body beneath it; any other gear rides its anchor rigidly. A feature or
+     * worn model on a rig of its own that follows the body's is skinned by its follower's pose instead, the mask and
+     * the bones its springs carry laid onto that rig. Seen from its own eyes, its head and everything the head carries
+     * is masked away. pushRemains() draws one of the dead the same way, as much of it as is still there, with the
+     * places it was cut told to its shader. pushPreview() draws a posed character outside any world for editors, as
+     * much of it as the editor isolates, every feature material swapped for the viewport's own copy so no two viewports
+     * share a skinned batch. Runtime code never touches the skinned buffers directly.
      */
 
     // Internal
@@ -401,8 +394,6 @@ public class EntityRenderSystem extends SystemPackage {
         if (appearanceHandle == null || !appearanceIsolationStruct.isBodyShown())
             return;
 
-        skinnedAppearanceStruct.setVariant(null, EngineSetting.INDEX_NOT_FOUND);
-
         for (int boxIndex = 0; boxIndex < appearanceHandle.getWornModelCount(); boxIndex++) {
 
             ItemWornModelStruct itemWornModelStruct = appearanceHandle.getWornModel(boxIndex);
@@ -410,6 +401,7 @@ public class EntityRenderSystem extends SystemPackage {
             if (itemWornModelStruct == null)
                 continue;
 
+            skinnedAppearanceStruct.setTileSwaps(appearanceHandle.getWornTileSwaps(boxIndex));
             skinnedAppearanceStruct.setMorphSources(
                     itemWornModelStruct.getMeshHandle(),
                     itemWornModelStruct.getMorphSources(raceGenderStruct.getMeshHandle()));
@@ -714,8 +706,10 @@ public class EntityRenderSystem extends SystemPackage {
         }
 
         for (int boxIndex = 0; boxIndex < appearanceHandle.getWornModelCount(); boxIndex++)
-            if (appearanceHandle.getWornModel(boxIndex) != null)
+            if (appearanceHandle.getWornModel(boxIndex) != null) {
                 textureTileSetStruct.addAll(appearanceHandle.getWornModel(boxIndex).getMeshHandle().getTiles());
+                appearanceHandle.getWornTileSwaps(boxIndex).collectTiles(textureTileSetStruct);
+            }
     }
 
     private void collectEquipmentTiles(EntityInstance entityInstance, TextureTileSetStruct textureTileSetStruct) {

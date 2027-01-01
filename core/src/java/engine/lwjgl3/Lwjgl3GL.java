@@ -280,6 +280,10 @@ class Lwjgl3GL implements GL40 {
         GL12.glTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, type, pixels);
     }
 
+    public void glGenerateMipmap(int target) {
+        GL30C.glGenerateMipmap(target);
+    }
+
     // Buffers \\
 
     public int glGenBuffer() {

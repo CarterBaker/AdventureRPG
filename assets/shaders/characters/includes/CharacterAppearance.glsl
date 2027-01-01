@@ -4,8 +4,9 @@
  * input of the shading models at its SKINNED_INPUT_COLOR index, their amount inputs four to a texel at their
  * SKINNED_INPUT_AMOUNT index, the bone mask (SKINNED_BONE_MASK_BITS bones to a channel), four texels per painted layer
  * up to SKINNED_LAYER_MAX (how it is drawn, its region or spots, its color and amount, the tile and relief of its
- * style), the tile of the material variant the part drawn shows, the bone mask of every bone a spring chain simulates
- * and the cuts of a severed piece (CharacterSevered.glsl), then its morph weights four to a texel from u_morphBase.
+ * style), the tile of the material variant the part drawn shows or the tiles a worn part swaps (two pairs of the tile
+ * shown and the painted one it stands in for, 0 for any), the bone mask of every bone a spring chain simulates and the
+ * cuts of a severed piece (CharacterSevered.glsl), then its morph weights four to a texel from u_morphBase.
  * The shading models read only their own inputs; which of a race's colors and amounts feed them is the race's.
  */
 
@@ -67,9 +68,12 @@ vec4 fetchCharacterVariant(int instance) {
 }
 
 int resolveCharacterTile(int instance, int ownTile) {
-    int variant = int(fetchCharacterVariant(instance).x + 0.5);
+    ivec4 swaps = ivec4(fetchCharacterVariant(instance) + 0.5);
 
-    return variant > 0 ? variant : ownTile;
+    if (swaps.x > 0 && (swaps.y == 0 || swaps.y == ownTile))
+        return swaps.x;
+
+    return swaps.z > 0 && swaps.w == ownTile ? swaps.z : ownTile;
 }
 
 vec4 fetchLayer(int instance, int layer, int texel) {

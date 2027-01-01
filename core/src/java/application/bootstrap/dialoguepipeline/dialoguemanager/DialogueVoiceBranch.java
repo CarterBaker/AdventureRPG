@@ -424,9 +424,18 @@ class DialogueVoiceBranch extends BranchPackage {
 
         return !textScratchStringBuilder.isEmpty()
                 && dialogueExchangeInstance.getTalk().getSpeechShare() >= DialogueSetting.DIALOGUE_SPEECH_SHARE_MIN
+                && !givesName(dialogueExchangeInstance)
                 && (voice != DialogueVoice.TOLD || holdsMeaning(stringBuilder, textScratchStringBuilder))
                 && (voice != DialogueVoice.KNOWN || holdsCounts(textScratchStringBuilder, stringBuilder))
                 && holdsFacts(textScratchStringBuilder, stringBuilder, dialogueExchangeInstance.getHeard());
+    }
+
+    private boolean givesName(DialogueExchangeInstance dialogueExchangeInstance) {
+
+        String name = dialogueExchangeInstance.getProfile().getName();
+
+        return holdsWord(textScratchStringBuilder, name, 0, name.length())
+                && !holdsWord(dialogueExchangeInstance.getBuilt(), name, 0, name.length());
     }
 
     private boolean holdsMeaning(CharSequence line, CharSequence said) {

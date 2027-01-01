@@ -98,9 +98,13 @@ public class WorldSetting {
     public static final String BIOME_KEY_DETAIL_WAVELENGTH_BLOCKS = "detail_wavelength_blocks";
     public static final float DEFAULT_BIOME_TERRAIN_HEIGHT_SCALE = 1.0f;
     public static final String BIOME_KEY_TERRAIN_HEIGHT_SCALE = "terrain_height_scale";
+    public static final String BIOME_KEY_PLACE_NAMING = "place_naming";
     public static final int BIOME_MAX_VEINS = 12;
     public static final String BIOME_KEY_DISPLAY_NAME = "display_name";
     public static final int BIOME_MAP_COLOR_UNDEFINED = -1;
+    public static final String BIOME_NAMING_NONE = "";
+    public static final String BIOME_KEY_TONGUE = "tongue";
+    public static final String BIOME_NAMING_OWNER = "Biome ";
     public static final String BIOME_KEY_WEATHERS = "weathers";
     public static final String BIOME_KEY_NAME = "name";
     public static final String BIOME_KEY_CHANCE = "chance";
@@ -1105,6 +1109,7 @@ public class WorldSetting {
     public static final float LAYOUT_CENTER_SITE_MAX_FRACTION = 0.6f;
     public static final String LAYOUT_KEY_PLACEMENT = "placement";
     public static final String LAYOUT_KEY_WEIGHT = "weight";
+    public static final String LAYOUT_KEY_SEAT = "seat";
     public static final String LAYOUT_KEY_RADIUS_BLOCKS = "radius_blocks";
     public static final String LAYOUT_KEY_GROUND = "ground";
     public static final String LAYOUT_KEY_MIN_HEIGHT_BLOCKS = "min_height_blocks";
@@ -1117,6 +1122,9 @@ public class WorldSetting {
     public static final String LAYOUT_KEY_COUNT = "count";
     public static final String LAYOUT_KEY_CHANCE = "chance";
     public static final String LAYOUT_KEY_DISPLAY_NAME = "display_name";
+    public static final String LAYOUT_KEY_NAMING = "naming";
+    public static final String LAYOUT_NAMING_NONE = "";
+    public static final String LAYOUT_NAMING_OWNER = "Layout ";
     public static final String LAYOUT_KEY_LINK = "link";
     public static final String LAYOUT_KEY_ROLES = "roles";
     public static final String LAYOUT_KEY_ROLE = "role";
@@ -1335,6 +1343,49 @@ public class WorldSetting {
     // Partial Tick
     public static final int PARTIAL_TICK_INTERVAL_FRAMES = 60;
     public static final int PARTIAL_TICK_PHASE_FRAMES = 15;
+
+    // Place Spread
+    public static final int PLACE_SPREAD_SIDES = 4;
+    public static final int[] PLACE_SPREAD_STEP_X = { 1, -1, 0, 0 };
+    public static final int[] PLACE_SPREAD_STEP_Z = { 0, 0, 1, -1 };
+
+    // Place Heart
+    public static final int PLACE_HEART_REACH_CELLS = 2;
+    public static final double PLACE_HEART_SCATTER = 0.8;
+
+    // Place Stretch
+    public static final long PLACE_PIXEL_SALT = 0x3D9F72C4B15E8A07L;
+    public static final long PLACE_STRETCH_SALT = 0x6A51E3D80F94B72CL;
+    public static final double PLACE_STRETCH_CELL_BLOCKS = 8192.0;
+    public static final double PLACE_STRETCH_SEA_CELL_BLOCKS = 131072.0;
+    public static final int PLACE_STRETCH_MIN_PIXELS = 16;
+
+    // Place Ocean
+    public static final long PLACE_OCEAN_SALT = 0x45D2A98E6C1F370BL;
+    public static final double PLACE_OCEAN_CELL_BLOCKS = 524288.0;
+    public static final int PLACE_OCEAN_LEAST_PIXELS = 8192;
+    public static final String PLACE_OCEAN_NAMING = "waters/Ocean";
+
+    // Place Legend
+    public static final long PLACE_LEGEND_SALT = 0x2BE7910FD46A58C3L;
+    public static final double PLACE_LEGEND_CELL_BLOCKS = 262144.0;
+    public static final float PLACE_LEGEND_CHANCE = 0.6f;
+    public static final double PLACE_LEGEND_MIN_RADIUS_BLOCKS = 12000.0;
+    public static final double PLACE_LEGEND_MAX_RADIUS_BLOCKS = 28000.0;
+    public static final String PLACE_LEGEND_NAMING = "waters/Legend";
+
+    // Place Province
+    public static final long PLACE_PROVINCE_SALT = 0x1C84B6F92E7D530AL;
+    public static final double PLACE_PROVINCE_CELL_BLOCKS = 16384.0;
+    public static final String PLACE_PROVINCE_LAND_NAMING = "provinces/Land";
+    public static final String PLACE_PROVINCE_ISLES_NAMING = "provinces/Isles";
+
+    // Place Town
+    public static final long PLACE_TOWN_SALT = 0x52E9A7C31D8B640FL;
+
+    // Place Cache
+    public static final String PLACE_UNNAMED = "";
+    public static final int PLACE_CACHE_CAPACITY = 16384;
 
     // Placement Noise
     public static final int PLACEMENT_NOISE_TILE_TEXELS = 256;
@@ -1633,6 +1684,12 @@ public class WorldSetting {
     // Path Line
     public static final double PATH_CHAIKIN_NEAR_SHARE = 0.75;
     public static final double PATH_CHAIKIN_FAR_SHARE = 0.25;
+
+    // Settlement Seat
+    public static final long SETTLEMENT_SEAT_UNSETTLED = Long.MAX_VALUE;
+    public static final int SETTLEMENT_SEAT_ANY = 1;
+    public static final int SETTLEMENT_SEAT_OF_POWER = 2;
+    public static final int SETTLEMENT_SEAT_RINGS = 5;
 
     // Settlement Center
     public static final int SETTLEMENT_SITE_RINGS = 3;

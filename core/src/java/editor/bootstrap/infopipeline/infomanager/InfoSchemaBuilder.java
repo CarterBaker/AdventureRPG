@@ -6,6 +6,7 @@ import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoschema.InfoFieldStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoLocalStepStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoPairStruct;
+import editor.bootstrap.infopipeline.infoschema.InfoPieceStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoRecordStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoReferenceStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoRuleStruct;
@@ -46,7 +47,7 @@ class InfoSchemaBuilder extends BuilderPackage {
      * names, a record's span against its slots and an acyclic reference against
      * the schema's own entries, so every rule the editor enforces is itself
      * well formed. Required names list the entries the game itself cannot start
-     * without.
+     * without, and pieces are told by a string field the schema declares.
      */
 
     // Build \\
@@ -95,6 +96,11 @@ class InfoSchemaBuilder extends BuilderPackage {
             throwException("Info schema '" + schemaName + "' marks its name field '" + nameField
                     + "' unique; entry names are unique already.");
 
+        InfoPieceStruct infoPieceStruct = arpg.has(InfoSetting.INFO_SCHEMA_KEY_PIECES)
+                ? parsePieces(ArpgUtility.validateObject(arpg, InfoSetting.INFO_SCHEMA_KEY_PIECES),
+                        rootInfoFieldStruct, schemaName)
+                : null;
+
         verifyLocalReferences(rootInfoFieldStruct, rootInfoFieldStruct, schemaName);
         verifyEntryRules(rootInfoFieldStruct, rootInfoFieldStruct, entriesKey == null, schemaName);
 
@@ -115,6 +121,7 @@ class InfoSchemaBuilder extends BuilderPackage {
                 requiredNames,
                 fixedEntries,
                 infoPairStruct,
+                infoPieceStruct,
                 rootInfoFieldStruct,
                 collectUniqueKeys(rootInfoFieldStruct),
                 referencedSchemaNames,
@@ -154,6 +161,29 @@ class InfoSchemaBuilder extends BuilderPackage {
                 ArpgUtility.validateString(pairsArpg, InfoSetting.INFO_SCHEMA_KEY_SECOND),
                 ArpgUtility.validateString(pairsArpg, InfoSetting.INFO_SCHEMA_KEY_NAME_JOIN),
                 ArpgUtility.validateString(pairsArpg, InfoSetting.INFO_SCHEMA_KEY_SECOND_JOIN));
+    }
+
+    private InfoPieceStruct parsePieces(
+            ArpgObjectStruct piecesArpg,
+            InfoFieldStruct rootInfoFieldStruct,
+            String schemaName) {
+
+        String targetSchemaName = ArpgUtility.validateString(piecesArpg, InfoSetting.INFO_SCHEMA_KEY_PIECES_IN);
+        String fieldKey = ArpgUtility.validateString(piecesArpg, InfoSetting.INFO_SCHEMA_KEY_PIECES_FIELD);
+        InfoFieldStruct infoFieldStruct = rootInfoFieldStruct.findField(fieldKey);
+
+        if (targetSchemaName.equals(schemaName))
+            throwException("Info schema '" + schemaName + "' names its own pieces in itself; they belong to another "
+                    + "schema.");
+
+        if (infoFieldStruct == null || infoFieldStruct.getType() != InfoFieldType.STRING)
+            throwException("Info schema '" + schemaName + "' tells its pieces by the field '" + fieldKey
+                    + "', which it does not declare as a string.");
+
+        return new InfoPieceStruct(
+                targetSchemaName,
+                ArpgUtility.validateString(piecesArpg, InfoSetting.INFO_SCHEMA_KEY_PIECES_PREFIX),
+                fieldKey);
     }
 
     // Parse \\

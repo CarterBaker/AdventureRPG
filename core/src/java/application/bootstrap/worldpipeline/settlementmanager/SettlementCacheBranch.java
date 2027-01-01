@@ -19,18 +19,14 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 class SettlementCacheBranch extends BranchPackage {
 
     /*
-     * Async — every settlement cell settled so far, the least recently used
-     * let go once the cache is full, so a site, a plan or a road is worked
-     * out once however many chunks, macros and map tiles ask for it. The
-     * work itself runs outside the lock, on whatever thread first asks;
-     * when two threads race to the same answer the first one stored wins,
-     * and both are the same since every answer is a pure function of the
-     * world. A change to hand placements, to any biome or to any settlement
-     * type raises the revision, so every cell settled before it is settled
-     * again. A globe's cells are whole cells of each cube face in canonical
-     * coordinates; a cell counted past a face's edge is folded onto the cell
-     * it truly is, and the road between two cells is owned by the one of lower
-     * key, kept on the side its neighbour lies to in its own face's axes.
+     * Async — every settlement cell settled so far, the least recently used let go once the cache is full, so a site, a
+     * plan or a road is worked out once however many chunks, macros and map tiles ask for it. The work itself runs
+     * outside the lock, on whatever thread first asks; when two threads race to the same answer the first one stored
+     * wins, and both are the same since every answer is a pure function of the world. A change to hand placements, to
+     * any biome or to any settlement type raises the revision, so every cell settled before it is settled again. A
+     * globe's cells are whole cells of each cube face in canonical coordinates; a cell counted past a face's edge is
+     * folded onto the cell it truly is, and the road between two cells is owned by the one of lower key, kept on the
+     * side its neighbour lies to in its own face's axes.
      */
 
     // Internal
@@ -209,7 +205,7 @@ class SettlementCacheBranch extends BranchPackage {
                 && settlementCellStruct.getRevision() == revision;
     }
 
-    private long resolveRevision() {
+    long resolveRevision() {
         return Coordinate2Long.pack(
                 worldManager.getGenerationRevision() + settlementManager.getRevision() + constructManager.getRevision(),
                 biomeManager.getRevision());

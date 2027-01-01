@@ -33,19 +33,21 @@ public class SettlementManager extends ManagerPackage {
      * one settlement, placed by hand or grown where its biome allows an architecture, and neighbouring settlements are
      * joined by roads east and south. Sites, plans and roads are settled lazily and cached, so a chunk lays, distant
      * terrain draws, and trees and self-placing constructs keep off exactly the same layouts. Each architecture's
-     * weighted table of the village layouts it grows is published in awake(), before any chunk generates. A layout
-     * edited live is rebuilt through LayoutManager, the tables are rebuilt, and the revision rises so every cell is
-     * settled again. The editor may plan any hand placement afresh, uncached, to preview it before or after it stands.
-     * On a globe the cells are every cube face's own, a chunk asks for what reaches the place it truly stands, and each
-     * layout is laid into it through the transform from the chunk's chart into the layout's frame. The game asks which
-     * lot a being stands in, so walking into a construct discovers it, and which town each road out of a town leads to,
-     * so people are found on the roads between; the editor asks for the nearest town, to go where people are.
+     * weighted tables of the village layouts it grows, one for every strength of seat asked for, are published in
+     * awake(), before any chunk generates. A layout edited live is rebuilt through LayoutManager, the tables are
+     * rebuilt, and the revision rises so every cell is settled again. The editor may plan any hand placement afresh,
+     * uncached, to preview it before or after it stands. On a globe the cells are every cube face's own, a chunk asks
+     * for what reaches the place it truly stands, and each layout is laid into it through the transform from the
+     * chunk's chart into the layout's frame. The game asks which lot a being stands in, so walking into a construct
+     * discovers it, and which town each road out of a town leads to, so people are found on the roads between; the
+     * editor asks for the nearest town, to go where people are.
      */
 
     // Internal
     private ArchitectureManager architectureManager;
     private LayoutManager layoutManager;
     private SettlementSiteBranch settlementSiteBranch;
+    private SettlementSeatBranch settlementSeatBranch;
     private SettlementPlanBranch settlementPlanBranch;
     private SettlementCollectBranch settlementCollectBranch;
     private SettlementVisitBranch settlementVisitBranch;
@@ -54,7 +56,7 @@ public class SettlementManager extends ManagerPackage {
     private SettlementStampAsyncContainer stampContainer;
 
     // Draw
-    private volatile Short2ObjectOpenHashMap<SettlementDrawStruct> architectureID2Draw;
+    private volatile Short2ObjectOpenHashMap<SettlementDrawStruct>[] leastSeat2ArchitectureID2Draw;
 
     // Live Edit
     private volatile int revision;
@@ -67,10 +69,8 @@ public class SettlementManager extends ManagerPackage {
         // Internal
         this.stampContainer = create(SettlementStampAsyncContainer.class);
 
-        // Draw
-        this.architectureID2Draw = new Short2ObjectOpenHashMap<>();
-
         this.settlementSiteBranch = create(SettlementSiteBranch.class);
+        this.settlementSeatBranch = create(SettlementSeatBranch.class);
         create(SettlementTrailBranch.class);
         create(SettlementCenterBranch.class);
         create(SettlementRingBranch.class);
@@ -112,11 +112,23 @@ public class SettlementManager extends ManagerPackage {
 
     // Management \\
 
+    @SuppressWarnings("unchecked")
     private void buildDrawTables() {
+
+        Short2ObjectOpenHashMap<SettlementDrawStruct>[] draws =
+                new Short2ObjectOpenHashMap[WorldSetting.SETTLEMENT_SEAT_OF_POWER + 1];
+
+        for (int leastSeat = 0; leastSeat < draws.length; leastSeat++)
+            draws[leastSeat] = buildDrawTable(leastSeat);
+
+        this.leastSeat2ArchitectureID2Draw = draws;
+    }
+
+    private Short2ObjectOpenHashMap<SettlementDrawStruct> buildDrawTable(int leastSeat) {
 
         ObjectArrayList<ArchitectureHandle> architectures = architectureManager.getArchitectureHandles();
         ObjectArrayList<LayoutHandle> layoutHandles = layoutManager.getLayoutHandles();
-        Short2ObjectOpenHashMap<SettlementDrawStruct> draws = new Short2ObjectOpenHashMap<>();
+        Short2ObjectOpenHashMap<SettlementDrawStruct> architectureID2Draw = new Short2ObjectOpenHashMap<>();
 
         for (int i = 0; i < architectures.size(); i++) {
 
@@ -129,6 +141,7 @@ public class SettlementManager extends ManagerPackage {
                 LayoutHandle layoutHandle = layoutHandles.get(j);
 
                 if (layoutHandle.getPlacement() != LayoutPlacement.FREE || layoutHandle.getWeight() <= 0f
+                        || layoutHandle.getSeat() < leastSeat
                         || !architectureHandle.buildsLayout(layoutHandle.getLayoutID()))
                     continue;
 
@@ -139,19 +152,20 @@ public class SettlementManager extends ManagerPackage {
             if (built.isEmpty())
                 continue;
 
-            draws.put(architectureHandle.getArchitectureID(), new SettlementDrawStruct(
+            architectureID2Draw.put(architectureHandle.getArchitectureID(), new SettlementDrawStruct(
                     built.toArray(new LayoutHandle[0]),
                     WeightedTableUtility.buildCumulative(weights, architectureHandle.getArchitectureName())));
         }
 
-        this.architectureID2Draw = draws;
+        return architectureID2Draw;
     }
 
     // Draw \\
 
-    LayoutHandle drawLayout(ArchitectureHandle architectureHandle, float roll) {
+    LayoutHandle drawLayout(ArchitectureHandle architectureHandle, int leastSeat, float roll) {
 
-        SettlementDrawStruct settlementDrawStruct = architectureID2Draw.get(architectureHandle.getArchitectureID());
+        SettlementDrawStruct settlementDrawStruct =
+                leastSeat2ArchitectureID2Draw[leastSeat].get(architectureHandle.getArchitectureID());
 
         if (settlementDrawStruct == null)
             return null;
@@ -260,6 +274,12 @@ public class SettlementManager extends ManagerPackage {
         settlementVisitBranch.findVisit(entityInstance, layoutVisitStruct);
     }
 
+    public LayoutPlanStruct findTown(WorldHandle worldHandle, double worldX, double worldY, double worldZ) {
+        return layoutManager.findTown(
+                worldHandle, settlementCollectBranch.collectTownsAt(worldHandle, worldX, worldZ), worldX, worldY,
+                worldZ);
+    }
+
     // Travel \\
 
     public long findTownCell(LayoutPlanStruct layoutPlanStruct) {
@@ -276,6 +296,10 @@ public class SettlementManager extends ManagerPackage {
         return settlementTravelBranch.findNearestTown(
                 worldHandle, Coordinate2Long.pack(
                         settlementSiteBranch.resolveCell(worldX), settlementSiteBranch.resolveCell(worldZ)));
+    }
+
+    public long getSeatCell(WorldHandle worldHandle, long provinceID) {
+        return settlementSeatBranch.getSeatCell(worldHandle, provinceID);
     }
 
     public long findNextTown(WorldHandle worldHandle, long cell, int side) {

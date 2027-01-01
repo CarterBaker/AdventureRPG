@@ -47,9 +47,11 @@ class NpcBuilder extends BuilderPackage {
      * constructs they work at, whether it "mends" what storms and age bring down of its town, and so are the
      * "possessions" a household of it keeps and the "shop" a peddler of it carries in a pack. Standing is optional too:
      * "grants" lists the ranks it can raise others to, "rules" is how strongly it rules the land about it, the stronger
-     * over the weaker, and "slain_unseen" is the deed that killing it unseen is. Every template, table, schedule,
-     * possession, shop, profession, trait and relation is resolved here, so an NPC naming an unknown one fails at boot;
-     * an NPC a bond names is registered by name as it is read, so two NPCs may name each other.
+     * over the weaker, "vassal" is the NPC that holds its seat where no kingdom has its crown, "wears_arms" whether it
+     * serves in the arms of whoever holds its land, and "slain_unseen" is the deed that killing it unseen is. Every
+     * template, table, schedule, possession, shop, profession, trait and relation is resolved here, so an NPC naming an
+     * unknown one fails at boot; an NPC a bond names is registered by name as it is read, so two NPCs may name each
+     * other.
      */
 
     // Internal
@@ -142,6 +144,10 @@ class NpcBuilder extends BuilderPackage {
                 ProgressionArpgUtility.parseNames(
                         arpg, EntitySetting.NPC_KEY_GRANTS, rankManager::getRankIDFromRankName),
                 ArpgUtility.getInt(arpg, EntitySetting.NPC_KEY_RULES, EntitySetting.NPC_RULING_NONE),
+                ArpgUtility.hasString(arpg, EntitySetting.NPC_KEY_VASSAL)
+                        ? npcManager.registerNpcName(arpg.get(EntitySetting.NPC_KEY_VASSAL).getAsString())
+                        : EngineSetting.REGISTRY_RESERVED_ID,
+                ArpgUtility.getBoolean(arpg, EntitySetting.NPC_KEY_WEARS_ARMS, false),
                 ArpgUtility.hasString(arpg, EntitySetting.NPC_KEY_SLAIN_UNSEEN)
                         ? deedManager.getDeedIDFromDeedName(
                                 arpg.get(EntitySetting.NPC_KEY_SLAIN_UNSEEN).getAsString())

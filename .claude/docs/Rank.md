@@ -28,8 +28,8 @@ The settled design (the owner agreed it on 2026-12-25). The code is in `RankPipe
 
 ## Who rules
 
-- Every castle holds a king or queen and every keep a lord or lady. The land about, 1200 blocks at most, answers to the
-  strongest of them, a crown before a lordship, and of those as strong to the nearest. Farther out nobody rules.
+- Every settled province has a castle or keep and answers to whoever sits in it. A king or queen sits only in a
+  kingdom's capital; every other seat has a lord or lady, who answers to the crown that holds the land (`Kingdom.md`).
 - Anybody can be asked who rules here, and tells the name and the way. Whoever holds the seat may die; the next one is
   another person with another name.
 

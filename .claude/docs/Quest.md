@@ -40,10 +40,13 @@ for days, and its whole household will take what was brought.
 - Ask anybody where the smithy, the chapel, the inn or the castle is, or somebody whose name is in the notebook, or the
   outlaw everybody is looking for. Paces, eight directions, "along the road" when one road leads there, and the
   building it stands beside.
+- Whoever asked and never gave their name is asked after by their trade: "where is the blacksmith" finds the one in the
+  notebook when no building answers to the word.
 - What there is to ask after is data (`assets/landmarks/`). Someone asked after a place that is not near does not know.
 
 ## The notebook
 
 - Its own key (J). What was written last stands at the top: who asked and how long ago, then what they said.
+- Who asked is written by their trade until they have given their name, and by name from then on, old lines too.
 - What is over stands below in one line, either seen to or too late. The oldest of those are torn out.
 - It is saved with the character.

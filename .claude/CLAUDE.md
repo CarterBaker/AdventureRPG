@@ -100,6 +100,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Saves, anything under `Saves/`, what is saved | `docs/Save.md` (design), `docs/SavePipeline.md` (code) |
 | Worlds, blocks, coverings, liquids, grids, chunk streaming, ticks, world rendering, terrain generation, biomes, caves, rivers, trees | `docs/WorldPipeline.md` |
 | The universe, planets, moons, rings, atmospheres, atoms, particles and substances, what things are made of, space and flight between planets | `docs/UniversePipeline.md` |
+| Names of places, towns, seas, oceans, provinces and anything else: word lists, tongues, the title on entering | `docs/Place.md` (design), `docs/NamingPipeline.md` (code) |
 | The world map: tiles, views, overlays, markers | `docs/MapPipeline.md` |
 | Tides, turbulence, exposure, waves | `docs/OceanPipeline.md` |
 | Weathering, away lives, constructs, layouts, the drafting table and builder's bench | `docs/World.md` (design), `docs/WorldPipeline.md` (code) |
@@ -134,6 +135,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Shops, prices, money, haggling, blueprint papers | `docs/Shop.md` (design), `docs/ShopPipeline.md` (code) |
 | Theft, crimes, killings, witnesses, investigations, fines, banishment, who has heard | `docs/Law.md` (design), `docs/LawPipeline.md` (code) |
 | What people ask for, directions, landmarks, the notebook | `docs/Quest.md` (design), `docs/QuestPipeline.md` (code) |
+| Kingdoms: who holds the land, borders, arms, banners, guards' colors, the map's Kingdoms layer | `docs/Kingdom.md` (design), `docs/KingdomPipeline.md` (code) |
 | Ranks, titles, who rules where, buying shops and land | `docs/Rank.md` (design), `docs/RankPipeline.md` (code) |
 | Sounds, cues, voices, sound loading | `docs/SoundPipeline.md` |
 | Menus, fonts, elements, hit testing, hierarchy panels | `docs/MenuPipeline.md` |

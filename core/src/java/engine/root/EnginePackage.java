@@ -12,6 +12,7 @@ import engine.assets.camera.CameraInstance;
 import engine.assets.camera.OrthographicCameraInstance;
 import engine.settings.Settings;
 import engine.util.io.AssetManifestStruct;
+import engine.util.log.LogUtility;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -24,8 +25,9 @@ public class EnginePackage extends ManagerPackage {
      * listener run inside an isolation boundary, so a failure stops only that
      * context while the engine keeps running. Once its application has
      * ended, the engine detaches its kernel so another engine can run after
-     * it in the same JVM. Every loader queues only the assets the engine's
-     * asset manifest admits.
+     * it in the same JVM. A start the player turns back from is abandoned,
+     * which ends the process before anything is disposed or saved. Every
+     * loader queues only the assets the engine's asset manifest admits.
      */
 
     // Core
@@ -798,6 +800,12 @@ public class EnginePackage extends ManagerPackage {
         this.engineState = EngineState.EXIT;
         this.windowPlatform.exit();
         execute(0f);
+    }
+
+    public final void abandonStart() {
+
+        LogUtility.closeSession();
+        Runtime.getRuntime().halt(0);
     }
 
     public final void detachKernel() {

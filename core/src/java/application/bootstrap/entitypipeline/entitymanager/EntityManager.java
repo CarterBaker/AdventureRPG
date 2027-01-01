@@ -12,6 +12,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.kingdompipeline.heraldry.ArmsStruct;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
@@ -33,23 +34,18 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class EntityManager extends ManagerPackage {
 
     /*
-     * Owns the entity template palette and drives the entity bootstrap
-     * pipeline. Handles on-demand template loading and provides the
-     * spawnEntity() factory for creating runtime EntityInstances from template
-     * handles, in a random chunk of the world given or at a place given, each
-     * one entering combat and progression as it spawns, starting at the first
-     * level, and despawnEntity(), its mirror, which takes the entity out of
-     * both and off every vehicle. rerollEntity() rolls an existing instance
-     * again in place — a new random chunk where people could live and the sun
-     * is up, size, weight, progression started over, nothing carried but its
-     * template's outfit, its template's race in its default gender and
-     * appearance — for anything that holds the instance by reference and cannot
-     * swap in a new one. dressEntity() puts on whatever its loot tables draw.
-     * createPuppet() makes an entity that is only ever drawn — a recording's
-     * actor — and never enters combat or progression, and createLikeness() one
-     * that looks just like another, as each piece of a body that has come apart
-     * does. Owns EntityRenderSystem, the one way characters are drawn, so
-     * rendering itself never reaches into entities or items.
+     * Owns the entity template palette and drives the entity bootstrap pipeline. Handles on-demand template loading and
+     * provides the spawnEntity() factory for creating runtime EntityInstances from template handles, in a random chunk
+     * of the world given or at a place given, each one entering combat and progression as it spawns, starting at the
+     * first level, and despawnEntity(), its mirror, which takes the entity out of both and off every vehicle.
+     * rerollEntity() rolls an existing instance again in place — a new random chunk where people could live and the sun
+     * is up, size, weight, progression started over, nothing carried but its template's outfit, its template's race in
+     * its default gender and appearance — for anything that holds the instance by reference and cannot swap in a new
+     * one. dressEntity() puts on whatever its loot tables draw, in the arms it serves under where it is given any.
+     * createPuppet() makes an entity that is only ever drawn — a recording's actor — and never enters combat or
+     * progression, and createLikeness() one that looks just like another, as each piece of a body that has come apart
+     * does. Owns EntityRenderSystem, the one way characters are drawn, so rendering itself never reaches into entities
+     * or items.
      */
 
     // Internal
@@ -301,7 +297,7 @@ public class EntityManager extends ManagerPackage {
         if (entityInstance.hasAppearance())
             entityInstance.getAppearanceHandle().resetToDefaults();
 
-        dressEntity(entityInstance, entityData.getOutfitTableIDs(), randomChunk);
+        dressEntity(entityInstance, entityData.getOutfitTableIDs(), randomChunk, null);
     }
 
     private long resolveStartChunk(WorldHandle worldHandle) {
@@ -321,7 +317,7 @@ public class EntityManager extends ManagerPackage {
                 >= EntitySetting.NEW_CHARACTER_HABITABILITY;
     }
 
-    public void dressEntity(EntityInstance entityInstance, short[] lootTableIDs, long seed) {
+    public void dressEntity(EntityInstance entityInstance, short[] lootTableIDs, long seed, ArmsStruct armsStruct) {
 
         InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
         float luck = entityInstance.getStat(statManager.getLuckStatID());
@@ -333,8 +329,13 @@ public class EntityManager extends ManagerPackage {
                     lootTableIDs[i], seed ^ (EntitySetting.GEAR_SALT + i), entityInstance.getLevel(), luck,
                     itemScratch);
 
-            for (int j = 0; j < itemScratch.size(); j++)
+            for (int j = 0; j < itemScratch.size(); j++) {
+
+                if (armsStruct != null)
+                    itemScratch.get(j).showArms(armsStruct);
+
                 inventoryHandle.wear(itemScratch.get(j));
+            }
         }
 
         itemScratch.clear();

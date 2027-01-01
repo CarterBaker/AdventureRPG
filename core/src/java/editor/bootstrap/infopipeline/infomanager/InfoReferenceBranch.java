@@ -5,6 +5,7 @@ import java.io.File;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infodocument.InfoDocumentInstance;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
+import editor.bootstrap.infopipeline.infoschema.InfoPieceStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoSchemaHandle;
 import editor.bootstrap.infopipeline.util.InfoResourceNaming;
 import engine.root.BranchPackage;
@@ -16,6 +17,7 @@ import engine.util.io.FileUtility;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectCollection;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
 class InfoReferenceBranch extends BranchPackage {
@@ -25,8 +27,8 @@ class InfoReferenceBranch extends BranchPackage {
      * indexed under the names the game registers them by — the file for one
      * entry per file, the file and entry name for an array layout, the entry
      * name alone for a schema referenced by name, every pairing for an entry
-     * the game makes many of — counted, so a name held
-     * twice shows, and rebuilt only once names have moved anywhere. Resource
+     * the game makes many of, and among them the piece of every block or
+     * content that breaks into one — counted, so a name held twice shows, and rebuilt only once names have moved anywhere. Resource
      * directories are scanned once and named as the game names their files,
      * until a tool writes or removes one. Unique values are counted per
      * schema and recounted once one of them moves. An entry kept one to a
@@ -84,52 +86,76 @@ class InfoReferenceBranch extends BranchPackage {
                 : definitionName + InfoSetting.INFO_REFERENCE_SEPARATOR + entryName;
     }
 
-    void addLiveNames(InfoDocumentInstance infoDocumentInstance, ObjectOpenHashSet<String> names) {
+    void addLiveNames(
+            InfoDocumentInstance infoDocumentInstance,
+            String schemaName,
+            ObjectOpenHashSet<String> names) {
 
-        InfoSchemaHandle infoSchemaHandle = infoDocumentInstance.getSchema();
+        boolean own = isOwnSchema(infoDocumentInstance, schemaName);
 
-        if (!infoSchemaHandle.isArrayLayout()) {
+        if (own && !infoDocumentInstance.getSchema().isArrayLayout())
             names.add(infoDocumentInstance.getDefinitionName());
-            return;
-        }
-
-        addReferenceNames(infoDocumentInstance, infoDocumentInstance.collectNames(), names);
+        else
+            addReferenceNames(
+                    infoDocumentInstance, schemaName,
+                    own ? infoDocumentInstance.collectNames() : infoDocumentInstance.collectPieceNames(), names);
     }
 
     void addEntryNames(
             InfoDocumentInstance infoDocumentInstance,
             String entryName,
+            String schemaName,
             ObjectOpenHashSet<String> names) {
 
         ObjectArrayList<String> entryNames = new ObjectArrayList<>();
+        ArpgObjectStruct entryArpg = infoDocumentInstance.findEntry(entryName);
 
-        infoDocumentInstance.addEntryNames(entryName, entryNames);
-        addReferenceNames(infoDocumentInstance, entryNames, names);
+        if (isOwnSchema(infoDocumentInstance, schemaName))
+            infoDocumentInstance.addEntryNames(entryName, entryNames);
+        else if (entryArpg != null)
+            infoDocumentInstance.addPieceNames(entryArpg, entryName, entryNames);
+
+        addReferenceNames(infoDocumentInstance, schemaName, entryNames, names);
     }
 
-    private void addReferenceNames(
+    void addSavedNames(
             InfoDocumentInstance infoDocumentInstance,
-            ObjectArrayList<String> entryNames,
+            String schemaName,
             ObjectOpenHashSet<String> names) {
-        for (int i = 0; i < entryNames.size(); i++)
-            names.add(toReferenceName(
-                    infoDocumentInstance.getSchema(), infoDocumentInstance.getDefinitionName(), entryNames.get(i)));
-    }
-
-    void addSavedNames(InfoDocumentInstance infoDocumentInstance, ObjectOpenHashSet<String> names) {
 
         if (!infoDocumentInstance.isOnDisk())
             return;
 
-        InfoSchemaHandle infoSchemaHandle = infoDocumentInstance.getSchema();
+        boolean own = isOwnSchema(infoDocumentInstance, schemaName);
 
-        if (!infoSchemaHandle.isArrayLayout()) {
+        if (own && !infoDocumentInstance.getSchema().isArrayLayout())
             names.add(infoDocumentInstance.getDefinitionName());
-            return;
-        }
+        else
+            addReferenceNames(
+                    infoDocumentInstance, schemaName,
+                    own ? infoDocumentInstance.getSavedNames() : infoDocumentInstance.getSavedPieceNames(), names);
+    }
 
-        for (String entryName : infoDocumentInstance.getSavedNames())
-            names.add(toReferenceName(infoSchemaHandle, infoDocumentInstance.getDefinitionName(), entryName));
+    private void addReferenceNames(
+            InfoDocumentInstance infoDocumentInstance,
+            String schemaName,
+            ObjectCollection<String> entryNames,
+            ObjectOpenHashSet<String> names) {
+
+        InfoSchemaHandle infoSchemaHandle = infoDocumentInstance.getSchema();
+        InfoPieceStruct infoPieceStruct =
+                isOwnSchema(infoDocumentInstance, schemaName) ? null : infoSchemaHandle.getPieces();
+
+        for (String entryName : entryNames) {
+
+            String name = toReferenceName(infoSchemaHandle, infoDocumentInstance.getDefinitionName(), entryName);
+
+            names.add(infoPieceStruct == null ? name : infoPieceStruct.toPieceName(name));
+        }
+    }
+
+    private boolean isOwnSchema(InfoDocumentInstance infoDocumentInstance, String schemaName) {
+        return infoDocumentInstance.getSchema().getSchemaName().equals(schemaName);
     }
 
     String getTabName(String schemaName) {
@@ -164,11 +190,16 @@ class InfoReferenceBranch extends BranchPackage {
 
         nameCounts = new Object2IntOpenHashMap<>();
 
-        ObjectArrayList<InfoDocumentInstance> documents = infoManager.getDocuments(infoManager.getSchema(schemaName));
+        ObjectArrayList<InfoSchemaHandle> namingSchemas = infoManager.getNamingSchemas(schemaName);
         ObjectOpenHashSet<String> names = new ObjectOpenHashSet<>();
 
-        for (int i = 0; i < documents.size(); i++)
-            countNames(documents.get(i), names, nameCounts);
+        for (int i = 0; i < namingSchemas.size(); i++) {
+
+            ObjectArrayList<InfoDocumentInstance> documents = infoManager.getDocuments(namingSchemas.get(i));
+
+            for (int j = 0; j < documents.size(); j++)
+                countNames(documents.get(j), schemaName, names, nameCounts);
+        }
 
         schemaName2NameCounts.put(schemaName, nameCounts);
         schemaName2NameRevision.put(schemaName, infoManager.getNameRevision());
@@ -178,28 +209,25 @@ class InfoReferenceBranch extends BranchPackage {
 
     private void countNames(
             InfoDocumentInstance infoDocumentInstance,
+            String schemaName,
             ObjectOpenHashSet<String> names,
             Object2IntOpenHashMap<String> nameCounts) {
 
-        InfoSchemaHandle infoSchemaHandle = infoDocumentInstance.getSchema();
+        if (infoDocumentInstance.getSchema().isReferencedByName() && isOwnSchema(infoDocumentInstance, schemaName)) {
 
-        if (!infoSchemaHandle.isArrayLayout()) {
-            nameCounts.addTo(infoDocumentInstance.getDefinitionName(), 1);
+            ObjectArrayList<String> entryNames = infoDocumentInstance.collectNames();
+
+            for (int i = 0; i < entryNames.size(); i++)
+                nameCounts.addTo(entryNames.get(i), 1);
+
             return;
         }
 
-        ObjectArrayList<String> entryNames = infoDocumentInstance.collectNames();
-
         names.clear();
+        addLiveNames(infoDocumentInstance, schemaName, names);
 
-        for (int i = 0; i < entryNames.size(); i++) {
-
-            String name =
-                    toReferenceName(infoSchemaHandle, infoDocumentInstance.getDefinitionName(), entryNames.get(i));
-
-            if (names.add(name) || infoSchemaHandle.isReferencedByName())
-                nameCounts.addTo(name, 1);
-        }
+        for (String name : names)
+            nameCounts.addTo(name, 1);
     }
 
     // Values \\

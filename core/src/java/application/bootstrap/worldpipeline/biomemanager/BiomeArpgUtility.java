@@ -35,19 +35,15 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class BiomeArpgUtility extends EngineUtility {
 
     /*
-     * The single definition of the biome format: display name, weathers, map
-     * color, probable biomes with their placement, patch sizes and shapes
-     * and the edge they meet their parent with, surface and rock blocks, the
-     * coverings laid over them and the tint every covering takes from the
-     * biome, ocean, still water and beach settings, the optional terrain
-     * shape splines and detail controls, each falling back to
-     * TerrainShapeUtility's defaults, its relief, and the optional cliffs,
-     * ridges, coast, rivers, caves, the cave biomes it holds beneath it,
-     * veins, trees and the architectures settlements on it are built in. Coverings and veins are
-     * read the same way for cave biomes. A malformed field throws a
-     * catchable InternalException naming the biome, so BiomeBuilder fails the
-     * boot on it while a live rebuild from the editor reports it and keeps the
-     * biome it already had.
+     * The single definition of the biome format: display name, how its places are named and in which tongue, weathers,
+     * map color, probable biomes with their placement, patch sizes and shapes and the edge they meet their parent with,
+     * surface and rock blocks, the coverings laid over them and the tint every covering takes from the biome, ocean,
+     * still water and beach settings, the optional terrain shape splines and detail controls, each falling back to
+     * TerrainShapeUtility's defaults, its relief, and the optional cliffs, ridges, coast, rivers, caves, the cave
+     * biomes it holds beneath it, veins, trees and the architectures settlements on it are built in. Coverings and
+     * veins are read the same way for cave biomes. A malformed field throws a catchable InternalException naming the
+     * biome, so BiomeBuilder fails the boot on it while a live rebuild from the editor reports it and keeps the biome
+     * it already had.
      */
 
     // Parse \\
@@ -62,6 +58,8 @@ public class BiomeArpgUtility extends EngineUtility {
 
         int mapColor = parseMapColor(biomeArpg, biomeName);
         String displayName = parseDisplayName(biomeArpg, biomeName, mapColor);
+        String placeNamingName = parseNamingName(biomeArpg, WorldSetting.BIOME_KEY_PLACE_NAMING);
+        String tongueName = parseTongueName(biomeArpg, biomeName, mapColor);
 
         ObjectArrayList<ProbableBiomeStruct> probableBiomes = parseProbableBiomes(biomeArpg, biomeName);
 
@@ -142,7 +140,7 @@ public class BiomeArpgUtility extends EngineUtility {
         ObjectArrayList<String> architectureNames = parseArchitectures(biomeArpg);
 
         return new BiomeData(
-                biomeName, displayName, biomeID, coveringTint,
+                biomeName, displayName, placeNamingName, tongueName, biomeID, coveringTint,
                 seasonWeatherNames, seasonWeatherChances, seasonNames,
                 mapColor, probableBiomes,
                 surfaceBlockName, subsurfaceBlockName, underwaterBlockName, rockBlockName, rockSlope,
@@ -175,6 +173,27 @@ public class BiomeArpgUtility extends EngineUtility {
             throw new InternalException("Biome \"" + biomeName + "\" declares an empty \"display_name\".");
 
         return displayName;
+    }
+
+    // Namings \\
+
+    private static String parseNamingName(ArpgObjectStruct biomeArpg, String key) {
+
+        String namingName = ArpgUtility.getString(biomeArpg, key, WorldSetting.BIOME_NAMING_NONE);
+
+        return namingName.equals(WorldSetting.BIOME_NAMING_NONE) ? null : namingName;
+    }
+
+    private static String parseTongueName(ArpgObjectStruct biomeArpg, String biomeName, int mapColor) {
+
+        String tongueName = parseNamingName(biomeArpg, WorldSetting.BIOME_KEY_TONGUE);
+
+        if (tongueName == null && mapColor != WorldSetting.BIOME_MAP_COLOR_UNDEFINED)
+            throw new InternalException("Biome \"" + biomeName
+                    + "\" is painted on the world map but declares no \"tongue\" — every place in it, and every "
+                    + "province about it, is named in one.");
+
+        return tongueName;
     }
 
     // Weathers \\

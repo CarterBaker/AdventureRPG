@@ -9,14 +9,11 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class MapViewStruct extends StructPackage {
 
     /*
-     * One window onto the world map, owned by whatever shows it. The owner
-     * sets the world, the block at the view's centre, the zoom in blocks per
-     * pixel and the size in pixels; MapManager.resolveView() answers with the
-     * quads to draw this frame and the pyramid level they come from. The draw
-     * list is reused frame to frame, so resolving a view allocates nothing
-     * once it has grown to the most quads it needs. The owner also chooses
-     * whether the shared day and night and weather overlays show over it. A
-     * globe world is seen on its globe, a ball of unit radius, through the
+     * One window onto the world map, owned by whatever shows it. The owner sets the world, the block at the view's
+     * centre, the zoom in blocks per pixel and the size in pixels; MapManager.resolveView() answers with the quads to
+     * draw this frame and the pyramid level they come from. The draw list is reused frame to frame, so resolving a view
+     * allocates nothing once it has grown to the most quads it needs. The owner also chooses whether the shared day and
+     * night and weather overlays show over it. A globe world is seen on its globe, a ball of unit radius, through the
      * camera its owner resolves into the view's GlobeViewStruct.
      */
 
@@ -31,6 +28,7 @@ public class MapViewStruct extends StructPackage {
     // Overlays
     private boolean showingDayNight;
     private boolean showingWeather;
+    private boolean showingKingdoms;
 
     // Globe
     private final GlobeViewStruct globeViewStruct;
@@ -69,10 +67,11 @@ public class MapViewStruct extends StructPackage {
         this.height = height;
     }
 
-    public void setOverlays(boolean showingDayNight, boolean showingWeather) {
+    public void setOverlays(boolean showingDayNight, boolean showingWeather, boolean showingKingdoms) {
 
         this.showingDayNight = showingDayNight;
         this.showingWeather = showingWeather;
+        this.showingKingdoms = showingKingdoms;
     }
 
     public void beginDraws(int level) {
@@ -139,6 +138,10 @@ public class MapViewStruct extends StructPackage {
 
     public boolean isShowingWeather() {
         return showingWeather;
+    }
+
+    public boolean isShowingKingdoms() {
+        return showingKingdoms;
     }
 
     public int getDrawCount() {
