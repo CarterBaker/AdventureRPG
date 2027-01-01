@@ -563,7 +563,6 @@ public class EntitySetting {
     public static final float POSSESSION_REST_TOP = -1f;
     public static final String[] DEFAULT_POSSESSION_ROLES = { "head", "mate", "elder", "child", "kin" };
     public static final String POSSESSION_TAG_NONE = "";
-    public static final short[] NPC_POSSESSIONS_NONE = {};
     public static final float NPC_POSSESSION_LASTS_SPREAD = 0.25f;
     public static final int NPC_POSSESSION_SERIAL_MAX = 4096;
     public static final int NPC_POSSESSION_FLOOR_TRIES = 64;
@@ -634,6 +633,7 @@ public class EntitySetting {
     public static final float NPC_ANIMATION_NEAR_BLOCKS = 20f;
     public static final float NPC_ANIMATION_SECONDS_PER_BLOCK = 0.001f;
     public static final float NPC_ANIMATION_SECONDS_MAX = 0.25f;
+    public static final float NPC_ANIMATIONS_PER_FRAME = 64f;
 
     // Resident Spots
     public static final int NPC_SPOT_NONE = -1;
@@ -685,7 +685,7 @@ public class EntitySetting {
     public static final String NPC_KEY_GRANTS = "grants";
     public static final String NPC_KEY_RULES = "rules";
     public static final int NPC_RULING_NONE = 0;
-    public static final String NPC_KEY_VASSAL = "vassal";
+    public static final String NPC_KEY_CROWNED = "crowned";
     public static final String NPC_KEY_WEARS_ARMS = "wears_arms";
     public static final String NPC_KEY_SLAIN_UNSEEN = "slain_unseen";
     public static final String NPC_KEY_SIGHT_BLOCKS = "sight_blocks";
@@ -723,8 +723,11 @@ public class EntitySetting {
     public static final float NPC_EARSHOT_BLOCKS = 12f;
     public static final float NPC_OVERHEAR_SHARE = 0.5f;
     public static final int NPC_RENDER_CHUNK_RADIUS = 8;
+    public static final float NPC_INDOOR_SIGHT_BLOCKS = 32f;
+    public static final float NPC_SIGHT_MARGIN_BLOCKS = 3f;
     public static final int NPC_TABLE_CAPACITY = 64;
     public static final int NPC_TABLE_GROWTH_FACTOR = 2;
+    public static final long NPC_BLOCK_CHUNK_NONE = Long.MIN_VALUE;
     public static final int NPC_TABLE_SLOT_NONE = -1;
     public static final int NPC_PLACE_TABLE_INDEX_NONE = -1;
     public static final int NPC_PLACE_TABLE_INDEX_UNRESOLVED = -2;
@@ -743,6 +746,9 @@ public class EntitySetting {
     public static final float NPC_SHAPE_INHERIT_SHARE = 0.6f;
     public static final float NPC_COLOR_INHERIT_CHANCE = 0.5f;
     public static final float NPC_LIFE_CHECK_SECONDS = 5f;
+    public static final int NPC_PLACES_LOOKED_AT_PER_FRAME = 64;
+    public static final int NPC_PLACES_PEOPLED_PER_FRAME = 2;
+    public static final int NPC_PLACES_STOOD_PER_FRAME = 2;
     public static final float NPC_LIFE_UNSEEN_BLOCKS = 48f;
     public static final long NPC_LIFESPAN_SALT = 0x59F111F1B605D019L;
     public static final long NPC_AGE_SALT = 0x923F82A4AF194F9BL;
@@ -764,7 +770,7 @@ public class EntitySetting {
     public static final float NPC_TENURE_JITTER_SHARE = 0.3f;
     public static final float NPC_TENURE_TAKEOVER_SPAN_YEARS = 14f;
     public static final int NPC_INHERIT_ERA_TENURES = 8;
-    public static final int NPC_TENURE_CACHE_MAX = 4096;
+    public static final int NPC_TENURE_CACHE_MAX = 16384;
     public static final long NPC_TENURE_PHASE_SALT = 0x1F83D9ABFB41BD6BL;
     public static final long NPC_TENURE_JITTER_SALT = 0x27B70A8546D22FFCL;
 
@@ -808,6 +814,21 @@ public class EntitySetting {
     public static final float NPC_WARD_PATIENCE_SECONDS = 25f;
     public static final float NPC_WARD_LEAVE_SECONDS = 12f;
     public static final float NPC_WARD_REST_SECONDS = 1.5f;
+
+    // Npc Outlaw Branch
+    public static final double NPC_OUTLAW_CELL_BLOCKS = 512.0;
+    public static final double NPC_OUTLAW_DAYS = 4.0;
+    public static final double NPC_OUTLAW_REACH_BLOCKS = 3000.0;
+    public static final float NPC_OUTLAW_SHARE = 0.35f;
+    public static final long NPC_OUTLAW_SALT = 0x923F82A4AF194F9BL;
+    public static final int NPC_OUTLAW_SILVER = 60;
+    public static final int NPC_OUTLAW_LEVEL_SILVER = 22;
+
+    // Npc Encounter Branch
+    public static final float NPC_ENCOUNTER_CHECK_SECONDS = 1.5f;
+    public static final float NPC_ENCOUNTER_SIGHT_BLOCKS = 24f;
+    public static final float NPC_ENCOUNTER_REACH_BLOCKS = 2.4f;
+    public static final float NPC_ENCOUNTER_LOSE_BLOCKS = 32f;
 
     // Npc Witness Branch
     public static final String NPC_HUSH_COAXING_TRADE = "diplomacy";
@@ -870,6 +891,19 @@ public class EntitySetting {
     public static final double NPC_WAY_ROAD_BLOCKS = 128.0;
     public static final double NPC_SEAT_OWN_BLOCKS = 160.0;
     public static final String NPC_SEAT_TITLE_SEPARATOR = " ";
+
+    // Npc Land
+    public static final float NPC_LAND_THRIVING_MIN = 0.62f;
+    public static final float NPC_LAND_STRUGGLING_MAX = 0.35f;
+    public static final float NPC_LAND_TAX_LEAST = 0.015f;
+    public static final String NPC_LAND_TAX_NONE = "next to nothing";
+    public static final String NPC_LAND_TAX_SHARE = "one coin in every ";
+
+    // Npc Dress
+    public static final float NPC_DRESS_MEANS_STRAY = 0.5f;
+    public static final long NPC_DRESS_MEANS_SALT = 0x38E1B5F7046CD92AL;
+
+    // Npc Holding
     public static final double NPC_LAND_CLEAR_BLOCKS = 4.0;
     public static final double NPC_WAY_ASKED_BLOCKS = 768.0;
     public static final String NPC_WAY_ARTICLE = "the";
@@ -900,6 +934,8 @@ public class EntitySetting {
     public static final float NPC_STAY_YEARS = 3f;
     public static final float NPC_STAY_JITTER_SHARE = 0.6f;
     public static final int NPC_STAY_PLACE_TRIES = 8;
+    public static final int NPC_GUEST_HOMES_UNASKED = -1;
+    public static final int NPC_GUEST_HOMES_PER_FRAME = 8;
     public static final long NPC_HOME_VACANCY_SALT = 0xD192E819D6EF5218L;
     public static final float NPC_BACKSTORY_FIRST_DRAW = -1f;
     public static final long NPC_BACKSTORY_SALT = 0x2748774CDF8EEB99L;

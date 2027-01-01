@@ -5,6 +5,7 @@ import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueMatter;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueOfferStruct;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueProfileStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueStandingStruct;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueTopicState;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueValue;
 import application.bootstrap.dialoguepipeline.quickreply.QuickReplyLineStruct;
@@ -22,11 +23,11 @@ class DialogueOfferBranch extends BranchPackage {
      * on is weighed against the talk as it stands: before anything is said only a line for the opening is offered,
      * after a turn a line following the intent just meant or one for any turn, and a line naming topics only while the
      * talk is on one of them, never one naming the subject before a topic was raised, nor one naming the being before
-     * it gave the speaker its name. The being must be one the line's condition permits — its regard, relation, nature,
-     * mood and trade — so a beast is only offered lines written for beasts. A line is worth its weight, more for
-     * meeting the occasion and the topic, and a little shuffled by the being's name and its last words, so the offer
-     * changes from being to being and turn to turn; the best are kept, and their values of the talk are filled in as
-     * the wording fills a reply's.
+     * it gave the speaker its name. The answers standing open in the talk come before every other line, in their own
+     * order. The being must be one the line's condition permits — its regard, relation, nature, mood and trade — so a
+     * beast is only offered lines written for beasts. A line is worth its weight, more for meeting the occasion and the
+     * topic, and a little shuffled by the being's name and its last words, so the offer changes from being to being and
+     * turn to turn; the best are kept, and their values of the talk are filled in as the wording fills a reply's.
      */
 
     // Internal
@@ -57,6 +58,7 @@ class DialogueOfferBranch extends BranchPackage {
                 DialogueFeatureUtility.hashName(dialogueProfileStruct.getName()));
 
         dialogueOfferStruct.clear();
+        considerStandings(dialogueExchangeInstance, lines.size(), dialogueOfferStruct);
 
         for (int i = 0; i < lines.size(); i++) {
 
@@ -79,8 +81,29 @@ class DialogueOfferBranch extends BranchPackage {
         }
 
         for (int place = 0; place < dialogueOfferStruct.getCount(); place++)
-            fill(lines.get(dialogueOfferStruct.getLineIndex(place)).getText(), dialogueExchangeInstance,
-                    dialogueOfferStruct.getText(place));
+            fill(resolveLine(dialogueExchangeInstance, lines, dialogueOfferStruct.getLineIndex(place)),
+                    dialogueExchangeInstance, dialogueOfferStruct.getText(place));
+    }
+
+    private static void considerStandings(
+            DialogueExchangeInstance dialogueExchangeInstance,
+            int lineCount,
+            DialogueOfferStruct dialogueOfferStruct) {
+
+        ObjectArrayList<DialogueStandingStruct> standings = dialogueExchangeInstance.getStandings();
+
+        for (int i = 0; i < standings.size(); i++)
+            if (standings.get(i).isOffered())
+                dialogueOfferStruct.consider(lineCount + i, DialogueSetting.QUICK_REPLY_STANDING_FIT - i);
+    }
+
+    private static String resolveLine(
+            DialogueExchangeInstance dialogueExchangeInstance,
+            ObjectArrayList<QuickReplyLineStruct> lines,
+            int lineIndex) {
+        return lineIndex < lines.size()
+                ? lines.get(lineIndex).getText()
+                : dialogueExchangeInstance.getStandings().get(lineIndex - lines.size()).getOffered();
     }
 
     private float resolveFit(QuickReplyLineStruct quickReplyLineStruct, short intentID, short topicID) {
@@ -118,7 +141,7 @@ class DialogueOfferBranch extends BranchPackage {
 
     // Words \\
 
-    private void fill(
+    void fill(
             String text,
             DialogueExchangeInstance dialogueExchangeInstance,
             StringBuilder filledStringBuilder) {

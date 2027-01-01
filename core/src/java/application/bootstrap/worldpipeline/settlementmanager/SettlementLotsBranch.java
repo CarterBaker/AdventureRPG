@@ -19,9 +19,12 @@ class SettlementLotsBranch extends BranchPackage implements SettlementStep {
     /*
      * Async — the lots part: lines every street laid before it with lots, in
      * the order the streets were laid, on both sides, each facing its street
-     * across its setback, within the layout's radius of the hub and only
-     * where the street runs on the ground. Each leading role goes down the
-     * streets from the start first, as many times as its count draws, and
+     * across its setback, within its band of distances from the hub, out to the
+     * layout's radius unless it names less, and only where the street runs on
+     * the ground. Each leading role goes down the
+     * streets from the start first, as many times as its count draws, or from
+     * a street drawn at random where the band leaves the heart out, so a
+     * city's quarters each have their own tavern and chapel, and
      * its fill role goes down them last, up to its lot limit, so ground too
      * tight or steep for an inn still takes a smithy or a house; a role that
      * finds no ground after many tries is passed over. A terraced step lets
@@ -50,30 +53,36 @@ class SettlementLotsBranch extends BranchPackage implements SettlementStep {
         int leading = queueRoles(scratch, layoutStepStruct);
 
         for (int role = 0; role < leading; role++)
-            lineStreets(scratch, layoutStepStruct, role, role + 1);
+            lineStreets(scratch, layoutStepStruct, leading, role, role + 1);
 
-        lineStreets(scratch, layoutStepStruct, leading, scratch.roleQueue.size());
+        lineStreets(scratch, layoutStepStruct, leading, leading, scratch.roleQueue.size());
     }
 
     private void lineStreets(
             SettlementPlanAsyncContainer scratch,
             LayoutStepStruct layoutStepStruct,
+            int leading,
             int firstRole,
             int endRole) {
 
         LayoutRandomStruct layoutRandomStruct = scratch.layoutRandomStruct;
-        int radiusBlocks = scratch.layoutDraftStruct.getLayoutHandle().getRadiusBlocks();
         double frontDistance = settlementTrailBranch.resolveClearance(settlementTrailBranch.resolveStreet(scratch))
                 + layoutStepStruct.getSetbackBlocks();
-        double radiusSq = (double) radiusBlocks * radiusBlocks;
+        double fromSq = (double) layoutStepStruct.getFromBlocks() * layoutStepStruct.getFromBlocks();
+        double toSq = (double) layoutStepStruct.getToBlocks() * layoutStepStruct.getToBlocks();
         RoadQueryStruct roadQueryStruct = scratch.roadQueryStruct;
 
         int queued = firstRole;
         int attempts = 0;
 
-        for (int s = 0; s < scratch.streets.size() && queued < endRole; s++) {
+        int streetCount = scratch.streets.size();
+        int firstStreet = layoutStepStruct.getFromBlocks() > 0 && firstRole < leading
+                ? layoutRandomStruct.nextInt(0, streetCount - 1)
+                : 0;
 
-            RoadPathStruct roadPathStruct = scratch.streets.get(s);
+        for (int s = 0; s < streetCount && queued < endRole; s++) {
+
+            RoadPathStruct roadPathStruct = scratch.streets.get((firstStreet + s) % streetCount);
             float end = roadPathStruct.getLength() - WorldSetting.SETTLEMENT_LOT_EDGE_BLOCKS;
 
             for (float along = WorldSetting.SETTLEMENT_LOT_EDGE_BLOCKS; along < end
@@ -83,8 +92,9 @@ class SettlementLotsBranch extends BranchPackage implements SettlementStep {
 
                 double deltaX = roadQueryStruct.getCenterX() - scratch.hubX;
                 double deltaZ = roadQueryStruct.getCenterZ() - scratch.hubZ;
+                double distanceSq = deltaX * deltaX + deltaZ * deltaZ;
 
-                if (roadQueryStruct.getSpan() != RoadSpanType.GROUND || deltaX * deltaX + deltaZ * deltaZ > radiusSq)
+                if (roadQueryStruct.getSpan() != RoadSpanType.GROUND || distanceSq < fromSq || distanceSq > toSq)
                     continue;
 
                 for (int side = -1; side <= 1 && queued < endRole; side += EngineSetting.SIGN_STEP) {

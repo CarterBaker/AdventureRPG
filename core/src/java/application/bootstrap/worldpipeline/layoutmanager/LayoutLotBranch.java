@@ -11,7 +11,6 @@ import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.road.RoadQueryStruct;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.PassageProfileUtility;
-import application.bootstrap.worldpipeline.util.RoadPathUtility;
 import application.bootstrap.worldpipeline.util.TerrainShapeUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -27,7 +26,8 @@ class LayoutLotBranch extends BranchPackage {
     /*
      * Async — fits constructs onto a layout while it is planned, and seals
      * the finished draft. A lot beside a road is turned so its front faces
-     * the road and set back from it; a lot that spans a road, an overpass
+     * the road and set back from it, further back the more the road slants
+     * past it, so its nearer corner keeps its distance; a lot that spans a road, an overpass
      * or a gatehouse, is turned to run along it and stands over it. A lot
      * takes only ground it can stand on: clear of every other lot, of every
      * centreline it must keep clear of unless it spans one, dry, and level
@@ -77,7 +77,10 @@ class LayoutLotBranch extends BranchPackage {
         double outZ = headingX * side;
         int quarterTurns = ConstructPlacementUtility.resolveQuarterTurns(constructHandle.getFront(), -outX, -outZ);
         Direction3Vector facing = ConstructPlacementUtility.rotateDirection(constructHandle.getFront(), quarterTurns);
-        double reach = frontDistance + resolveFrontEdge(constructHandle, quarterTurns, facing);
+        double lean = -(facing.x * outX + facing.z * outZ);
+        double slant = Math.abs(facing.x * outZ - facing.z * outX);
+        double reach = (frontDistance + resolveHalfFront(constructHandle, quarterTurns, facing) * slant) / lean
+                + resolveFrontEdge(constructHandle, quarterTurns, facing);
         long planX = Math.round(pointX - facing.x * reach);
         long planZ = Math.round(pointZ - facing.z * reach);
 
@@ -187,6 +190,14 @@ class LayoutLotBranch extends BranchPackage {
         return -ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns);
     }
 
+    private double resolveHalfFront(ConstructHandle constructHandle, int quarterTurns, Direction3Vector facing) {
+        return facing.x != 0
+                ? Math.max(ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns) + 1,
+                        -ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns))
+                : Math.max(ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, quarterTurns) + 1,
+                        -ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns));
+    }
+
     // Fit \\
 
     private LayoutLotStruct tryLot(
@@ -201,7 +212,7 @@ class LayoutLotBranch extends BranchPackage {
         if (overlapsLots(layoutDraftStruct, constructHandle, quarterTurns, planX, planZ))
             return null;
 
-        if (keepClear && crossesObstacle(layoutDraftStruct, constructHandle, quarterTurns, planX, planZ))
+        if (keepClear && takesKeptGround(layoutDraftStruct, constructHandle, quarterTurns, planX, planZ))
             return null;
 
         if (!standsOnGround(layoutDraftStruct, constructHandle, quarterTurns, planX, planZ, roadY))
@@ -347,36 +358,17 @@ class LayoutLotBranch extends BranchPackage {
         return endX >= minX - reach && endX <= maxX + reach && endZ >= minZ - reach && endZ <= maxZ + reach;
     }
 
-    private boolean crossesObstacle(
+    private boolean takesKeptGround(
             LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             int quarterTurns,
             long planX,
             long planZ) {
-
-        LayoutLotAsyncContainer scratch = lotContainer.getInstance();
-        double minX = planX + ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns);
-        double maxX = planX + ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, quarterTurns) + 1;
-        double minZ = planZ + ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns);
-        double maxZ = planZ + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns) + 1;
-        double step = WorldSetting.LAYOUT_LOT_SAMPLE_STEP_BLOCKS;
-
-        for (int i = 0; i < layoutDraftStruct.getObstacleCount(); i++) {
-
-            RoadPathStruct roadPathStruct = layoutDraftStruct.getObstacle(i);
-            double clearance = layoutDraftStruct.getObstacleClearance(i);
-
-            if (maxX + clearance < roadPathStruct.getMinX() || minX - clearance > roadPathStruct.getMaxX()
-                    || maxZ + clearance < roadPathStruct.getMinZ() || minZ - clearance > roadPathStruct.getMaxZ())
-                continue;
-
-            for (double z = minZ; z <= maxZ; z = nextSample(z, maxZ, step))
-                for (double x = minX; x <= maxX; x = nextSample(x, maxX, step))
-                    if (RoadPathUtility.locate(roadPathStruct, x, z, scratch.roadQueryStruct) < clearance)
-                        return true;
-        }
-
-        return false;
+        return layoutDraftStruct.touchesKeptGround(
+                (int) planX + ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns),
+                (int) planZ + ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns),
+                (int) planX + ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, quarterTurns) + 1,
+                (int) planZ + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns) + 1);
     }
 
     private double nextSample(double value, double end, double step) {

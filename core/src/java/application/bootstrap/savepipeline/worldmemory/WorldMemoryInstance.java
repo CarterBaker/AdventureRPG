@@ -1,8 +1,11 @@
 package application.bootstrap.savepipeline.worldmemory;
 
+import application.bootstrap.encounterpipeline.encounter.EncounterRecordStruct;
 import application.bootstrap.itempipeline.tooltype.MaterialSource;
 import application.bootstrap.lawpipeline.crime.CrimeRecordStruct;
 import application.bootstrap.rankpipeline.holding.HoldingRecordStruct;
+import application.bootstrap.reputepipeline.repute.BountyRecordStruct;
+import application.bootstrap.reputepipeline.repute.RenownRecordStruct;
 import application.bootstrap.savepipeline.SaveSetting;
 import engine.root.InstancePackage;
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
@@ -55,6 +58,13 @@ public class WorldMemoryInstance extends InstancePackage {
     private ObjectArrayList<CrimeRecordStruct> crimes;
     private ObjectArrayList<CrimeRecordStruct> untoldCrimes;
 
+    // Encounters
+    private ObjectArrayList<EncounterRecordStruct> encounters;
+
+    // Repute
+    private ObjectArrayList<RenownRecordStruct> renowns;
+    private ObjectArrayList<BountyRecordStruct> bounties;
+
     // Holdings
     private ObjectArrayList<HoldingRecordStruct> holdings;
     private LongOpenHashSet ownedPlaces;
@@ -98,6 +108,13 @@ public class WorldMemoryInstance extends InstancePackage {
         // Crimes
         this.crimes = new ObjectArrayList<>();
         this.untoldCrimes = new ObjectArrayList<>();
+
+        // Encounters
+        this.encounters = new ObjectArrayList<>();
+
+        // Repute
+        this.renowns = new ObjectArrayList<>();
+        this.bounties = new ObjectArrayList<>();
 
         // Holdings
         this.holdings = new ObjectArrayList<>();
@@ -291,6 +308,22 @@ public class WorldMemoryInstance extends InstancePackage {
 
     public ObjectArrayList<CrimeRecordStruct> getUntoldCrimes() {
         return untoldCrimes;
+    }
+
+    // Encounters \\
+
+    public ObjectArrayList<EncounterRecordStruct> getEncounters() {
+        return encounters;
+    }
+
+    // Repute \\
+
+    public ObjectArrayList<RenownRecordStruct> getRenowns() {
+        return renowns;
+    }
+
+    public ObjectArrayList<BountyRecordStruct> getBounties() {
+        return bounties;
     }
 
     // Holdings \\

@@ -4,9 +4,9 @@ import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
-import application.bootstrap.dialoguepipeline.util.DialogueArpgUtility;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
+import application.bootstrap.progressionpipeline.socialclassmanager.SocialClassManager;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
@@ -24,6 +24,7 @@ public class DialogueResolverStruct extends StructPackage {
     private final MoodManager moodManager;
     private final RelationManager relationManager;
     private final ProfessionManager professionManager;
+    private final SocialClassManager socialClassManager;
 
     // Constructor \\
 
@@ -32,7 +33,8 @@ public class DialogueResolverStruct extends StructPackage {
             TraitManager traitManager,
             MoodManager moodManager,
             RelationManager relationManager,
-            ProfessionManager professionManager) {
+            ProfessionManager professionManager,
+            SocialClassManager socialClassManager) {
 
         // Internal
         this.wordManager = wordManager;
@@ -40,6 +42,7 @@ public class DialogueResolverStruct extends StructPackage {
         this.moodManager = moodManager;
         this.relationManager = relationManager;
         this.professionManager = professionManager;
+        this.socialClassManager = socialClassManager;
     }
 
     // Resolve \\
@@ -70,5 +73,9 @@ public class DialogueResolverStruct extends StructPackage {
 
     public int resolveProfession(String professionName) {
         return professionManager.getProfessionIDFromProfessionName(professionName);
+    }
+
+    public int resolveSocialClass(String socialClassName) {
+        return socialClassManager.getSocialClassIDFromSocialClassName(socialClassName);
     }
 }

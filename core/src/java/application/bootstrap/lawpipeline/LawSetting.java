@@ -32,6 +32,8 @@ public class LawSetting {
     // Law News Branch
     public static final double LAW_PLACE_BLOCKS = 256.0;
     public static final double LAW_NEWS_BLOCKS_PER_DAY = 1500.0;
+    public static final float LAW_NEWS_UNHEARD = -1f;
+    public static final long LAW_OUTFIT_NONE = 0L;
     public static final double LAW_MISSED_DAYS_MIN = 0.3;
     public static final double LAW_MISSED_DAYS_SPAN = 1.2;
     public static final long LAW_MISSED_SALT = 0x71374491428A2F98L;

@@ -120,6 +120,9 @@ public class ItemDefinitionData extends DataPackage {
     private final int claimBlocks;
     private final String taughtRecipeName;
 
+    // Disguise
+    private final float concealment;
+
     // Constructor \\
 
     public ItemDefinitionData(
@@ -165,7 +168,8 @@ public class ItemDefinitionData extends DataPackage {
             ObjectArrayList<ItemSurfaceStruct> surfaces,
             ItemBlueprintStruct itemBlueprintStruct,
             int claimBlocks,
-            String taughtRecipeName) {
+            String taughtRecipeName,
+            float concealment) {
 
         // Identity
         this.itemName = itemName;
@@ -243,6 +247,9 @@ public class ItemDefinitionData extends DataPackage {
         this.itemBlueprintStruct = itemBlueprintStruct;
         this.claimBlocks = claimBlocks;
         this.taughtRecipeName = taughtRecipeName;
+
+        // Disguise
+        this.concealment = concealment;
     }
 
     // Accessible \\
@@ -542,5 +549,9 @@ public class ItemDefinitionData extends DataPackage {
 
     public boolean isRecipePaper() {
         return !taughtRecipeName.equals(ItemSetting.ITEM_TEACHES_NONE);
+    }
+
+    public float getConcealment() {
+        return concealment;
     }
 }

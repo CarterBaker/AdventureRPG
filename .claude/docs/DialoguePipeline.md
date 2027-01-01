@@ -217,6 +217,8 @@ model tables the learn branch owns (`DialogueWeightStruct`), the profile a turn 
 
 ## Traps
 
+- Answers standing open (`DialogueStandingStruct`) come before every reply of the intent and every other quick line; they
+  are brought by the encounters (`EncounterPipeline.md`). `<own>` is the speaker's own name, `<player>` what it is called.
 - **The language model never decides.** It names an intent from the list it is given and words a reply already chosen;
   what a reply does is settled the moment it is chosen, before a word is written. Never read a price, a place, a
   promise or an action out of what it wrote.

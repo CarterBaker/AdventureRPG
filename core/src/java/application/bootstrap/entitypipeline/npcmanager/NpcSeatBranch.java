@@ -10,6 +10,7 @@ import application.bootstrap.entitypipeline.npc.NpcLineageStruct;
 import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
+import application.bootstrap.kingdompipeline.government.GovernmentHandle;
 import application.bootstrap.kingdompipeline.kingdom.KingdomStruct;
 import application.bootstrap.kingdompipeline.kingdommanager.KingdomManager;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
@@ -32,11 +33,12 @@ class NpcSeatBranch extends BranchPackage {
     /*
      * Who rules where, for NpcManager, known without any castle coming into the world. Every province is ruled from its
      * seat, by the strongest being that rules and lives at a spot set there for certain, and a province a kingdom holds
-     * answers to that kingdom's crown as well. Only the seat of a kingdom's own capital is its crown: whoever would
-     * wear one anywhere else holds the place as the vassal its NPC names, and is the same being, so a fallen king is
-     * the lord of what was its capital. find() finds who rules the ground a being stands on by tracing the holder of
-     * each of the two spots as it would come into the world; it is kept until another chunk is asked about, the day
-     * turns or somebody falls. findOwn() finds the seat a resident who rules sits in.
+     * answers to that kingdom's crown as well. Who sits on a throne follows from how the land is governed: in the seat
+     * of a kingdom's own capital the ruler its government names, on every other throne its government's vassal, and
+     * always the same being, so a fallen king is the lord of what was its capital. find() finds who rules the ground a
+     * being stands on by tracing the holder of each of the two spots as it would come into the world; it is kept until
+     * another chunk is asked about, the day turns or somebody falls. findOwn() finds the seat a resident who rules sits
+     * in.
      */
 
     // Internal
@@ -173,6 +175,9 @@ class NpcSeatBranch extends BranchPackage {
 
         for (int i = 0; i < planPlaces.size(); i++) {
 
+            if (!npcPlaceBranch.getPlaces().getDwelling(planPlaces.getInt(i)).isMain())
+                continue;
+
             ConstructHandle constructHandle = npcPlaceBranch.getPlaces().getConstruct(planPlaces.getInt(i));
             int throne = findThrone(constructHandle);
 
@@ -209,23 +214,34 @@ class NpcSeatBranch extends BranchPackage {
     // Crown \\
 
     NpcHandle resolveHolder(WorldHandle worldHandle, int place, NpcHandle npcHandle) {
-        return npcHandle.hasVassal() && !isCapital(worldHandle, npcPlaceBranch.getPlaces().getTownCell(place))
-                ? npcManager.getNpcHandleFromNpcID(npcHandle.getVassalNpcID())
-                : npcHandle;
+
+        if (!npcHandle.isRuler())
+            return npcHandle;
+
+        long townCell = npcPlaceBranch.getPlaces().getTownCell(place);
+        long provinceID = locateSeatProvince(worldHandle, place, townCell);
+        KingdomStruct kingdomStruct = kingdomManager.findKingdom(worldHandle, provinceID);
+        boolean crown = npcHandle.isCrowned() && kingdomStruct != null
+                && kingdomStruct.getCapitalProvinceID() == provinceID
+                && townCell != WorldSetting.SETTLEMENT_CELL_NONE
+                && settlementManager.getSeatCell(worldHandle, provinceID) == townCell;
+        GovernmentHandle governmentHandle = kingdomManager.findGovernment(worldHandle, provinceID);
+
+        return npcManager.getNpcHandleFromNpcName(
+                crown ? governmentHandle.getRulerNpcName() : governmentHandle.getVassalNpcName());
     }
 
-    private boolean isCapital(WorldHandle worldHandle, long townCell) {
+    private long locateSeatProvince(WorldHandle worldHandle, int place, long townCell) {
 
-        if (townCell == WorldSetting.SETTLEMENT_CELL_NONE || !worldHandle.isGlobe())
-            return false;
+        if (townCell == WorldSetting.SETTLEMENT_CELL_NONE)
+            return kingdomManager.locateProvince(
+                    worldHandle, npcPlaceBranch.getPlaces().getAnchorX(place),
+                    npcPlaceBranch.getPlaces().getAnchorZ(place));
 
         LayoutPlanStruct layoutPlanStruct = settlementManager.getTown(worldHandle, townCell);
-        long provinceID = placeManager.resolveProvince(
-                worldHandle, layoutPlanStruct.getReferenceX(), layoutPlanStruct.getReferenceZ()).getPlaceID();
-        KingdomStruct kingdomStruct = kingdomManager.findKingdom(worldHandle, provinceID);
 
-        return kingdomStruct != null && kingdomStruct.getCapitalProvinceID() == provinceID
-                && settlementManager.getSeatCell(worldHandle, provinceID) == townCell;
+        return kingdomManager.locateProvince(
+                worldHandle, layoutPlanStruct.getReferenceX(), layoutPlanStruct.getReferenceZ());
     }
 
     private String nameRuler(WorldHandle worldHandle, int seat) {
@@ -266,6 +282,10 @@ class NpcSeatBranch extends BranchPackage {
         for (int i = 0; i < placeScratch.size(); i++) {
 
             int place = placeScratch.getInt(i);
+
+            if (!npcPlaceBranch.getPlaces().getDwelling(place).isMain())
+                continue;
+
             ConstructHandle constructHandle = npcPlaceBranch.getPlaces().getConstruct(place);
             int throne = findThrone(constructHandle);
             double distance = npcPlaceBranch.measureBlocks(entityInstance.getWorldHandle(), place, x, z);

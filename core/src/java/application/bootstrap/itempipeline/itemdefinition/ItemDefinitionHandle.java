@@ -323,6 +323,10 @@ public class ItemDefinitionHandle extends HandlePackage {
         return itemDefinitionData.getTaughtRecipeName();
     }
 
+    public float getConcealment() {
+        return itemDefinitionData.getConcealment();
+    }
+
     public boolean isRecipePaper() {
         return itemDefinitionData.isRecipePaper();
     }

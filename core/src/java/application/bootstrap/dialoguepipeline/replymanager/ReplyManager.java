@@ -1,8 +1,10 @@
 package application.bootstrap.dialoguepipeline.replymanager;
 
+import application.bootstrap.dialoguepipeline.dialogue.DialogueAction;
 import application.bootstrap.dialoguepipeline.reply.ReplyHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
+import engine.util.arpg.ArpgObjectStruct;
 import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -11,8 +13,8 @@ public class ReplyManager extends ManagerPackage {
 
     /*
      * Owns the reply palette: everything a being can answer with. IDs are assigned in registration order, and a name
-     * declared twice is rejected. Every reply is resolved in awake(), so the response model holds one weight per reply
-     * ID.
+     * declared twice is rejected. Files of other kinds hand what they have beings say to buildReply(), which keeps it
+     * here with the rest. Every reply is resolved in awake(), so the response model holds one weight per reply ID.
      */
 
     // Palette
@@ -52,6 +54,21 @@ public class ReplyManager extends ManagerPackage {
                     + "' is declared more than once — every reply name must be unique");
 
         replyID2ReplyHandle.set(replyID, replyHandle);
+    }
+
+    // Build \\
+
+    public short buildReply(
+            ArpgObjectStruct replyArpg,
+            String replyName,
+            DialogueAction dialogueAction,
+            String owner) {
+
+        ReplyHandle replyHandle = ((ReplyLoader) internalLoader).build(replyArpg, replyName, dialogueAction, owner);
+
+        addReplyHandle(replyHandle);
+
+        return replyHandle.getReplyID();
     }
 
     // Accessible \\

@@ -201,20 +201,16 @@ public class ConstructHandle extends HandlePackage {
         return constructData.getSpawns();
     }
 
-    public String getHouseholdNpcName() {
-        return constructData.getHouseholdNpcName();
+    public ConstructDwellingStruct[] getDwellings() {
+        return constructData.getDwellings();
     }
 
-    public short getHouseholdNpcID() {
-        return constructData.getHouseholdNpcID();
+    public ConstructDwellingStruct getMainDwelling() {
+        return constructData.getMainDwelling();
     }
 
     public short[] getShopIDs() {
         return constructData.getShopIDs();
-    }
-
-    public boolean hasHousehold() {
-        return constructData.hasHousehold();
     }
 
     public int getLodgingRooms() {
@@ -225,12 +221,12 @@ public class ConstructHandle extends HandlePackage {
         return constructData.isCommons();
     }
 
-    public boolean isLivedIn() {
-        return constructData.isLivedIn();
-    }
-
     public int getFloorCellCount() {
         return constructData.getFloorCellCount();
+    }
+
+    public int findFloorCell(int x, int y, int z) {
+        return constructData.findFloorCell(x, y, z);
     }
 
     public int getFloorCellX(int index) {

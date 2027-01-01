@@ -134,8 +134,9 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Loot tables and draws | `docs/LootPipeline.md` |
 | Shops, prices, money, haggling, blueprint papers | `docs/Shop.md` (design), `docs/ShopPipeline.md` (code) |
 | Theft, crimes, killings, witnesses, investigations, fines, banishment, who has heard | `docs/Law.md` (design), `docs/LawPipeline.md` (code) |
+| Situations between people and the player: who comes up and why, names, fame, disguises, guises, impostors, bounties, wanted posters | `docs/Encounter.md` (design), `docs/EncounterPipeline.md` (code) |
 | What people ask for, directions, landmarks, the notebook | `docs/Quest.md` (design), `docs/QuestPipeline.md` (code) |
-| Kingdoms: who holds the land, borders, arms, banners, guards' colors, the map's Kingdoms layer | `docs/Kingdom.md` (design), `docs/KingdomPipeline.md` (code) |
+| Kingdoms: who holds the land, borders, arms, banners, guards' colors, the map's Kingdoms layer, governments, economies, taxes, rich and poor land, classes | `docs/Kingdom.md` (design), `docs/KingdomPipeline.md` (code) |
 | Ranks, titles, who rules where, buying shops and land | `docs/Rank.md` (design), `docs/RankPipeline.md` (code) |
 | Sounds, cues, voices, sound loading | `docs/SoundPipeline.md` |
 | Menus, fonts, elements, hit testing, hierarchy panels | `docs/MenuPipeline.md` |

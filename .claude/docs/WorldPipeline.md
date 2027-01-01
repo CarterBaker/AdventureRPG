@@ -164,6 +164,13 @@ nothing in it is unread. ARPG keys are named per reading class (`CONSTRUCT_KEY_*
   (`ConstructPlacementBranch`) or on a layout's lot, each stamped by `ConstructStampBranch` (blocks in their
   architecture's slots, furnishing, spawns, storm damage). A live edit throws a catchable `InternalException` and leaves
   the old data in place.
+- **Dwellings:** a construct is one dwelling or several (`dwellings`: a box of blocks each, and the household living
+  there when it is not the construct's own). `ConstructDwellingStruct` keeps its run of the construct's floor cells.
+  The first is the main one: shops, rooms to let and work are its alone. Every dwelling is a place of its own to the
+  people code (`IdentityUtility.fromHome` takes its number).
+- **Spare cells:** `ConstructWalkwayBranch` sorts each dwelling's floor cells so the ones nobody must cross to reach a
+  door, a stair or the rest of the rooms come first. A household's things stand only on those, rugs excepted; put one
+  anywhere else and a family is shut in.
 - **Seats:** every province people live in has one settlement whose layout is a `seat`, found by `SettlementSeatBranch`
   before a cell's own chance is asked (`KingdomPipeline.md`).
 - **Layouts and settlements:** a layout is a list of steps, each naming a `LayoutPart`; `LayoutArpgUtility` refuses a
@@ -173,7 +180,10 @@ nothing in it is unread. ARPG keys are named per reading class (`CONSTRUCT_KEY_*
   `SettlementPlanAsyncContainer`. The planner grows a `LayoutDraftStruct`, fitting every lot through `LayoutManager` (a
   terraced lot stands on its own ground within `LAYOUT_LOT_TERRACE_BLOCKS` of its street), and seals it into an
   immutable `LayoutPlanStruct`. `SettlementLotsBranch` fits every leading role from the first street on before the fill
-  role takes what is left, so an inn or a smithy is never crowded out by houses. Laying, distant surface and claims then
+  role takes what is left, so an inn or a smithy is never crowded out by houses. One `lots` step may keep to a band of
+  distances from the centre (`from_blocks`, `to_blocks`), so a city has tenements at its heart and houses at its rim. A
+  `straight` street is not wound round the land: what a city's grid and spokes are laid as. A seat of rank 2 is a city
+  (`layouts/City`, `layouts/GridCity`); `layouts/Town` is rank 1. Laying, distant surface and claims then
   go through `LayoutManager` alone. Free sites grow only `FREE` layouts. `SettlementManager` settles a cell's site, plan
   and roads on first request (`SettlementCacheBranch`) and raises its revision on any layout edit; a hand placement is
   planned afresh and never cached.

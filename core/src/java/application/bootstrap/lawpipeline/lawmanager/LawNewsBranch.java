@@ -7,13 +7,14 @@ import application.bootstrap.lawpipeline.LawSetting;
 import application.bootstrap.lawpipeline.crime.CrimeHandle;
 import application.bootstrap.lawpipeline.crime.CrimeRecordStruct;
 import application.bootstrap.lawpipeline.crimemanager.CrimeManager;
+import application.bootstrap.lawpipeline.util.LawNewsUtility;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.deedmanager.DeedManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
+import application.bootstrap.reputepipeline.reputemanager.ReputeManager;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
-import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -27,8 +28,10 @@ class LawNewsBranch extends BranchPackage {
      * silence() takes back one nobody has told yet, and miss() keeps one nobody knows who did until solve() lets it go.
      * The place it happened in knows from that day on. Farther off word arrives later, at LAW_NEWS_BLOCKS_PER_DAY, is
      * forgotten sooner the farther it had to come, and beyond the crime's reach never arrives at all, so who has heard
-     * is worked out from where they stand and the day and never kept. hear() gathers everything an observer holds
-     * against a being; a wrong forgotten even where it happened leaves the saves.
+     * is worked out from where they stand and the day and never kept (LawNewsUtility). A wrong done with the face
+     * hidden is known by the outfit that hid it, and one done openly by the face, so hear() gathers what an observer
+     * holds against a being as it looks now, and hearPosted() what is known of it at a place whatever it looks like; a
+     * wrong forgotten even where it happened leaves the saves.
      */
 
     // Internal
@@ -38,9 +41,11 @@ class LawNewsBranch extends BranchPackage {
     private CrimeManager crimeManager;
     private DeedManager deedManager;
     private ProgressionManager progressionManager;
+    private ReputeManager reputeManager;
 
     // Scratch
     private ObjectArrayList<CrimeRecordStruct> heard;
+    private ObjectArrayList<CrimeRecordStruct> posted;
 
     // Internal \\
 
@@ -49,6 +54,7 @@ class LawNewsBranch extends BranchPackage {
 
         // Scratch
         this.heard = new ObjectArrayList<>();
+        this.posted = new ObjectArrayList<>();
     }
 
     @Override
@@ -61,6 +67,7 @@ class LawNewsBranch extends BranchPackage {
         this.crimeManager = get(CrimeManager.class);
         this.deedManager = get(DeedManager.class);
         this.progressionManager = get(ProgressionManager.class);
+        this.reputeManager = get(ReputeManager.class);
     }
 
     // Charge \\
@@ -80,7 +87,7 @@ class LawNewsBranch extends BranchPackage {
                 WorldPositionUtility.resolveWorldZ(offenderEntityInstance.getWorldPositionStruct()),
                 certain ? day : day + drawMissedDays(
                         offenderEntityInstance.getConductHandle().getIdentity() ^ wrongedIdentity, day),
-                worth, certain);
+                worth, certain, reputeManager.resolveOutfit(offenderEntityInstance));
     }
 
     void report(
@@ -91,13 +98,14 @@ class LawNewsBranch extends BranchPackage {
             double worldZ,
             double day,
             float worth,
-            boolean certain) {
+            boolean certain,
+            long outfit) {
 
         WorldHandle worldHandle = offenderEntityInstance.getWorldHandle();
         ObjectArrayList<CrimeRecordStruct> records = saveManager.getCrimes(worldHandle);
         CrimeRecordStruct crimeRecordStruct = record(
                 records, offenderEntityInstance.getConductHandle().getIdentity(), wrongedIdentity, crimeID, worldX,
-                worldZ, day);
+                worldZ, day, outfit);
 
         crimeRecordStruct.addWorth(worth);
 
@@ -122,7 +130,7 @@ class LawNewsBranch extends BranchPackage {
     void miss(WorldHandle worldHandle, long wrongedIdentity, short crimeID, double worldX, double worldZ) {
         record(
                 saveManager.getCrimes(worldHandle), ProgressionSetting.IDENTITY_NONE, wrongedIdentity, crimeID, worldX,
-                worldZ, clockManager.getCalendarDay());
+                worldZ, clockManager.getCalendarDay(), LawSetting.LAW_OUTFIT_NONE);
     }
 
     private CrimeRecordStruct record(
@@ -132,19 +140,22 @@ class LawNewsBranch extends BranchPackage {
             short crimeID,
             double worldX,
             double worldZ,
-            double day) {
+            double day,
+            long outfit) {
 
         forget(records, clockManager.getCalendarDay());
 
         CrimeRecordStruct knownCrimeRecordStruct = find(records, offenderIdentity, wrongedIdentity, crimeID);
 
         if (knownCrimeRecordStruct != null && knownCrimeRecordStruct.getDay() <= Math.max(
-                day, clockManager.getCalendarDay()))
+                day, clockManager.getCalendarDay())) {
+            knownCrimeRecordStruct.see(outfit);
             return knownCrimeRecordStruct;
+        }
 
         CrimeRecordStruct crimeRecordStruct = new CrimeRecordStruct(
                 offenderIdentity, wrongedIdentity, crimeID, worldX, worldZ, day,
-                knownCrimeRecordStruct != null ? knownCrimeRecordStruct.getWorth() : 0f, false, false);
+                knownCrimeRecordStruct != null ? knownCrimeRecordStruct.getWorth() : 0f, false, false, outfit);
 
         records.remove(knownCrimeRecordStruct);
         records.add(crimeRecordStruct);
@@ -205,7 +216,9 @@ class LawNewsBranch extends BranchPackage {
         for (int i = 0; i < records.size(); i++)
             if (records.get(i).getOffenderIdentity() == crimeRecordStruct.getOffenderIdentity()
                     && records.get(i).getCrimeID() == crimeRecordStruct.getCrimeID()
-                    && resolveDistance(records.get(i), worldHandle, crimeRecordStruct.getWorldX(),
+                    && LawNewsUtility.resolveDistance(
+                            worldHandle, records.get(i).getWorldX(), records.get(i).getWorldZ(),
+                            crimeRecordStruct.getWorldX(),
                             crimeRecordStruct.getWorldZ()) <= LawSetting.LAW_PLACE_BLOCKS)
                 count++;
 
@@ -225,10 +238,54 @@ class LawNewsBranch extends BranchPackage {
 
         for (int i = 0; i < records.size(); i++)
             if (records.get(i).getOffenderIdentity() == offenderIdentity
-                    && isHeard(records.get(i), observerEntityInstance))
+                    && isHeard(records.get(i), observerEntityInstance)
+                    && isTraced(records.get(i), offenderEntityInstance, observerEntityInstance))
                 heard.add(records.get(i));
 
         return heard;
+    }
+
+    private boolean isTraced(
+            CrimeRecordStruct crimeRecordStruct,
+            EntityInstance offenderEntityInstance,
+            EntityInstance observerEntityInstance) {
+        return crimeRecordStruct.isCovered()
+                ? crimeRecordStruct.getOutfit() == reputeManager.resolveOutfit(offenderEntityInstance)
+                : reputeManager.isPlaced(offenderEntityInstance, observerEntityInstance);
+    }
+
+    ObjectArrayList<CrimeRecordStruct> hearPosted(
+            EntityInstance offenderEntityInstance,
+            WorldHandle worldHandle,
+            double worldX,
+            double worldZ,
+            boolean covered) {
+
+        ObjectArrayList<CrimeRecordStruct> records = saveManager.getCrimes(worldHandle);
+        long offenderIdentity = offenderEntityInstance.getConductHandle().getIdentity();
+
+        posted.clear();
+
+        for (int i = 0; i < records.size(); i++)
+            if (records.get(i).getOffenderIdentity() == offenderIdentity && records.get(i).isCertain()
+                    && records.get(i).isCovered() == covered
+                    && isHeardAt(records.get(i), worldHandle, worldX, worldZ))
+                posted.add(records.get(i));
+
+        return posted;
+    }
+
+    boolean isHeardOf(EntityInstance offenderEntityInstance, EntityInstance observerEntityInstance, short crimeID) {
+
+        ObjectArrayList<CrimeRecordStruct> records = saveManager.getCrimes(observerEntityInstance.getWorldHandle());
+        long offenderIdentity = offenderEntityInstance.getConductHandle().getIdentity();
+
+        for (int i = 0; i < records.size(); i++)
+            if (records.get(i).getOffenderIdentity() == offenderIdentity && records.get(i).getCrimeID() == crimeID
+                    && isHeard(records.get(i), observerEntityInstance))
+                return true;
+
+        return false;
     }
 
     boolean isMissed(long wrongedIdentity, EntityInstance observerEntityInstance) {
@@ -270,30 +327,25 @@ class LawNewsBranch extends BranchPackage {
     }
 
     private boolean isHeard(CrimeRecordStruct crimeRecordStruct, EntityInstance observerEntityInstance) {
-
-        CrimeHandle crimeHandle = crimeManager.getCrimeHandleFromCrimeID(crimeRecordStruct.getCrimeID());
-        double age = clockManager.getCalendarDay() - crimeRecordStruct.getDay();
-        double distance = resolveDistance(
+        return isHeardAt(
                 crimeRecordStruct,
                 observerEntityInstance.getWorldHandle(),
                 WorldPositionUtility.resolveWorldX(observerEntityInstance.getWorldPositionStruct()),
                 WorldPositionUtility.resolveWorldZ(observerEntityInstance.getWorldPositionStruct()));
-        double beyond = Math.max(0.0, distance - LawSetting.LAW_PLACE_BLOCKS);
-
-        return beyond < crimeHandle.getReachBlocks()
-                && age >= beyond / LawSetting.LAW_NEWS_BLOCKS_PER_DAY
-                && age <= crimeHandle.getRememberedDays() * (1.0 - beyond / crimeHandle.getReachBlocks());
     }
 
-    // Utility \\
-
-    private static double resolveDistance(
+    private boolean isHeardAt(
             CrimeRecordStruct crimeRecordStruct,
             WorldHandle worldHandle,
             double worldX,
             double worldZ) {
-        return Math.hypot(
-                WorldWrapUtility.wrappedBlockDeltaX(worldHandle, crimeRecordStruct.getWorldX(), worldX),
-                WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, crimeRecordStruct.getWorldZ(), worldZ));
+
+        CrimeHandle crimeHandle = crimeManager.getCrimeHandleFromCrimeID(crimeRecordStruct.getCrimeID());
+
+        return LawNewsUtility.resolveNews(
+                LawNewsUtility.resolveDistance(
+                        worldHandle, crimeRecordStruct.getWorldX(), crimeRecordStruct.getWorldZ(), worldX, worldZ),
+                clockManager.getCalendarDay() - crimeRecordStruct.getDay(),
+                crimeHandle.getReachBlocks(), crimeHandle.getRememberedDays()) >= 0f;
     }
 }

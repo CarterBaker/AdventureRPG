@@ -85,6 +85,7 @@ public class DialogueManager extends ManagerPackage {
         // Branches
         this.dialogueUnderstandBranch = create(DialogueUnderstandBranch.class);
         this.dialogueRespondBranch = create(DialogueRespondBranch.class);
+        create(DialogueStandingBranch.class);
         this.dialogueWordingBranch = create(DialogueWordingBranch.class);
         this.dialogueLearnBranch = create(DialogueLearnBranch.class);
         this.dialogueBeingBranch = create(DialogueBeingBranch.class);
@@ -192,6 +193,28 @@ public class DialogueManager extends ManagerPackage {
         dialogueRespondBranch.respond(dialogueExchangeInstance);
         dialogueWordingBranch.word(dialogueExchangeInstance);
         dialogueBeingBranch.write(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
+    }
+
+    public void utter(
+            DialogueExchangeInstance dialogueExchangeInstance,
+            EntityInstance listenerEntityInstance,
+            EntityInstance speakerEntityInstance,
+            short replyID,
+            CharSequence line) {
+
+        dialogueBeingBranch.read(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
+        dialogueExchangeInstance.beginTurn();
+        dialogueRespondBranch.give(dialogueExchangeInstance, replyID);
+        dialogueExchangeInstance.getDecided().copy(dialogueExchangeInstance.getProfile());
+        dialogueWordingBranch.word(dialogueExchangeInstance);
+
+        if (line != null)
+            dialogueExchangeInstance.replaceSaid(line);
+
+        dialogueVoiceBranch.recite(dialogueExchangeInstance);
+
+        if (line == null)
+            dialogueBeingBranch.write(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
     }
 
     public short drawTopic(

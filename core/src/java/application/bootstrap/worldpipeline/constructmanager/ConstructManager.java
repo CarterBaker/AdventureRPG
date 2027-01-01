@@ -85,6 +85,7 @@ public class ConstructManager extends ManagerPackage {
         this.type2TagPools = buildTagPools(constructHandles);
 
         create(ConstructDrawingBranch.class);
+        create(ConstructWalkwayBranch.class);
         create(ConstructBuildManager.class);
         create(ConstructLoader.class);
         this.constructStampBranch = create(ConstructStampBranch.class);

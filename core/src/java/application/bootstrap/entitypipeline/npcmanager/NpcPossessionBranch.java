@@ -27,6 +27,7 @@ import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
+import application.bootstrap.worldpipeline.construct.ConstructDwellingStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
@@ -155,6 +156,14 @@ class NpcPossessionBranch extends BranchPackage {
         place2Ledger.clear();
         place2Spawn.clear();
         item2Place.clear();
+    }
+
+    void forget(int place) {
+
+        NpcLedgerStruct npcLedgerStruct = place2Ledger.remove(place);
+
+        if (npcLedgerStruct != null)
+            clearStanding(npcLedgerStruct);
     }
 
     private NpcLedgerStruct resolveLedger(int place, double day) {
@@ -643,10 +652,11 @@ class NpcPossessionBranch extends BranchPackage {
             WorldSpawnStruct worldSpawnStruct) {
 
         ObjectArrayList<FurnishingSlotStruct> slots = worldSpawnStruct.getConstruct().getFurnishings();
+        ConstructDwellingStruct constructDwellingStruct = worldSpawnStruct.getDwelling();
         int count = 0;
 
         for (int i = 0; i < slots.size(); i++)
-            if (slots.get(i).getFurnishingID() == possessionHandle.getFurnishingID())
+            if (isTableSlot(slots.get(i), possessionHandle.getFurnishingID(), constructDwellingStruct))
                 count++;
 
         if (count == 0)
@@ -660,7 +670,7 @@ class NpcPossessionBranch extends BranchPackage {
         for (int tried = 0; tried < count; tried++) {
 
             FurnishingSlotStruct furnishingSlotStruct = findTableSlot(slots, possessionHandle.getFurnishingID(),
-                    (first + tried) % count);
+                    constructDwellingStruct, (first + tried) % count);
 
             if (worldItemSpaceSystem.fitsAt(
                     worldHandle,
@@ -684,13 +694,22 @@ class NpcPossessionBranch extends BranchPackage {
     private static FurnishingSlotStruct findTableSlot(
             ObjectArrayList<FurnishingSlotStruct> slots,
             short furnishingID,
+            ConstructDwellingStruct constructDwellingStruct,
             int nth) {
 
         for (int i = 0; i < slots.size(); i++)
-            if (slots.get(i).getFurnishingID() == furnishingID && nth-- == 0)
+            if (isTableSlot(slots.get(i), furnishingID, constructDwellingStruct) && nth-- == 0)
                 return slots.get(i);
 
         return null;
+    }
+
+    private static boolean isTableSlot(
+            FurnishingSlotStruct furnishingSlotStruct,
+            short furnishingID,
+            ConstructDwellingStruct constructDwellingStruct) {
+        return furnishingSlotStruct.getFurnishingID() == furnishingID
+                && constructDwellingStruct.holds(furnishingSlotStruct);
     }
 
     private boolean findFloor(
@@ -702,7 +721,10 @@ class NpcPossessionBranch extends BranchPackage {
             WorldSpawnStruct worldSpawnStruct) {
 
         ConstructHandle constructHandle = worldSpawnStruct.getConstruct();
-        int count = constructHandle.getFloorCellCount();
+        ConstructDwellingStruct constructDwellingStruct = worldSpawnStruct.getDwelling();
+        boolean trodden = itemDefinitionHandle.getShape().getSizeY() <= WorldSetting.CONSTRUCT_FLOOR_TREAD_SUB_VOXELS;
+        int count = trodden ? constructDwellingStruct.getFloorCellCount()
+                : constructDwellingStruct.getSpareFloorCellCount();
 
         if (count == 0)
             return false;
@@ -718,11 +740,12 @@ class NpcPossessionBranch extends BranchPackage {
 
         for (int tried = 0; tried < Math.min(count, EntitySetting.NPC_POSSESSION_FLOOR_TRIES); tried++) {
 
-            int cell = (first + tried) % count;
+            int cell = constructDwellingStruct.getFirstFloorCell() + (first + tried) % count;
             int cellX = constructHandle.getFloorCellX(cell);
             int cellZ = constructHandle.getFloorCellZ(cell);
 
-            if (worldItemSpaceSystem.fitsAt(
+            if ((trodden || leavesWay(constructHandle, constructDwellingStruct, itemDefinitionHandle, orientation,
+                    turns, cellX, constructHandle.getFloorCellY(cell), cellZ)) && worldItemSpaceSystem.fitsAt(
                     worldHandle,
                     frameChunk,
                     itemDefinitionHandle,
@@ -737,6 +760,42 @@ class NpcPossessionBranch extends BranchPackage {
         }
 
         return false;
+    }
+
+    private boolean leavesWay(
+            ConstructHandle constructHandle,
+            ConstructDwellingStruct constructDwellingStruct,
+            ItemDefinitionHandle itemDefinitionHandle,
+            int orientation,
+            int turns,
+            int cellX,
+            int cellY,
+            int cellZ) {
+
+        int firstX = toShapeBlock(itemDefinitionHandle, orientation, EngineSetting.AXIS_X, false);
+        int lastX = toShapeBlock(itemDefinitionHandle, orientation, EngineSetting.AXIS_X, true);
+        int firstZ = toShapeBlock(itemDefinitionHandle, orientation, EngineSetting.AXIS_Z, false);
+        int lastZ = toShapeBlock(itemDefinitionHandle, orientation, EngineSetting.AXIS_Z, true);
+
+        for (int x = firstX; x <= lastX; x++)
+            for (int z = firstZ; z <= lastZ; z++) {
+
+                int floorCell = constructHandle.findFloorCell(
+                        cellX + ConstructPlacementUtility.rotateX(x, z, -turns), cellY,
+                        cellZ + ConstructPlacementUtility.rotateZ(x, z, -turns));
+
+                if (floorCell != EngineSetting.INDEX_NOT_FOUND && !constructDwellingStruct.isSpare(floorCell))
+                    return false;
+            }
+
+        return true;
+    }
+
+    private int toShapeBlock(ItemDefinitionHandle itemDefinitionHandle, int orientation, int axis, boolean far) {
+        return Math.floorDiv(
+                far ? itemRotationBufferSystem.getShapeMax(itemDefinitionHandle.getShape(), orientation, axis)
+                        : itemRotationBufferSystem.getShapeMin(itemDefinitionHandle.getShape(), orientation, axis),
+                EngineSetting.SUB_VOXEL_RESOLUTION);
     }
 
     private void takeDown(NpcLedgerStruct npcLedgerStruct, int entry) {

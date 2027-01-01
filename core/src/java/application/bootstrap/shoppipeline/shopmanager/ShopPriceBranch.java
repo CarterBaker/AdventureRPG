@@ -6,6 +6,8 @@ import application.bootstrap.itempipeline.container.ContainerSlotStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemcategorymanager.ItemCategoryManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.kingdompipeline.kingdom.ProvinceLifeStruct;
+import application.bootstrap.kingdompipeline.kingdommanager.KingdomManager;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.progressionpipeline.tiermanager.TierManager;
@@ -25,13 +27,15 @@ class ShopPriceBranch extends BranchPackage {
      * What things are worth, for ShopManager. An item's worth is its definition's value for every one in its stack,
      * gear worth more by its tier and level and less as it wears, and a container worth what it holds besides. A shop
      * asks its mark-up over that and gives its share of it, both moved by how short its settlement is of that kind of
-     * thing just now — a need that drifts smoothly from season to season, drawn for each settlement and category — and
-     * by what its keeper thinks of the customer and how practiced the customer is in commerce. A price rounds up and
-     * is never nothing; an offer rounds down.
+     * thing just now — a need that drifts smoothly from season to season, drawn for each settlement and category — by
+     * what people there live by, which makes some things cheap and others dear, and by what its keeper thinks of the
+     * customer and how practiced the customer is in commerce. Taxes, and hard times in the province, put prices up and
+     * offers down. A price rounds up and is never nothing; an offer rounds down.
      */
 
     // Internal
     private ClockManager clockManager;
+    private KingdomManager kingdomManager;
     private ItemCategoryManager itemCategoryManager;
     private TierManager tierManager;
     private TradeManager tradeManager;
@@ -48,6 +52,7 @@ class ShopPriceBranch extends BranchPackage {
 
         // Internal
         this.clockManager = get(ClockManager.class);
+        this.kingdomManager = get(KingdomManager.class);
         this.itemCategoryManager = get(ItemCategoryManager.class);
         this.tierManager = get(TierManager.class);
         this.tradeManager = get(TradeManager.class);
@@ -93,13 +98,27 @@ class ShopPriceBranch extends BranchPackage {
     float resolvePrice(ShopInstance shopInstance, ItemInstance itemInstance, EntityInstance customerEntityInstance) {
         return resolveWorth(itemInstance) * shopInstance.getShopHandle().getMarkUp()
                 * resolveNeed(shopInstance, itemInstance.getItemDefinitionHandle())
+                * resolveLivingScale(shopInstance, itemInstance, 1f)
                 * (1f - resolveFavor(shopInstance, customerEntityInstance));
     }
 
     float resolveOffer(ShopInstance shopInstance, ItemInstance itemInstance, EntityInstance customerEntityInstance) {
         return resolveWorth(itemInstance) * shopInstance.getShopHandle().getBuyShare()
                 * resolveNeed(shopInstance, itemInstance.getItemDefinitionHandle())
+                * resolveLivingScale(shopInstance, itemInstance, -1f)
                 * (1f + resolveFavor(shopInstance, customerEntityInstance));
+    }
+
+    private float resolveLivingScale(ShopInstance shopInstance, ItemInstance itemInstance, float side) {
+
+        ProvinceLifeStruct provinceLifeStruct = kingdomManager.findLife(
+                shopInstance.getWorldHandle(), shopInstance.getProvinceID());
+
+        return provinceLifeStruct.getEconomy().resolvePriceScale(
+                itemInstance.getItemDefinitionHandle().getItemCategoryID())
+                * (1f + side * provinceLifeStruct.getTax())
+                * (1f + side * (ShopSetting.SHOP_PROSPERITY_MEAN - provinceLifeStruct.getProsperity())
+                        * ShopSetting.SHOP_PROSPERITY_PRICE_SHARE);
     }
 
     private float resolveFavor(ShopInstance shopInstance, EntityInstance customerEntityInstance) {

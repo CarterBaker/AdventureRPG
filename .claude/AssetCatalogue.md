@@ -1260,8 +1260,32 @@ One line per session that changed this file: the date, what was added or removed
   (`naming`). Added the reply `tell_town` to `replies/Replies.arpg` (people say what town it is), answering in
   `intents/Intents.arpg`, with the matter `town` in the schemas `Phrases`, `QuickReplies`, `Replies`, `Topics` and
   `Words`. The 36 sea biomes painted on TerraArcana (`biomes/`) go by their own names again (`place_naming` taken out).
+- 2027-01-01: How people live. Added `governments/Governments`, `economies/Economies`, `socialclasses/SocialClasses` and
+  their schemas, the names of lands under other governments (`namings/kingdoms/` `Clans`, `Commonwealth`, `League`,
+  `See`), the rulers `npcs/` `Chancellor`, `MerchantPrince`, `HighPriest`, `Chief`, `Governor`, `Prior`, `Headman` and
+  `Mayor`, and the gear `PoorOutfit`, `ComfortableOutfit`, `RichOutfit`, `MerchantPrinceOutfit`, `HighPriestOutfit` and
+  `ChiefOutfit`; rewrote `npcs/` `King` (`crowned`), `Villager`, `Shopkeeper`, `Blacksmith` and `Peddler` (dressed by
+  class), `professions/Professions` (classes, the rulers), the talk data `Intents`, `Replies`, `Phrases` and
+  `QuickReplies` (times, livings, taxes, governments, callings) and the schemas `Npcs`, `Phrases`, `Professions`,
+  `QuickReplies`, `Replies`, `Topics` and `Words`.
+- 2027-01-01: Situations between people and the player. Added the 91 situations under `encounters/` and the guises `King`,
+  `Noble` and `Guard` under `guises/`, with their schemas; the crown, mummer's crown, wool hood and cloth mask
+  (`mesh/worn/clothing/`, `mesh/items/clothing/`); the wanted poster (`mesh/items/furniture/WantedPoster`, its parts in
+  `mesh/items/parts/posters/`, `itempatterns/WantedPoster`, the eleven `Poster*` textures of `textures/items/parts/` with
+  their baked files), `furnishings/street/Notice` and the gear `FalseKingOutfit` and `FalseNobleOutfit`. Rewrote
+  `bodyslots/BodySlots`, `fits/Fits` and `races/Human` (a slot over the face), `items/` `Clothing`, `Armor` and `Misc`, the
+  gear `RoyalOutfit`, `SmugglerOutfit` and `VillagerOutfit`, the shops `Outfitter`, `Peddler` and `Fence`,
+  `crimes/Crimes` (impersonation, usurpation), `deeds/Deeds` (`renown`, three deeds), `quickreplies/QuickReplies` (the
+  speaker's own name), the schemas `Items`, `Deeds` and `ItemPatterns`, and the taverns, shops, smithies, watchtowers,
+  gatehouse and keep that have a poster nailed up.
+- 2027-01-01: Big cities. New layouts `City` and `GridCity`, and the apartment buildings `Tenement`, `GreatTenement` and
+  `TallHouse` in `constructs/shared/` and `constructs/desert/`; `layouts/Town` is a seat of the first rank; the four
+  files of `architectures/` build cities, and 17 island biomes under `biomes/isles/` name a style to build in; the
+  schemas `Constructs` (`dwellings`) and `Layouts` (`from_blocks`, `to_blocks`, `straight`).
+- 2027-01-01: Sea names. Removed `namings/places/sea/` `Bay`, `Calm`, `Firth`, `Floe`, `Sea`, `Strait` and `Trench`, which
+  nothing used once the painted seas kept their own names.
 
-## Textures and Sprites (3081 files)
+## Textures and Sprites (3092 files)
 
 One line per image set: the name before the last underscore, then the suffixes present (`AbyssalOoze: a, ao, h, n, spec`
 is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bare name, such as `TerraArcana.png`.
@@ -1763,6 +1787,17 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `LeatherRed`: A, m, rough
 - `LeatherTan`: A, m, rough
 - `OakHaft`: A, m, rough
+- `PosterCloth`: A
+- `PosterHairBrown`: A
+- `PosterHairDark`: A
+- `PosterHairFair`: A
+- `PosterMan`: A
+- `PosterNotice`: A
+- `PosterRewardFair`: A
+- `PosterRewardGreat`: A
+- `PosterRewardSmall`: A
+- `PosterSheet`: A
+- `PosterWoman`: A
 - `Runesteel`: A, e, m, rough
 - `Silver`: A, m, rough
 - `Starsteel`: A, e, m, rough
@@ -3085,7 +3120,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (5959 files)
+## Data Files (6143 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -3782,8 +3817,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/constructs/desert/`
 
-`Chapel.arpg`, `CourtyardHouse.arpg`, `Farm.arpg`, `House.arpg`, `Overpass.arpg`, `Shop.arpg`, `Smithy.arpg`,
-`Tavern.arpg`, `Watchtower.arpg`, `Well.arpg`, `Windmill.arpg`
+`Chapel.arpg`, `CourtyardHouse.arpg`, `Farm.arpg`, `GreatTenement.arpg`, `House.arpg`, `Overpass.arpg`, `Shop.arpg`,
+`Smithy.arpg`, `TallHouse.arpg`, `Tavern.arpg`, `Tenement.arpg`, `Watchtower.arpg`, `Well.arpg`, `Windmill.arpg`
 
 ### `assets/constructs/fachwerk/`
 
@@ -3795,7 +3830,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/constructs/shared/`
 
-`Castle.arpg`, `Gatehouse.arpg`, `Keep.arpg`, `WallTower.arpg`
+`Castle.arpg`, `Gatehouse.arpg`, `GreatTenement.arpg`, `Keep.arpg`, `TallHouse.arpg`, `Tenement.arpg`, `WallTower.arpg`
 
 ### `assets/constructs/tudor/`
 
@@ -3867,6 +3902,48 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Deeds.arpg`
 
+### `assets/economies/`
+
+`Economies.arpg`
+
+### `assets/encounters/fame/`
+
+`Admirer.arpg`, `AskName.arpg`, `BadName.arpg`, `Challenger.arpg`, `Doubter.arpg`, `FalseNameHeard.arpg`,
+`GuardAsksName.arpg`, `KnelTo.arpg`, `KnownKing.arpg`, `MistakenFor.arpg`, `OnTheHouse.arpg`, `StepAside.arpg`
+
+### `assets/encounters/guise/`
+
+`ChildSeesMask.arpg`, `FalseGuard.arpg`, `FalseKing.arpg`, `FalseKingCaught.arpg`, `FalseNoble.arpg`, `FoundOut.arpg`,
+`FoundOutKing.arpg`, `GuardDoubtsKing.arpg`, `GuardDoubtsNoble.arpg`, `GuardSeesThrough.arpg`, `HelpGuard.arpg`,
+`KneelToFalse.arpg`, `MaskedCustomer.arpg`, `NobleAsked.arpg`, `RealOneTells.arpg`, `RulerSeesThrough.arpg`,
+`ShowYourFace.arpg`, `WhoSworeYou.arpg`
+
+### `assets/encounters/heart/`
+
+`ChildHero.arpg`, `ChildQuestion.arpg`, `Confession.arpg`, `GiftBack.arpg`, `GiftSmall.arpg`, `Grief.arpg`,
+`Grudge.arpg`, `Jealous.arpg`, `Lonely.arpg`, `Married.arpg`, `Matchmaker.arpg`, `Quarrel.arpg`, `Revenge.arpg`
+
+### `assets/encounters/odd/`
+
+`BetOnYou.arpg`, `EndIsNear.arpg`, `Haunted.arpg`, `OneWhoKnows.arpg`, `SaysNothing.arpg`, `Twins.arpg`, `Whistler.arpg`
+
+### `assets/encounters/rank/`
+
+`BribeGuard.arpg`, `Claimant.arpg`, `FlattererKing.arpg`, `FlattererLord.arpg`, `PaidWatch.arpg`, `PetitionBaron.arpg`,
+`PetitionKing.arpg`, `PetitionKnight.arpg`, `PetitionLord.arpg`, `Recruiter.arpg`, `SmugglersOffer.arpg`
+
+### `assets/encounters/road/`
+
+`Beggar.arpg`, `CollectorBall.arpg`, `CollectorClover.arpg`, `CollectorHorse.arpg`, `CollectorKey.arpg`, `Dare.arpg`,
+`Drunk.arpg`, `DrunkFight.arpg`, `FalseBeggar.arpg`, `LateWalker.arpg`, `LateWalkerSmallHours.arpg`,
+`OutOfTheRain.arpg`, `Pickpocket.arpg`, `Preacher.arpg`, `PutItAway.arpg`, `Robber.arpg`, `TooCold.arpg`,
+`WatchedStealing.arpg`, `Wonders.arpg`, `Wounded.arpg`
+
+### `assets/encounters/wanted/`
+
+`BountyHunter.arpg`, `Friend.arpg`, `GiveUp.arpg`, `KnowsFace.arpg`, `OutlawMet.arpg`, `OutlawPride.arpg`,
+`PayBounty.arpg`, `PriceOfSilence.arpg`, `WarnOfOutlaw.arpg`, `WorkItOff.arpg`
+
 ### `assets/entities/`
 
 `HumanoidEntity.arpg`
@@ -3935,6 +4012,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Anvil.arpg`, `Forge.arpg`, `Grindstone.arpg`, `Trough.arpg`
 
+### `assets/furnishings/street/`
+
+`Notice.arpg`
+
 ### `assets/furnishings/tavern/`
 
 `Bench.arpg`, `Casks.arpg`, `LongTable.arpg`
@@ -3942,6 +4023,14 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/genders/`
 
 `Genders.arpg`
+
+### `assets/governments/`
+
+`Governments.arpg`
+
+### `assets/guises/`
+
+`Guard.arpg`, `King.arpg`, `Noble.arpg`
 
 ### `assets/heraldries/`
 
@@ -3972,7 +4061,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/itempatterns/`
 
 `Banner.arpg`, `BattleAxe.arpg`, `CoatOfPlates.arpg`, `Dagger.arpg`, `Hatchet.arpg`, `LiveryCloak.arpg`, `Pickaxe.arpg`,
-`Shield.arpg`, `Shovel.arpg`, `Staff.arpg`, `Sword.arpg`
+`Shield.arpg`, `Shovel.arpg`, `Staff.arpg`, `Sword.arpg`, `WantedPoster.arpg`
 
 ### `assets/items/armor/`
 
@@ -4049,7 +4138,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/layouts/`
 
-`CanyonTrial.arpg`, `Crypt.arpg`, `Hamlet.arpg`, `Ringed.arpg`, `Roadside.arpg`, `Town.arpg`, `Village.arpg`, `Waterside.arpg`
+`CanyonTrial.arpg`, `City.arpg`, `Crypt.arpg`, `GridCity.arpg`, `Hamlet.arpg`, `Ringed.arpg`, `Roadside.arpg`, `Town.arpg`, `Village.arpg`, `Waterside.arpg`
 
 ### `assets/lessons/`
 
@@ -4071,8 +4160,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/loottables/gear/`
 
-`CaptainOutfit.arpg`, `GuardArms.arpg`, `GuardOutfit.arpg`, `GuardShield.arpg`, `MinerOutfit.arpg`, `NobleOutfit.arpg`,
-`PriestOutfit.arpg`, `RoyalOutfit.arpg`, `SmugglerOutfit.arpg`, `StartingOutfit.arpg`, `VillagerOutfit.arpg`
+`CaptainOutfit.arpg`, `ChiefOutfit.arpg`, `ComfortableOutfit.arpg`, `FalseKingOutfit.arpg`, `FalseNobleOutfit.arpg`,
+`GuardArms.arpg`, `GuardOutfit.arpg`, `GuardShield.arpg`, `HighPriestOutfit.arpg`, `MerchantPrinceOutfit.arpg`,
+`MinerOutfit.arpg`, `NobleOutfit.arpg`, `PoorOutfit.arpg`, `PriestOutfit.arpg`, `RichOutfit.arpg`, `RoyalOutfit.arpg`,
+`SmugglerOutfit.arpg`, `StartingOutfit.arpg`, `VillagerOutfit.arpg`
 
 ### `assets/loottables/npcs/`
 
@@ -4234,8 +4325,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/mesh/items/clothing/`
 
-`CrimsonCloak.arpg`, `LinenCoif.arpg`, `LinenHeadband.arpg`, `LinenPants.arpg`, `LinenShirt.arpg`, `SpaceHelmet.arpg`,
-`SpaceSuit.arpg`, `StrawHat.arpg`
+`ClothMask.arpg`, `CrimsonCloak.arpg`, `Crown.arpg`, `LinenCoif.arpg`, `LinenHeadband.arpg`, `LinenPants.arpg`,
+`LinenShirt.arpg`, `MummersCrown.arpg`, `SpaceHelmet.arpg`, `SpaceSuit.arpg`, `StrawHat.arpg`, `WoolHood.arpg`
 
 ### `assets/mesh/items/consumables/`
 
@@ -4266,7 +4357,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `DraftingTable.arpg`, `Dresser.arpg`, `Easel.arpg`, `Footstool.arpg`, `GalleyStove.arpg`, `GreatTable.arpg`,
 `Lantern.arpg`, `LongTable.arpg`, `MetalTable.arpg`, `MouldedChair.arpg`, `Nightstand.arpg`, `OakChair.arpg`,
 `OakDoor.arpg`, `OakDoorOpen.arpg`, `PanelLamp.arpg`, `Pew.arpg`, `RoundTable.arpg`, `Rug.arpg`, `ShopShelf.arpg`,
-`SideTable.arpg`, `Sideboard.arpg`, `SingleBed.arpg`, `Stool.arpg`, `Wardrobe.arpg`, `WritingDesk.arpg`
+`Sideboard.arpg`, `SideTable.arpg`, `SingleBed.arpg`, `Stool.arpg`, `WantedPoster.arpg`, `Wardrobe.arpg`,
+`WritingDesk.arpg`
 
 ### `assets/mesh/items/household/`
 
@@ -4332,6 +4424,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `BoundMinerHaft.arpg`, `CrescentPick.arpg`, `MattockHead.arpg`, `MinerHaft.arpg`, `MinerHead.arpg`, `QuarryHead.arpg`,
 `WrappedMinerHaft.arpg`
+
+### `assets/mesh/items/parts/posters/`
+
+`BareNails.arpg`, `CoveredNails.arpg`, `ManPortrait.arpg`, `NoticePortrait.arpg`, `PosterSheet.arpg`,
+`WomanPortrait.arpg`
 
 ### `assets/mesh/items/parts/shields/`
 
@@ -4429,8 +4526,9 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/mesh/worn/clothing/`
 
-`.arpg`, `CrimsonCloak`, `Female`, `LinenCoif`, `LinenHeadband`, `LinenPants`, `LinenShirt`, `Male`, `SpaceHelmet.arpg`,
-`SpaceSuitFemale.arpg`, `SpaceSuitMale.arpg`, `StrawHat`
+`.arpg`, `ClothMask.arpg`, `CrimsonCloak`, `Crown.arpg`, `Female`, `LinenCoif`, `LinenHeadband`, `LinenPants`,
+`LinenShirt`, `Male`, `MummersCrown.arpg`, `SpaceHelmet.arpg`, `SpaceSuitFemale.arpg`, `SpaceSuitMale.arpg`, `StrawHat`,
+`WoolHood.arpg`
 
 ### `assets/moods/`
 
@@ -4438,7 +4536,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/namings/kingdoms/`
 
-`Kingdom.arpg`
+`Clans.arpg`, `Commonwealth.arpg`, `Kingdom.arpg`, `League.arpg`, `See.arpg`
 
 ### `assets/namings/places/desert/`
 
@@ -4474,8 +4572,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/namings/places/sea/`
 
-`Abyss.arpg`, `Bay.arpg`, `Calm.arpg`, `Firth.arpg`, `Floe.arpg`, `Iceberg.arpg`, `Kelp.arpg`, `Pit.arpg`, `Reef.arpg`,
-`Rift.arpg`, `Sea.arpg`, `Seamount.arpg`, `Shoal.arpg`, `Strait.arpg`, `Trench.arpg`, `Vent.arpg`, `Wreck.arpg`
+`Abyss.arpg`, `Iceberg.arpg`, `Kelp.arpg`, `Pit.arpg`, `Reef.arpg`, `Rift.arpg`, `Seamount.arpg`, `Shoal.arpg`,
+`Vent.arpg`, `Wreck.arpg`
 
 ### `assets/namings/places/space/`
 
@@ -4514,8 +4612,9 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/npcs/`
 
-`Adventurer.arpg`, `Bandit.arpg`, `Blacksmith.arpg`, `Captain.arpg`, `Guard.arpg`, `King.arpg`, `Lord.arpg`,
-`Miner.arpg`, `Peddler.arpg`, `Priest.arpg`, `Shopkeeper.arpg`, `Smuggler.arpg`, `Villager.arpg`
+`Adventurer.arpg`, `Bandit.arpg`, `Blacksmith.arpg`, `Captain.arpg`, `Chancellor.arpg`, `Chief.arpg`, `Governor.arpg`,
+`Guard.arpg`, `Headman.arpg`, `HighPriest.arpg`, `King.arpg`, `Lord.arpg`, `Mayor.arpg`, `MerchantPrince.arpg`,
+`Miner.arpg`, `Peddler.arpg`, `Priest.arpg`, `Prior.arpg`, `Shopkeeper.arpg`, `Smuggler.arpg`, `Villager.arpg`
 
 ### `assets/particles/`
 
@@ -4697,21 +4796,22 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/schemas/`
 
-`Activities.arpg`, `AnimationTrees.arpg`, `Animations.arpg`, `Architectures.arpg`, `Aspects.arpg`, `Atoms.arpg`,
+`Activities.arpg`, `Animations.arpg`, `AnimationTrees.arpg`, `Architectures.arpg`, `Aspects.arpg`, `Atoms.arpg`,
 `Attributes.arpg`, `AwayLives.arpg`, `Behaviors.arpg`, `Biomes.arpg`, `Blocks.arpg`, `BodySlots.arpg`,
 `BoneControls.arpg`, `Brushes.arpg`, `BuildMaterials.arpg`, `Calendars.arpg`, `CaveBiomes.arpg`, `Clouds.arpg`,
-`ConstructStages.arpg`, `Constructs.arpg`, `Contents.arpg`, `Coverings.arpg`, `Crimes.arpg`, `DamageTypes.arpg`,
-`Deeds.arpg`, `Entities.arpg`, `FBOs.arpg`, `Features.arpg`, `Fits.arpg`, `Furnishings.arpg`, `Genders.arpg`,
-`Heraldries.arpg`, `Histories.arpg`, `Instruments.arpg`, `Intents.arpg`, `ItemCategories.arpg`, `ItemPatterns.arpg`,
-`Items.arpg`, `Landmarks.arpg`, `Layouts.arpg`, `Livings.arpg`, `LootTables.arpg`, `Lores.arpg`, `Materials.arpg`,
-`Moods.arpg`, `Namings.arpg`, `Needs.arpg`, `NoteSets.arpg`, `Npcs.arpg`, `Particles.arpg`, `Passes.arpg`,
-`PhotoFilters.arpg`, `Phrases.arpg`, `Planets.arpg`, `Possessions.arpg`, `Professions.arpg`, `QuickReplies.arpg`,
-`Races.arpg`, `Ranks.arpg`, `Recipes.arpg`, `Relations.arpg`, `Replies.arpg`, `Rigs.arpg`, `Scenarios.arpg`,
-`Schedules.arpg`, `Seasons.arpg`, `Shaders.arpg`, `ShipStyles.arpg`, `Shipyards.arpg`, `Shops.arpg`, `Shortcuts.arpg`,
-`Skills.arpg`, `Snows.arpg`, `Songs.arpg`, `SoundCues.arpg`, `Sounds.arpg`, `Species.arpg`, `Sprites.arpg`,
-`Stamps.arpg`, `Stats.arpg`, `Substances.arpg`, `Talks.arpg`, `TextureAliases.arpg`, `Threads.arpg`, `Tiers.arpg`,
-`Tools.arpg`, `Topics.arpg`, `Trades.arpg`, `Traits.arpg`, `Transitions.arpg`, `Trees.arpg`, `Trips.arpg`, `UBOs.arpg`,
-`Universes.arpg`, `Vehicles.arpg`, `Verdicts.arpg`, `Weapons.arpg`, `Weathers.arpg`, `Words.arpg`, `Works.arpg`
+`Constructs.arpg`, `ConstructStages.arpg`, `Contents.arpg`, `Coverings.arpg`, `Crimes.arpg`, `DamageTypes.arpg`,
+`Deeds.arpg`, `Economies.arpg`, `Encounters.arpg`, `Entities.arpg`, `FBOs.arpg`, `Features.arpg`, `Fits.arpg`,
+`Furnishings.arpg`, `Genders.arpg`, `Governments.arpg`, `Guises.arpg`, `Heraldries.arpg`, `Histories.arpg`,
+`Instruments.arpg`, `Intents.arpg`, `ItemCategories.arpg`, `ItemPatterns.arpg`, `Items.arpg`, `Landmarks.arpg`,
+`Layouts.arpg`, `Livings.arpg`, `LootTables.arpg`, `Lores.arpg`, `Materials.arpg`, `Moods.arpg`, `Namings.arpg`,
+`Needs.arpg`, `NoteSets.arpg`, `Npcs.arpg`, `Particles.arpg`, `Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`,
+`Planets.arpg`, `Possessions.arpg`, `Professions.arpg`, `QuickReplies.arpg`, `Races.arpg`, `Ranks.arpg`, `Recipes.arpg`,
+`Relations.arpg`, `Replies.arpg`, `Rigs.arpg`, `Scenarios.arpg`, `Schedules.arpg`, `Seasons.arpg`, `Shaders.arpg`,
+`ShipStyles.arpg`, `Shipyards.arpg`, `Shops.arpg`, `Shortcuts.arpg`, `Skills.arpg`, `Snows.arpg`, `SocialClasses.arpg`,
+`Songs.arpg`, `SoundCues.arpg`, `Sounds.arpg`, `Species.arpg`, `Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`,
+`Substances.arpg`, `Talks.arpg`, `TextureAliases.arpg`, `Threads.arpg`, `Tiers.arpg`, `Tools.arpg`, `Topics.arpg`,
+`Trades.arpg`, `Traits.arpg`, `Transitions.arpg`, `Trees.arpg`, `Trips.arpg`, `UBOs.arpg`, `Universes.arpg`,
+`Vehicles.arpg`, `Verdicts.arpg`, `Weapons.arpg`, `Weathers.arpg`, `Words.arpg`, `Works.arpg`
 
 ### `assets/seasons/`
 
@@ -4942,6 +5042,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/snows/`
 
 `DryIceSnow.arpg`, `NitrogenSnow.arpg`, `WaterSnow.arpg`
+
+### `assets/socialclasses/`
+
+`SocialClasses.arpg`
 
 ### `assets/songs/Test/`
 

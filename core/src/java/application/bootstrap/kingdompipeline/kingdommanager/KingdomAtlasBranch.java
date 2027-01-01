@@ -3,9 +3,11 @@ package application.bootstrap.kingdompipeline.kingdommanager;
 import java.util.Arrays;
 
 import application.bootstrap.kingdompipeline.KingdomSetting;
+import application.bootstrap.kingdompipeline.economy.LandMeasure;
 import application.bootstrap.kingdompipeline.kingdom.KingdomAtlasStruct;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
+import application.bootstrap.worldpipeline.biome.BiomeTreeStruct;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.place.PlaceHeartStruct;
 import application.bootstrap.worldpipeline.placemanager.PlaceManager;
@@ -30,12 +32,13 @@ class KingdomAtlasBranch extends BranchPackage {
     /*
      * Any thread — reads off a globe's painted map, once, all that kingdoms are fought over. Every province is worth
      * what its heart's biome lets people live on, how level the ground about it is and how much of it is land, strayed
-     * by the world's seed, so a good island is worth having and a bare rock is not. A province of the sea is out of
-     * every seat's reach. The globe is laid with a coarse net, and the province worth most in each of its cells is a
-     * seat a kingdom can rise from, so there is one wherever people build and none on a dead world. The way from a seat
-     * to a province is measured straight across the ball in steps, and the sea and rough ground along it cost a claim
-     * more than an open plain; a seat too far to matter is left out. The atlas is kept until the map, a biome or the
-     * world changes. The first thread that needs one makes it while the others wait.
+     * by the world's seed, so a good island is worth having and a bare rock is not. The same look measures what people
+     * there could live by. A province of the sea is out of every seat's reach. The globe is laid with a coarse net, and
+     * the province worth most in each of its cells is a seat a kingdom can rise from, so there is one wherever people
+     * build and none on a dead world. The way from a seat to a province is measured straight across the ball in steps,
+     * and the sea and rough ground along it cost a claim more than an open plain; a seat too far to matter is left out.
+     * The atlas is kept until the map, a biome or the world changes. The first thread that needs one makes it while the
+     * others wait.
      */
 
     // Internal
@@ -113,6 +116,7 @@ class KingdomAtlasBranch extends BranchPackage {
         int provinceCount = provincesPerRow * provincesPerFace;
         Vector3Double[] hearts = new Vector3Double[provinceCount];
         float[] worths = new float[provinceCount];
+        float[] measures = new float[provinceCount * LandMeasure.VALUES.length];
         boolean[] seas = new boolean[provinceCount];
         boolean[] builts = new boolean[provinceCount];
         int[] provinceSeats = new int[provinceCount];
@@ -121,7 +125,7 @@ class KingdomAtlasBranch extends BranchPackage {
         ShortArrayList waySeats = new ShortArrayList();
         FloatArrayList wayCosts = new FloatArrayList();
 
-        weighProvinces(worldHandle, provincesPerRow, hearts, worths, seas, builts);
+        weighProvinces(worldHandle, provincesPerRow, hearts, worths, measures, seas, builts);
         pickSeats(worldHandle, provincesPerFace, provincesPerRow, worths, builts, seatProvinces);
         Arrays.fill(provinceSeats, KingdomSetting.KINGDOM_SEAT_NONE);
 
@@ -137,8 +141,8 @@ class KingdomAtlasBranch extends BranchPackage {
         }
 
         return new KingdomAtlasStruct(
-                worldHandle, revision, provincesPerFace, provincesPerRow, worths, seatProvinces.toIntArray(),
-                provinceSeats, wayStarts, waySeats.toShortArray(), wayCosts.toFloatArray());
+                worldHandle, revision, provincesPerFace, provincesPerRow, worths, measures,
+                seatProvinces.toIntArray(), provinceSeats, wayStarts, waySeats.toShortArray(), wayCosts.toFloatArray());
     }
 
     // Worth \\
@@ -148,6 +152,7 @@ class KingdomAtlasBranch extends BranchPackage {
             int provincesPerRow,
             Vector3Double[] hearts,
             float[] worths,
+            float[] measures,
             boolean[] seas,
             boolean[] builts) {
 
@@ -164,21 +169,30 @@ class KingdomAtlasBranch extends BranchPackage {
             hearts[province] = new Vector3Double(placeHeartStruct.getDirection());
             seas[province] = placeHeartStruct.getBiome().hasOceanWater();
             builts[province] = !placeHeartStruct.getBiome().getArchitectureNames().isEmpty();
-            worths[province] = weighGround(worldHandle, placeHeartStruct, globeTexelStruct)
+
+            if (seas[province])
+                continue;
+
+            int first = province * LandMeasure.VALUES.length;
+            float levelness = measureLevelness(worldHandle, placeHeartStruct, globeTexelStruct);
+            float land = measureLand(worldHandle, placeHeartStruct, globeTexelStruct);
+
+            worths[province] = placeHeartStruct.getBiome().getHabitability() * levelness
+                    * Math.min(1f, land / KingdomSetting.KINGDOM_LAND_SHARE_FULL)
                     * Math.max(KingdomSetting.KINGDOM_WORTH_FLOOR,
                             BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(seed, cellX, cellZ)));
+            measures[first + LandMeasure.FERTILE.ordinal()] = placeHeartStruct.getBiome().getHabitability();
+            measures[first + LandMeasure.ROUGH.ordinal()] = 1f - levelness;
+            measures[first + LandMeasure.WOODED.ordinal()] = measureWoods(placeHeartStruct.getBiome());
+            measures[first + LandMeasure.COASTAL.ordinal()] = 1f - land;
+            measures[first + LandMeasure.COVETED.ordinal()] = worths[province];
         }
     }
 
-    private float weighGround(
+    private float measureLevelness(
             WorldHandle worldHandle,
             PlaceHeartStruct placeHeartStruct,
             GlobeTexelStruct globeTexelStruct) {
-
-        BiomeHandle biomeHandle = placeHeartStruct.getBiome();
-
-        if (biomeHandle.hasOceanWater())
-            return 0f;
 
         Pixmap heightLayer = worldHandle.getHeightLayer();
         int faceTexels = heightLayer.getHeight();
@@ -200,8 +214,29 @@ class KingdomAtlasBranch extends BranchPackage {
                 highest = Math.max(highest, level);
             }
 
-        return biomeHandle.getHabitability() * measureLand(worldHandle, placeHeartStruct, globeTexelStruct)
-                * KingdomSetting.KINGDOM_ROUGH_LEVELS / (KingdomSetting.KINGDOM_ROUGH_LEVELS + highest - lowest);
+        return KingdomSetting.KINGDOM_ROUGH_LEVELS / (KingdomSetting.KINGDOM_ROUGH_LEVELS + highest - lowest);
+    }
+
+    private float measureWoods(BiomeHandle biomeHandle) {
+
+        ObjectArrayList<BiomeTreeStruct> trees = biomeHandle.getTrees();
+        double density = 0.0;
+
+        for (int i = 0; i < trees.size(); i++) {
+
+            BiomeTreeStruct biomeTreeStruct = trees.get(i);
+            double spots = biomeTreeStruct.getChance()
+                    / ((double) biomeTreeStruct.getSpacingBlocks() * biomeTreeStruct.getSpacingBlocks());
+
+            density += switch (biomeTreeStruct.getDistribution()) {
+                case SCATTERED -> spots;
+                case FIELD -> spots * biomeTreeStruct.getPatchCoverage();
+                case CLUSTERED -> spots * (biomeTreeStruct.getMinClusterTrees() + biomeTreeStruct.getMaxClusterTrees())
+                        * EngineSetting.HALF;
+            };
+        }
+
+        return (float) Math.min(1.0, density / KingdomSetting.KINGDOM_WOODS_DENSITY_FULL);
     }
 
     private float measureLand(
@@ -229,7 +264,7 @@ class KingdomAtlasBranch extends BranchPackage {
                     land++;
             }
 
-        return Math.min(1f, (float) land / (spots * KingdomSetting.KINGDOM_LAND_SHARE_FULL));
+        return (float) land / spots;
     }
 
     private boolean isSea(

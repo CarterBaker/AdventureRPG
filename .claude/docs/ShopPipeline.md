@@ -31,6 +31,8 @@ memory (`SavePipeline.md`).
 - **Who keeps it:** `NpcKeeperBranch.appoint()`, the member at home with the lowest `NpcHouseholdRole`, ties settled by identity, so load order never matters.
 - **Stock:** `ShopStockBranch` alone. A good's identity is the shop's, the place's and the span's, so it is the same
   for everyone until its days are over.
+- **The province:** `ShopInstance.getProvinceID()`, set as the shop stands. `ShopPriceBranch.resolveLivingScale` and
+  `ShopStockBranch.resolvePlenty` ask `KingdomManager.findLife` with it.
 - **Shelves:** any furniture in the building whose item has `"surfaces"` (`ItemSurfaceStruct`). Goods are set out and
   put away only while nobody sees.
 - **Whose an item is:** `ItemInstance.getOwnerIdentity()`, saved with the item, none for a thing nobody owns. A good on

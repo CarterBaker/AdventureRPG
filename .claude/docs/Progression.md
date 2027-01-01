@@ -229,6 +229,7 @@ Code fires a deed by name. The data decides what it is worth.
   - the trades a newcomer starts with (which can be negative);
   - the attribute weights an NPC holding it spends its points by.
 - **Titles by gender.** For example, Baron/Baroness, Lord/Lady, King/Queen and Priest/Priestess.
+- **A class.** Every profession belongs to one (`class`), see Classes below.
 - **NPCs hold professions too.** Each NPC file names one; otherwise the NPC is a Villager.
 
 | Profession | Unlocks by |
@@ -247,6 +248,20 @@ Code fires a deed by name. The data decides what it is worth.
 | Baron | Land bought, Leadership ≥ 30, a title granted |
 | Lord | Baron, Diplomacy ≥ 40, two titles granted |
 | King | (A king slain unseen **or** crowned), Leadership ≥ 60, level ≥ 50 |
+| Chancellor | Crowned, Diplomacy ≥ 60, level ≥ 40 |
+| Merchant Prince | Crowned, Commerce ≥ 60, level ≥ 40 |
+| High Priest | Crowned, Priest, morality ≥ 700 |
+| Chief | Crowned, 300 kills, level ≥ 50 |
+| Governor | A title granted, Commerce ≥ 40 |
+| Prior | A title granted, Priest |
+| Headman | A title granted, Leadership ≥ 30, 100 kills |
+| Mayor | Shop bought, a title granted, Leadership ≥ 20 |
+
+**Classes** (`assets/socialclasses/`). A being is of the class of its profession, or of a higher one it earned by its
+`deeds` (a title granted makes a noble, vows clergy, a shop a merchant); `standing` says which is higher. Somebody of no
+profession has no class until it earns one. A class says how people are spoken to (`called`), what it thinks of the
+others before it knows them (`regards`, a few points of opinion) and how it dresses by how well off it is (`dresses`).
+The Profession page of the sheet names the player's.
 
 ---
 
@@ -370,7 +385,8 @@ through the race's genders, and an NPC's gender is drawn from its spawn.
 | `assets/trades/Trades.arpg` | Trades | Trades, groups, ranges and bonuses |
 | `assets/skills/Skills.arpg` | Skills | Skills, the trades they feed, their while-held bonuses |
 | `assets/deeds/Deeds.arpg` | Deeds | Deeds |
-| `assets/professions/Professions.arpg` | Professions | Professions, titles, requirements and effects |
+| `assets/professions/Professions.arpg` | Professions | Professions, titles, class, requirements and effects |
+| `assets/socialclasses/SocialClasses.arpg` | SocialClasses | Classes, what earns them, callings, regards and dress |
 
 Existing types gained fields:
 

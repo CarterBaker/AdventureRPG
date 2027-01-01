@@ -68,7 +68,7 @@ class SettlementWallBranch extends BranchPackage implements SettlementStep {
         layoutDraftStruct.addWall(new LayoutWallStruct(
                 roadPathStruct, architectureWallStruct, scratch.gateStarts.toFloatArray(),
                 scratch.gateEnds.toFloatArray()));
-        layoutDraftStruct.addObstacle(roadPathStruct, architectureWallStruct.getHalfThicknessBlocks()
+        layoutDraftStruct.keepClearOf(roadPathStruct, architectureWallStruct.getHalfThicknessBlocks()
                 + WorldSetting.LAYOUT_LOT_ROAD_GAP_BLOCKS);
     }
 

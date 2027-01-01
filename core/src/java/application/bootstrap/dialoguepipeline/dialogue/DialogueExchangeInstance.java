@@ -7,6 +7,7 @@ import application.bootstrap.languagepipeline.language.LanguageTalkInstance;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class DialogueExchangeInstance extends InstancePackage {
 
@@ -25,7 +26,9 @@ public class DialogueExchangeInstance extends InstancePackage {
      * a talk is practice once. A talk a language model listens and speaks in carries its conversation with the model,
      * what the model took the line heard to mean, and, for an answer the model words, what it was told and the line
      * built for it, whose place its words take. The thing of the world it last spoke of is kept as whoever finds it
-     * numbered it, so a line may refer back to it. Created through DialogueManager, which sizes it from the registries.
+     * numbered it, so a line may refer back to it. While the being waits to hear something, the answers standing open
+     * to the speaker are listed beside the matters, and the one it gave is kept with the turn. Created through
+     * DialogueManager, which sizes it from the registries.
      */
 
     // Talk
@@ -86,6 +89,10 @@ public class DialogueExchangeInstance extends InstancePackage {
     // Subject
     private long subject;
 
+    // Standings
+    private ObjectArrayList<DialogueStandingStruct> standings;
+    private DialogueStandingStruct givenDialogueStandingStruct;
+
     // Constructor \\
 
     public void constructor(int moodIDCount, int replyIDCount, int intentIDCount) {
@@ -124,6 +131,9 @@ public class DialogueExchangeInstance extends InstancePackage {
         // Wording
         this.lineKeys = new IntArrayList();
         this.wordIDs = new IntArrayList();
+
+        // Standings
+        this.standings = new ObjectArrayList<>();
     }
 
     // Talk \\
@@ -138,6 +148,7 @@ public class DialogueExchangeInstance extends InstancePackage {
         this.kept = false;
         this.saidHash = 0;
         this.subject = EngineSetting.INDEX_NOT_FOUND;
+        standings.clear();
 
         Arrays.fill(meantIntents, false);
         unbarReplies();
@@ -181,6 +192,9 @@ public class DialogueExchangeInstance extends InstancePackage {
         this.brief = DialogueSetting.DIALOGUE_TEXT_NONE;
         lineKeys.clear();
         wordIDs.clear();
+
+        // Standings
+        this.givenDialogueStandingStruct = null;
     }
 
     public float roll() {
@@ -336,7 +350,29 @@ public class DialogueExchangeInstance extends InstancePackage {
         this.saidHash = saidHash;
     }
 
+    // Standings \\
+
+    public void clearStandings() {
+        standings.clear();
+    }
+
+    public void addStanding(DialogueStandingStruct dialogueStandingStruct) {
+        standings.add(dialogueStandingStruct);
+    }
+
+    public void giveStanding(DialogueStandingStruct dialogueStandingStruct) {
+        this.givenDialogueStandingStruct = dialogueStandingStruct;
+    }
+
     // Accessible \\
+
+    public ObjectArrayList<DialogueStandingStruct> getStandings() {
+        return standings;
+    }
+
+    public DialogueStandingStruct getGivenStanding() {
+        return givenDialogueStandingStruct;
+    }
 
     public DialogueProfileStruct getProfile() {
         return dialogueProfileStruct;

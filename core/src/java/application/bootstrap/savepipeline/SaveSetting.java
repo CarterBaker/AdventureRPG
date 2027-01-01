@@ -23,7 +23,7 @@ public class SaveSetting {
 
     // Universe Save Branch
     public static final long EPOCH_NONE = Long.MIN_VALUE;
-    public static final int SAVE_FORMAT = 2;
+    public static final int SAVE_FORMAT = 3;
     public static final String UNIVERSE_SAVE_KEY_FORMAT = "format";
     public static final String UNIVERSE_SAVE_KEY_EPOCH = "epoch";
     public static final String UNIVERSE_SAVE_KEY_UNIVERSE = "universe";
@@ -179,6 +179,10 @@ public class SaveSetting {
     public static final String WORLD_MEMORY_KEY_WORTH = "worth";
     public static final String WORLD_MEMORY_KEY_CERTAIN = "certain";
     public static final String WORLD_MEMORY_KEY_BANISHED = "banished";
+    public static final String WORLD_MEMORY_KEY_OUTFIT = "outfit";
+    public static final String WORLD_MEMORY_KEY_ENCOUNTERS = "encounters";
+    public static final String WORLD_MEMORY_KEY_RENOWNS = "renowns";
+    public static final String WORLD_MEMORY_KEY_BOUNTIES = "bounties";
     public static final String WORLD_MEMORY_KEY_HOLDINGS = "holdings";
     public static final String WORLD_MEMORY_KEY_LAND = "land";
     public static final String WORLD_MEMORY_KEY_REACH = "reach";
@@ -195,6 +199,22 @@ public class SaveSetting {
     public static final String WORLD_MEMORY_KEY_CHANGE = "change";
     public static final String WORLD_MEMORY_KEY_UNTIL = "until";
     public static final String WORLD_MEMORY_KEY_SETTLEMENT = "settlement";
+
+    // Encounter Arpg Branch
+    public static final String ENCOUNTER_RECORD_KEY_ENCOUNTER = "encounter";
+    public static final String ENCOUNTER_RECORD_KEY_BEING = "being";
+    public static final String ENCOUNTER_RECORD_KEY_PLAYER = "player";
+    public static final String ENCOUNTER_RECORD_KEY_DAY = "day";
+    public static final String ENCOUNTER_RECORD_KEY_ANSWER = "answer";
+
+    // Repute Arpg Branch
+    public static final String REPUTE_KEY_PLAYER = "player";
+    public static final String REPUTE_KEY_X = "x";
+    public static final String REPUTE_KEY_Z = "z";
+    public static final String REPUTE_KEY_DAY = "day";
+    public static final String REPUTE_KEY_RENOWN = "renown";
+    public static final String REPUTE_KEY_OUTLAW = "outlaw";
+    public static final String REPUTE_KEY_SILVER = "silver";
 
     // Remains Arpg Branch
     public static final String REMAINS_BOX_NONE = "";

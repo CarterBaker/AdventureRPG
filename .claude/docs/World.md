@@ -57,6 +57,11 @@ The editor tabs that author them are in `EditorWorld.md`; the shared drafting co
   - `dungeon_start`, `dungeon_grow`, `dungeon_end`, `dungeon_cap` stand a start partial, join fill pieces exit to
     entrance up to a count, opening further exits at a chance, lay the end piece at the deepest exit and cap the rest.
     A piece below ground is buried and never drawn from afar.
+  - Cities: a province's seat of the second rank is a city, rings and spokes (`City`) or blocks (`GridCity`), about 480
+    blocks across in its wall, with the castle in the middle, tenements and shops round it and houses toward the wall.
+    Most capitals are cities, and so are most other seats; towns, villages and hamlets lie between them.
+  - A building may hold many homes (`dwellings`): a `Tenement` has three storeys of two flats, a `GreatTenement` four, a
+    `TallHouse` one flat to a storey, in timber or in sandstone with a roof to walk on. Every flat has its own family.
   - A settlement is a free layout stood up in a world (`SettlementManager`, drawn from the site architecture's
     `layouts`, all when it names none), its roles drawn from the constructs its architecture may draw.
     Styles: Tudor, Fachwerk, Highland (cobblestone and slate), Desert (sandstone, flat roofs and roof terraces), each

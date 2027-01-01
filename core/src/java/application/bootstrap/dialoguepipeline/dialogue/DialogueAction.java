@@ -12,7 +12,8 @@ public enum DialogueAction {
      * speaker write down what it was asked for, RECEIVE takes what it brought for what was promised, RECEIVE_GIFT takes
      * it as a gift, and MISS strikes out what somebody else has seen to. RAISE raises the speaker to the rank talked
      * of, SELL_SHOP sells it the keeper's shop, and HAND_TAKINGS hands over what its shop or its land brought in. BRIBE
-     * pays a witness to keep quiet, and HUSH has one keep quiet out of fear.
+     * pays a witness to keep quiet, and HUSH has one keep quiet out of fear. ENCOUNTER carries out what the
+     * answer it replies to comes to in the encounter the two are in.
      */
 
     NONE,
@@ -37,7 +38,8 @@ public enum DialogueAction {
     SELL_SHOP,
     HAND_TAKINGS,
     BRIBE,
-    HUSH;
+    HUSH,
+    ENCOUNTER;
 
     // Values
     public static final DialogueAction[] VALUES = values();

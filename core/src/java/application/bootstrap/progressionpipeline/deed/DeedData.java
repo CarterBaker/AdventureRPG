@@ -10,6 +10,7 @@ public class DeedData extends DataPackage {
      * doing it is worth. Experience is a share of one even-level kill, so a
      * deed is worth as much at level one hundred as at level one; morality
      * moves the doer's conscience; trade gains practice the trades they name;
+     * renown is how much people talk of it;
      * and a counted deed is tallied for the requirements that read it. Owned
      * by DeedHandle for the engine lifetime.
      */
@@ -26,6 +27,7 @@ public class DeedData extends DataPackage {
     private final float experience;
     private final float morality;
     private final ValueMapStruct tradeGainsValueMapStruct;
+    private final float renown;
 
     // Tally
     private final boolean counted;
@@ -40,6 +42,7 @@ public class DeedData extends DataPackage {
             float experience,
             float morality,
             ValueMapStruct tradeGainsValueMapStruct,
+            float renown,
             boolean counted) {
 
         // Identity
@@ -54,6 +57,7 @@ public class DeedData extends DataPackage {
         this.experience = experience;
         this.morality = morality;
         this.tradeGainsValueMapStruct = tradeGainsValueMapStruct;
+        this.renown = renown;
 
         // Tally
         this.counted = counted;
@@ -87,6 +91,10 @@ public class DeedData extends DataPackage {
 
     public ValueMapStruct getTradeGains() {
         return tradeGainsValueMapStruct;
+    }
+
+    public float getRenown() {
+        return renown;
     }
 
     public boolean isCounted() {

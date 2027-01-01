@@ -10,6 +10,7 @@ import application.bootstrap.progressionpipeline.profession.RequirementGroupStru
 import application.bootstrap.progressionpipeline.profession.RequirementStruct;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
+import application.bootstrap.progressionpipeline.socialclassmanager.SocialClassManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -17,7 +18,7 @@ import engine.root.EngineSetting;
 public class CharacterProfessionBranch extends BranchPackage {
 
     /*
-     * Fills the sheet's Profession page. Every profession is listed by the
+     * Fills the sheet's Profession page, headed by the class the player is of. Every profession is listed by the
      * title the player's gender gives it, marked active, unlocked or locked,
      * with what it is about. A locked one lists what unlocks it — each way
      * when there is more than one — every requirement beside where the player
@@ -29,6 +30,7 @@ public class CharacterProfessionBranch extends BranchPackage {
     // Internal
     private MenuManager menuManager;
     private ProfessionManager professionManager;
+    private SocialClassManager socialClassManager;
     private ProgressionManager progressionManager;
     private CharacterBranch characterBranch;
 
@@ -53,6 +55,7 @@ public class CharacterProfessionBranch extends BranchPackage {
 
         this.menuManager = get(MenuManager.class);
         this.professionManager = get(ProfessionManager.class);
+        this.socialClassManager = get(SocialClassManager.class);
         this.progressionManager = get(ProgressionManager.class);
         this.characterBranch = get(CharacterBranch.class);
     }
@@ -60,6 +63,9 @@ public class CharacterProfessionBranch extends BranchPackage {
     // Populate \\
 
     void populate(CharacterSessionInstance characterSessionInstance) {
+
+        populateSocialClass(characterSessionInstance);
+
         for (short professionID = EngineSetting.REGISTRY_RESERVED_ID + 1;
                 professionID < professionManager.getProfessionIDCount();
                 professionID++) {
@@ -71,6 +77,19 @@ public class CharacterProfessionBranch extends BranchPackage {
             if (!characterSessionInstance.getPlayer().getCareerHandle().isUnlocked(professionID))
                 populateRequirements(characterSessionInstance, professionHandle);
         }
+    }
+
+    private void populateSocialClass(CharacterSessionInstance characterSessionInstance) {
+
+        short socialClassID = socialClassManager.resolveSocialClassID(characterSessionInstance.getPlayer());
+
+        if (socialClassID != EngineSetting.REGISTRY_RESERVED_ID)
+            characterBranch.injectValueRow(
+                    characterSessionInstance,
+                    MenuSetting.CHARACTER_TEXT_CLASS,
+                    socialClassManager.getSocialClassHandleFromSocialClassID(socialClassID).getDisplayName(),
+                    MenuSetting.CHARACTER_TEXT_NONE,
+                    activeMenuColorStruct);
     }
 
     private void injectProfessionRow(

@@ -82,8 +82,10 @@ public class LawManager extends ManagerPackage {
             double worldX,
             double worldZ,
             double day,
-            boolean certain) {
-        lawNewsBranch.report(offenderEntityInstance, wrongedIdentity, crimeID, worldX, worldZ, day, 0f, certain);
+            boolean certain,
+            long outfit) {
+        lawNewsBranch.report(
+                offenderEntityInstance, wrongedIdentity, crimeID, worldX, worldZ, day, 0f, certain, outfit);
     }
 
     public void silence(EntityInstance offenderEntityInstance, long wrongedIdentity, short crimeID) {
@@ -114,6 +116,13 @@ public class LawManager extends ManagerPackage {
 
     public boolean isCharged(EntityInstance offenderEntityInstance, EntityInstance observerEntityInstance) {
         return !lawNewsBranch.hear(offenderEntityInstance, observerEntityInstance).isEmpty();
+    }
+
+    public boolean isHeardOf(
+            EntityInstance offenderEntityInstance,
+            EntityInstance observerEntityInstance,
+            short crimeID) {
+        return lawNewsBranch.isHeardOf(offenderEntityInstance, observerEntityInstance, crimeID);
     }
 
     public boolean isBanished(EntityInstance offenderEntityInstance, EntityInstance observerEntityInstance) {
@@ -154,6 +163,17 @@ public class LawManager extends ManagerPackage {
     public int getFine(EntityInstance offenderEntityInstance, EntityInstance observerEntityInstance) {
         return lawFineBranch.resolveFine(
                 lawNewsBranch.hear(offenderEntityInstance, observerEntityInstance), offenderEntityInstance);
+    }
+
+    public int getPostedFine(
+            EntityInstance offenderEntityInstance,
+            WorldHandle worldHandle,
+            double worldX,
+            double worldZ,
+            boolean covered) {
+        return lawFineBranch.resolveFine(
+                lawNewsBranch.hearPosted(offenderEntityInstance, worldHandle, worldX, worldZ, covered),
+                offenderEntityInstance);
     }
 
     public boolean atone(EntityInstance offenderEntityInstance, EntityInstance observerEntityInstance) {

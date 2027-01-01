@@ -1,13 +1,17 @@
 package application.bootstrap.kingdompipeline.kingdommanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.kingdompipeline.KingdomSetting;
+import application.bootstrap.kingdompipeline.government.GovernmentHandle;
 import application.bootstrap.kingdompipeline.heraldry.ArmsStruct;
 import application.bootstrap.kingdompipeline.kingdom.KingdomAtlasStruct;
 import application.bootstrap.kingdompipeline.kingdom.KingdomStruct;
+import application.bootstrap.kingdompipeline.kingdom.ProvinceLifeStruct;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.placemanager.PlaceManager;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.mathematics.extras.Coordinate2Long;
@@ -19,16 +23,20 @@ public class KingdomManager extends ManagerPackage {
      * kingdoms rise, take land from each other and fall whether anyone plays or not: who holds what follows from the
      * place, the day and the universe's seed each time it is asked, so nothing is saved and no day is walked through to
      * reach another. A kingdom has its crown in one province, and that one is a capital as long as the kingdom holds
-     * its own ground. Land no kingdom holds bears arms of its own. Whoever asks has the world's map in memory first.
-     * Any thread may ask.
+     * its own ground. Land no kingdom holds bears arms and looks after itself in a way of its own. How people live in a
+     * province, what by, how well and under what taxes, follows from the same things. Whoever asks has the world's map
+     * in memory first. Any thread may ask but for a being's
+     * province, which only the main thread knows.
      */
 
     // Internal
     private ClockManager clockManager;
     private PlaceManager placeManager;
+    private WorldStreamManager worldStreamManager;
     private KingdomAtlasBranch kingdomAtlasBranch;
     private KingdomClaimBranch kingdomClaimBranch;
     private KingdomHouseBranch kingdomHouseBranch;
+    private KingdomLifeBranch kingdomLifeBranch;
 
     // Internal \\
 
@@ -39,6 +47,7 @@ public class KingdomManager extends ManagerPackage {
         this.kingdomAtlasBranch = create(KingdomAtlasBranch.class);
         this.kingdomClaimBranch = create(KingdomClaimBranch.class);
         this.kingdomHouseBranch = create(KingdomHouseBranch.class);
+        this.kingdomLifeBranch = create(KingdomLifeBranch.class);
     }
 
     @Override
@@ -46,6 +55,7 @@ public class KingdomManager extends ManagerPackage {
 
         this.clockManager = get(ClockManager.class);
         this.placeManager = get(PlaceManager.class);
+        this.worldStreamManager = get(WorldStreamManager.class);
     }
 
     // Kingdoms \\
@@ -69,20 +79,21 @@ public class KingdomManager extends ManagerPackage {
     public ArmsStruct findArms(ChunkInstance chunkInstance) {
 
         WorldHandle worldHandle = chunkInstance.getWorldHandle();
-        long canonicalCoordinate = chunkInstance.getCanonicalCoordinate();
-        long provinceID = worldHandle.isGlobe()
-                ? placeManager.resolveProvince(
-                        worldHandle,
-                        (Coordinate2Long.unpackX(canonicalCoordinate) + EngineSetting.HALF_DOUBLE)
-                                * EngineSetting.CHUNK_SIZE,
-                        (Coordinate2Long.unpackY(canonicalCoordinate) + EngineSetting.HALF_DOUBLE)
-                                * EngineSetting.CHUNK_SIZE).getPlaceID()
-                : KingdomSetting.KINGDOM_PROVINCE_NONE;
+        long provinceID = locateProvince(chunkInstance);
         KingdomStruct kingdomStruct = findKingdom(worldHandle, provinceID);
 
         return kingdomStruct != null
                 ? kingdomStruct.getArms()
                 : kingdomHouseBranch.drawFreeArms(worldHandle, provinceID);
+    }
+
+    public GovernmentHandle findGovernment(WorldHandle worldHandle, long provinceID) {
+
+        KingdomStruct kingdomStruct = findKingdom(worldHandle, provinceID);
+
+        return kingdomStruct != null
+                ? kingdomStruct.getGovernment()
+                : kingdomHouseBranch.drawFreeGovernment(worldHandle, provinceID);
     }
 
     public boolean isSeatOfPower(WorldHandle worldHandle, long provinceID) {
@@ -95,5 +106,48 @@ public class KingdomManager extends ManagerPackage {
 
     private boolean isSettled(WorldHandle worldHandle) {
         return worldHandle.isGlobe() && worldHandle.hasNaturalSettlements();
+    }
+
+    // Provinces \\
+
+    public long locateProvince(EntityInstance entityInstance) {
+        return locateProvince(
+                entityInstance.getWorldHandle(),
+                worldStreamManager.toCanonicalChunk(entityInstance.getWorldPositionStruct().getChunkCoordinate()));
+    }
+
+    public long locateProvince(ChunkInstance chunkInstance) {
+        return locateProvince(chunkInstance.getWorldHandle(), chunkInstance.getCanonicalCoordinate());
+    }
+
+    private long locateProvince(WorldHandle worldHandle, long canonicalCoordinate) {
+        return locateProvince(
+                worldHandle,
+                (Coordinate2Long.unpackX(canonicalCoordinate) + EngineSetting.HALF_DOUBLE) * EngineSetting.CHUNK_SIZE,
+                (Coordinate2Long.unpackY(canonicalCoordinate) + EngineSetting.HALF_DOUBLE) * EngineSetting.CHUNK_SIZE);
+    }
+
+    public long locateProvince(WorldHandle worldHandle, double canonicalX, double canonicalZ) {
+        return worldHandle.isGlobe()
+                ? placeManager.resolveProvince(worldHandle, canonicalX, canonicalZ).getPlaceID()
+                : KingdomSetting.KINGDOM_PROVINCE_NONE;
+    }
+
+    // Life \\
+
+    public ProvinceLifeStruct findLife(WorldHandle worldHandle, long provinceID) {
+        return findLife(worldHandle, provinceID, clockManager.getCalendarDay());
+    }
+
+    public ProvinceLifeStruct findLife(WorldHandle worldHandle, long provinceID, double calendarDay) {
+
+        if (!isSettled(worldHandle))
+            return kingdomLifeBranch.getUnsettledLife();
+
+        KingdomAtlasStruct kingdomAtlasStruct = kingdomAtlasBranch.getAtlas(worldHandle);
+
+        return kingdomLifeBranch.resolveLife(
+                kingdomAtlasStruct, kingdomAtlasStruct.toProvince(provinceID),
+                calendarDay / clockManager.getDaysPerYear());
     }
 }

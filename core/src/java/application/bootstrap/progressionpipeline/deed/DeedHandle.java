@@ -51,6 +51,10 @@ public class DeedHandle extends HandlePackage {
         return deedData.getTradeGains();
     }
 
+    public float getRenown() {
+        return deedData.getRenown();
+    }
+
     public boolean isCounted() {
         return deedData.isCounted();
     }

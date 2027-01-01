@@ -8,12 +8,15 @@ public enum LayoutPart {
     /*
      * One step a layout is planned through, each its own formula and branch,
      * run in the order the layout lists them: a centre construct placed by
-     * its site rule; a round street ringing it; streets running out from the
-     * heart, fanned around it or to one side; one main street straight
-     * through; a grid of streets; lanes branching off the streets laid; an
+     * its site rule; a round street ringing it, or ringing the heart at a
+     * distance of its own; streets running out from the
+     * heart, fanned around it or to one side, winding over the land or held
+     * straight through it; one main street straight
+     * through; a grid of streets, cut to a circle when it has a radius; lanes branching off the streets laid; an
      * approach winding from the streets up to a centre set apart; a curtain
      * wall with gates and towers; buildings bridged over the spokes; lots
-     * lining every street, stepped up slopes when terraced; trails out to
+     * lining every street, or only those within a band of distances from the
+     * heart, stepped up slopes when terraced; trails out to
      * outposts; a dungeon's start piece, the passages cut on from it or, with
      * nothing before them, straight into the land, its growth, its end and its
      * caps; and what stands in the places its passages leave.
@@ -29,7 +32,7 @@ public enum LayoutPart {
             new LayoutProduct[] { LayoutProduct.CENTER },
             ConstructType.SIMPLE),
     RING(
-            new String[] {},
+            new String[] { WorldSetting.LAYOUT_KEY_RADIUS_BLOCKS },
             new String[] {},
             new LayoutProduct[] { LayoutProduct.CENTER },
             new LayoutProduct[] { LayoutProduct.STREETS },
@@ -37,7 +40,7 @@ public enum LayoutPart {
     SPOKES(
             new String[] {
                     WorldSetting.LAYOUT_KEY_COUNT, WorldSetting.LAYOUT_KEY_LENGTH_BLOCKS, WorldSetting.LAYOUT_KEY_BEND,
-                    WorldSetting.LAYOUT_KEY_SPREAD_DEGREES },
+                    WorldSetting.LAYOUT_KEY_SPREAD_DEGREES, WorldSetting.LAYOUT_KEY_STRAIGHT },
             new String[] { WorldSetting.LAYOUT_KEY_COUNT, WorldSetting.LAYOUT_KEY_LENGTH_BLOCKS },
             new LayoutProduct[] {},
             new LayoutProduct[] { LayoutProduct.STREETS, LayoutProduct.SPOKES, LayoutProduct.EXITS },
@@ -51,12 +54,12 @@ public enum LayoutPart {
     GRID(
             new String[] {
                     WorldSetting.LAYOUT_KEY_COUNT, WorldSetting.LAYOUT_KEY_SPACING_BLOCKS,
-                    WorldSetting.LAYOUT_KEY_LENGTH_BLOCKS },
+                    WorldSetting.LAYOUT_KEY_LENGTH_BLOCKS, WorldSetting.LAYOUT_KEY_RADIUS_BLOCKS },
             new String[] {
                     WorldSetting.LAYOUT_KEY_COUNT, WorldSetting.LAYOUT_KEY_SPACING_BLOCKS,
                     WorldSetting.LAYOUT_KEY_LENGTH_BLOCKS },
             new LayoutProduct[] {},
-            new LayoutProduct[] { LayoutProduct.STREETS, LayoutProduct.EXITS },
+            new LayoutProduct[] { LayoutProduct.STREETS, LayoutProduct.SPOKES, LayoutProduct.EXITS },
             ConstructType.SIMPLE),
     LANES(
             new String[] { WorldSetting.LAYOUT_KEY_COUNT, WorldSetting.LAYOUT_KEY_LENGTH_BLOCKS,
@@ -86,7 +89,8 @@ public enum LayoutPart {
     LOTS(
             new String[] {
                     WorldSetting.LAYOUT_KEY_SETBACK_BLOCKS, WorldSetting.LAYOUT_KEY_MAX_LOTS,
-                    WorldSetting.LAYOUT_KEY_FILL, WorldSetting.LAYOUT_KEY_ROLES, WorldSetting.LAYOUT_KEY_TERRACE },
+                    WorldSetting.LAYOUT_KEY_FILL, WorldSetting.LAYOUT_KEY_ROLES, WorldSetting.LAYOUT_KEY_TERRACE,
+                    WorldSetting.LAYOUT_KEY_FROM_BLOCKS, WorldSetting.LAYOUT_KEY_TO_BLOCKS },
             new String[] { WorldSetting.LAYOUT_KEY_MAX_LOTS, WorldSetting.LAYOUT_KEY_FILL },
             new LayoutProduct[] { LayoutProduct.STREETS },
             new LayoutProduct[] {},

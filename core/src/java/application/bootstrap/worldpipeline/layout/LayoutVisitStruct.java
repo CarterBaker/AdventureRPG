@@ -45,7 +45,8 @@ public class LayoutVisitStruct extends StructPackage {
 
     public long getHomeIdentity() {
         return IdentityUtility.fromHome(
-                layoutLotStruct.getAnchorX(), layoutLotStruct.getAnchorY(), layoutLotStruct.getAnchorZ());
+                layoutLotStruct.getAnchorX(), layoutLotStruct.getAnchorY(), layoutLotStruct.getAnchorZ(),
+                getConstructHandle().getMainDwelling().getNumber());
     }
 
     public LayoutPlanStruct getPlan() {

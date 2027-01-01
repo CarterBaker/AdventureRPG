@@ -16,6 +16,7 @@ import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
 import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
+import application.bootstrap.progressionpipeline.socialclassmanager.SocialClassManager;
 import engine.root.BuilderPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -53,7 +54,8 @@ class QuickReplyBuilder extends BuilderPackage {
                 get(TraitManager.class),
                 get(MoodManager.class),
                 get(RelationManager.class),
-                get(ProfessionManager.class));
+                get(ProfessionManager.class),
+                get(SocialClassManager.class));
     }
 
     // Build \\

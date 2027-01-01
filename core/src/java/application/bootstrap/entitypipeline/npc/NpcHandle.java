@@ -38,6 +38,10 @@ public class NpcHandle extends HandlePackage {
         return npcData.getEntityTemplateID();
     }
 
+    public boolean hasGear() {
+        return npcData.getGearTableIDs().length > 0;
+    }
+
     public short[] getGearTableIDs() {
         return npcData.getGearTableIDs();
     }
@@ -130,12 +134,8 @@ public class NpcHandle extends HandlePackage {
         return npcData.getRuling();
     }
 
-    public boolean hasVassal() {
-        return npcData.getVassalNpcID() != EngineSetting.REGISTRY_RESERVED_ID;
-    }
-
-    public short getVassalNpcID() {
-        return npcData.getVassalNpcID();
+    public boolean isCrowned() {
+        return npcData.isCrowned();
     }
 
     public boolean hasSlainUnseenDeed() {

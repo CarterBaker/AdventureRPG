@@ -18,6 +18,7 @@ import application.bootstrap.dialoguepipeline.verdict.VerdictHandle;
 import application.bootstrap.dialoguepipeline.verdictmanager.VerdictManager;
 import application.bootstrap.lorepipeline.lore.LoreHearerStruct;
 import application.bootstrap.lorepipeline.loremanager.LoreManager;
+import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.EngineSetting;
@@ -146,9 +147,13 @@ public class TrainerTalkSystem extends SystemPackage {
         dialogueProfileStruct.setMorality(scenarioHandle.getMorality());
         dialogueProfileStruct.setRelationID(scenarioHandle.getRelationID());
 
-        if (professionID != EngineSetting.REGISTRY_RESERVED_ID)
-            dialogueProfileStruct.setTitle(
-                    professionManager.getProfessionHandleFromProfessionID(professionID).getDisplayName());
+        if (professionID != EngineSetting.REGISTRY_RESERVED_ID) {
+
+            ProfessionHandle professionHandle = professionManager.getProfessionHandleFromProfessionID(professionID);
+
+            dialogueProfileStruct.setTitle(professionHandle.getDisplayName());
+            dialogueProfileStruct.setSocialClassID(professionHandle.getSocialClassID());
+        }
 
         for (int i = 0; i < traitIDs.length; i++) {
 
@@ -174,7 +179,8 @@ public class TrainerTalkSystem extends SystemPackage {
         dialogueExchangeInstance.getHeard()
                 .append(line, 0, Math.min(line.length(), DialogueSetting.DIALOGUE_HEARD_MAX_LENGTH));
         dialogueExchangeInstance.getMatters().clear();
-        loreHearerStruct.set(identity, dialogueProfileStruct.getProfessionID(), dialogueProfileStruct.getAffinity());
+        loreHearerStruct.set(
+                identity, dialogueProfileStruct.getProfessionID(), dialogueProfileStruct.getAffinity(), null);
         loreManager.brief(dialogueExchangeInstance, loreHearerStruct);
         dialogueProfileStruct.setMatters(dialogueExchangeInstance.getMatters().getMask());
         dialogueManager.converse(dialogueExchangeInstance);

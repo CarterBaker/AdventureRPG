@@ -5,6 +5,8 @@ import application.bootstrap.dialoguepipeline.dialogue.DialogueMatter;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueMatterStruct;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueValue;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.kingdompipeline.kingdom.ProvinceLifeStruct;
+import application.bootstrap.kingdompipeline.kingdommanager.KingdomManager;
 import application.bootstrap.progressionpipeline.deedmanager.DeedManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.rankpipeline.RankSetting;
@@ -23,9 +25,9 @@ public class HoldingManager extends ManagerPackage {
      * What players own of the world: shops bought from whoever keeps them and land bought from whoever rules it, each
      * kept in the world's saves. A shop is sold by a keeper who thinks well enough of whoever asks, who goes on keeping
      * it for its new owner; land is taken with a deed on ground nobody has. Both bring in a share of what was paid for
-     * them each day, kept by the keeper or the ruler until the owner comes for it, and no more than some days' worth is
-     * ever put by. briefShop() and briefLand() write how a player stands toward a keeper's shop or a ruler's land into
-     * a talk.
+     * them each day, more where people are well off and less whatever goes in taxes, kept by the keeper or the ruler
+     * until the owner comes for it, and no more than some days' worth is ever put by. briefShop() and briefLand() write
+     * how a player stands toward a keeper's shop or a ruler's land into a talk.
      */
 
     // Internal
@@ -34,6 +36,7 @@ public class HoldingManager extends ManagerPackage {
     private ShopManager shopManager;
     private DeedManager deedManager;
     private ProgressionManager progressionManager;
+    private KingdomManager kingdomManager;
 
     // Claimed
     private boolean claimed;
@@ -49,6 +52,7 @@ public class HoldingManager extends ManagerPackage {
         this.shopManager = get(ShopManager.class);
         this.deedManager = get(DeedManager.class);
         this.progressionManager = get(ProgressionManager.class);
+        this.kingdomManager = get(KingdomManager.class);
     }
 
     // Shops \\
@@ -196,9 +200,19 @@ public class HoldingManager extends ManagerPackage {
             if (isHolding(holdings.get(i), entityInstance.getConductHandle().getIdentity(), placeIdentity))
                 takings += Math.clamp(
                         day - holdings.get(i).getCollectedDay(), 0.0, RankSetting.HOLDING_YIELD_DAYS_MAX)
-                        * holdings.get(i).getPrice() * RankSetting.HOLDING_YIELD_SHARE;
+                        * holdings.get(i).getPrice() * RankSetting.HOLDING_YIELD_SHARE
+                        * resolvePlenty(entityInstance.getWorldHandle(), holdings.get(i));
 
         return (int) takings;
+    }
+
+    private double resolvePlenty(WorldHandle worldHandle, HoldingRecordStruct holdingRecordStruct) {
+
+        ProvinceLifeStruct provinceLifeStruct = kingdomManager.findLife(worldHandle, kingdomManager.locateProvince(
+                worldHandle, holdingRecordStruct.getWorldX(), holdingRecordStruct.getWorldZ()));
+
+        return (RankSetting.HOLDING_PLENTY_BASE + provinceLifeStruct.getProsperity())
+                * (1f - provinceLifeStruct.getTax());
     }
 
     public void handTakings(EntityInstance entityInstance, long placeIdentity) {

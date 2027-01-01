@@ -28,6 +28,7 @@ import application.bootstrap.musicpipeline.instrumentmanager.InstrumentManager;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
+import application.bootstrap.worldpipeline.construct.ConstructDwellingStruct;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldspawn.WorldSpawnStruct;
@@ -611,7 +612,8 @@ class NpcRoutineBranch extends BranchPackage {
             NpcHandle npcHandle) {
 
         boolean kept = switch (activityPlace) {
-            case WORK -> npcHandle.worksAt(npcPlaceTableStruct.getConstruct(place).getTags());
+            case WORK -> npcPlaceTableStruct.getDwelling(place).isMain()
+                    && npcHandle.worksAt(npcPlaceTableStruct.getConstruct(place).getTags());
             case INN -> npcPlaceTableStruct.getKind(place) == NpcPlaceKind.INN;
             case COMMONS -> npcPlaceTableStruct.getKind(place) == NpcPlaceKind.COMMONS;
             default -> false;
@@ -631,13 +633,15 @@ class NpcRoutineBranch extends BranchPackage {
 
     void resolvePlaceSpot(int resident, int place, long identity, Vector3 out) {
 
-        int count = npcPlaceBranch.getPlaces().getConstruct(place).getFloorCellCount();
+        ConstructDwellingStruct constructDwellingStruct = npcPlaceBranch.getPlaces().getDwelling(place);
+        int count = constructDwellingStruct.getFloorCellCount();
 
         npcPlaceBranch.resolveCell(
                 npcTableStruct.getEntityInstance(resident).getWorldHandle(),
                 npcTableStruct.getHomeChunkCoordinate(resident), place,
-                count == 0 ? EngineSetting.INDEX_NOT_FOUND : Math.min(count - 1, (int) (npcLifeBranch.drawBeing(
-                        identity, EntitySetting.NPC_HOUSEHOLD_FLOOR_SALT) * count)),
+                count == 0 ? EngineSetting.INDEX_NOT_FOUND : constructDwellingStruct.getFirstFloorCell()
+                        + Math.min(count - 1, (int) (npcLifeBranch.drawBeing(
+                                identity, EntitySetting.NPC_HOUSEHOLD_FLOOR_SALT) * count)),
                 out);
     }
 

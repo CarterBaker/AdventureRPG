@@ -18,6 +18,7 @@ import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
+import application.bootstrap.progressionpipeline.socialclassmanager.SocialClassManager;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
 import engine.root.BuilderPackage;
 import engine.util.arpg.ArpgArrayStruct;
@@ -33,7 +34,8 @@ class ReplyBuilder extends BuilderPackage {
      * under "leans" who it comes naturally to — a "weight" of its own, one for each trait under "traits", each mood
      * under "moods" and each relation under "relations", and one each for "affinity", "morality" and "tone" — the
      * "lines" it can be worded as, the "affinity" giving it moves the replier's regard for the speaker by, the "moods"
-     * it shifts in the replier, and the "action" it takes in the world. Bootstrap-only.
+     * it shifts in the replier, and the "action" it takes in the world. What another kind of file has a being say is
+     * read the same way, under the name and with the action it is given. Bootstrap-only.
      */
 
     // Internal
@@ -53,7 +55,8 @@ class ReplyBuilder extends BuilderPackage {
                 get(TraitManager.class),
                 get(MoodManager.class),
                 get(RelationManager.class),
-                get(ProfessionManager.class));
+                get(ProfessionManager.class),
+                get(SocialClassManager.class));
     }
 
     // Build \\
@@ -70,12 +73,8 @@ class ReplyBuilder extends BuilderPackage {
         return replies;
     }
 
-    // Parse \\
+    ReplyHandle build(ArpgObjectStruct replyArpg, String replyName, DialogueAction action, String owner) {
 
-    private ReplyHandle parseReply(ArpgObjectStruct replyArpg, File arpgFile) {
-
-        String replyName = ArpgUtility.validateString(replyArpg, DialogueSetting.REPLY_KEY_NAME);
-        String owner = "Reply '" + replyName + "' in " + arpgFile.getPath();
         int seed = DialogueFeatureUtility.hashName(replyName);
         float affinity = ArpgUtility.getFloat(replyArpg, DialogueSetting.REPLY_KEY_AFFINITY, 0f);
 
@@ -98,14 +97,26 @@ class ReplyBuilder extends BuilderPackage {
                 affinity,
                 ProgressionArpgUtility
                 .parseValueMap(replyArpg, DialogueSetting.REPLY_KEY_MOODS, dialogueResolverStruct::resolveMood, owner),
-                ArpgUtility
-                .getEnum(replyArpg, DialogueSetting.REPLY_KEY_ACTION, DialogueAction.class, DialogueAction.NONE));
+                action);
 
         ReplyHandle replyHandle = create(ReplyHandle.class);
 
         replyHandle.constructor(replyData);
 
         return replyHandle;
+    }
+
+    // Parse \\
+
+    private ReplyHandle parseReply(ArpgObjectStruct replyArpg, File arpgFile) {
+
+        String replyName = ArpgUtility.validateString(replyArpg, DialogueSetting.REPLY_KEY_NAME);
+
+        return build(
+                replyArpg, replyName,
+                ArpgUtility.getEnum(
+                        replyArpg, DialogueSetting.REPLY_KEY_ACTION, DialogueAction.class, DialogueAction.NONE),
+                "Reply '" + replyName + "' in " + arpgFile.getPath());
     }
 
     private DialogueLeanStruct parseLean(ArpgObjectStruct replyArpg, String owner) {

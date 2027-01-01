@@ -289,8 +289,7 @@ class DialogueVoiceBranch extends BranchPackage {
         String brief = brief(dialogueExchangeInstance, replyHandle);
 
         if (replyHandle.getVoice() == DialogueVoice.LINE || isYoung(dialogueExchangeInstance)) {
-            languageManager.recite(
-                    dialogueExchangeInstance.getTalk(), brief, dialogueExchangeInstance.getSaid().toString());
+            recite(dialogueExchangeInstance, brief);
             return false;
         }
 
@@ -298,6 +297,17 @@ class DialogueVoiceBranch extends BranchPackage {
         dialogueExchangeInstance.withholdSaid(brief);
 
         return true;
+    }
+
+    void recite(DialogueExchangeInstance dialogueExchangeInstance) {
+        if (dialogueExchangeInstance.getTalk() != null && dialogueExchangeInstance.hasReply())
+            recite(dialogueExchangeInstance, brief(dialogueExchangeInstance,
+                    replyManager.getReplyHandleFromReplyID(dialogueExchangeInstance.getReplyID())));
+    }
+
+    private void recite(DialogueExchangeInstance dialogueExchangeInstance, String brief) {
+        languageManager.recite(
+                dialogueExchangeInstance.getTalk(), brief, dialogueExchangeInstance.getSaid().toString());
     }
 
     private String brief(DialogueExchangeInstance dialogueExchangeInstance, ReplyHandle replyHandle) {

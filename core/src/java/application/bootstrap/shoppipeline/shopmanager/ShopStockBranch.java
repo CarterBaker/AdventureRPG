@@ -3,6 +3,7 @@ package application.bootstrap.shoppipeline.shopmanager;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
+import application.bootstrap.kingdompipeline.kingdommanager.KingdomManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
 import application.bootstrap.savepipeline.SaveSetting;
@@ -24,10 +25,12 @@ class ShopStockBranch extends BranchPackage {
      * place and the span — so a shop holds the same goods for everyone until they change, and nothing of it is kept.
      * Only a good that was sold or taken is remembered in the world's saves, until the day its place is filled again.
      * The till is drawn the same way, and only what play added to it or took from it is kept, until it is filled again.
+     * Shelves and tills are fuller the better off the province was on the day they were filled.
      */
 
     // Internal
     private ClockManager clockManager;
+    private KingdomManager kingdomManager;
     private SaveManager saveManager;
     private ItemManager itemManager;
     private ProgressionManager progressionManager;
@@ -39,6 +42,7 @@ class ShopStockBranch extends BranchPackage {
 
         // Internal
         this.clockManager = get(ClockManager.class);
+        this.kingdomManager = get(KingdomManager.class);
         this.saveManager = get(SaveManager.class);
         this.itemManager = get(ItemManager.class);
         this.progressionManager = get(ProgressionManager.class);
@@ -71,7 +75,8 @@ class ShopStockBranch extends BranchPackage {
         long seed = resolveSpanSeed(identity, span, ShopSetting.SHOP_STOCK_SALT);
 
         if (place >= shopLineStruct.getCountMin()
-                && BiomeFieldUtility.hash01(seed ^ ShopSetting.SHOP_CHANCE_SALT) >= shopLineStruct.getChance())
+                && BiomeFieldUtility.hash01(seed ^ ShopSetting.SHOP_CHANCE_SALT) >= shopLineStruct.getChance()
+                        * resolvePlenty(shopInstance, replacedDay - shopLineStruct.getDays()))
             return replacedDay;
 
         shopInstance.getGoods().add(new ShopGoodStruct(
@@ -133,13 +138,14 @@ class ShopStockBranch extends BranchPackage {
 
         ShopHandle shopHandle = shopInstance.getShopHandle();
         double day = clockManager.getCalendarDay();
-        long span = (long) Math.floor(
-                (day + resolvePhase(shopInstance.getIdentity(), shopHandle.getTillDays())) / shopHandle.getTillDays());
+        double phase = resolvePhase(shopInstance.getIdentity(), shopHandle.getTillDays());
+        long span = (long) Math.floor((day + phase) / shopHandle.getTillDays());
 
-        return Math.max(0, draw(
+        return Math.max(0, Math.round(draw(
                 shopHandle.getTillMin(),
                 shopHandle.getTillMax(),
                 resolveSpanSeed(shopInstance.getIdentity(), span, ShopSetting.SHOP_TILL_SALT))
+                * resolvePlenty(shopInstance, span * (double) shopHandle.getTillDays() - phase))
                 + saveManager.getTillChange(shopInstance.getWorldHandle(), shopInstance.getIdentity(), day));
     }
 
@@ -171,6 +177,11 @@ class ShopStockBranch extends BranchPackage {
     }
 
     // Utility \\
+
+    private float resolvePlenty(ShopInstance shopInstance, double day) {
+        return ShopSetting.SHOP_PLENTY_BASE + kingdomManager.findLife(
+                shopInstance.getWorldHandle(), shopInstance.getProvinceID(), day).getProsperity();
+    }
 
     private static double resolvePhase(long identity, float days) {
         return BiomeFieldUtility.hash01(identity ^ ShopSetting.SHOP_PHASE_SALT) * (double) days;

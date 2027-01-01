@@ -41,6 +41,7 @@ class NpcChatBranch extends BranchPackage {
     private NpcPerceptionBranch npcPerceptionBranch;
     private NpcSteerBranch npcSteerBranch;
     private NpcSpeechBranch npcSpeechBranch;
+    private NpcLandBranch npcLandBranch;
     private NpcLifeBranch npcLifeBranch;
 
     // Chats
@@ -61,6 +62,7 @@ class NpcChatBranch extends BranchPackage {
         this.npcPerceptionBranch = get(NpcPerceptionBranch.class);
         this.npcSteerBranch = get(NpcSteerBranch.class);
         this.npcSpeechBranch = get(NpcSpeechBranch.class);
+        this.npcLandBranch = get(NpcLandBranch.class);
         this.npcLifeBranch = get(NpcLifeBranch.class);
     }
 
@@ -199,6 +201,8 @@ class NpcChatBranch extends BranchPackage {
         npcTableStruct.setChat(first, npcChatStruct);
         npcTableStruct.setChat(second, npcChatStruct);
 
+        dialogueExchangeInstance.getMatters().clear();
+        npcLandBranch.brief(first, dialogueExchangeInstance.getMatters());
         npcChatStruct.setTopicID(dialogueManager.drawTopic(
                 dialogueExchangeInstance, npcTableStruct.getEntityInstance(first),
                 npcTableStruct.getEntityInstance(second)));

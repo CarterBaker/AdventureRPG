@@ -1,5 +1,6 @@
 package application.bootstrap.lawpipeline.crime;
 
+import application.bootstrap.lawpipeline.LawSetting;
 import engine.root.StructPackage;
 
 public class CrimeRecordStruct extends StructPackage {
@@ -7,6 +8,7 @@ public class CrimeRecordStruct extends StructPackage {
     /*
      * One wrong that somebody knows of, as the world's saves keep it: who did it and to whom, what it was, where and on
      * which day it came to light, the worth of whatever was taken, whether anybody saw it done or it is only suspected,
+     * the outfit that hid the face of whoever did it when one did,
      * and whether the one who did it refused to make it good and is banished for it. Who has heard of it by now is
      * never kept: it follows from the place, the day and how far word travels.
      */
@@ -25,6 +27,7 @@ public class CrimeRecordStruct extends StructPackage {
     private float worth;
     private boolean certain;
     private boolean banished;
+    private long outfit;
 
     // Constructor \\
 
@@ -37,7 +40,8 @@ public class CrimeRecordStruct extends StructPackage {
             double day,
             float worth,
             boolean certain,
-            boolean banished) {
+            boolean banished,
+            long outfit) {
 
         // Identity
         this.offenderIdentity = offenderIdentity;
@@ -53,12 +57,18 @@ public class CrimeRecordStruct extends StructPackage {
         this.worth = worth;
         this.certain = certain;
         this.banished = banished;
+        this.outfit = outfit;
     }
 
     // Management \\
 
     public void addWorth(float worth) {
         this.worth = Math.max(0f, this.worth + worth);
+    }
+
+    public void see(long outfit) {
+        if (this.outfit != LawSetting.LAW_OUTFIT_NONE)
+            this.outfit = outfit;
     }
 
     public void confirm() {
@@ -73,6 +83,7 @@ public class CrimeRecordStruct extends StructPackage {
 
         addWorth(sameCrimeRecordStruct.worth);
 
+        see(sameCrimeRecordStruct.outfit);
         this.certain |= sameCrimeRecordStruct.certain;
         this.banished |= sameCrimeRecordStruct.banished;
     }
@@ -111,6 +122,14 @@ public class CrimeRecordStruct extends StructPackage {
 
     public float getWorth() {
         return worth;
+    }
+
+    public boolean isCovered() {
+        return outfit != LawSetting.LAW_OUTFIT_NONE;
+    }
+
+    public long getOutfit() {
+        return outfit;
     }
 
     public boolean isCertain() {

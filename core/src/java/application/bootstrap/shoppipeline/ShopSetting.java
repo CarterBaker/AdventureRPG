@@ -52,6 +52,7 @@ public class ShopSetting {
     public static final long SHOP_STOCK_SALT = 0x510E527FADE682D1L;
     public static final long SHOP_CHANCE_SALT = 0x9B05688C2B3E6C1FL;
     public static final long SHOP_LEVEL_SALT = 0x5BE0CD19137E2179L;
+    public static final float SHOP_PLENTY_BASE = 0.5f;
     public static final long SHOP_TILL_SALT = 0xCBBB9D5DC1059ED8L;
 
     // Shop Display Branch
@@ -69,6 +70,8 @@ public class ShopSetting {
     public static final long SHOP_NEED_SALT = 0x629A292A367CD507L;
     public static final float SHOP_REGARD_SHARE = 0.15f;
     public static final float SHOP_TRADE_SHARE = 0.15f;
+    public static final float SHOP_PROSPERITY_MEAN = 0.5f;
+    public static final float SHOP_PROSPERITY_PRICE_SHARE = 0.3f;
     public static final int SHOP_PRICE_MIN = 1;
 
     // Shop Purse Branch

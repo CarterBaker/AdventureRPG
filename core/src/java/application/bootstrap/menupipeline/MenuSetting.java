@@ -914,6 +914,7 @@ public class MenuSetting {
     public static final String CHARACTER_TEXT_YES = "Yes";
     public static final String CHARACTER_TEXT_NO = "No";
     public static final String CHARACTER_TEXT_NONE = "";
+    public static final String CHARACTER_TEXT_CLASS = "Class";
     public static final String CHARACTER_TEXT_NOTHING_STAGED = "Stage points with + first.";
     public static final String CHARACTER_TEXT_CONFIRM_WARNING = "Spent points are for good. Confirm again to spend.";
     public static final String CHARACTER_TEXT_CONFIRMED = "Points spent.";

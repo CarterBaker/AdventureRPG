@@ -29,7 +29,8 @@ nothing written about it. What no data says (how haggling works, what a banishme
    before (`DialogueExchangeInstance.getSubject()`).
 3. `AspectManager.findAsked()` says what is asked of it, from the rest of the line.
 4. The source tells what the being asked (`LoreHearerStruct`: who it is, its profession, how well it likes the one
-   asking) knows, fact by fact. The first fact under the aspect asked is the answer; with none asked, the first of all.
+   asking, who governs there) knows, fact by fact. The first fact under the aspect asked is the answer; with none asked,
+   the first of all.
 5. The talk's matters gain `KNOWS`, `PARTLY` (the thing is known, but not what was asked of it) or `UNTAUGHT`, and the
    values `<known>` (every fact) and `<lore>` (the answer). The replies `tell_lore`, `tell_partly` and `tell_unlearned`
    say them, in the voice `known`. A source that says how surely its facts are known gives `HALF_KNOWN` or `HEARSAY` in

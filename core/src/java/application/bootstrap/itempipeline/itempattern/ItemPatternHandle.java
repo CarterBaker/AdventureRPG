@@ -7,6 +7,8 @@ import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedTileSwapStruc
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.kingdompipeline.heraldry.ArmsPart;
 import application.bootstrap.kingdompipeline.heraldry.ArmsStruct;
+import application.bootstrap.reputepipeline.repute.PortraitPart;
+import application.bootstrap.reputepipeline.repute.PortraitStruct;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import engine.root.EngineSetting;
 import engine.root.HandlePackage;
@@ -20,10 +22,10 @@ public class ItemPatternHandle extends HandlePackage {
      * option taken for every choice, a few bits each, the first option of every choice at zero, so a look costs an item
      * nothing more than the number and is compared, copied and rolled without an object. rollLook() draws a look for a
      * new piece of gear from its seed and tier, and showArms() turns every choice that shows a part of a coat of arms
-     * to the one borne. A model the item is worn as takes its finishes as swapped tiles (writeTileSwaps). The meshes
-     * built so far are kept here: a part's mesh is told apart by the bits of its own choice and of the finishes its
-     * textures belong to, so looks that differ only elsewhere share it; until a part's mesh has been read, every bit
-     * counts.
+     * to the one borne, as showPortrait() does for somebody wanted. A model the item is worn as takes its finishes as
+     * swapped tiles (writeTileSwaps). The meshes built so far are kept here: a part's mesh is told apart by the bits of
+     * its own choice and of the finishes its textures belong to, so looks that differ only elsewhere share it; until a
+     * part's mesh has been read, every bit counts.
      */
 
     // Internal
@@ -74,7 +76,23 @@ public class ItemPatternHandle extends HandlePackage {
 
             ArmsPart armsPart = getChoice(choice).getShownArmsPart();
             int option = armsPart != null
-                    ? getChoice(choice).findArmsOption(armsStruct.getPartName(armsPart))
+                    ? getChoice(choice).findShownOption(armsStruct.getPartName(armsPart))
+                    : EngineSetting.INDEX_NOT_FOUND;
+
+            if (option != EngineSetting.INDEX_NOT_FOUND)
+                look = withOption(look, choice, option);
+        }
+
+        return look;
+    }
+
+    public long showPortrait(long look, PortraitStruct portraitStruct) {
+
+        for (int choice = 0; choice < getChoiceCount(); choice++) {
+
+            PortraitPart portraitPart = getChoice(choice).getShownPortraitPart();
+            int option = portraitPart != null
+                    ? getChoice(choice).findShownOption(portraitStruct.getPartName(portraitPart))
                     : EngineSetting.INDEX_NOT_FOUND;
 
             if (option != EngineSetting.INDEX_NOT_FOUND)
@@ -148,6 +166,10 @@ public class ItemPatternHandle extends HandlePackage {
 
     public boolean showsArms() {
         return itemPatternData.showsArms();
+    }
+
+    public boolean showsPortrait() {
+        return itemPatternData.showsPortrait();
     }
 
     public int getPartCount() {

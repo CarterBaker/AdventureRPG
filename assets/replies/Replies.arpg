@@ -1,4 +1,4 @@
-ARPG>ç‡úîrepliesnamegreet_warmdescription A glad greeting.
+ARPG5® ´ˆrepliesnamegreet_warmdescription A glad greeting.
 voicefreewhenaffinity_minnot_matterschargedbanishedwanted
 owned
 leansaffinitytonetraitscheerfulkindtalkativegrumpytaciturn
@@ -26,22 +26,26 @@ shortDThank you, {address}. It is yours.X<bill>. That is right. Take good care o
 atonetake_exile_fine@Taking a fine from the banished.j<fine>. Very well, you may stay. We will be watching.NIt took you long enough. It is settled.fine_short:Seeing a fine cannot be paid.^You have not got <fine>. Find it, or stay away.BThat is not enough. It is <fine>. exile_fine_short>Seeing the banished cannot pay..That is not <fine>. Go.HCome back with <fine> or not at all.believe&Believing a denial.believed:Hm. Very well. I believe you.^Then I was wrong to ask. Forgive me, {address}.JYou have an honest face. Go on, then.dismissdisbelieve.Not believing a denial.NI do not believe you. <fine>, or leave.DThat is what they all say. <fine>.scorn_denialFScorning a denial of what was seen.,You were seen. <fine>.bDo not lie to me, {address}. You were seen at it.banishFBanishing someone who will not pay.vThen you are not welcome here. Leave, and do not come back.îSo be it. Get out. If you are still here in a moment I will throw you out.exile_stands0Holding to a banishment.Then go.6Nothing has changed. Leave.shunTWanting nothing to do with someone wanted.PI heard what you did. I want no trouble.ZYou are the one they talk about. Leave me be.tThey want you for <charge>. Settle that, then we can talk.8They say it was you. Was it?uncharged>Having nothing against someone.FNobody has accused you of anything.LI have nothing against you, {address}.6What are you talking about?fine_elsewhereXSending someone wanted to who can settle it.FTell that to the guards, not to me.\It is not my place to settle it. Find a guard.caught_shoutJCalling out at someone taking things.&Hey! Put that back!$That is not yours!ZWhat do you think you are doing? Put it down!Thief! Thief!Drop it. Now.no_work.Having no work to give..I have no work for you.BNot today. Ask around the market.HNothing I would trust to a stranger.bIf I hear of anything, I will remember you asked.robbedmenacedlackingcravingmessagegreet_ruler$Receiving someone.JYou stand before <ruler>. What is it?Z{greeting}, {address}. Speak, I am listening.HCome closer. What do you want of me?8Yes, yes. Be quick about it.p{greeting}, {address}! It is good to see you here again.greet_owner@Greeting whoever owns the place.takingsf{greeting}, {address}. Your shop is as you left it.ZGood to see you, {address}. All is well here.jThe one who pays for the roof! {greeting}, {address}.&greet_owner_takingsRGreeting the owner with something put by.r{greeting}, {address}. There is <takings> put by for you.xGood that you come. <takings> is waiting for you, {address}.
 raise4Raising someone to a rank.raisableprovenlYou have earned it. <rank> is yours, from this day on.öI have watched you a while, {address}. <rank> is yours. Do not make me sorry.vKneel. No, stand, I never liked that part. <rank> is yours!n<rank>. It is yours. Do not thank me, only be worth it.not_worthy:Saying what is still wanting.:You ask for <rank>. <wanting>4<rank>? Not yet. <wanting>\I will be plain with you, {address}. <wanting>raised_already8Having given a rank already.raisedàYou have it from me already, {address}. I have nothing more to give.\You had <rank> from me. What more do you want? not_mine_to_giveBNot being the one to give a rank.∫That is not mine to give. Captains take on guards, and whoever holds the castle gives titles.ÇNot from me. Ask the captain, or at the castle, or at the chapel.VYou want somebody grander than me for that."not_mine_to_crownZRuling, and not being the one to give a rank.∆That is not mine to give, {address}. Captains take on guards, and priests hear vows and set crowns. Even I cannot give you that. Knighthood and titles, yes. For the rest, ask the captain or the priest.tell_ruler,Saying who rules here.
 ruled
-swornXThat would be <ruler>. The castle is <seat>.h<ruler> rules here, from the castle. It lies <seat>.d<ruler>, more is the pity. <seat>, if you must go.^<ruler>! And well, I say. The castle is <seat>.ÜNo crown holds this land. <ruler> rules here and answers to nobody.tell_ruler_selfRuling here.&I do. I am <ruler>.bYou are looking at whoever rules here, {address}.>Can you not tell? I am <ruler>.tell_crown`Saying whose land this is, far from the capital.capitalƒThis is the <realm>, and <crown> wears the crown. <ruler> holds these parts. The castle is <seat>.r<ruler>, who answers to <crown>. All this is the <realm>.¨The <realm>, for now. Lands like these change hands. <ruler> keeps the castle, <seat>.ä<ruler>, more is the pity, and <crown> above. <seat>, if you must go.®<crown> of the <realm>, and long may it last! <ruler> holds the castle here, <seat>.tell_capitalXSaying whose land this is, near the capital.ñ<crown>, who rules all of the <realm> from the castle here. It lies <seat>.êYou are in the heart of the <realm>. <crown> sits in the castle, <seat>.d<crown>, more is the pity. <seat>, if you must go.^<crown>! And well, I say. The castle is <seat>.tell_crown_farbSaying whose land this is, where nobody keeps it.ÜThey call it part of the <realm>. Nobody ever comes here to say so.v<crown> of the <realm>, I am told. We look after ourselves.tell_crown_self<Holding this land for a crown.jI do. I am <ruler>, and I hold this land for <crown>.^I rule here, {address}, in the name of <crown>.zCan you not tell? I am <ruler>. Only <crown> stands above me."tell_capital_self$Wearing the crown.vI do. I am <crown>, and all of the <realm> is mine to keep.nYou are looking at the crown of the <realm>, {address}.>Can you not tell? I am <crown>.nobody_rules&Nobody ruling here.VNobody rules here. We look after ourselves.ZThere is no castle near enough to trouble us.HNobody has ever come to say they do.name_shop_price<Saying what a shop would cost.for_salerThe whole shop? <asking>, and I stay and keep it for you.¿I have thought of it. <asking>, {address}, and you would never have to stand behind the counter.fFor you? <asking>. And I would be glad of the rest.shop_too_dearHBeing offered too little for a shop.dear^I ask <asking> for it, and you have not got it.j<asking>, {address}. Come back when you can carry it.sell_shopSelling a shop.®Then it is yours, {address}. Come by now and then, and I will have your share ready.t<asking>. There. The roof is yours, and the leaks with it.tI never thought I would do it. It is yours. Be good to it."shop_not_for_sale&Not selling a shop.4This shop is not for sale.\I would not sell it to somebody I hardly know.zBuy what is on the shelves, {address}. The shelves stay mine.shop_ownedDAlready belonging to whoever asks.>It is yours already, {address}.6You own it. Did you forget?hand_takings2Handing over what is due.>Here. <takings>, counted twice.T<takings>, {address}. It was a fair while.f<takings>. I kept nothing back. Well, nothing much.no_takings.Having nothing due yet.VNothing yet, {address}. Give it a few days.VYou had it all last time. Come again later.nothing_yoursLBeing asked for a share by a stranger.RYour share of what? You own nothing here.<Not one coin of this is yours.sell_landSelling land.ÆI sell it by the deed, {address}. Take the paper to ground nobody has, and it is yours.îLand? Here is what I have written out. Claim it wherever nobody has built.bYou want to settle under me? Good. Choose a deed.audience_over.Being done for the day.\I sell nothing at this hour. Come back by day.`The day's business is done, {address}. Tomorrow.point_to_ruler,Saying who sells land.fLand here is sold by <ruler>. The castle is <seat>.éYou would have to ask <ruler>. <seat>, that is where the castle stands.land_unruled(Nobody selling land.`Nobody rules here, so nobody can sell it to you.`There is nobody to buy it from. Not around here.ask_robbedBAsking for something stolen back.
+swornXThat would be <ruler>. The castle is <seat>.h<ruler> rules here, from the castle. It lies <seat>.d<ruler>, more is the pity. <seat>, if you must go.^<ruler>! And well, I say. The castle is <seat>.†No kingdom holds this land. <ruler> looks after it and answers to nobody but us.tell_ruler_selfRuling here.&I do. I am <ruler>.bYou are looking at whoever rules here, {address}.>Can you not tell? I am <ruler>.tell_crown`Saying whose land this is, far from the capital.capital∂This is the <realm>, and <crown> rules it. <ruler> holds these parts. The castle is <seat>.r<ruler>, who answers to <crown>. All this is the <realm>.¨The <realm>, for now. Lands like these change hands. <ruler> keeps the castle, <seat>.ä<ruler>, more is the pity, and <crown> above. <seat>, if you must go.®<crown> of the <realm>, and long may it last! <ruler> holds the castle here, <seat>.tell_capitalXSaying whose land this is, near the capital.ñ<crown>, who rules all of the <realm> from the castle here. It lies <seat>.êYou are in the heart of the <realm>. <crown> sits in the castle, <seat>.d<crown>, more is the pity. <seat>, if you must go.^<crown>! And well, I say. The castle is <seat>.tell_crown_farbSaying whose land this is, where nobody keeps it.ÜThey call it part of the <realm>. Nobody ever comes here to say so.v<crown> of the <realm>, I am told. We look after ourselves.tell_crown_self<Holding this land for a crown.jI do. I am <ruler>, and I hold this land for <crown>.^I rule here, {address}, in the name of <crown>.zCan you not tell? I am <ruler>. Only <crown> stands above me."tell_capital_self2Ruling the whole kingdom.xI do. I am <crown>, and all of the <realm> is in my keeping.pYou are looking at whoever rules the <realm>, {address}.>Can you not tell? I am <crown>.nobody_rules&Nobody ruling here.VNobody rules here. We look after ourselves.ZThere is no castle near enough to trouble us.HNobody has ever come to say they do.tell_times_good6Saying times are good here.thrivingFGood, and I hope it lasts. <living>äThere is work for whoever wants it, and the stalls are full. <living>ZBetter than I have ever seen them, {address}.pI have boots without holes in them. My father never did.classesfarmerslabourerscraftsmenàTrade is good. I will not say how good, or you will want a discount.merchantsHGood, and the taxes come in on time.noblesàPeople give more to the temple when they have more. They are giving.clergybGood enough that it will not last. It never does.tell_times_hard6Saying times are hard here.strugglingfHard. <living> It does not fill a table these days.ÜLook at the shelves in the shops, {address}. That is how times are.RPoor. The ones who could leave have left.JWe eat once a day and call it supper.ÄThe tax takes a share whether there is anything to share or not.ñNobody is buying. I sell a thing for less than it cost me, just to sell it.nThere is little to tax, and I am still asked to tax it.pMore people come to the temple hungry than come to pray.nHungry people steal, and then I have to run after them.soldiersTHard times are good times, for some of us.outcasts tell_times_plainNSaying times are neither good nor hard.&We get by. <living><Neither good nor bad. <living>zNobody here is rich and nobody starves. I can live with that.TI have seen worse, and I have seen better. tell_times_takenhSaying how it has been since the land changed hands.
+takenäWe have not long been part of the <realm>. Things have yet to settle.öIt was better before the <realm> took this land. Or maybe I was only younger.lNew masters, same work. They say <crown> rules us now.àThe <realm> came, and the old lot left. Ask me again in a few years. tell_times_freedbSaying how it has been since the land was let go.úThere was a crown over us not long ago. It went, and nobody has missed it yet.åWe have not been on our own for long. Everybody is still learning how.tell_rule@Saying how the land is governed.<rule>&<rule> <succession>,<rule> Nobody asks me.R<rule> And it has done well enough by us.F<rule> That is how it is done here.tell_rule_selfXRuling, and saying how the land is governed.Z<rule> That is how I come to be sitting here.Ä<rule> You may take it up with me, {address}, but not change it.tell_succession6Saying how power passes on.<succession>Ü<succession> That is how it has always been done, as far as I know.8<succession> Why do you ask?Ü<succession> Until somebody brings an army and does it another way.tell_tax4Saying what goes in taxes.@They take <tax> of what we earn.b<tax>. It could be worse, and one day it will be..It is <tax>, {address}.Z<tax>. I grow it, and they come and count it.j<tax>, and it goes on the price of everything I sell.R<tax>. Somebody has to pay for the walls.|<tax>, they tell me. I have never met the man who collects it.`<tax>, and not a day late, or you hear about it.tell_tax_selfLRuling, and saying what goes in taxes.t<tax>, and every coin of it is spent before it reaches me.pI ask <tax>. Walls and guards do not pay for themselves.tell_living@Saying what people here live by.<living>`<living> The rest of us sell to the ones who do.v<living> It has always been so here, as long as I remember.chat_hard:Complaining about hard times.@How long can it go on like this?^I went to buy bread, and there was none to buy.hThey want <tax> of what we earn. Of what, I ask you?BThree days, and not one customer.rMy neighbour is leaving. I would go too, if I knew where.chat_good2Talking about good times.ÑHave you seen the shops? I have never seen so much on the shelves.jIt is a good year. I keep waiting for it to go wrong.PThey are hiring again. Tell your cousin.chat_taken2Talking about new rulers.TDo you think they will stay, the new ones?dI still call it by the old name. I cannot help it.pMy father would not believe who decides things here now.name_shop_price<Saying what a shop would cost.for_salerThe whole shop? <asking>, and I stay and keep it for you.¿I have thought of it. <asking>, {address}, and you would never have to stand behind the counter.fFor you? <asking>. And I would be glad of the rest.shop_too_dearHBeing offered too little for a shop.dear^I ask <asking> for it, and you have not got it.j<asking>, {address}. Come back when you can carry it.sell_shopSelling a shop.®Then it is yours, {address}. Come by now and then, and I will have your share ready.t<asking>. There. The roof is yours, and the leaks with it.tI never thought I would do it. It is yours. Be good to it."shop_not_for_sale&Not selling a shop.4This shop is not for sale.\I would not sell it to somebody I hardly know.zBuy what is on the shelves, {address}. The shelves stay mine.shop_ownedDAlready belonging to whoever asks.>It is yours already, {address}.6You own it. Did you forget?hand_takings2Handing over what is due.>Here. <takings>, counted twice.T<takings>, {address}. It was a fair while.f<takings>. I kept nothing back. Well, nothing much.no_takings.Having nothing due yet.VNothing yet, {address}. Give it a few days.VYou had it all last time. Come again later.nothing_yoursLBeing asked for a share by a stranger.RYour share of what? You own nothing here.<Not one coin of this is yours.sell_landSelling land.ÆI sell it by the deed, {address}. Take the paper to ground nobody has, and it is yours.îLand? Here is what I have written out. Claim it wherever nobody has built.bYou want to settle under me? Good. Choose a deed.audience_over.Being done for the day.\I sell nothing at this hour. Come back by day.`The day's business is done, {address}. Tomorrow.point_to_ruler,Saying who sells land.fLand here is sold by <ruler>. The castle is <seat>.éYou would have to ask <ruler>. <seat>, that is where the castle stands.land_unruled(Nobody selling land.`Nobody rules here, so nobody can sell it to you.`There is nobody to buy it from. Not around here.ask_robbedBAsking for something stolen back.
 asked
-readyseen_toawaited∫A bandit took <want>. They were last seen <way>. Bring it back and there is <reward> for you.≤I was robbed of <want>. The bandit was seen <way>. I would give <reward> to have it back.∏They took <want> and laughed. They are still out there, <way>. <reward>, if you get it back.¬I do not like to ask. A bandit took <want>. They say the bandit is <way>. I have <reward> put by.askask_menaced<Asking to be rid of an outlaw.™There is an outlaw about, last seen <way>. I will pay <reward> to whoever sees to it.¨We hardly dare go out. An outlaw goes about <way>. <reward>, if you make an end of it.åI would go myself, but look at me. An outlaw, <way>. I offer <reward>.ask_lackingJAsking for something the house lacks.†We could do with <want> in the house. Bring us one and I will give you <reward>.§As it happens, yes. We have been without <want> for a while. I would pay <reward>.ÄIf you come across <want>, think of us. <reward>, and my thanks.ask_cravingDAsking for something to be bought.∞I have been wanting <want>, and I never get to the shops. <reward>, if you bring me one.åYou get about, {address}. Find me <want>, and there is <reward> in it.êNow that you ask! <want>. I think of nothing else. I will give <reward>.ask_message<Asking for word to be carried.ñTell <whom> <want>. The house is <way>. They will give you <reward> for it.úYou could tell <whom> <want>. The house is <way>. They will give you <reward>.ºI have not seen <whom> in too long. Say <want>. The house is <way>, and <reward> for the walk.remind_robbed<Still missing what was stolen.pI still think of <want>. The bandit was last seen <way>.jAny sign of <want>? They say the bandit is <way> now.remind_menaced4Still afraid of an outlaw.\That outlaw is still about. <way>, people say.^It is not done yet, is it? Last I heard, <way>.remind_lacking,Still without a thing.rWe are still without <want>. <reward>, when you find one.LIt is still <want> we need, {address}.remind_craving,Still wanting a thing.<I am still waiting for <want>.fHave you found it? <want>, I said. <reward> for it.remind_message@Asking whether word was brought.`Have you been to see <whom>? The house is <way>.^Do not forget. Tell <whom> <want>. It is <way>.receive_robbed:Getting back what was stolen.î<want>! I never thought I would hold it again. Here, <reward>, and gladly.nYou found it. You really found it. <reward>, as I said.receivegift_robbedPGetting back what was stolen. As a gift.äYou will not take anything for it? I will not forget this, {address}.nThen take my thanks at least. <want>, back in my hands.receive_giftreceive_menaced4Hearing an outlaw is dead.pIs that so? Then we can breathe again. Here is <reward>.`Dead? You are sure? Good. <reward>, as promised.gift_menacedJHearing an outlaw is dead. As a gift.|Not even a coin? The whole place will hear of this, {address}.`You did that for us, and for nothing? Bless you.receive_lacking<Getting what the house lacked.vIs that for us? Put it down there. <reward>, and thank you.LJust what we needed. Here is <reward>.gift_lackingRGetting what the house lacked. As a gift.pYou are giving it to us? You are a good soul, {address}.nFor nothing? Then you always have a chair at our table.receive_craving0Getting what was wanted.BYou remembered! Here is <reward>.dThat is the very thing. <reward>, and well earned.gift_cravingFGetting what was wanted. As a gift.jA gift? For me? I do not know what to say, {address}.pYou are too kind. I will think of you whenever I use it.receive_message&Being brought word.ú<whom> says <want>? Well. Thank you for coming all this way. Here is <reward>.ÜSo that is how it is. Thank you, {address}. <reward>, for the walk.gift_message>Being brought word for nothing.Ñ<whom> sent you, and you want nothing for it? That is good of you.rThank you, {address}. Not many would walk it for nothing.await_message2Being told there is word.&Word for me? Go on.0From <whom>? What is it?seen_to_robbedJNo longer hoping for what was stolen.|Leave it, {address}. That bandit is long gone, and <want> too.zI have stopped hoping for <want>. You need not look any more.missseen_to_menaced.An outlaw has moved on.ÑThat outlaw has moved on, they say. You need not trouble yourself.RIt is over with. Somebody else saw to it.seen_to_craving2Having found one already.\Oh, I have one now. I could not wait for ever.lYou are late, {address}. I got one from somebody else.seen_to_lacking.Having got one already.6We have one now, thank you.XYou need not trouble. We managed on our own.seen_to_message2Word was already brought.2I went myself in the end.RNo need now. Somebody else took the word.$refuse_stolen_giftLRefusing something known to be stolen.xI know whose <ware> that is. I will not have it in my house.pThat was stolen, {address}. I want one honestly come by.nothing_wantedNBeing offered a thing nobody asked for.>I did not ask you for anything.FThat is kind, but I do not need it.ZYou must have me mixed up with somebody else.offer_help Willing to help."What do you need?<If I can. What is the trouble?8Go on, then. I am listening.decline_help$Unwilling to help.BI have troubles enough of my own.Not my concern.>Ask someone with time to spare.give_pity$Pity for a beggar.ÑThe temple feeds whoever asks. Go there, and tell them I sent you.LI wish I had something to give. Truly.refuse_beg*No pity for a beggar..I have nothing for you.HEarn your bread like the rest of us.Away with you.tell_family.Speaking of its family.{family_line}.refuse_follow.Refusing to come along.4I have my own place to be. My duty is here.professions
+readyseen_toawaited∫A bandit took <want>. They were last seen <way>. Bring it back and there is <reward> for you.≤I was robbed of <want>. The bandit was seen <way>. I would give <reward> to have it back.∏They took <want> and laughed. They are still out there, <way>. <reward>, if you get it back.¬I do not like to ask. A bandit took <want>. They say the bandit is <way>. I have <reward> put by.askask_menaced<Asking to be rid of an outlaw.™There is an outlaw about, last seen <way>. I will pay <reward> to whoever sees to it.¨We hardly dare go out. An outlaw goes about <way>. <reward>, if you make an end of it.åI would go myself, but look at me. An outlaw, <way>. I offer <reward>.ask_lackingJAsking for something the house lacks.†We could do with <want> in the house. Bring us one and I will give you <reward>.§As it happens, yes. We have been without <want> for a while. I would pay <reward>.ÄIf you come across <want>, think of us. <reward>, and my thanks.ask_cravingDAsking for something to be bought.∞I have been wanting <want>, and I never get to the shops. <reward>, if you bring me one.åYou get about, {address}. Find me <want>, and there is <reward> in it.êNow that you ask! <want>. I think of nothing else. I will give <reward>.ask_message<Asking for word to be carried.ñTell <whom> <want>. The house is <way>. They will give you <reward> for it.úYou could tell <whom> <want>. The house is <way>. They will give you <reward>.ºI have not seen <whom> in too long. Say <want>. The house is <way>, and <reward> for the walk.remind_robbed<Still missing what was stolen.pI still think of <want>. The bandit was last seen <way>.jAny sign of <want>? They say the bandit is <way> now.remind_menaced4Still afraid of an outlaw.\That outlaw is still about. <way>, people say.^It is not done yet, is it? Last I heard, <way>.remind_lacking,Still without a thing.rWe are still without <want>. <reward>, when you find one.LIt is still <want> we need, {address}.remind_craving,Still wanting a thing.<I am still waiting for <want>.fHave you found it? <want>, I said. <reward> for it.remind_message@Asking whether word was brought.`Have you been to see <whom>? The house is <way>.^Do not forget. Tell <whom> <want>. It is <way>.receive_robbed:Getting back what was stolen.î<want>! I never thought I would hold it again. Here, <reward>, and gladly.nYou found it. You really found it. <reward>, as I said.receivegift_robbedPGetting back what was stolen. As a gift.äYou will not take anything for it? I will not forget this, {address}.nThen take my thanks at least. <want>, back in my hands.receive_giftreceive_menaced4Hearing an outlaw is dead.pIs that so? Then we can breathe again. Here is <reward>.`Dead? You are sure? Good. <reward>, as promised.gift_menacedJHearing an outlaw is dead. As a gift.|Not even a coin? The whole place will hear of this, {address}.`You did that for us, and for nothing? Bless you.receive_lacking<Getting what the house lacked.vIs that for us? Put it down there. <reward>, and thank you.LJust what we needed. Here is <reward>.gift_lackingRGetting what the house lacked. As a gift.pYou are giving it to us? You are a good soul, {address}.nFor nothing? Then you always have a chair at our table.receive_craving0Getting what was wanted.BYou remembered! Here is <reward>.dThat is the very thing. <reward>, and well earned.gift_cravingFGetting what was wanted. As a gift.jA gift? For me? I do not know what to say, {address}.pYou are too kind. I will think of you whenever I use it.receive_message&Being brought word.ú<whom> says <want>? Well. Thank you for coming all this way. Here is <reward>.ÜSo that is how it is. Thank you, {address}. <reward>, for the walk.gift_message>Being brought word for nothing.Ñ<whom> sent you, and you want nothing for it? That is good of you.rThank you, {address}. Not many would walk it for nothing.await_message2Being told there is word.&Word for me? Go on.0From <whom>? What is it?seen_to_robbedJNo longer hoping for what was stolen.|Leave it, {address}. That bandit is long gone, and <want> too.zI have stopped hoping for <want>. You need not look any more.missseen_to_menaced.An outlaw has moved on.ÑThat outlaw has moved on, they say. You need not trouble yourself.RIt is over with. Somebody else saw to it.seen_to_craving2Having found one already.\Oh, I have one now. I could not wait for ever.lYou are late, {address}. I got one from somebody else.seen_to_lacking.Having got one already.6We have one now, thank you.XYou need not trouble. We managed on our own.seen_to_message2Word was already brought.2I went myself in the end.RNo need now. Somebody else took the word.$refuse_stolen_giftLRefusing something known to be stolen.xI know whose <ware> that is. I will not have it in my house.pThat was stolen, {address}. I want one honestly come by.nothing_wantedNBeing offered a thing nobody asked for.>I did not ask you for anything.FThat is kind, but I do not need it.ZYou must have me mixed up with somebody else.offer_help Willing to help."What do you need?<If I can. What is the trouble?8Go on, then. I am listening.decline_help$Unwilling to help.BI have troubles enough of my own.Not my concern.>Ask someone with time to spare.give_pity$Pity for a beggar.ÑThe temple feeds whoever asks. Go there, and tell them I sent you.LI wish I had something to give. Truly.refuse_beg*No pity for a beggar..I have nothing for you.HEarn your bread like the rest of us.Away with you.LI have as little as you do, {address}.VTake it up with the temple. I pay my taxes.tell_family.Speaking of its family.{family_line}.refuse_follow.Refusing to come along.4I have my own place to be. My duty is here.professions
 guardcaptainknight.And leave all this? No.*Not today, {address}.tell_regardJSaying what it thinks of the speaker.>I would trust you with my life.*I count you a friend..You seem decent enough.JI do not know you well enough to say.6I do not much care for you.NI would be glad never to see you again.laugh_jokeA joke enjoyed.8{laugh}! That is a good one.<{laugh}. I must remember that.$Oh, stop. {laugh}!groan_joke$A joke groaned at.$That was terrible.\I have heard it before. It was not funny then.LDo not give up your trade for jesting.unamused,A joke that fell flat.sad6Was that meant to be funny?*I am not in the mood.acknowledge Agreement noted.
 Good.<Then we understand each other.shrug_off(Disagreement let be.Suit yourself.,Believe what you like.
 argue*Disagreement pressed.&I know what I know.JYou are wrong, and time will show it.VThen you are a fool, and I cannot help you. small_talk_reply$Idle talk kept up.<{agreement}. {weather_remark}."{weather_remark}.
 grunt6Idle talk met with a grunt.impressed&Taken with a boast.bTruly? You must tell me the whole of it sometime.VI would not have guessed it to look at you.HThen we are lucky to have you about.unimpressed&Unmoved by a boast.$Of course you did.@And I am the queen's own sister."Deeds, not words.leave_talk"Leaving as asked.As you wish.2Then I will leave you be.offended_leave$Leaving in a huff.Gladly.0{scoff}. You came to me.>With pleasure, {insult_phrase}.refuse_order"An order refused.<I do not take orders from you.2Who do you think you are?obey_order An order obeyed.
 liegeAt once.As you say.Yes. Of course.calm_downSoothed.JAll right. All right. I am listening.*Fine. Say your piece.hVery well. But keep your hands where I can see them.stay_angryNot soothed.4Do not tell me to be calm!(Easy for you to say.BI will be calm when you are gone.confused_reply(I do not follow you.Come again?
 What?8You have lost me, {address}.notice_waryFA wary look at someone coming near.>I have my eye on you, <player>.Keep walking.chat_topic8Bringing up the topic known.0Have you heard? {topic}. Listen. {topic}.>About the <subject>... {topic}.chat_rumor(Passing on a rumour.,Did you hear? {rumor}.,{rumor}, or so I hear.chat_weather2Remarking on the weather.:{greeting}. {weather_remark}.*{weather_remark}, eh?chat_work&Talking about work.diligentD{work_line}, and it is hard going.@Long day. {work_line}, you know.overheard_shrug2Shrugging off a listener.<We are only talking, <player>.6Nothing worth hearing here.(Join us if you like."overheard_annoyed,Annoyed at a listener.Do you mind?FThis is not your concern, <player>."Ears to yourself."overheard_move_on4Taking the talk elsewhere.8Come, let us talk elsewhere.6Too many ears about. Later.private_hushRHushing when caught at something private.6Hush! Someone is listening.<Not here. Not with ears about.private_denyHPretending nothing private was said.deceitful`Talking? We were only talking about the weather.XYou heard nothing worth repeating, <player>.private_angryRAngry at a listener to something private.jWere you listening to that? Keep your nose out of it!BSpying on us, <player>? Get lost.6Clear off, {insult_phrase}.private_threatXThreatening a listener to something private.NYou heard nothing, understand? Nothing!2Should have kept walking.struck_cry.Crying out when struck.Help! Guards!,Ow! What was that for? Someone help me!struck_curse.Cursing whoever struck.,You will pay for that!<{scoff}! Is that all you have?,Big mistake, <player>.refuse_duel"Refusing a fight.8I have no wish to fight you.RPut it away. Nobody needs to bleed today.2Find someone else to hit.take_duel(Agreeing to a fight.(Name the hour, then.hWhen you are ready. No blades, and no whining after.RGladly. Bring somebody to carry you home.rebuff_lewd<Shutting down a crude advance.$Mind your manners.FThat is no way to speak to anybody.ZEnough of that. Speak decently or not at all.young_refuselA child refusing, frightened, and going to a grown-up.BNo! I am going to tell my mother.8I do not like that. Go away.<I am a child! I am going home.young_ask_homeöA child not going along or giving leave, and sending the asker to a grown-up.XI am not allowed. You have to ask my mother.FNo. I have to ask a grown-up first.bI am not supposed to, not without asking at home.tell_age*Saying how old it is.I am <age>.T<age>. It feels like more in the mornings.0I am <age>, near enough.tell_origin0Saying where it is from.XI have lived here as long as I can remember.VFrom here. I never found a reason to leave.XI am from these parts, and so was my mother.tell_time<Saying what time of day it is.It is <hour>.><hour>, by the look of the sky.2It must be <hour> by now.tell_dangersNWarning of what is dangerous near here.RStay on the road, and be indoors by dark.ÄIt is safe enough by day. The woods at night are another matter.ZWolves, mostly. And worse people than wolves.puzzled_realTPuzzled at being asked whether it is real.TI am as real as this ground. Are you well?xWhat sort of question is that? I am standing here, am I not?XPinch me, if you must. What else would I be?tell_likes*Saying what it likes.bA warm fire and a full bowl. I am easily pleased.jI like it best when the work is done and it is quiet.jFresh bread. I would walk a long way for fresh bread.tell_life2Speaking of its own life.dThere is not much to tell. I work, I eat, I sleep.\It has been a quiet life, and I am glad of it.bI have had good years and bad ones, like anybody.speak_self^Answering about itself, truly and in few words.FI have never given it much thought.HNow and then, when the work is done.,Once, a long time ago.@More than I would like to admit.:Not so often as I would like.VI could not say. Nobody ever asked me that.take_interestnTaking an interest in what the speaker tells of itself.Is that so?,Go on, I am listening.JWell, well. I would not have guessed.0Good for you, {address}.LThat is more than I knew this morning.shrug_interestXNot caring what the speaker tells of itself. And why tell me?I did not ask.:{scoff}. So did we all, once.comfort:Comforting someone in sorrow.VI am sorry to hear it. Sit with me a while.xThat is a heavy thing to carry. You need not carry it alone.jI am sorry, {address}. Tell me about it, if it helps.comfort_gruff<Comforting someone, awkwardly.JI am no good at this. But I am sorry.FThat is hard. It does pass, mostly.\Well. You can stand here a while, if you want.stay_withòStaying with someone in despair, and getting them to someone who loves them.¶Stay here with me. Do not be alone with this. Who loves you? Let us go to them now.¿I am glad you told me. Sit down. I will not leave you alone, and we will find someone you trust.∂You matter, and I mean it. Stay with me, and tell someone close to you today, tonight, now.share_gladness$Glad at good news.*That is good to hear!VWell done! You have made my day better too.FThen I am glad with you, {address}.shrug_gladness*Unmoved by good news.Good for you.NIs that so. Some of us have work to do.4I am sure it is very nice. welcome_newcomer*Welcoming a newcomer.LWelcome! You will find us a quiet lot.bNew here? Then welcome. Ask if you need anything.^Welcome, {address}. It is a good place to stop.eye_newcomer&Wary of a newcomer.XWe do not see many new faces. Mind yourself.2And what brings you here?PKeep out of trouble, and we will get on.laugh_alongLaughing along.P{laugh}. You have a merry way about you.I needed that.puzzled_laugh(Puzzled by laughter."What is so funny?0Have I missed something?.Are you laughing at me?ask_matter4Asking what is the matter.What is it?&What is the matter?<Is something wrong, {address}?"console_complaint8Kind to someone complaining.LIt is one of those days. It will pass.DYou poor thing. Sit down a moment.DI know. I have had days like that.snap_complaint>Short with someone complaining.2We all have our troubles.DComplaining never mended anything.NAnd what would you have me do about it?repeat_said6Saying again what was said.answeredI said: <said>"As I said: <said>wait_patiently Willing to wait.Take your time.0I am not going anywhere.0Go on, then. I can wait.give_adviceGiving advice.jSleep on it. Most things look smaller in the morning.FStart with what is in front of you.\Keep your purse close and your friends closer.advise_need>Saying where a need can be met.\Ask around the houses. Somebody will help you.^There may be somebody here who can see to that.^Then do not stand about. See to yourself first.return_wishBWishing the speaker well in turn.&And you, {address}. The same to you.({thanks}. Go safely.explain_whySaying why.4Because that is how it is.TI have my reasons, and they are dull ones.,It has always been so.take_word>Taking the speaker at its word.&Then I believe you.@Your word is good enough for me.BI will hold you to it, {address}.doubt_word&Doubting a promise.We shall see.:I have heard promises before.2Words are light. Show me.deny_accusation,Denying an accusation.(I did no such thing."You are mistaken.DThat is not true, and you know it.heed_warning$Heeding a warning.@Where? I will keep my eyes open.^Thank you for the warning. Be careful yourself.HThen let us both get out of the way.hear_report2Hearing a crime reported.lord
-baronkingXThat is a grave thing. Tell me what you saw.JYou did right to tell me. Who was it?bThen I will keep watch for it. Tell me all of it.send_to_guard>Sending the speaker to a guard.XThat is terrible. Tell a guard, and quickly.BYou must tell the guards, not me.PFind a guard. They will want to hear it.refuse_gift@Refusing to give something away.*No, that one is mine.XI cannot give it away. I have little enough.DYou will have to come by your own.permitGiving leave.Go ahead.I do not mind.&If you are careful.forbidRefusing leave.6I would rather you did not. No. Leave it be.RNot without asking whoever it belongs to.accept_friend&Glad to be friends.$I would like that.>Then we are friends, {address}.JGood. A body can never have too many.slow_friend*Slow to make friends.HAsk me again when I know you better.>I do not make friends in a day.lean_in&Eager to hear news.Go on, tell me.&Now I have to know.tell_jokeTelling a joke.vWhy did the miller wear a white hat? To keep his head warm.RWhat has a bed and never sleeps? A river.XWhat gets wetter the more it dries? A towel.tell_tale*Telling a short tale.ƒThey say a man once walked into those hills to find the end of the echo. He is still answering it.§My grandmother swore she saw a lantern walk over the marsh with nobody holding it.∞There was a fox that stole a bell, and nobody in that village has slept past dawn since.let_thinkBGiving the speaker time to think.Think it over.>No matter. It will come to you.let_drop0Letting the matter drop.As you like.$Forgotten already.Very well.explain_regardHSaying why it treats the speaker so.ZYou have done nothing wrong. I am only tired.RI have not forgotten how you spoke to me.@You know very well what you did.suggest_topicsBOffering something to talk about.~Ask me about this place, or my work, or what people are saying.tI can tell you the way, or the news, or what I do all day.PWhatever you like. I have a little time. remember_speaker0Remembering the speaker.met2I do. How could I forget?HOf course I remember you, {address}.6I remember you well enough.not_remember0Not knowing the speaker.6I do not think we have met.HForgive me, I do not know your face.Should I?tell_doing0Saying what it is doing.<I was <doing>, until you came.busy@What does it look like? <doing>.(<doing>, as you see.PWhat I always do at this hour. Not much.8Catching my breath. And you?2Talking to you, it seems.decline_teach>Teaching a little, and no more.|Watch, and do it badly a hundred times. That is how I learned.XI am no teacher. Start small and keep at it.ZIt takes years. The first lesson is patience.
+baronkingchancellormerchant_princehigh_priest
+chiefgovernor
+priorheadman
+mayorXThat is a grave thing. Tell me what you saw.JYou did right to tell me. Who was it?bThen I will keep watch for it. Tell me all of it.send_to_guard>Sending the speaker to a guard.XThat is terrible. Tell a guard, and quickly.BYou must tell the guards, not me.PFind a guard. They will want to hear it.refuse_gift@Refusing to give something away.*No, that one is mine.XI cannot give it away. I have little enough.DYou will have to come by your own.permitGiving leave.Go ahead.I do not mind.&If you are careful.forbidRefusing leave.6I would rather you did not. No. Leave it be.RNot without asking whoever it belongs to.accept_friend&Glad to be friends.$I would like that.>Then we are friends, {address}.JGood. A body can never have too many.slow_friend*Slow to make friends.HAsk me again when I know you better.>I do not make friends in a day.lean_in&Eager to hear news.Go on, tell me.&Now I have to know.tell_jokeTelling a joke.vWhy did the miller wear a white hat? To keep his head warm.RWhat has a bed and never sleeps? A river.XWhat gets wetter the more it dries? A towel.tell_tale*Telling a short tale.ƒThey say a man once walked into those hills to find the end of the echo. He is still answering it.§My grandmother swore she saw a lantern walk over the marsh with nobody holding it.∞There was a fox that stole a bell, and nobody in that village has slept past dawn since.let_thinkBGiving the speaker time to think.Think it over.>No matter. It will come to you.let_drop0Letting the matter drop.As you like.$Forgotten already.Very well.explain_regardHSaying why it treats the speaker so.ZYou have done nothing wrong. I am only tired.RI have not forgotten how you spoke to me.@You know very well what you did.suggest_topicsBOffering something to talk about.~Ask me about this place, or my work, or what people are saying.tI can tell you the way, or the news, or what I do all day.PWhatever you like. I have a little time. remember_speaker0Remembering the speaker.met2I do. How could I forget?HOf course I remember you, {address}.6I remember you well enough.not_remember0Not knowing the speaker.6I do not think we have met.HForgive me, I do not know your face.Should I?tell_doing0Saying what it is doing.<I was <doing>, until you came.busy@What does it look like? <doing>.(<doing>, as you see.PWhat I always do at this hour. Not much.8Catching my breath. And you?2Talking to you, it seems.decline_teach>Teaching a little, and no more.|Watch, and do it badly a hundred times. That is how I learned.XI am no teacher. Start small and keep at it.ZIt takes years. The first lesson is patience.
 spareBSparing someone who has given up.0Then it is over. Get up.8Enough. I will not hurt you.ZKeep your hands where I can see them, and go.cry_murder0Crying out at a killing.Murder! Murder!BThey killed them! Somebody, help!&What have you done?Gods, no. No!:Stay back! Stay away from me!.You will hang for this!TThey were a good soul. What have you done?
 plead^A witness pleading with whoever they saw do it.witness>Please! I saw nothing. Nothing!LDo not hurt me. I will not say a word.:Let me go. Please, let me go.\Please, please, I have people at home. Please.6Keep away! Do not touch me!<I saw you. I saw what you did.VWhat is it worth to you, that I keep quiet?plead_young@A witness that would rather run..Help! Somebody help me!6Get away! Get away from me!tell_murder<Telling somebody of a killing.bThere has been a killing! I saw it, I saw it all!:Come quick! Somebody is dead!NThey killed them. I watched them do it.:Get the guard! It was murder!find_dead&Coming upon a body.4Gods above. They are dead!:A body! There is a body here!VHelp! Somebody come! There is someone dead!LNo. No, no, no. I have to get someone.HCold. Somebody will answer for this.POh, you poor thing. Who did this to you?judge_dead0Having looked at a body.PThis was no accident. Somebody did this.§Those are blade marks, or I know nothing. Nobody leaves until I have asked around.äKilled, and left lying. Cover them up. I will find out who was about.pSee that they are carried home. I have questions to ask.take_bribe6Taking money to keep quiet.bribableh<hush>. Then I was never here, and neither were you.H<hush>. I was looking the other way.JI saw nothing. But stay away from me.b<hush>? For that much I would forget my own name.
 bribescorn_bribe:Refusing money to keep quiet.TYou think money mends that? They are dead!HKeep your silver. I know what I saw.PThere is not enough silver in the world.VHow could you? How could you offer me that?bribe_short>Being offered money nobody has.rWith what? It would take <hush>, and you have not got it.é<hush>. Come back when you have it, and hope I have not talked by then.swear_silenceFSwearing out of fear to keep quiet.
 cowedVI will say nothing. I swear it. On my life.FNobody. I will tell nobody. Please.lI never saw you. I never saw anything. Just let me go.PYes. Yes, anything. Only do not hurt me.hushwill_not_hush.Refusing to keep quiet.FI will not. They will hear of this.pYou can kill me too, but you cannot make me lie for you.JNo. People have to know what you did.XThreaten me all you like. I know what I saw.accuse_killerhSaying to somebody's face what they were seen to do.|Do not talk to me as if nothing happened. I saw you kill them.:I saw it. I saw what you did..Leave me alone. Please.2What do you want from me?ask_hush6A witness naming its price.8<hush>, and I never saw you.VI could forget. For <hush>, I could forget.jIt is not right. But <hush> would feed us all winter.D<hush>. That is what my eyes cost.nothing_to_hide\Not knowing what there is to keep quiet about.,Keep quiet about what?8I do not know what you mean.BIs there something I should know?^I hear nothing, I see nothing. It is healthier.:Say nothing of what, exactly?refuse_money:Not taking money for nothing.@What would you be paying me for?DI will not take money for nothing.PCoin for my silence? What have you done?JWhatever it is, I want no part of it.tell_weather4Saying how the weather is.{weather_now}.@{weather_now}. {weather_remark}.2{weather_now}, {address}.tell_date,Saying what day it is.It is <date>.@Today is <date>. It is <season>.<<season>, still. It is <date>.tell_town2Saying what town this is.town4This is <town>, {address}.>This is <town>, in the <realm>.jYou are in <town>. Did nobody tell you on the way in?T<town>, on <land>. Have you hit your head?v<town>. And if you do not like it, the road goes both ways.nWhy, this is <town>! There is no finer place on <land>.tell_placeZSaying what land this is, away from any town.4This is <land>, {address}.VYou are on <land>. Where else would you be?><land>. Have you hit your head?tell_realm8Saying what kingdom this is.TThis is the <realm>, on <land>, {address}.DYou are in the <realm>, on <land>.XThe <realm>, <land>. Have you hit your head?speak_belief:Speaking of what it believes.fI say my prayers, and I keep my door shut at night.êI have never seen any of it myself. But I would not laugh at it, either.@That is a question for a priest.speak_skyRSpeaking of the sky and the worlds in it.XThey are a long way off. That is all I know.fPeople do go up there, in ships. I like the ground.dI look up at it some nights, and then I go to bed.advise_travel:Speaking of ships and travel.zYou will want a shipwright for that, or a good pair of boots.ÜI go where my feet take me. Anything faster, I would only fall off.xGo by daylight, and take more water than you think you need.advise_craft`Saying how a thing is made or who could make it.pYou will need the right bench for it, and good material.|Look for a smithy. The tools are there, if you have the hands.pStart with the wood and the metal. The rest is patience.tend_bleeding>Alarmed at the speaker?s blood.bleedingtYou are bleeding! Press a cloth on it, hard, and sit down.nSit. Hold that tight, and do not let go until it stops.TGood gods, the blood. Tie it off, quickly.advise_woundVSaying what to do for a hurt or a sickness.RKeep it clean, keep it covered, and rest.rI am no healer. Wash it, bind it, and stay off your feet.fDrink something, and lie down before you fall down.point_lodging:Saying where one might sleep.XTry the inn. They keep a bed for travellers.\Ask at the inn before dark. The beds go early.rA dry barn is better than a wet road, if the inn is full.refuse_lodgingVRefusing the speaker a bed in its own home.FNot in my house. I do not know you.2There is no room at mine.Find an inn.put_off_invitefPleased to be asked, and having no time for it now.ZI would like that. Not now, but ask me again.ZAnother day, gladly. I have things to see to.ZYou are kind to ask. I cannot leave just now.refuse_invite&Not caring to come.>No. I have better things to do.With you? No."I keep to myself.sing_littleRGiving a line of a song or a poem, badly.∞Hm hm, the miller had a daughter, and the daughter had a goat. That is all I know of it.∫Very well. Oh, the road is long and my boots are thin. There. Now you know why I do not sing.êI know one line. The moon came down to drink the sea. The rest I forgot.decline_play,Not caring to perform.<You would not thank me for it.>No. I would frighten the birds.TI leave that to people with a gift for it.welcome_giftGlad of a gift.8For me? That is kind of you.NYou did not have to do that. Thank you.ÜNobody has given me anything in a long while. Thank you, {address}.doubt_giftWary of a gift.0What do you want for it?FNobody gives something for nothing.PKeep it. I would rather owe you nothing.judge_look:Saying how the speaker looks.6You look well enough to me.DI have seen worse on better roads.XIt suits you. Mind you do not get mud on it.speak_persontSpeaking of somebody without saying what it does not know.ÇI could not tell you. I keep my nose out of other people?s lives.LI do not know them well enough to say.VAsk them yourself. That is what I would do.puzzled_strangerNot knowing what the speaker means by such strange words.lI know all the words, and I do not know what you said.jIs that some foreign thing? I have never heard of it.DYou have been too long in the sun.ponderVPuzzling over a question that is beyond it.bThat is a question for a cleverer head than mine.BHm. Let me think. No, it is gone.lI count sheep and coins. The rest I leave to scholars.refuse_parrotRNot caring to say what it is told to say.NI am not a bird, to say what I am told.dSay it yourself. You seem to like the sound of it.*Why would I say that?scold_crudeDisgusted.8I did not need to know that.4Were you raised in a barn?.Do that somewhere else.giggle_crude2A child finding it funny.0Ha! You said a bad word!@That is disgusting. Do it again!reject_hateHHaving none of the speaker?s hatred.XNo. I will not hear that. People are people.jYou will not talk like that to me. Not about anybody.ÄI judge a neighbour by what they do. Right now I am judging you.lTake that talk somewhere else. It is not welcome here.not_tongueTNot knowing the tongue the speaker speaks.lI do not know that tongue. Can you say it another way?`That is pretty, but I did not understand a word.LPoint at it. That works in any tongue.answer_hailListening.(Yes? I am listening..I hear you. What is it?"I am here. Go on.speak_deadtSpeaking of the dead, and saying nothing it does not know.lI did not see it happen. I wish I could tell you more.vWhoever it was, they were somebody?s child. Tell the guard.pI do not know. Do not touch anything, and fetch a guard.hear_confessionLUneasy at what the speaker owns up to.jWhy are you telling me this? You should tell a guard.XThen make it right, if it can be made right.@I wish you had not told me that.take_confessionVA keeper of the peace hearing a confession.^Then you will answer for it. Tell me all of it.fIt took something to say that. It does not undo it.tell_law8Saying what the law is here.äTake nothing that is not yours, and hurt nobody. The rest is manners.zSteal and you pay a fine. Kill, and you are not welcome back.dNobody has said your name to me. Keep it that way.speak_past2Speaking of the old days.ÑIt was here before my grandmother, and she was old when I met her.tThey say there was a war. They always say there was a war.jI only know what I was told, and I was not listening.tell_hurt(Hurt, and saying so.hurt<I am hurt. It is bad, I think.hI have been better. I am bleeding, if you must know.NIt hurts to stand. Do not make me talk.greet_bleedingHSeeing that the speaker is bleeding.NYou are bleeding! What happened to you?`There is blood on you. Sit down before you fall.JGods, look at you. Are you all right?greet_armedVUneasy at the weapon in the speaker?s hand.
 armed:Put that away before we talk.^You do not need that in your hand to say hello.RI would like you better with empty hands.greet_by_deadNShaken, with somebody lying dead there.
-deathPHow can you say hello? Somebody is dead!RNot now. Look. Look there. They are dead.>Did you see what happened here? –
+deathPHow can you say hello? Somebody is dead!RNot now. Look. Look there. They are dead.>Did you see what happened here? Ï
  
 "
 $&
@@ -235,306 +239,376 @@ D	"˛Ä.Ç¨Æ68∞8≤8¥ .Ç0∂∏
 Œ	 –	D68¢
 8§
 8¶
-
-®
+®
 ™
-∂¨
-D68Æ
-8∞
-8≤
-"⁄
-¥
-∂
-∂¨
-∏
-D68∫
-8º
-æ
-¿
-∂¨
-
-∏
-D68¬
-8ƒ
-8∆
-"T
-hæ
-
-»
- 
-
-¨
-D68Ã
-8Œ
-8–
-
-“
-‘
-∂ D68÷
-8ÿ
-⁄
-‹
-∂Ñ	D68ﬁ
-8‡
-8‚
-"$
-h⁄
-
-‰
-Ê
-∂Ñ	D68Ë
-8Í
-
-Ï
-Ó
-D68
-8Ú
-Ù
-ˆ
 
-¸∂ ∆ºæ¿D68¯
-8˙
-8¸
-"$hÍ
-˛
-Ä∂ »ºD68Ç8Ñ
-Üà∂Œ	 D68ä8å
-éê
-Œ	 D68í8îñò∂Ëöúû†¬D68¢8§8¶"ò8®"¿h™¨Æ∂Íöúû†¬D68∞8≤8¥"æh™∂∏∂Ïöúû†¬D68∫8º8æh™¿¬∂Óöúû†¬D68ƒ8∆8»"$h™ Ã∂öúû†¬D68Œ8–8“"⁄h™
-‘÷∂ËöD68ÿ8⁄
-‹ﬁ∂ÍöD68‡8‚
-‰Ê∂ÏöD68Ë8Í
-ÏÓ∂ÓöD688Ú
-Ùˆ∂öD68¯8˙¸˛∂ËúD68Ä8ÇhÑÜà∂ËúD68ä8åhéêí∂ÍúD68î8ñhÑòö∂ÍúD68ú8ûhé†¢∂ÏúD68§8¶hÑ®™∂ÏúD68¨8Æhé∞≤∂ÓúD68¥8∂hÑ∏∫∂ÓúD68º8æhé¿¬∂†D68ƒ8∆hÑ» ∂†D68Ã8Œhé
-–“∂†D
-68‘8÷ÿ⁄∂ËûD68‹8ﬁh‡‚‰∂ÍûD68Ê8Ëh‡ÍÏ∂ÓûD68Ó8h‡ÚÙ∂ÏûD68ˆ8¯h‡˙¸∂ûD68˛8Äh‡ÇÑ∂¬
-∆»D68Ü8à
-äåËÍÏÓD
-68é8ê8í
-îñD"
+∂¨
+D68Æ
+8∞
+8≤
+8¥
+∂
+∏
+∫
+º
+8æ
+∂
+¿
+8¬
+∂
+ƒ
+8∆
+∂
+»
+8 
+"*Ã
+Œ
+
+∂–
+D68“
+8‘
+8÷
+8ÿ
+∂
+∏
+∫
+º
+8⁄
+∂
+∏
+∫
+º
+8‹
+∂
+¿
+8ﬁ
+∂
+ƒ
+8‡
+∂
+»
+8‚
+∂
+‰
+ 8Ê
+∂
+Ë
+Í
+Ï
+
+¨
+–
+D68Ó
+8
+8Ú
+8Ù
+ˆ
+¯
+
+∂˙
+–	 D68¸
+8˛
+8Ä8ÇÑÜ
+∂˙
+–	D68à8äåé
+ D6
+8ê8í8î8ñ"Œ8ò∂
+ƒ
+»
+öú
+∂ D68û8í8†
+¢§
+D68¶8®8™"R8¨Æ∞
+ D68≤8¥8∂8∏∂
+∏
+8∫∂
+¿
+8º∂
+ƒ
+‰
+8æ∂
+Ë
+8¿"*¬ƒ
+∂ D68∆8»
+ Ã
+D68Œ8–8“
+‘÷∂–
+D"*$	6
+8ÿ8⁄8‹∂
+∏
+∫
+º
+8ﬁ∂
+¿
+8‡
+‚‰∂¨
+D"$*	68Ê8Ë8Í∂
+∏
+∫
+º
+
+ÏÓ∂˙
+D"¨
+R
+688Ú8Ù
+ˆ¯∂˙D68¸8˛8Ä"⁄
+ÇÑ∂˙ÜD68à8äåé∂˙
+ÜD68ê8í8î"T
+hå
+ñò
+˙D68ö8ú8û
+†¢∂ D68§8¶®™∂Ñ	D68¨8Æ8∞"$
+h®
+≤¥∂Ñ	D68∂8∏
+∫ºD68æ8¿¬ƒ
+¸∂ ∆ºæ¿D68∆8»8 "$hÍ
+ÃŒ∂ »ºD68–8“
+‘÷∂Œ	 D68ÿ8⁄
+‹ﬁ
+Œ	 D68‡8‚‰Ê∂ËËÍÏÓ¬D688Ú8Ù"ò8ˆ"¿h¯˙¸∂ÍËÍÏÓ¬D68˛8Ä8Ç"æh¯ÑÜ∂ÏËÍÏÓ¬D68à8ä8åh¯éê∂ÓËÍÏÓ¬D68í8î8ñ"$h¯òö∂ËÍÏÓ¬D68ú8û8†"⁄h¯
+¢§∂ËËD68¶8®
+™¨∂ÍËD68Æ8∞
+≤¥∂ÏËD68∂8∏
+∫º∂ÓËD68æ8¿
+¬ƒ∂ËD68∆8» Ã∂ËÍD68Œ8–h“‘÷∂ËÍD68ÿ8⁄h‹ﬁ‡∂ÍÍD68‚8‰h“ÊË∂ÍÍD68Í8Ïh‹Ó∂ÏÍD68Ú8Ùh“ˆ¯∂ÏÍD68˙8¸h‹˛Ä∂ÓÍD68Ç8Ñh“Üà∂ÓÍD68ä8åh‹éê∂ÓD68í8îh“ñò∂ÓD68ö8úh‹
+û†∂ÓD
+68¢8§¶®∂ËÏD68™8¨hÆ∞≤∂ÍÏD68¥8∂hÆ∏∫∂ÓÏD68º8æhÆ¿¬∂ÏÏD68ƒ8∆hÆ» ∂ÏD68Ã8ŒhÆ–“∂¬
+∆»D68‘8÷
+ÿ⁄ËÍÏÓD
+68‹8ﬁ8‡
+‚‰D"
 &¥
-Œ⁄*	68ò8ö8úû†"
+Œ⁄*	68Ê8Ë8ÍÏÓ"
 ⁄*Æ
 R
-&68¢8§8¶®™"&¥¨Æ68¨8Æ∞≤D"¨Æ*&68¥8∂8∏
-∫º	D"(68æ
-¿¬¸D68ƒ8∆» ÃŒ8–.8“<‘÷D68ÿx8⁄<Px8‹P<8ﬁP8‡OP8‚PO‰Ê
-"$(*.0268Ë8Í8Ï .0
+&688Ú8Ùˆ¯"&¥¨Æ68˙8¸˛ÄD"¨Æ*&6
+8Ç8Ñ8Ü8à∂
+∏
+∫
+º
+∂–
+8ä∂
+ƒ
+¿
+
+åé	D"(68ê
+íî¸D68ñ8òöúû†8¢.8§<¶®D68™x8¨<Px8ÆP<8∞P8≤OP8¥PO∂∏
+"$(*.0268∫8º8æ .0
 
-Ó
-D"ñ68Ú8Ù8ˆ
-¯˙
+¿¬
+D"ñ68ƒ8∆8»
+ Ã
 "*,
-T$.2¸68|8˛8ÄÇÑ
-D68ê8Ü8àäå
+T$.2Œ68|8–8“‘÷
+D68ê8ÿ8⁄‹ﬁ
 D"ñ⁄¿
-68é8êíî
-"Tòñ.268ñ8ò8öP 
-úû
+68‡8‚‰Ê
+"Tòñ.268Ë8Í8ÏP 
+Ó
 D
 "($
-68†8¢§¶
+68Ú8Ùˆ¯
 ",*⁄
-(68‡8ê8ﬁ®™
-"ÿ¨$68¨8Æ8∞ ≤¥
-D"RT*Ó68∂8∏8∫	ºæ
+(68‡8ê8ﬁ˙¸
+"ÿ¨$68˛8Ä8Ç ÑÜ
+D"RT*Ó68à8ä8å	éê
 D"ñ
 ¿
-68¿8¬8phjƒ∆
+68í8î8phjñò
 "Tò*
-.268»8 8Ã"∫ hjŒ–D"Tº
-.268“8‘8Æ÷ÿ¸
-D"æ¿T.¬¨⁄68‹8ﬁ8‡‚‰
+.268ö8ú8û"∫ hj†¢D"Tº
+.268§8¶8Æ®™¸
+D"æ¿T.¬¨¨68Æ8∞8≤¥∂
 D"
 ñÿ&
-òR68Ê8Ë8Í.4¬.2¬
-ÏÓ
+òR68∏8∫8º.4¬.2¬
+æ¿
 D"òT
 R*
-.2688Ú8Ùˆ
-D68¯8˙8¸8˛
-ÄÇP"R*ÿ.4268V8Ñ8Ü
-àäöúD"(¨
-,	68å8é8êíî"(¨Ó68ñ8òöúD",
-$68û8†¢§"¶⁄	*68®8™¨ÆD
-"ñ&ÿR68∞8≤8¥
-∂∏"*TRñ.2
-68∫8º8æ
-¿¬",R¿68ƒ8∆hj
-» D
-"æRÄ68Ã8Œhj–“"‘$Ó68÷8ÿ⁄‹"òT∫ñ.2.268ﬁ8‡8‚"∫‰Ê
-¸P˛æD"Æò‘
-&.268Ë8ÍhÜÏÓ"æº.¬688Ú8Ùˆ¯"ºòæ.268˙8¸8˛ÄÇD"
+.268¬8ƒ8∆»
+D68 8Ã8Œ8–
+“‘P"R*ÿ.4268V8÷8ÿ
+⁄‹öúD"(¨
+,	68ﬁ8‡8‚‰Ê"(¨Ó68Ë8ÍÏÓD",
+$688ÚÙˆ"¯⁄	*68˙8¸˛ÄD
+"ñ&ÿR68Ç8Ñ8Ü
+àä"*TRñ.2
+68å8é8ê
+íî",R¿68ñ8òhj
+öúD
+"æRÄ68û8†hj¢§"¶$Ó68®8™¨Æ"òT∫ñ.2.268∞8≤8¥"∫∂∏
+¸P˛æD"Æò¶
+&.268∫8ºhÜæ¿"æº.¬68¬8ƒ8∆» "ºòæ.268Ã8Œ8–“‘D"
 ñæ&
-º	ò.268Ñ8Ü8àäå¸D "
+º	ò.268÷8ÿ8⁄‹ﬁ¸D "
 ºTòæñ.2¬
-68é8ê8íîñ¸D
-68ò8ö8ú .2û†∂¸D
-¸68¢8§8¶ .¬
-Ç®™∂¸D
-¸68¨8Æ8∞≤¥D68∂8∏8∫
-ºæD
-68¿8¬8ƒ∆»D68 8Ã8Œ
-–“D
-68‘8÷8ÿ
-⁄‹D
-68ﬁ8‡8‚
-‰ÊD
-68Ë8Í8Ï
-ÓD
-68Ú8Ù8ˆ
-¯˙D
-68¸8˛8Ä8Ç8Ñ8Ü
-àäD"¨&*Æ
+68‡8‚8‰ÊË¸D
+68Í8Ï8Ó .2Ú∂¸D
+¸68Ù8ˆ8¯ .¬
+Ç˙¸∂¸D
+¸68˛8Ä8ÇÑÜD68à8ä8å
+éêD
+68í8î8ñòöD68ú8û8†
+¢§D
+68¶8®8™
+¨ÆD
+68∞8≤8¥
+∂∏D
+68∫8º8æ
+¿¬D
+68ƒ8∆8»
+ ÃD
+68Œ8–8“8‘8÷8ÿ
+⁄‹D"¨&*Æ
 6
-8å8é8ê8í8î
-ñòD "*Æ&
-68ö8ú8û†¢D
+8ﬁ8‡8‚8‰8Ê
+ËÍD "*Æ&
+68Ï8Ó8ÚÙD
 "&ñ
 Æ*
-68§8¶8®
+68ˆ8¯8˙
 
-™¨D"*,&
-68Æ8∞8≤¥∂D
-¸68∏8∫8º.¸æ¿D
+¸˛D"*,&
+68Ä8Ç8ÑÜàD
+¸68ä8å8é.ŒêíD
 "$&*Æ
-68¬8ƒ8∆
+68î8ñ8ò
 .0
-» D "*Æ$.2¸
+öúD "*Æ$.2Œ
 
-68Ã8Œ8–“‘D
+68û8†8¢§¶D
 "
 &$(R*
-68÷8ÿ8⁄
+68®8™8¨
 
-‹ﬁD"R$*ÿ.4
-68‡8‚8‰ÊËD
+Æ∞D"R$*ÿ.4
+68≤8¥8∂∏∫D
 "$*.2
-68Ë8Í8Ï.
-ÓD
+68∫8º8æ.
+¿¬D
 "*R$	
-68Ú8Ù8ˆ
-¯˙D
-68¸8˛8Ä
-ÇÑD"&ñ*Æ
-68Ü8à8ä
-åéD	"*Æ&.2
-68ê8í8î
-ñò∂öD68ú8û
-†¢D
-68§8¶8®
-™¨D
-68Æ8∞8≤
-¥∂D
-68∏8∫8ºæ¿D
-68¬8ƒ8∆
-» D
-68Ã8Œ8–“‘D"ÿR
-68÷8ÿ8⁄
-‹ﬁD"Rÿ
-68‡8‚8‰
-ÊËD68Í8Ï8Ó	ÚD
-68Ù8ˆ8¯.4˙¸» ÃŒ˛ÄÇD
-68Ñ8Ü8à
-äåD
-68é8ê8íîñD68ò8ö8ú
-û†¸D"¥ÿR*	68¢8§8¶
-®™¸D"R*¥	68¨8Æ8∞≤¥	D
+68ƒ8∆8»
+ ÃD
+68Œ8–8“
+‘÷D"&ñ*Æ
+68ÿ8⁄8‹
+ﬁ‡D	"*Æ&.2
+68‚8‰8Ê
+ËÍ∂ÏD68Ó8
+ÚÙD
+68ˆ8¯8˙
+¸˛D
+68Ä8Ç8Ñ
+ÜàD
+68ä8å8éêíD
+68î8ñ8ò
+öúD
+68û8†8¢§¶D"ÿR
+68®8™8¨
+Æ∞D"Rÿ
+68≤8¥8∂
+∏∫D68º8æ8¿	¬ƒD
+68∆8»8 .4ÃŒöúû†–“‘÷ÿ⁄‹ﬁ‡‚‰D
+68Ê8Ë8Í
+ÏÓD
+688Ú8Ùˆ¯D68˙8¸8˛
+ÄÇ¸D"¥ÿR*	68Ñ8Ü8à
+äå¸D"R*¥	68é8ê8íîñ	D
 "
 ÿ$&
-R*68∂8∏8∫.0
-ºæD"R,*ÿ
-68¿8‡8¬
-ƒ∆D
-68»8¸8 ÃŒD
-68–8“8‘.
-÷ÿD
-68⁄8‹8ﬁ
-‡‚D
-68§8‰8Ê
-ËÍD
-68Ï8Ó8
-ÚÙD
-68ˆ8¯P8˙P1
-¸˛D
-68Ä8Ç8ÑÜà∂äD
-68å8é8êíîäD
-68ñ8ò8öúûD68†∂¢8§∂¢8¶∂¢8®¢8™¢8¨¢Æ∞D68≤8¥8∂∏∫D
-68º8æ8¿.2¬
-¬ƒD68∆8»8 8Ã8Œ"æ8–"º8“"&.¬
-‘÷∂ÿD68⁄8‹8ﬁ8‡"&8‚"æ8‰"º8Ê"¨.¬ËÍ∂ÿD
-"æº.¬68Ï8Ó.¬
-ÚD68Ù8ˆ8¯8˙.¬
-¸˛D68Ä8Ç8Ñ8Ü"æ8à"º8ä"&.¬¸
-åéD68ê8í8î8ñ.4òö∂ÿú‡D68û8†8¢8§"¨h¶®™∂ÿúD68¨8Æ8∞"º8≤"&.2
-¥∂∂ÿú‡D68∏8∫ºæ∂ÿ¿Dæ68¬8ƒ8∆8»"æ.¬h ÃŒ∂ÿ¿Dæ68–8“8‘8÷"º.2
-ÿ⁄∂ÿD68‹8ﬁ8‡8‚
-‰Ê∂ÿúD"¨Ó68Ë8Í8Ï8Ó"¨
-ÚÿD6
-8Ù8ˆ8¯8˙"æ8¸"¨
-˛ÄÿD68Ç8Ñ8Ü"¨8à"æäåD68é8ê8íîñD68ò8ö8ú
-û†∂¢D68§8¶∂–	8®8™8¨"*8Æ"Œ
-∞≤¢D68¥8∂8∏
-∫º∂–	¢D68æ8¿8¬
-ƒ∆D"(
-68»8 8Ã
-Œ–D
-68“8‘8÷
-ÿ⁄D
-68‹8ﬁ8‡
-‚‰D
-68Ê8Ë8ÍÏÓD
-∂68Ú8Ù8ˆ.¬
-¯˙D
-68¸8˛8Ä
-ÇÑD"&$
+R*68ò8ö8ú.0
+û†D"R,*ÿ
+68¢8≤8§
+¶®D
+68™8Œ8¨Æ∞D
+68≤8¥8∂.
+∏∫D
+68º8æ8¿
+¬ƒD
+68ˆ8∆8»
+ ÃD
+68Œ8–8“
+‘÷D
+68ÿ8⁄P8‹P1
+ﬁ‡D
+68‚8‰8ÊËÍ∂ÏD
+68Ó88ÚÙˆÏD
+68¯8˙8¸˛ÄD68Ç∂Ñ8Ü∂Ñ8à∂Ñ8äÑ8åÑ8éÑêíD68î8ñ8òöúD
+68û8†8¢.2¬
+§¶D68®8™8¨8Æ8∞"æ8≤"º8¥"&.¬
+∂∏∂∫D68º8æ8¿8¬"&8ƒ"æ8∆"º8»"¨.¬ Ã∂∫D
+"æº.¬68Œ8–.¬
+“‘D68÷8ÿ8⁄8‹.¬
+ﬁ‡D68‚8‰8Ê8Ë"æ8Í"º8Ï"&.¬Œ
+ÓD68Ú8Ù8ˆ8¯.4˙¸∂∫˛‡D68Ä8Ç8Ñ8Ü"¨hàäå∂∫˛D68é8ê8í"º8î"&.2
+ñò∂∫˛‡D68ö8úû†∂∫¢Dæ68§8¶8®8™"æ.¬h¨Æ∞∂∫¢Dæ68≤8¥8∂8∏"º.2
+∫º∂∫D68æ8¿8¬8ƒ
+∆»∂∫˛D"¨Ó68 8Ã8Œ8–"¨
+“‘∫D6
+8÷8ÿ8⁄8‹"æ8ﬁ"¨
+‡‚∫D68‰8Ê8Ë"¨8Í"æÏÓD688Ú8Ùˆ¯D68˙8¸8˛
+ÄÇ∂ÑD68Ü8à∂–	8ä8å8é"*8ê"Œ
+íîÑD68ñ8ò8ö
+úû∂–	ÑD68†8¢8§
+¶®D"(
+68™8¨8Æ
+∞≤D
+68¥8∂8∏
+∫ºD
+68æ8¿8¬
+ƒ∆D
+68»8 8ÃŒ–D
+∂“68‘8÷8ÿ.¬
+⁄‹D
+68ﬁ8‡8‚
+‰ÊD"&$
 (
 *
-¸68Ü8à8äåéD"*,&$68ê8í8îñò¸D"&$
+¸68Ë8Í8ÏÓD"*,&$68Ú8Ù8ˆ¯˙¸D"&$
 (
 *
-68ö8ú8û
-†¢¸D"*,&$68§8¶8®™¨D"&$
+68¸8˛8Ä
+ÇÑ¸D"*,&$68Ü8à8äåéD"&$
 (
 *
-68Æ8∞8≤.¥∂D68∏8∫8º
-æ¿D"&$
+68ê8í8î.ñòD68ö8ú8û
+†¢D"&$
 (
 *
-68¬8ƒ8∆
-» D"R*ÿ
-68Ã8Œ8–
-“‘D
-68÷8ÿ8⁄
-‹ﬁD
-68‡8‚8‰
-ÊËD
-68Í8Ï8Ó
-ÚD
-68Ù8ˆ8¯
-˙¸D
-68˛8Ä8Ç
-ÑÜD
-68à8ä8åéêD
-∂¸68í8î.
-ñòD
-¸68ö8ú8û8†
-¢§D
-68¶8®8™
-¨ÆD
-68∞8≤8¥
-∂∏D
-68∫8º8æ
-¿¬D
-68ƒ8∆8» ÃD
-» ÃŒ68Œ8–
-“‘D
-68÷8ÿ8⁄
-‹ﬁD
-68‡8‚8‰ÊËD
-∂Í68Ï8Ó8ÚÙD
-∂68ˆ8¯8˙.¬
-¸˛D"æRºÿ
-∂ÄP<68Ç8Ñ8ÜàäD
+68§8¶8®
+™¨D"R*ÿ
+68Æ8∞8≤
+¥∂D
+68∏8∫8º
+æ¿D
+68¬8ƒ8∆
+» D
+68Ã8Œ8–
+“‘D
+68÷8ÿ8⁄
+‹ﬁD
+68‡8‚8‰
+ÊËD
+68Í8Ï8ÓÚD
+∂¸68Ù8ˆ.
+¯˙D
+¸68¸8˛8Ä8Ç
+ÑÜD
+68à8ä8å
+éêD
+68í8î8ñ
+òöD
+68ú8û8†
+¢§D
+68¶8®8™¨ÆD
+öúû†68∞8≤
+¥∂D
+68∏8∫8º
+æ¿D
+68¬8ƒ8∆» D
+∂Ã68Œ8–8“‘÷D
+∂“68ÿ8⁄8‹.¬
+ﬁ‡D"æRºÿ
+∂‚P<68‰8Ê8ËÍÏD
 
-∂å68é8ê8í.¸
+∂Ó688Ú8Ù.Œ

@@ -92,6 +92,7 @@ class SettlementPlanBranch extends BranchPackage {
                 part2Step[layoutStepStruct.getPart().ordinal()].run(scratch, layoutStepStruct);
             }
 
+            scratch.layoutDraftStruct.orderLots();
             return new SettlementPlanStruct(
                     settlementSiteStruct,
                     layoutManager.seal(scratch.layoutDraftStruct),

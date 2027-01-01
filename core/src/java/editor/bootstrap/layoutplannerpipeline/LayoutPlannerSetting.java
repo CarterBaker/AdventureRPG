@@ -43,12 +43,12 @@ public class LayoutPlannerSetting {
     public static final float LAYOUT_PLANNER_DEFAULT_RADIUS_BLOCKS = 90f;
     public static final float LAYOUT_PLANNER_MAX_HEIGHT_BLOCKS = 2048f;
     public static final float LAYOUT_PLANNER_MAX_SLOPE_BLOCKS = 64f;
-    public static final float LAYOUT_PLANNER_MAX_STREET_BLOCKS = 256f;
+    public static final float LAYOUT_PLANNER_MAX_STREET_BLOCKS = 512f;
     public static final float LAYOUT_PLANNER_MAX_ROAD_WIDTH_BLOCKS = 12f;
     public static final float LAYOUT_PLANNER_DEFAULT_ROAD_WIDTH_BLOCKS = 4f;
     public static final float LAYOUT_PLANNER_MAX_ROAD_CLEARANCE_BLOCKS = 16f;
     public static final float LAYOUT_PLANNER_MAX_SETBACK_BLOCKS = 8f;
-    public static final float LAYOUT_PLANNER_MAX_LOTS = 200f;
+    public static final float LAYOUT_PLANNER_MAX_LOTS = 1000f;
     public static final float LAYOUT_PLANNER_MAX_SPACING_BLOCKS = 128f;
     public static final float LAYOUT_PLANNER_MAX_COUNT = 16f;
     public static final float LAYOUT_PLANNER_SPREAD_STEP_DEGREES = 15f;

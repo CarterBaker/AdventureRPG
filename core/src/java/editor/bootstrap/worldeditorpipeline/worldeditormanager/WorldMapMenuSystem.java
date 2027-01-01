@@ -1,6 +1,7 @@
 package editor.bootstrap.worldeditorpipeline.worldeditormanager;
 
 import application.bootstrap.kingdompipeline.kingdom.KingdomStruct;
+import application.bootstrap.kingdompipeline.kingdom.ProvinceLifeStruct;
 import application.bootstrap.kingdompipeline.kingdommanager.KingdomManager;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
@@ -251,16 +252,28 @@ public class WorldMapMenuSystem extends SystemPackage {
         if (placeSpotStruct.isWithinStretch())
             names += placeSpotStruct.getPlace().getPlaceName() + WorldEditorSetting.WORLD_MAP_STATUS_WITHIN;
 
-        return names + placeSpotStruct.getStretch().getPlaceName() + WorldEditorSetting.WORLD_MAP_STATUS_WITHIN
-                + placeSpotStruct.getSurroundings().getPlaceName() + WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR
-                + resolveHolderName(worldHandle);
+        names += placeSpotStruct.getStretch().getPlaceName() + WorldEditorSetting.WORLD_MAP_STATUS_WITHIN
+                + placeSpotStruct.getSurroundings().getPlaceName();
+
+        return placeSpotStruct.getProvince().isOpenSea() || !worldHandle.hasNaturalSettlements()
+                ? names
+                : names + WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR + resolveHolder(worldHandle);
     }
 
-    private String resolveHolderName(WorldHandle worldHandle) {
+    private String resolveHolder(WorldHandle worldHandle) {
 
-        KingdomStruct kingdomStruct = kingdomManager.findKingdom(
-                worldHandle, placeSpotStruct.getProvince().getPlaceID());
+        long provinceID = placeSpotStruct.getProvince().getPlaceID();
+        KingdomStruct kingdomStruct = kingdomManager.findKingdom(worldHandle, provinceID);
+        ProvinceLifeStruct provinceLifeStruct = kingdomManager.findLife(worldHandle, provinceID);
 
-        return kingdomStruct != null ? kingdomStruct.getKingdomName() : WorldEditorSetting.WORLD_MAP_STATUS_FREE_LAND;
+        return (kingdomStruct != null ? kingdomStruct.getKingdomName() : WorldEditorSetting.WORLD_MAP_STATUS_FREE_LAND)
+                + WorldEditorSetting.WORLD_MAP_STATUS_WITHIN
+                + kingdomManager.findGovernment(worldHandle, provinceID).getDisplayName()
+                + WorldEditorSetting.WORLD_MAP_STATUS_WITHIN
+                + provinceLifeStruct.getEconomy().getDisplayName()
+                + String.format(
+                WorldEditorSetting.WORLD_MAP_STATUS_LIFE_FORMAT,
+                provinceLifeStruct.getProsperity() * EngineSetting.PERCENT_MAX,
+                provinceLifeStruct.getTax() * EngineSetting.PERCENT_MAX);
     }
 }

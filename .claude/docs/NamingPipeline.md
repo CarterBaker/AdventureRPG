@@ -17,7 +17,7 @@ seed.
 |---|---|
 | `naming/` | `NamingData`, `NamingHandle` (one file's rules by word ID), `NamingFormStruct` (one way to write a word: text and words in turn) |
 | `namingmanager/` | `NamingManager` (palette, validation, `drawName`), `NamingLoader`, `NamingBuilder`, `NamingDrawAsyncContainer` (the name being written, one per thread) |
-| `assets/namings/` | `tongues/` (8), `places/<kind>/` (113), `provinces/Land` and `provinces/Isles`, `waters/Ocean` and `waters/Legend`, `settlements/` (4), `kingdoms/Kingdom` |
+| `assets/namings/` | `tongues/` (8), `places/<kind>/` (106), `provinces/Land` and `provinces/Isles`, `waters/Ocean` and `waters/Legend`, `settlements/` (4), `kingdoms/Kingdom` |
 
 ## The files
 
@@ -51,5 +51,5 @@ another word: `"<root><end>"`, `"The <form> of <lore>"`. List a form twice to ma
 
 ## Traps
 
-- Every file loads at start (130 small ones), because each is checked against each.
+- Every file loads at start (127 small ones), because each is checked against each.
 - Adding, removing or moving a form renames everything drawn from that word.

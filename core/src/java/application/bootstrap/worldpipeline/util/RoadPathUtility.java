@@ -17,11 +17,10 @@ public final class RoadPathUtility extends EngineUtility {
      * yet wanders smoothly between, and a ring wobbles about its centre the
      * same way. Points fall a fixed spacing apart, so a road reads round from
      * any distance. locate() finds where a point stands against a planned
-     * road and sampleAlong() where the road is a distance along it. Every
+     * road, searching the run of it nearest the point first and then only the
+     * runs that could come nearer, and sampleAlong() where the road is a distance along it. Every
      * result is a pure function of its inputs and seed.
      */
-
-    // Settings
 
     // Curves \\
 
@@ -111,8 +110,16 @@ public final class RoadPathUtility extends EngineUtility {
     // Query \\
 
     public static boolean reaches(RoadPathStruct roadPathStruct, double x, double z, double margin) {
-        return x >= roadPathStruct.getMinX() - margin && x <= roadPathStruct.getMaxX() + margin
-                && z >= roadPathStruct.getMinZ() - margin && z <= roadPathStruct.getMaxZ() + margin;
+
+        if (x < roadPathStruct.getMinX() - margin || x > roadPathStruct.getMaxX() + margin
+                || z < roadPathStruct.getMinZ() - margin || z > roadPathStruct.getMaxZ() + margin)
+            return false;
+
+        for (int run = 0; run < roadPathStruct.getRunCount(); run++)
+            if (roadPathStruct.isRunWithin(run, x, z, margin))
+                return true;
+
+        return false;
     }
 
     public static double locate(RoadPathStruct roadPathStruct, double x, double z, RoadQueryStruct roadQueryStruct) {
@@ -131,35 +138,72 @@ public final class RoadPathUtility extends EngineUtility {
             return distance;
         }
 
-        double nearestSq = Double.MAX_VALUE;
-        int nearestSegment = 0;
-        double nearestT = 0.0;
+        int nearestRun = findNearestRun(roadPathStruct, x, z);
 
-        for (int i = 0; i < count - 1; i++) {
+        roadQueryStruct.setNearest(Double.MAX_VALUE, 0, 0.0);
+        searchRun(roadPathStruct, nearestRun, x, z, roadQueryStruct);
+
+        for (int run = 0; run < roadPathStruct.getRunCount(); run++)
+            if (run != nearestRun
+                    && roadPathStruct.getRunDistanceSquared(run, x, z) < roadQueryStruct.getNearestSquared())
+                searchRun(roadPathStruct, run, x, z, roadQueryStruct);
+
+        writeSegment(roadPathStruct, roadQueryStruct.getNearestSegment(), roadQueryStruct.getNearestFraction(),
+                Math.sqrt(roadQueryStruct.getNearestSquared()), roadQueryStruct);
+
+        return roadQueryStruct.getDistance();
+    }
+
+    private static int findNearestRun(RoadPathStruct roadPathStruct, double x, double z) {
+
+        int nearestRun = 0;
+        double nearestSquared = Double.MAX_VALUE;
+
+        for (int run = 0; run < roadPathStruct.getRunCount(); run++) {
+
+            double distanceSquared = roadPathStruct.getRunDistanceSquared(run, x, z);
+
+            if (distanceSquared >= nearestSquared)
+                continue;
+
+            nearestSquared = distanceSquared;
+            nearestRun = run;
+        }
+
+        return nearestRun;
+    }
+
+    private static void searchRun(
+            RoadPathStruct roadPathStruct,
+            int run,
+            double x,
+            double z,
+            RoadQueryStruct roadQueryStruct) {
+
+        int first = run * WorldSetting.ROAD_RUN_SEGMENTS;
+        int last = Math.min(roadPathStruct.getPointCount() - 1, first + WorldSetting.ROAD_RUN_SEGMENTS);
+        double nearestSquared = roadQueryStruct.getNearestSquared();
+
+        for (int i = first; i < last; i++) {
 
             double ax = roadPathStruct.getPointX(i);
             double az = roadPathStruct.getPointZ(i);
             double segmentX = roadPathStruct.getPointX(i + 1) - ax;
             double segmentZ = roadPathStruct.getPointZ(i + 1) - az;
-            double lengthSq = segmentX * segmentX + segmentZ * segmentZ;
-            double t = lengthSq > 0.0
-                    ? Math.max(0.0, Math.min(1.0, ((x - ax) * segmentX + (z - az) * segmentZ) / lengthSq))
+            double lengthSquared = segmentX * segmentX + segmentZ * segmentZ;
+            double t = lengthSquared > 0.0
+                    ? Math.max(0.0, Math.min(1.0, ((x - ax) * segmentX + (z - az) * segmentZ) / lengthSquared))
                     : 0.0;
             double deltaX = x - (ax + segmentX * t);
             double deltaZ = z - (az + segmentZ * t);
-            double distanceSq = deltaX * deltaX + deltaZ * deltaZ;
+            double distanceSquared = deltaX * deltaX + deltaZ * deltaZ;
 
-            if (distanceSq >= nearestSq)
+            if (distanceSquared >= nearestSquared)
                 continue;
 
-            nearestSq = distanceSq;
-            nearestSegment = i;
-            nearestT = t;
+            nearestSquared = distanceSquared;
+            roadQueryStruct.setNearest(distanceSquared, i, t);
         }
-
-        writeSegment(roadPathStruct, nearestSegment, nearestT, Math.sqrt(nearestSq), roadQueryStruct);
-
-        return roadQueryStruct.getDistance();
     }
 
     public static void sampleAlong(RoadPathStruct roadPathStruct, float along, RoadQueryStruct roadQueryStruct) {
@@ -174,10 +218,17 @@ public final class RoadPathUtility extends EngineUtility {
         }
 
         int segment = 0;
+        int lastSegment = count - EngineSetting.POINTS_PER_SEGMENT;
 
-        while (segment < count - EngineSetting.POINTS_PER_SEGMENT
-                && roadPathStruct.getPointDistance(segment + 1) < along)
-            segment++;
+        while (segment < lastSegment) {
+
+            int middle = (segment + lastSegment) / EngineSetting.HALVES_PER_WHOLE;
+
+            if (roadPathStruct.getPointDistance(middle + 1) < along)
+                segment = middle + 1;
+            else
+                lastSegment = middle;
+        }
 
         float segmentLength = roadPathStruct.getPointDistance(segment + 1) - roadPathStruct.getPointDistance(segment);
         double t = segmentLength > 0f

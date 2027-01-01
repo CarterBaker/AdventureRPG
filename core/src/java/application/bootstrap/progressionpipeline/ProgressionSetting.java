@@ -94,7 +94,20 @@ public class ProgressionSetting {
     public static final String DEED_KEY_DESCRIPTION = "description";
     public static final String DEED_KEY_MORALITY = "morality";
     public static final String DEED_KEY_TRADES = "trades";
+    public static final String DEED_KEY_RENOWN = "renown";
     public static final String DEED_KEY_COUNTED = "counted";
+
+    // Social Class Builder
+    public static final String SOCIAL_CLASS_KEY_CLASSES = "classes";
+    public static final String SOCIAL_CLASS_KEY_NAME = "name";
+    public static final String SOCIAL_CLASS_KEY_CALLED = "called";
+    public static final String SOCIAL_CLASS_KEY_DISPLAY_NAME = "display_name";
+    public static final String SOCIAL_CLASS_KEY_STANDING = "standing";
+    public static final String SOCIAL_CLASS_KEY_DEEDS = "deeds";
+    public static final String SOCIAL_CLASS_KEY_REGARDS = "regards";
+    public static final String SOCIAL_CLASS_KEY_DRESSES = "dresses";
+    public static final String SOCIAL_CLASS_KEY_GEAR = "gear";
+    public static final String SOCIAL_CLASS_KEY_MEANS_MIN = "means_min";
 
     // Profession Loader
     public static final String PROFESSION_LOADER_KEY_PROFESSIONS = "professions";
@@ -105,6 +118,7 @@ public class ProgressionSetting {
     public static final String PROFESSION_KEY_NAME = "name";
     public static final String PROFESSION_KEY_STARTING = "starting";
     public static final String PROFESSION_KEY_TITLES = "titles";
+    public static final String PROFESSION_KEY_CLASS = "class";
     public static final String PROFESSION_KEY_DISPLAY_NAME = "display_name";
     public static final String PROFESSION_KEY_DESCRIPTION = "description";
     public static final String PROFESSION_KEY_STATS = "stats";

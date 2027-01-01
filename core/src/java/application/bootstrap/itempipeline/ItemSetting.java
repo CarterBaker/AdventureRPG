@@ -68,11 +68,13 @@ public class ItemSetting {
     public static final String ITEM_PATTERN_KEY_NAME = "name";
     public static final String ITEM_PATTERN_KEY_SHOWS = "shows";
     public static final String ITEM_PATTERN_KEY_ARMS = "arms";
+    public static final String ITEM_PATTERN_KEY_PORTRAYS = "portrays";
+    public static final String ITEM_PATTERN_KEY_FEATURE = "feature";
     public static final String ITEM_PATTERN_KEY_OPTIONS = "options";
     public static final String ITEM_PATTERN_KEY_WEIGHT = "weight";
     public static final String ITEM_PATTERN_KEY_TIER = "tier";
     public static final String ITEM_PATTERN_KEY_LAST_TIER = "last_tier";
-    public static final String ITEM_PATTERN_ARMS_NONE = "";
+    public static final String ITEM_PATTERN_SHOWN_NONE = "";
     public static final String ITEM_PATTERN_TIER_ANY = "";
     public static final float ITEM_PATTERN_WEIGHT_DEFAULT = 1f;
 
@@ -135,6 +137,8 @@ public class ItemSetting {
     public static final String ITEM_DEFINITION_KEY_CLAIM_BLOCKS = "claim_blocks";
     public static final String ITEM_DEFINITION_KEY_TEACHES = "teaches";
     public static final String ITEM_TEACHES_NONE = "";
+    public static final String ITEM_DEFINITION_KEY_CONCEALS = "conceals";
+    public static final float ITEM_CONCEALS_NONE = 0f;
     public static final int ITEM_CLAIM_NONE = 0;
     public static final String ITEM_DEFINITION_KEY_SERVING = "serving";
     public static final String ITEM_SERVING_KEY_KIND = "kind";

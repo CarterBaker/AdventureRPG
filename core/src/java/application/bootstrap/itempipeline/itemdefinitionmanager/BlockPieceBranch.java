@@ -144,7 +144,8 @@ class BlockPieceBranch extends BranchPackage {
                 new ObjectArrayList<>(),
                 null,
                 ItemSetting.ITEM_CLAIM_NONE,
-                ItemSetting.ITEM_TEACHES_NONE);
+                ItemSetting.ITEM_TEACHES_NONE,
+                ItemSetting.ITEM_CONCEALS_NONE);
 
         ItemDefinitionHandle itemDefinitionHandle = create(ItemDefinitionHandle.class);
 

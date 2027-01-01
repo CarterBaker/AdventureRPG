@@ -53,6 +53,7 @@ import it.unimi.dsi.fastutil.ints.Int2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 
 public class PlayerManager extends ManagerPackage {
 
@@ -125,6 +126,7 @@ public class PlayerManager extends ManagerPackage {
 
     // Per-window
     private Int2ObjectOpenHashMap<EntityInstance> windowID2Player;
+    private ReferenceOpenHashSet<EntityInstance> players;
     private Int2ObjectOpenHashMap<CameraInstance> windowID2Camera;
     private Int2ObjectOpenHashMap<RawInputHandle> windowID2RawInput;
     private Int2ObjectOpenHashMap<WindowInstance> windowID2Window;
@@ -191,6 +193,7 @@ public class PlayerManager extends ManagerPackage {
         this.placementManager = create(PlacementManager.class);
 
         this.windowID2Player = new Int2ObjectOpenHashMap<>();
+        this.players = new ReferenceOpenHashSet<>();
         this.windowID2Camera = new Int2ObjectOpenHashMap<>();
         this.windowID2RawInput = new Int2ObjectOpenHashMap<>();
         this.windowID2Window = new Int2ObjectOpenHashMap<>();
@@ -329,6 +332,7 @@ public class PlayerManager extends ManagerPackage {
 
         playerCameraInstance.constructor();
         windowID2Player.put(windowID, entityInstance);
+        players.add(entityInstance);
         windowID2Camera.put(windowID, windowInstance.getActiveCamera());
         windowID2RawInput.put(windowID, rawInputHandle);
         windowID2Window.put(windowID, windowInstance);
@@ -355,6 +359,7 @@ public class PlayerManager extends ManagerPackage {
         int windowID = windowInstance.getWindowID();
         EntityInstance entityInstance = windowID2Player.remove(windowID);
 
+        players.remove(entityInstance);
         windowID2Camera.remove(windowID);
         windowID2RawInput.remove(windowID);
         windowID2Window.remove(windowID);
@@ -1217,7 +1222,7 @@ public class PlayerManager extends ManagerPackage {
     }
 
     public boolean isPlayer(EntityInstance entityInstance) {
-        return windowID2Player.containsValue(entityInstance);
+        return players.contains(entityInstance);
     }
 
     public boolean isFreeCameraForWindow(int windowID) {

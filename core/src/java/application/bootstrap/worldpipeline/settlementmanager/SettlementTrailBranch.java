@@ -54,7 +54,7 @@ class SettlementTrailBranch extends BranchPackage implements SettlementStep {
     void addRoad(LayoutDraftStruct layoutDraftStruct, RoadPathStruct roadPathStruct) {
 
         layoutDraftStruct.addPath(roadPathStruct);
-        layoutDraftStruct.addObstacle(roadPathStruct, resolveClearance(roadPathStruct.getConstructHandle()));
+        layoutDraftStruct.keepClearOf(roadPathStruct, resolveClearance(roadPathStruct.getConstructHandle()));
     }
 
     double resolveClearance(ConstructHandle constructHandle) {

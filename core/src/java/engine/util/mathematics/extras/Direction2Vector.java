@@ -27,6 +27,7 @@ public enum Direction2Vector {
     // Values
     public static final Direction2Vector[] VALUES = values();
     public static final int LENGTH = values().length;
+    public static final Direction2Vector[] CARDINALS = { NORTH, EAST, SOUTH, WEST };
     private static final Direction3Vector[] TO_3D_LOOKUP = new Direction3Vector[LENGTH];
     private static final Direction2Vector[][] DIRECTION_LOOKUP = new Direction2Vector[3][3];
 

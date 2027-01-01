@@ -31,15 +31,6 @@ public class NpcStayStruct extends StructPackage {
         this.place = EntitySetting.NPC_PLACE_TABLE_INDEX_NONE;
     }
 
-    public void copyFrom(NpcStayStruct npcStayStruct) {
-
-        this.found = npcStayStruct.found;
-        this.start = npcStayStruct.start;
-        this.end = npcStayStruct.end;
-        this.livingID = npcStayStruct.livingID;
-        this.place = npcStayStruct.place;
-    }
-
     public void set(double start, double end, short livingID, int place) {
 
         this.found = true;
@@ -51,16 +42,8 @@ public class NpcStayStruct extends StructPackage {
 
     // Accessible \\
 
-    public boolean isFound() {
-        return found;
-    }
-
     public boolean holds(double day) {
         return found && start <= day && day < end;
-    }
-
-    public double getStart() {
-        return start;
     }
 
     public double getEnd() {

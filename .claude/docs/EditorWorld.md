@@ -84,7 +84,8 @@ table and the builder's bench is in `World.md`.
   then one Step node per step in order, labelled with its number and part. A step's eye hides the layer its part lays
   (streets, walls, passages or lots), shared by every step of that layer; a passage shows as
   its floor. The node picked opens its numbers
-  (`LayoutPlannerParameter`, a step showing only what its part reads; the layout's `Seat` says what it is fit to be the
+  (`LayoutPlannerParameter`, a step showing only what its part reads; a Lots step's `From distance` and `To distance` keep it to a band round the centre, and `straight` is a
+  switch in the Info Panel; the layout's `Seat` says what it is fit to be the
   seat of, `KingdomPipeline.md`) and a step's Role and Fill
   (`LayoutPlannerRole`, stepped through the tags of the construct type its part draws) in Properties; leading roles,
   terrace and adding or removing steps stay the Info Panel's. The Roads node edits road

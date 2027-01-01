@@ -11,8 +11,7 @@ import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.pathfindingmanager.PathfindingManager;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
-import application.bootstrap.worldpipeline.construct.ConstructHandle;
-import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
+import application.bootstrap.worldpipeline.construct.ConstructDwellingStruct;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
@@ -305,22 +304,22 @@ class NpcSpotBranch extends BranchPackage {
 
         if (!npcSpotStruct.getColumns().isEmpty())
             choose(place, npcSpotStruct,
-                    npcPlaceBranch.getPlaces().getConstruct(place).getFloorCellCount() == 0);
+                    npcPlaceBranch.getPlaces().getDwelling(place).getFloorCellCount() == 0);
 
         return true;
     }
 
     private void collectStarts(WorldHandle worldHandle, int place, long frameChunkCoordinate) {
 
-        NpcPlaceTableStruct npcPlaceTableStruct = npcPlaceBranch.getPlaces();
-        ConstructHandle constructHandle = npcPlaceTableStruct.getConstruct(place);
-        int count = constructHandle.getFloorCellCount();
+        ConstructDwellingStruct constructDwellingStruct = npcPlaceBranch.getPlaces().getDwelling(place);
+        int count = constructDwellingStruct.getFloorCellCount();
 
         starts.clear();
 
         for (int i = 0; i < Math.max(1, count); i++) {
 
-            int cell = count == 0 ? EngineSetting.INDEX_NOT_FOUND : i;
+            int cell = count == 0
+                    ? EngineSetting.INDEX_NOT_FOUND : constructDwellingStruct.getFirstFloorCell() + i;
             Vector3 start = npcPlaceBranch.resolveCell(worldHandle, frameChunkCoordinate, place, cell, columnScratch);
 
             starts.add(PathfindingManager.toStart(start.x, start.y, start.z));

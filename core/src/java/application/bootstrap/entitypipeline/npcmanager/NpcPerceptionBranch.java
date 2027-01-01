@@ -695,9 +695,6 @@ class NpcPerceptionBranch extends BranchPackage {
 
     float resolveAnimationSeconds(int resident, ObjectArrayList<EntityInstance> players) {
 
-        if (npcTableStruct.getMind(resident) != NpcMind.CALM)
-            return 0f;
-
         float seconds = EntitySetting.NPC_ANIMATION_SECONDS_MAX;
 
         for (int i = 0; i < players.size(); i++) {
@@ -708,13 +705,9 @@ class NpcPerceptionBranch extends BranchPackage {
                 continue;
 
             float distance = (float) Math.sqrt(resolveDistanceSquared(resident, entityInstance));
-            Vector3 look = entityInstance.getEntityInputHandle().getFacingDirection();
-            boolean behind = distance > EntitySetting.NPC_ANIMATION_NEAR_BLOCKS
-                    && -(offsetScratch.x * look.x + offsetScratch.z * look.z) < 0f;
 
-            if (!behind)
-                seconds = Math.min(seconds, Math.max(0f, distance - EntitySetting.NPC_ANIMATION_NEAR_BLOCKS)
-                        * EntitySetting.NPC_ANIMATION_SECONDS_PER_BLOCK);
+            seconds = Math.min(seconds, Math.max(0f, distance - EntitySetting.NPC_ANIMATION_NEAR_BLOCKS)
+                    * EntitySetting.NPC_ANIMATION_SECONDS_PER_BLOCK);
         }
 
         return seconds;

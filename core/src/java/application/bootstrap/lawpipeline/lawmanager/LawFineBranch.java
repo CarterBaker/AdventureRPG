@@ -1,6 +1,8 @@
 package application.bootstrap.lawpipeline.lawmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.kingdompipeline.government.GovernmentHandle;
+import application.bootstrap.kingdompipeline.kingdommanager.KingdomManager;
 import application.bootstrap.lawpipeline.LawSetting;
 import application.bootstrap.lawpipeline.crime.CrimeHandle;
 import application.bootstrap.lawpipeline.crime.CrimeRecordStruct;
@@ -19,10 +21,11 @@ class LawFineBranch extends BranchPackage {
 
     /*
      * What the wrongs an observer has heard of come to, for LawManager. The fine for each is the sum its kind names and
-     * a share of the worth of whatever was taken, with the worth of any of it no longer in the offender's bag on top;
-     * what is still there is handed back. A banished being may buy its way back at LAW_BANISHED_FINE_SCALE times as
-     * much. A mere suspicion may be talked away, by a draw for the pair and the day it came up, likelier the better the
-     * talker and the better it is liked. Refusing to pay banishes, which is a deed of its own.
+     * a share of the worth of whatever was taken, as many times over as the government of the land the offender stands
+     * on holds that kind of wrong for, with the worth of any of it no longer in the offender's bag on top; what is
+     * still there is handed back. A banished being may buy its way back at LAW_BANISHED_FINE_SCALE times as much. A
+     * mere suspicion may be talked away, by a draw for the pair and the day it came up, likelier the better the talker
+     * and the better it is liked. Refusing to pay banishes, which is a deed of its own.
      */
 
     // Internal
@@ -32,6 +35,7 @@ class LawFineBranch extends BranchPackage {
     private DeedManager deedManager;
     private TradeManager tradeManager;
     private ProgressionManager progressionManager;
+    private KingdomManager kingdomManager;
 
     // Trades
     private short beliefTradeID;
@@ -48,6 +52,7 @@ class LawFineBranch extends BranchPackage {
         this.deedManager = get(DeedManager.class);
         this.tradeManager = get(TradeManager.class);
         this.progressionManager = get(ProgressionManager.class);
+        this.kingdomManager = get(KingdomManager.class);
     }
 
     @Override
@@ -114,6 +119,8 @@ class LawFineBranch extends BranchPackage {
 
     int resolveFine(ObjectArrayList<CrimeRecordStruct> records, EntityInstance offenderEntityInstance) {
 
+        GovernmentHandle governmentHandle = kingdomManager.findGovernment(
+                offenderEntityInstance.getWorldHandle(), kingdomManager.locateProvince(offenderEntityInstance));
         float fine = 0f;
 
         for (int i = 0; i < records.size(); i++) {
@@ -121,7 +128,8 @@ class LawFineBranch extends BranchPackage {
             CrimeRecordStruct crimeRecordStruct = records.get(i);
             CrimeHandle crimeHandle = crimeManager.getCrimeHandleFromCrimeID(crimeRecordStruct.getCrimeID());
 
-            fine += crimeHandle.getFine() + crimeRecordStruct.getWorth() * crimeHandle.getWorthShare()
+            fine += (crimeHandle.getFine() + crimeRecordStruct.getWorth() * crimeHandle.getWorthShare())
+                    * governmentHandle.resolveFineScale(crimeHandle.getCrimeID())
                     + Math.max(0f, crimeRecordStruct.getWorth() - shopManager.countOwnedWorth(
                             offenderEntityInstance, crimeRecordStruct.getWrongedIdentity()));
         }

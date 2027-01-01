@@ -31,5 +31,6 @@ public class RankSetting {
     // Holding Manager
     public static final float HOLDING_REGARD_MIN = 30f;
     public static final double HOLDING_YIELD_SHARE = 0.015;
+    public static final float HOLDING_PLENTY_BASE = 0.5f;
     public static final double HOLDING_YIELD_DAYS_MAX = 30.0;
 }

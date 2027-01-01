@@ -12,6 +12,7 @@ import application.bootstrap.worldpipeline.worldspawn.WorldSpawnStruct;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.vectors.Vector3;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 
 public class NpcTableStruct extends StructPackage {
@@ -39,6 +40,7 @@ public class NpcTableStruct extends StructPackage {
     private int[] free;
     private int freeCount;
     private Reference2IntOpenHashMap<EntityInstance> entity2Slot;
+    private Long2IntOpenHashMap identity2Slot;
 
     // Internal
     private NpcHandle[] npcHandles;
@@ -65,6 +67,11 @@ public class NpcTableStruct extends StructPackage {
     private double[] roamPointZ;
     private double[] roamEnds;
 
+    // Roof
+    private long[] blockChunkCoordinates;
+    private long[] blocks;
+    private boolean[] roofed;
+
     // Family
     private long[] parentIdentities;
     private long[] otherParentIdentities;
@@ -73,6 +80,7 @@ public class NpcTableStruct extends StructPackage {
     // Day
     private NpcJourneyStruct[] journeys;
     private float[] animationSeconds;
+    private boolean[] seen;
     private short[] activityIDs;
     private AnimationClipHandle[] heldClips;
     private int[] heldEntries;
@@ -124,6 +132,8 @@ public class NpcTableStruct extends StructPackage {
         // Slots
         this.entity2Slot = new Reference2IntOpenHashMap<>();
         this.entity2Slot.defaultReturnValue(EntitySetting.NPC_TABLE_SLOT_NONE);
+        this.identity2Slot = new Long2IntOpenHashMap();
+        this.identity2Slot.defaultReturnValue(EntitySetting.NPC_TABLE_SLOT_NONE);
 
         allocate(EntitySetting.NPC_TABLE_CAPACITY);
     }
@@ -162,6 +172,11 @@ public class NpcTableStruct extends StructPackage {
         this.roamPointZ = grow(roamPointZ, newCapacity);
         this.roamEnds = grow(roamEnds, newCapacity);
 
+        // Roof
+        this.blockChunkCoordinates = grow(blockChunkCoordinates, newCapacity);
+        this.blocks = grow(blocks, newCapacity);
+        this.roofed = grow(roofed, newCapacity);
+
         // Family
         this.parentIdentities = grow(parentIdentities, newCapacity);
         this.otherParentIdentities = grow(otherParentIdentities, newCapacity);
@@ -170,6 +185,7 @@ public class NpcTableStruct extends StructPackage {
         // Day
         this.journeys = grow(journeys, new NpcJourneyStruct[newCapacity]);
         this.animationSeconds = grow(animationSeconds, newCapacity);
+        this.seen = grow(seen, newCapacity);
         this.activityIDs = grow(activityIDs, newCapacity);
         this.heldClips = grow(heldClips, new AnimationClipHandle[newCapacity]);
         this.heldEntries = grow(heldEntries, newCapacity);
@@ -282,6 +298,7 @@ public class NpcTableStruct extends StructPackage {
         liveIndices[slot] = liveCount;
         liveCount++;
         entity2Slot.put(entityInstance, slot);
+        identity2Slot.put(entityInstance.getConductHandle().getIdentity(), slot);
 
         // Internal
         npcHandles[slot] = npcHandle;
@@ -304,6 +321,9 @@ public class NpcTableStruct extends StructPackage {
         // Roam
         roamLivingIDs[slot] = EngineSetting.REGISTRY_RESERVED_ID;
 
+        // Roof
+        blockChunkCoordinates[slot] = EntitySetting.NPC_BLOCK_CHUNK_NONE;
+
         // Family
         parentIdentities[slot] = ProgressionSetting.IDENTITY_NONE;
         otherParentIdentities[slot] = ProgressionSetting.IDENTITY_NONE;
@@ -312,6 +332,7 @@ public class NpcTableStruct extends StructPackage {
         // Day
         journeys[slot].clear();
         animationSeconds[slot] = 0f;
+        seen[slot] = false;
         activityIDs[slot] = EngineSetting.REGISTRY_RESERVED_ID;
         heldClips[slot] = null;
         heldEntries[slot] = EntitySetting.NPC_LEDGER_HOLDER_NONE;
@@ -366,6 +387,7 @@ public class NpcTableStruct extends StructPackage {
         liveIndices[last] = index;
         free[freeCount++] = slot;
         entity2Slot.removeInt(entities[slot]);
+        identity2Slot.remove(entities[slot].getConductHandle().getIdentity(), slot);
 
         npcHandles[slot] = null;
         entities[slot] = null;
@@ -392,6 +414,10 @@ public class NpcTableStruct extends StructPackage {
 
     public int find(EntityInstance entityInstance) {
         return entity2Slot.getInt(entityInstance);
+    }
+
+    public int find(long identity) {
+        return identity2Slot.get(identity);
     }
 
     // Household \\
@@ -509,6 +535,34 @@ public class NpcTableStruct extends StructPackage {
 
     public void restAnimation(int slot) {
         animationSeconds[slot] = 0f;
+    }
+
+    public void see(int slot) {
+        seen[slot] = true;
+    }
+
+    public boolean takeSeen(int slot) {
+
+        boolean taken = seen[slot];
+
+        seen[slot] = false;
+
+        return taken;
+    }
+
+    public void stepTo(int slot, long chunkCoordinate, long block, boolean roofedThere) {
+
+        blockChunkCoordinates[slot] = chunkCoordinate;
+        blocks[slot] = block;
+        roofed[slot] = roofedThere;
+    }
+
+    public boolean isStandingAt(int slot, long chunkCoordinate, long block) {
+        return blockChunkCoordinates[slot] == chunkCoordinate && blocks[slot] == block;
+    }
+
+    public boolean isRoofed(int slot) {
+        return roofed[slot];
     }
 
     public float getAnimationSeconds(int slot) {

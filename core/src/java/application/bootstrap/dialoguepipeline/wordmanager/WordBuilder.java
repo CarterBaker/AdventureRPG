@@ -12,6 +12,7 @@ import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
 import application.bootstrap.dialoguepipeline.word.WordData;
 import application.bootstrap.dialoguepipeline.word.WordHandle;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
+import application.bootstrap.progressionpipeline.socialclassmanager.SocialClassManager;
 import engine.root.BuilderPackage;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -42,7 +43,8 @@ class WordBuilder extends BuilderPackage {
                 get(TraitManager.class),
                 get(MoodManager.class),
                 get(RelationManager.class),
-                get(ProfessionManager.class));
+                get(ProfessionManager.class),
+                get(SocialClassManager.class));
     }
 
     // Build \\

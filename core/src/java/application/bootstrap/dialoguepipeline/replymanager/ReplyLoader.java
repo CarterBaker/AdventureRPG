@@ -3,6 +3,7 @@ package application.bootstrap.dialoguepipeline.replymanager;
 import java.io.File;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueAction;
 import application.bootstrap.dialoguepipeline.reply.ReplyHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -63,6 +64,12 @@ class ReplyLoader extends LoaderPackage {
 
         for (int i = 0; i < replies.size(); i++)
             replyManager.addReplyHandle(replies.get(i));
+    }
+
+    // Build \\
+
+    ReplyHandle build(ArpgObjectStruct replyArpg, String replyName, DialogueAction dialogueAction, String owner) {
+        return internalReplyBuilder.build(replyArpg, replyName, dialogueAction, owner);
     }
 
     // On-Demand \\

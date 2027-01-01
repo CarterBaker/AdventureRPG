@@ -179,8 +179,7 @@ class NpcTripBranch extends BranchPackage {
         return npcCrossingStruct;
     }
 
-    boolean advance() {
-
+    void advance() {
         for (int i = 0; i < pendingCrossings.size(); i++) {
 
             NpcCrossingStruct npcCrossingStruct = pendingCrossings.get(i);
@@ -193,14 +192,11 @@ class NpcTripBranch extends BranchPackage {
             else
                 npcCrossingStruct.setHomes(listHomes(npcCrossingStruct));
 
-            if (!npcCrossingStruct.isGathered())
-                return false;
+            if (npcCrossingStruct.isGathered())
+                pendingCrossings.remove(i);
 
-            pendingCrossings.remove(i);
-            return true;
+            return;
         }
-
-        return false;
     }
 
     private IntArrayList listHomes(NpcCrossingStruct npcCrossingStruct) {

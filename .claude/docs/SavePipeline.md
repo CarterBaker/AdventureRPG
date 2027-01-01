@@ -89,6 +89,8 @@ name, so it is given back whole when given up after a load.
 
 ## Traps
 
+- Format 3 holds what the player answered to situations, its renown by place, the bounties it is owed and the outfit a
+  wrong was done in, all with the world's memory.
 - **A change to anything written under `Saves/` raises `SaveSetting.SAVE_FORMAT`** in the same change: a key added,
   renamed or read another way, in a character, a world's files or a library. Nothing else tells the start that older
   saves no longer load; forget it and they crash the game or are skipped.

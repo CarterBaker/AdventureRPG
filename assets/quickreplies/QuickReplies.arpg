@@ -1,9 +1,10 @@
-ARPG"“¶_šquick_repliesnameopen_hellotextHello there.
+ARPGÖ>‡)ºquick_repliesnameopen_hellotextHello there.
 afteropeningwhennot_matterschargedbanishedopen_good_day Good day to you.open_greetingsGreetings.weightopen_excuse_me(Excuse me, a moment?(open_sorry_interrupt&Sorry to interrupt.open_name"What's your name?
 named open_how_are_you$How are you today?open_what_do(What do you do here?open_news*Any news around here?open_help$Could you help me?open_work2Have you any work for me?"open_where_tavern&Where's the tavern?open_friend0Good to see you, friend.affinity_minopen_well_met"Well met, <name>.open_dear,Hello, my dear <name>.open_loveHello, my love.relationsmate
 youngopen_you_againYou again.affinity_max"open_about_before4About before... I'm sorry.open_no_trouble$I want no trouble.(open_hello_beautiful"Hello, beautiful.open_out_of_wayOut of my way."open_coin_or_life.Your coin or your life.open_for_sale.What have you for sale?matters
 tradebillopen_report&Anything to report?professions
-guardcaptainknightopen_bless$Bless you, father.priestopen_majestyYour Majesty.kingopen_my_lordMy lord.
+guardcaptainknightopen_bless$Bless you, father.priesthigh_priest
+prioropen_majestyYour Majesty.kingopen_my_lordMy lord.
 baronlordopen_fine_crop,A fine crop this year?farmer"open_good_hunting(Good hunting lately?hunteropen_mine_deep0Deep in the mines today?
 mineropen_angryYou look angry.
 moods
@@ -14,7 +15,7 @@ greetgreet_namegreet_trade&What is your trade?greet_newsAny news?greet_weat
 foggy
 windycold"greet_good_to_see0Good to see you, <name>.greet_help"I need your help.greet_work*I'm looking for work.greet_cold(Not happy to see me?greet_family$How's your family?farewell_wait*Wait, one more thing.farewellfarewell_until Until next time.farewell_safe*Safe travels, <name>.farewell_gods,May the gods keep you.thank_one_more"One more thing...
 thankthank_kind,You've been very kind.thank_farewellFarewell, then.thank_repay.I'll repay you someday.apologize_truly"I truly am sorry.apologize(apologize_start_over$Can we start over? apologize_thanks8Thank you for understanding. apologize_forget Fine, forget it.(apologize_wont_again,It won't happen again. insult_take_back"I take that back.insultinsult_rash,Sorry, I spoke rashly.insult_heard_meYou heard me.insult_what_do4What will you do about it?insult_joking0Calm down, I was joking.insult_cowardCoward.threaten_joking,Easy, I'm only joking.threatenthreaten_meant&I meant every word.threaten_coin(Hand over your coin. threaten_no_harm2Calm down. No harm meant.threaten_leave2Then get out of my sight.$compliment_mean_itI mean it.complimentcompliment_name&compliment_yourself.Tell me about yourself.compliment_eyes*You have lovely eyes. compliment_again"Truly, well done.flatter_truth.I only speak the truth.flatterflatter_finest4Truly, you are the finest.flatter_favour*Might I ask a favour?flirt_eyes
-flirtflirt_walk.Would you walk with me?flirt_kissKiss me.flirt_forward&Sorry, too forward?flirt_someone2Is there someone special?flirt_smile,What a smile you have. proposition_mean"I mean it, truly.proposition proposition_soon*Forgive me, too soon."proposition_marry"Marry me, <name>.&proposition_friends,Then let's be friends. proposition_love&I love you, <name>.name_fineA fine name.ask_namename_pleased8Pleased to meet you, <name>.name_mine(My name is <player>.name_work.What do you do, <name>?name_secret"Why so secretive?profession_good"Is the work good?ask_profession,profession_work_for_me*Have you work for me?profession_long4How long have you done it?profession_likeDo you like it?profession_sell"What do you sell?"profession_honest"An honest living.wellbeing_glad Glad to hear it.ask_wellbeingwellbeing_sorry&Sorry to hear that.$wellbeing_troubles$What troubles you?wellbeing_me*I'm well too, thanks.wellbeing_help&Can I help somehow?about_more:Tell me more about <subject>.ask_aboutabout_else,What else do you know?about_who8Who else knows of <subject>?"about_interestingInteresting.about_seeI see.about_where,Where would I find it?where_thanksThank you.ask_wherewhere_farHow far is it?where_safe"Is the road safe?where_again"Which way, again?rumor_moreTell me more.ask_rumorrumor_trueIs that true?rumor_elseAnything else?rumor_who$Who told you that?"rumor_interesting"Interesting news.fine_pay$I'll pay the fine.ask_tradepay
+flirtflirt_walk.Would you walk with me?flirt_kissKiss me.flirt_forward&Sorry, too forward?flirt_someone2Is there someone special?flirt_smile,What a smile you have. proposition_mean"I mean it, truly.proposition proposition_soon*Forgive me, too soon."proposition_marry"Marry me, <name>.&proposition_friends,Then let's be friends. proposition_love&I love you, <name>.name_fineA fine name.ask_namename_pleased8Pleased to meet you, <name>.name_mine"My name is <own>.name_work.What do you do, <name>?name_secret"Why so secretive?profession_good"Is the work good?ask_profession,profession_work_for_me*Have you work for me?profession_long4How long have you done it?profession_likeDo you like it?profession_sell"What do you sell?"profession_honest"An honest living.wellbeing_glad Glad to hear it.ask_wellbeingwellbeing_sorry&Sorry to hear that.$wellbeing_troubles$What troubles you?wellbeing_me*I'm well too, thanks.wellbeing_help&Can I help somehow?about_more:Tell me more about <subject>.ask_aboutabout_else,What else do you know?about_who8Who else knows of <subject>?"about_interestingInteresting.about_seeI see.about_where,Where would I find it?where_thanksThank you.ask_wherewhere_farHow far is it?where_safe"Is the road safe?where_again"Which way, again?rumor_moreTell me more.ask_rumorrumor_trueIs that true?rumor_elseAnything else?rumor_who$Who told you that?"rumor_interesting"Interesting news.fine_pay$I'll pay the fine.ask_tradepay
 agreedisagreesmall_talkpay_finedenyrefuse_finehagglepennilessfine_denyIt wasn't me.fine_refuseI won't pay.exile_paybill_pay&I'll pay for these.accept_offerrefuse_offer
 short
 offerbill_less6Can you come down a little?yieldsbill_back"I'll put it back.offer_deal
@@ -27,15 +28,15 @@ bringawaitedwanted$bring_message_free2Just word, no pay needed.bring_robbed4I
 readybring_lackinglackingbring_cravingcravinggift_robbed6It's yours. Keep your coin.gift_lackinggift_cravingbring_menaced&The outlaw is dead.menacedgift_menacedKeep your coin.trouble_robbed
 askedseen_tostolentrouble_menacedtrouble_lackingtrouble_cravingtrouble_messagemessagewhere_robbed.What was it you needed?where_menacedwhere_messagepromiseI'll see to it.rank_ready0I am ready to be raised.seek_rankraisableprovenrank_ask*Would you take me on?
 rulerrank_title4Will you grant me a title?ask_rulerruler_askWho rules here?
-ruledshop_ask,Is this shop for sale?for_sale
+ruledtimes_ask&How are times here?ask_livingliving_ask8What do people live on here?ask_timesask_placetax_ask.How high are the taxes?ask_governmentgovernment_ask4How is this land governed?ask_taxsuccession_askWho rules next?shop_ask,Is this shop for sale?for_sale
 ownedshop_buy$I'll buy the shop.ask_shopdeartakings_shop.I've come for my share.takingstakings_land,I've come for my rent.land_ruler"Do you sell land?land_ask(Who sells land here?witness_pay2Take this, and forget it.
-bribehushwitnesswitness_hush You saw nothing.witness_threat.Talk, and you are next.talk_weather_10Will it hold, you think?talk_weathertalk_weather_2Stay warm.talk_weather_3$Come in out of it.ask_date_1,Is there a feast soon?ask_dateask_date_2ask_date_3 What time is it?ask_date_4Time flies.ask_place_1ask_placeask_place_2*Is there a town near?ask_place_3ask_belief_1.Have you ever seen one?ask_beliefask_belief_24Do you truly believe that?ask_belief_3*That gives me chills.ask_sky_18Have you ever been up there?ask_skyask_sky_26Would you go, if you could?ask_sky_3<It is beautiful, all the same.ask_travel_1,Who builds ships here?ask_travelask_travel_2&Which road is best?ask_travel_3Is it far?ask_craft_14Could you make one for me?ask_craftask_craft_2&Where is the smith?ask_craft_3$What would I need?ask_healing_1(Where is the healer?ask_healingask_healing_2Will it heal?ask_healing_3(Thank you. It hurts.ask_lodging_1"Where is the inn?ask_lodgingask_lodging_2*What does a bed cost?ask_lodging_3"Any barn will do.invite_1&Another time, then.inviteinvite_2"Just for a while?invite_34I would enjoy the company.ask_play_1Well done!ask_playask_play_2Another one!ask_play_3(Do you play as well?give_gift_1,No strings, I promise.give_giftgive_gift_2"I thought of you.give_gift_3&You have earned it.ask_look_1"You are too kind.ask_lookask_look_2I do my best.ask_look_3$Be honest with me.ask_person_10Where might I find them?ask_personask_person_2$Do you trust them?ask_person_3ask_meta_1 Never mind that.ask_metaask_meta_2"Forget I said it.ask_meta_3So, any news?ask_riddle_1Do you give up?ask_riddleask_riddle_2Have a guess.ask_riddle_3,Your turn. Ask me one.parrot_1Oh, please?parrotparrot_2Only teasing.parrot_3$Fine, be that way.crude_1*Sorry. That was foul.
+bribehushwitnesswitness_hush You saw nothing.witness_threat.Talk, and you are next.talk_weather_10Will it hold, you think?talk_weathertalk_weather_2Stay warm.talk_weather_3$Come in out of it.ask_date_1,Is there a feast soon?ask_dateask_date_2ask_date_3 What time is it?ask_date_4Time flies.ask_place_1ask_place_2*Is there a town near?ask_place_3ask_belief_1.Have you ever seen one?ask_beliefask_belief_24Do you truly believe that?ask_belief_3*That gives me chills.ask_sky_18Have you ever been up there?ask_skyask_sky_26Would you go, if you could?ask_sky_3<It is beautiful, all the same.ask_travel_1,Who builds ships here?ask_travelask_travel_2&Which road is best?ask_travel_3Is it far?ask_craft_14Could you make one for me?ask_craftask_craft_2&Where is the smith?ask_craft_3$What would I need?ask_healing_1(Where is the healer?ask_healingask_healing_2Will it heal?ask_healing_3(Thank you. It hurts.ask_lodging_1"Where is the inn?ask_lodgingask_lodging_2*What does a bed cost?ask_lodging_3"Any barn will do.invite_1&Another time, then.inviteinvite_2"Just for a while?invite_34I would enjoy the company.ask_play_1Well done!ask_playask_play_2Another one!ask_play_3(Do you play as well?give_gift_1,No strings, I promise.give_giftgive_gift_2"I thought of you.give_gift_3&You have earned it.ask_look_1"You are too kind.ask_lookask_look_2I do my best.ask_look_3$Be honest with me.ask_person_10Where might I find them?ask_personask_person_2$Do you trust them?ask_person_3ask_meta_1 Never mind that.ask_metaask_meta_2"Forget I said it.ask_meta_3So, any news?ask_riddle_1Do you give up?ask_riddleask_riddle_2Have a guess.ask_riddle_3,Your turn. Ask me one.parrot_1Oh, please?parrotparrot_2Only teasing.parrot_3$Fine, be that way.crude_1*Sorry. That was foul.
 crudecrude_2Oh, lighten up.crude_3I will behave.hate_10I was wrong to say that.hatehate_2$I am sorry. Truly.hate_3:Let us speak of other things.foreign_12Do you understand me now?foreignforeign_2&I am from far away.foreign_3,Hello. Is that better?hail_1*Do you have a moment?hailhail_2$I have a question.hail_3$Just saying hello.ask_dead_1$Did you know them?ask_deadask_dead_2$Who would do this?ask_dead_3&Where is the guard?ask_dead_4May they rest.confess_1&It was an accident.confessconfess_20I want to make it right.confess_3(Please, tell nobody.ask_law_1(What if I am caught?ask_lawask_law_22Who keeps the peace here?ask_law_3(I will behave, then.ask_past_1ask_pastask_past_28Is any of it still standing?ask_past_3*I like the old tales.topic_stars_1*Can one fly up there?
 starstopic_stars_2&Which star is that?topic_magic_12Have you ever seen magic?
 magictopic_magic_2,Is this place haunted? topic_building_1:Where can I find a workbench?building topic_building_22Where do I get good iron?topic_farming_1&How is the harvest?farmingtopic_farming_26Do you need a hand with it?topic_music_10Will you sing something?
 musictopic_music_2,Who plays around here?topic_death_1&Who is buried here?
 deathtopic_death_22I am sorry for your loss. topic_sickness_1.Is there a healer near?sickness topic_sickness_2Is it catching?topic_seasons_14Are the winters hard here?seasonstopic_seasons_20When does the snow come?moment_bleeding,Please, I am bleeding.bleeding,moment_bleeding_healer8Where is the nearest healer?moment_hurt6You are hurt! Who did this?hurtmoment_death&What happened here?&moment_death_not_me8They were like this already.moment_busy&What are you doing?busymoment_armed*I will put this away.
-armedmoment_rainDreadful rain.moment_snow,Look at all this snow!moment_fog:I can hardly see in this fog.moment_windWhat a wind!moment_cold.Bitter cold, is it not?moment_hot&It is so hot today.hotopen_lodging8Where might I sleep tonight?open_place&What place is this? ‚
+armedmoment_rainDreadful rain.moment_snow,Look at all this snow!moment_fog:I can hardly see in this fog.moment_windWhat a wind!moment_cold.Bitter cold, is it not?moment_hot&It is so hot today.hotopen_lodging8Where might I sleep tonight?open_place&What place is this? Œ
 
 
 
@@ -76,484 +77,496 @@ armedmoment_rainDreadful rain.moment_snow,Look at all this snow!moment_fog:I
 ‚„
 †ˆŠŒ
 Ž
- †’
-”–
-$†˜
-šœ
- †ž 
-¢¤
- †¦
-¨ª
- †¬
-®°
- †²
-´¶
- ¸º
-¼¾
- ¸À
-ÂÄ
-¸Æ
-ÈÊ
- ¸ÌÎ
-ÐÒ
-ÔÖØÚ
-ÔÖÜÞ
-ÔÖ
-àâ
-ÔÖ
+ †’”–
+˜š
+$†œ
+ž 
+ †¢¤
+¦¨
+ †ª
+¬®
+ †°
+²´
+ †¶
+¸º
+ ¼¾
+ÀÂ
+ ¼Ä
+ÆÈ
+¼Ê
+ÌÎ
+ ¼ÐÒ
+ÔÖ
+ØÚÜÞ
+ØÚàâ
+ØÚ
 äæ
-ÔÖèê
-ìî*
-ì,ðò
-ìôö
-ì
-øú
-ì
-üþ€‚„
-†ˆ
-ìJŠŒ
-ìŽ
-ì
-’”
-ìb
+ØÚ
+èê
+ØÚìî
+ðò*
+ð,ôö
+ðøú
+ð
+üþ
+ð
+€‚„†ˆ
+ŠŒ
+ðJŽ
+ð’”
+ð
 –˜
-ì Jšœ
-ž ¢
-ž¤¦
-ž¨ª
-ž¬®
-°²´
-°¶¸
-°º¼
-°¾À
-ÂÄÆ
-ÂÈÊ
-ÂJÌÎ
-ÂÐÒ
-ÂÔÖ
-ØÚÜ
-ØÞà
-Øâä
-Øæè
-Øêì
-Øîð
-òôö
-òøú
-ò
-üþ
-ò€‚
-ò„†
-ˆŠ*
-ˆ,ŒŽ
-ˆ
-’
-ˆ\”–
-ˆ˜š
-œž 
-œ¢¤
-œ¦’
-¨\ª¬
-¨\
-®°
-¨J\²´
-¨\¶¸
-¨\
-º¼
-¨\¾À
-Â\ÄÆ
-Â\
-ÈÊ
-ÂJd\ÌÎ
-Â\
-ÐÒ
-Â Jd\ÔÖ
-ØÚÜ
-ØÞà
-Øâä
-Ø
-æè
-Øbêì
-îðò
-îôö
-îøú
-î
-üþ
-î|~€€‚
-î„†
-ˆŠŒ
-ˆŽ
-ˆ’”
-ˆ–˜
-ˆšœ
-ž ¢
-ž¤¦
-ž¨ª
-ž¬®
-ž°²
-ž´¶
-¸º¼
-¸¾À
-¸ÂÄ
-¸ÆÈ
-ÊÌÎ
-ÊÐÒ
-ÊÔÖ
-ÊØÚ
-Ê
-ÜÞ
-ìžàâäæèÂêìîØòð|ò
-ôö
-ìžàâäæèÂêìîØòðH|
+ðb
+šœ
+ð Jž 
+¢¤¦
+¢¨ª
+¢¬®
+¢°²
+´¶¸
+´º¼
+´¾À
+´ÂÄ
+ÆÈÊ
+ÆÌÎ
+ÆJÐÒ
+ÆÔÖ
+ÆØÚ
+ÜÞà
+Üâä
+Üæè
+Üêì
+Üîð
+Üòô
+öøú
+öüþ
+ö
+€‚
+ö„†
+öˆŠ
+ŒŽ*
+Œ,’
+Œ
+”–
+Œ\˜š
+Œœž
+ ¢¤
+ ¦¨
+ ª–
+¬\®°
+¬\
+²´
+¬J\¶¸
+¬\º¼
+¬\
+¾À
+¬\ÂÄ
+Æ\ÈÊ
+Æ\
+ÌÎ
+ÆJd\ÐÒ
+Æ\
+ÔÖ
+Æ Jd\ØÚ
+ÜÞà
+Üâä
+Üæè
+Ü
+êì
+Übîð
+òôö
+òøú
+òüþ
+ò
+€‚
+ò|~€„†
+òˆŠ
+ŒŽ
+Œ’”
+Œ–˜
+Œšœ
+Œž 
+¢¤¦
+¢¨ª
+¢¬®
+¢°²
+¢´¶
+¢¸º
+¼¾À
+¼ÂÄ
+¼ÆÈ
+¼ÊÌ
+ÎÐÒ
+ÎÔÖ
+ÎØÚ
+ÎÜÞ
+Î
+àâ
+ð¢äæèêìÆîðòÜöô|ö
 øú
-ìžàâäæèÂêìîØòð|
-üÞ
-ìžàâäæèÂêìîØòð|ò
-þ€
-àðìäæèâ‚„|€†ˆ
-ŠŒ
-àðìäæèâ‚„4|€Žˆ
-’
-àðìäæèâ‚„ |€ˆ
+ð¢äæèêìÆîðòÜöôH|
+üþ
+ð¢äæèêìÆîðòÜöô|
+€â
+ð¢äæèêìÆîðòÜöô|ö
+‚„
+äôðèêìæ†ˆ|€ŠŒ
+Ž
+äôðèêìæ†ˆ4|€’Œ
 ”–
-àðìäæèâ‚„|ˆ
+äôðèêìæ†ˆ |€Œ
 ˜š
-àðìäæèâ‚„8|ˆŽ
+äôðèêìæ†ˆ|Œ
 œž
-àðìäæèâ‚„0|ˆ ¢
-à|~€¤¦
-àð|€ˆ¨ª
-à|~€¬®
-à°²
-àð|€ˆ´¶
-¸º¼
-¸¾À
-¸ÂÄ
-¸ÆÈ
-ÊÌÎ
-ÊÐÒ
-ÊÔÖ
-ÊØÚ
-ÜÞà
-Üâä
-Üæè
-Üêì
-îðò
-îôö
-îøú
-îüþ
-€‚„
-€†ˆ
-€ŠŒ
-äŽ
-ä’”
-ä–˜
-æšœ
-æž 
-æ¢¤
-è¦¨
-è
-üþ€‚„ªö
-è¬®
-è°²
-´¶¸
-´º¼
-´¾À
-ÂÄÆ
-ÂÈÊ
-ÂÌÎ
-ÂÐÒ
-Ô
-ÖØ
-ÔbÚÜ
-Ô
-Þà
-ÔJâä
-æèê
-æìî
-æðò
-ôöø
-ôúü
-ôþ€
-‚„†
-‚ˆŠ
-‚ŒŽ
-’”
-–˜
-šê
-œž 
-œ¢¤
-œ
-¦*
-œ,¨ö
-œª¬®°²¶´¶
-¸º¼¾Àö
-ÂÄ¸ºÆÆÈÊÌÎÐÒÔJÖØJdÚÜÔÖÞà ÔÖâäÔÖæèÔÖêìÔÖîð
-ÔÖòôö˜ øúö˜üþö˜€‚ö„ †ˆö„ ŠŒöŽ 
-’öŽ
-üþ€‚„”–ö˜ šœö˜ž ö¢ ¤¦ö¢¨ªö¬ ®°ö¬²´ö¶ ¸ºö¶¼¾öÀ ÂÄöÀÆÈöÊ ÌÎöÊÐÀöÒ ÔÖöÒØÚöÜ ÞàöÜâäöæ èêöæìîöð òôöðöøöú üþöú
-€	‚	ö„	 \
-†	ˆ	ö„	\
-Š	Œ	
-ìž°¸ÊˆèäØ¸Ž	Âà|	’	
-”	–	
-ìž°¸ÊˆèäØ¸Ž	Âà2|	’	
+äôðèêìæ†ˆ8|Œ’
+ ¢
+äôðèêìæ†ˆ0|Œ¤¦
+ä|~€¨ª
+äô|€Œ¬®
+ä|~€°²
+ä´¶
+äô|€Œ¸º
+¼¾À
+¼ÂÄ
+¼ÆÈ
+¼ÊÌ
+ÎÐÒ
+ÎÔÖ
+ÎØÚ
+ÎÜÞ
+àâä
+àæè
+àêì
+àîð
+òôö
+òøú
+òüþ
+ò€‚
+„†ˆ
+„ŠŒ
+„Ž
+è’”
+è–˜
+èšœ
+êž 
+ê¢¤
+ê¦¨
+ìª¬
+ì
+€‚„†ˆ®ú
+ì°²
+ì´¶
+¸º¼
+¸¾À
+¸ÂÄ
+ÆÈÊ
+ÆÌÎ
+ÆÐÒ
+ÆÔÖ
+Ø
+ÚÜ
+ØbÞà
+Ø
+âä
+ØJæè
+êìî
+êðò
+êôö
+øúü
+øþ€
+ø‚„
+†ˆŠ
+†ŒŽ
+†’
+”–˜
+”šœ
+”žî
+ ¢¤
+ ¦¨
+ 
+ª*
+ ,¬ú
+ ®°²´¶º¸º
+¼¾ÀÂÄú
+ÆÈ¼¾ÊÊÌÎÐÒÔÖØJÚÜJdÞàØÚâä ØÚæèØÚêìØÚîðØÚòô
+ØÚöøúœ üþúœ€‚úœ„†úˆ ŠŒúˆ Žú’ 
+”–ú’
+€‚„†ˆ˜šúœ ž úœ¢¤ú¦ ¨ªú¦¬®ú° ²´ú°¶¸úº ¼¾úºÀÂúÄ ÆÈúÄÊÌúÎ ÐÒúÎÔÄúÖ ØÚúÖÜÞúà âäúàæèúê ìîúêðòúô öøúôúüúþ €	‚	úþ
+„	†	úˆ	 \
+Š	Œ	úˆ	\
+Ž		
+ð¢´¼ÎŒìèÜ¼’	Æä|”	–	
 ˜	š	
-ìž°¸ÊˆèäØ¸Ž	Âà|œ	ž	’	
- 	š	
-ìž°¸ÊˆèäØ¸Ž	Âà|¢	ž	’	
-¤	š	
-ìž°¸ÊˆèäØ¸Ž	Âà|¦	ž	’	
-¨	ª	
-ìž°¸ÊˆèäØ¸Ž	ÂàD|œ	ž	’	
-¬	ª	
-ìž°¸ÊˆèäØ¸Ž	ÂàD|¢	ž	’	
-®	ª	
-ìž°¸ÊˆèäØ¸Ž	ÂàD|¦	ž	’	
-°	²	
-ìž°¸ÊˆèäØ¸Ž	Âà|´	ž	’	
-¶	¸	
-ìž°¸ÊˆèäØ¸Ž	ÂàD|´	ž	’	
-º	
+ð¢´¼ÎŒìèÜ¼’	Æä2|”	–	
+œ	ž	
+ð¢´¼ÎŒìèÜ¼’	Æä| 	¢	–	
+¤	ž	
+ð¢´¼ÎŒìèÜ¼’	Æä|¦	¢	–	
+¨	ž	
+ð¢´¼ÎŒìèÜ¼’	Æä|ª	¢	–	
+¬	®	
+ð¢´¼ÎŒìèÜ¼’	ÆäD| 	¢	–	
+°	®	
+ð¢´¼ÎŒìèÜ¼’	ÆäD|¦	¢	–	
+²	®	
+ð¢´¼ÎŒìèÜ¼’	ÆäD|ª	¢	–	
+´	¶	
+ð¢´¼ÎŒìèÜ¼’	Æä|¸	¢	–	
+º	¼	
+ð¢´¼ÎŒìèÜ¼’	ÆäD|¸	¢	–	
+¾	”
 
-ìè°Ø$|œ	¼	ž	¾		À	’	
-Â	
+ðì´Ü$| 	À	¢	Â	”	Ä	–	
+Æ	”
 
-ìè°Ø$|´	¼	ž	¾		À	’	
-Ä	
+ðì´Ü$|¸	À	¢	Â	”	Ä	–	
+È	”
 
-ìè°Ø$|¢	¼	ž	¾		À	’	
-Æ	
+ðì´Ü$|¦	À	¢	Â	”	Ä	–	
+Ê	”
 
-ìè°Ø$|¦	¼	ž	¾		À	’	
-È	
+ðì´Ü$|ª	À	¢	Â	”	Ä	–	
+Ì	”
 
-ìè°Ø$|Ê	¼	ž	¾		À	’	
-Ì	Î	
-ìè°Ø¸ˆ,|œ	¼	’	
-Ð	Î	
-ìè°Ø¸ˆ,|´	¼	’	
-Ò	Î	
-ìè°Ø¸ˆ,|Ê	¼	’	
-Ô	Ö	
-¸ÊˆÊ|¼	’	
+ðì´Ü$|Î	À	¢	Â	”	Ä	–	
+Ð	Ò	
+ðì´Ü¼Œ,| 	À	–	
+Ô	Ò	
+ðì´Ü¼Œ,|¸	À	–	
+Ö	Ò	
+ðì´Ü¼Œ,|Î	À	–	
 Ø	Ú	
-ìè°Øî¸ÊˆÜ	|Þ	à	’	
-â	ä	
-ìè°Øî¸|Þ	
-à	æ	’	
-è	ê	
-ìè°Øîì	,|Þ	æ	à	’	
-î	ð	
-ìè¸Êž|ò	æ	’	
-ô	ö	
-ìè°Øîàâ |ø	ú	’	
-ü	þ	
-€
-|ø	
-ú	‚
-’	
-„
-†
+¼ÎŒÎ|À	–	
+Ü	Þ	
+ðì´Üò¼ÎŒà	|â	ä	–	
+æ	è	
+ðì´Üò¼|â	
+ä	ê	–	
+ì	î	
+ðì´Üòð	,|â	ê	ä	–	
+ò	ô	
+ðì¼Î¢|ö	ê	–	
+ø	ú	
+
+ðì¼ü	–	
+þ	€
 
-ìè°Øîà|ú	ˆ
-æ	’	
-Š
-Œ
+‚
+„
+ì –	
+†
+ˆ
 
-ìè°Øîà|ú	ˆ
-æ	’	
-Ž
-
+‚
+ð	Š
+ü	–	
+Œ
+Ž
 
-ìè°Øîì	0|æ	~’	
+ð	
+ –	
 ’
 ”
 
-ì	¸¸|ò	æ	’	
+Š
+ð	 –	
 –
 ˜
 
- ìžäæèÂìòØîš
+ðì´Üòäæ |š
+œ
+–	
+ž
+ 
+
+¢
+|š
+
 œ
-‚ˆ|ž
-ò
- 
-¢
+¤
+–	
+¦
+¨
 
- ìžäæèÂìòØîš
-œ
-‚ˆL|ž
-
-¤
-¦
+ðì´Üòä|œ
+ª
+ê	–	
+¬
+®
 
- ìžäæèÂìòØîš
-œ
-‚ˆD|ž
-¨
-ª
+ðì´Üòä|œ
+ª
+ê	–	
+°
+²
 
-¬
-®
-°
+ðì´Üòð	0|ê	~–	
+´
+¶
 
-¬
-²
-´
+ð	¼¼|ö	ê	–	
+¸
+º
 
-¬
-¶
-¸
-
-º
-¼
-¶
-º
-¾
-À
-
-º
-Â
+ ð¢èêìÆðöÜ”ò¼
+¾
+†Œ|À
+ö
+Â
 Ä
 
-º
-Æ
-ð	
-È
+ ð¢èêìÆðöÜ”ò¼
+¾
+†ŒL|À
+
+Æ
+È
+
+ ð¢èêìÆðöÜ”ò¼
+¾
+†ŒD|À
 Ê
 Ì
 
-È
-Î
-–
-È
-Ð
+Î
+Ð
 Ò
 
-Ô
-Ö
-Ø
+Î
+Ô
+Ö
 
-Ô
-Ú
-Ü
+Î
+Ø
+Ú
 
-Ô
-Þ
-à
+Ü
+Þ
+º
+Ü
+à
+â
 
-â
-ä
+Ü
+ä
 æ
 
-â
-è
-ê
+Ü
+è
+ô	
+„
+ê
+ì
 
-â
-ì
-î
+„
+î
+š
+„
+ð
+ò
 
-ð
-ò
-ô
-
-ð
-ö
+ô
+ö
 ø
 
-ð
-ú
+ô
+ú
 ü
 
-þ
-€‚
-þ
-„†
-þ
-ˆŠ
-ŒŽ
-Œ’”
-Œ–˜
-šœž
-š ¢
-š¤¦
-¨ª¬
-¨®°
-¨²´
-¶¸º
-¶¼¾
-¶ÀÂ
-ÄÆÈ
-ÄÊÌ
-ÄÎÐ
-ÒÔÖ
-ÒØÚ
-ÒÜÞ
-àâä
-àæ˜
-àèê
-ìîð
-ìòô
-ìöø
-úüþ
-ú€‚
-ú„†
-ˆŠŒ
-ˆŽ
-ˆ’”
-–˜š
-–œž
-– ¢
-¤¦¨
-¤ª¬
-¤®°
-²´¶
-²¸º
-²¼¾
-ÀÂÄ
-ÀÆÈ
-ÀÊÌ
-ÎÐÒ
-ÎÔÖ
-ÎØÚ
-ÎÜÞ
+ô
+þ
+€
+‚„†
+‚ˆŠ
+‚ŒŽ
+’”
+–˜
+šœ
+ž ¢
+ž¤¦
+ž¨ª
+¬®°
+¬²´
+¬¶¸
+º¼¾
+ºÀÂ
+ºÄÆ
+ÈÊÌ
+ÈÎÐ
+ÈÒÔ
+ÖØÚ
+ÖÜÞ
+Öàâ
+äæè
+äêì
+äîð
+òôö
+òøú
+òüþ
+€‚„
+€†œ
+€ˆŠ
+ŒŽ
+Œ’”
+Œ–˜
+šœž
+š ¢
+š¤¦
+¨ª¬
+¨®°
+¨²´
+¶¸º
+¶¼¾
+¶ÀÂ
+ÄÆÈ
+ÄÊÌ
+ÄÎÐ
+ÒÔÖ
+ÒØÚ
+ÒÜÞ
 àâä
 àæè
 àêì
 îðò
 îôö
-îøÖ
-úüþ
-ú€‚
-ú„†öˆ ŠŒöˆŽö’ ”–ö’˜šöœ ž öœ¢¤ö¦ ¨ªö¦¬®ö° ²´ö°¶¸öº ¼¾öºÀÂöÄ ÆÈöÄÊÌöÎ ÐÒöÎ
-ÔÖ
-ìÀ|Ø
-ÚÜ
-ìŒ|Ø
-Þà
-ìˆ|â
-äæ
-ìÎ4|º
-èê
-Î,|º
-ìî
-ì|ð
-òô
-ì |ö
-øú
-ìè|ü
-üþ
-ìè|þ
-€‚
-ìè|€
+îøú
+îüþ
+€‚„
+€†ˆ
+€ŠŒ
+Ž’
+Ž”–
+Ž˜Ú
+šœž
+š ¢
+š¤¦ú¨ ª¬ú¨®°ú² ´¶ú²¸ºú¼ ¾Àú¼ÂÄúÆ ÈÊúÆÌÎúÐ ÒÔúÐÖØúÚ ÜÞúÚàâúä æèúäêìúî ðòúî
+ôö
+ðà|ø
+úü
+ð¬|ø
+þ€
+ðŒ|‚
 „†
-ìè|‚
+ðî4|Ú
 ˆŠ
-ìè|„
+î,|Ú
 ŒŽ
-ìè|
+ð|
 ’”
-ì
-–˜
-ì
+ð |–
+˜š
+ðì|€
+œž
+ðì|‚
+ ¢
+ðì|„
+¤¦
+ðì|†
+¨ª
+ðì|ˆ
+¬®
+ðì|°
+²´
+ð
+¶¸
+ð

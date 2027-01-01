@@ -7,11 +7,14 @@ import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
+import application.bootstrap.itempipeline.itempattern.ItemPatternHandle;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.kingdompipeline.kingdommanager.KingdomManager;
 import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
+import application.bootstrap.reputepipeline.repute.PortraitStruct;
+import application.bootstrap.reputepipeline.reputemanager.ReputeManager;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.shoppipeline.shopmanager.ShopManager;
 import application.bootstrap.worldpipeline.WorldSetting;
@@ -66,6 +69,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
     private NpcManager npcManager;
     private ShopManager shopManager;
     private KingdomManager kingdomManager;
+    private ReputeManager reputeManager;
 
     // Scratch
     private WorldItemPlacementStruct scratchWorldItemPlacementStruct;
@@ -94,6 +98,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
         this.npcManager = get(NpcManager.class);
         this.shopManager = get(ShopManager.class);
         this.kingdomManager = get(KingdomManager.class);
+        this.reputeManager = get(ReputeManager.class);
     }
 
     // Chunk Load Flow \\
@@ -448,6 +453,9 @@ public class WorldItemPlacementSystem extends SystemPackage {
         if (worldItemStruct.kept != null)
             return saveManager.restoreLook(worldItemStruct.kept, itemDefinitionHandle);
 
+        if (itemDefinitionHandle.getItemPatternHandle().showsPortrait())
+            return resolvePortrait(itemDefinitionHandle.getItemPatternHandle(), chunkInstance);
+
         long look = itemDefinitionHandle.getItemPatternHandle().rollLook(
                 resolvePlaceSeed(chunkInstance.getCoordinate(), worldItemStruct.packedPosition),
                 ProgressionSetting.TIER_NONE);
@@ -455,6 +463,20 @@ public class WorldItemPlacementSystem extends SystemPackage {
         return itemDefinitionHandle.getItemPatternHandle().showsArms()
                 ? itemDefinitionHandle.getItemPatternHandle().showArms(look, kingdomManager.findArms(chunkInstance))
                 : look;
+    }
+
+    private long resolvePortrait(ItemPatternHandle itemPatternHandle, ChunkInstance chunkInstance) {
+
+        PortraitStruct portraitStruct = reputeManager.findWanted(
+                chunkInstance.getWorldHandle(),
+                (Coordinate2Long.unpackX(chunkInstance.getCoordinate()) + EngineSetting.HALF_DOUBLE)
+                        * EngineSetting.CHUNK_SIZE,
+                (Coordinate2Long.unpackY(chunkInstance.getCoordinate()) + EngineSetting.HALF_DOUBLE)
+                        * EngineSetting.CHUNK_SIZE);
+
+        return portraitStruct != null
+                ? itemPatternHandle.showPortrait(ItemSetting.ITEM_LOOK_DEFAULT, portraitStruct)
+                : ItemSetting.ITEM_LOOK_DEFAULT;
     }
 
     // Utility \\

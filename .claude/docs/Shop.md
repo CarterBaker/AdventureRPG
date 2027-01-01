@@ -27,6 +27,9 @@ The settled design (the owner agreed it on 2026-12-25). The code is in `ShopPipe
 - A shop asks its `mark_up` over an item's worth and gives its `buy_share` of it. Both move with how short the town is
   of that kind of thing, a need that drifts from season to season and differs from town to town, so carrying goods
   between towns pays. What the keeper thinks of the customer, and the customer's commerce, move them a little further.
+- **The land sets the rest** (`Kingdom.md`). What people of the province live by is cheap there, what they lack is dear,
+  the tax goes on top, and poor land asks more and pays less. How well off it was on the day a shelf or a till was
+  filled says how full.
 - **Haggling.** The keeper has a limit for this customer today, further off the better the customer's diplomacy. Each
   plea brings it part of the way; naming a price within the limit gets that price at once, and naming a worse one than
   is already asked never moves it. Past the limit it says so.

@@ -262,7 +262,17 @@ public final class ConstructPlacementUtility extends EngineUtility {
                 && offsetZ >= resolveTurnedMinZ(constructHandle, turns)
                 && offsetZ < resolveTurnedMaxZ(constructHandle, turns) + 1
                 && offsetY >= constructHandle.getMinOffsetY()
-                && offsetY < constructHandle.getMaxOffsetY() + 1;
+                && offsetY < constructHandle.getMaxOffsetY() + 1
+                && dwells(worldSpawnStruct, (int) Math.floor(offsetX), (int) Math.floor(offsetY),
+                        (int) Math.floor(offsetZ));
+    }
+
+    private static boolean dwells(WorldSpawnStruct worldSpawnStruct, int offsetX, int offsetY, int offsetZ) {
+
+        int turns = -worldSpawnStruct.getQuarterTurns();
+
+        return worldSpawnStruct.getDwelling().holds(
+                rotateX(offsetX, offsetZ, turns), offsetY, rotateZ(offsetX, offsetZ, turns));
     }
 
     public static int resolveTurnedMinX(ConstructHandle constructHandle, int quarterTurns) {

@@ -28,7 +28,7 @@ class NpcStayBranch extends BranchPackage {
      * place itself the first of that kind within reach, counting round from a
      * drawn one, that takes it then: a lodging home lived in, a squat standing
      * empty. A living no place takes within NPC_STAY_PLACE_TRIES sends the
-     * being to the road, as does a squat once its home is lived in again. A
+     * being to the road. A
      * stay is drawn once and kept on the being's lineage until a day past it
      * is asked about. Every draw is keyed by the being's identity and the
      * stay's number, so the same being lives in the same places on the same
@@ -72,26 +72,14 @@ class NpcStayBranch extends BranchPackage {
 
     // Stays \\
 
-    void resolveStay(int origin, NpcLineageStruct npcLineageStruct, double day, NpcStayStruct outNpcStayStruct) {
+    NpcStayStruct resolveStay(int origin, NpcLineageStruct npcLineageStruct, double day) {
 
-        outNpcStayStruct.clear();
+        NpcStayStruct npcStayStruct = npcLineageStruct.getStay();
 
-        if (day < npcLineageStruct.getLeaveDay() || day >= npcLineageStruct.getDeathDay())
-            return;
+        if (!npcStayStruct.holds(day))
+            drawStay(origin, npcLineageStruct, day, npcStayStruct);
 
-        NpcStayStruct knownNpcStayStruct = npcLineageStruct.getStay();
-
-        if (!knownNpcStayStruct.holds(day))
-            drawStay(origin, npcLineageStruct, day, knownNpcStayStruct);
-
-        outNpcStayStruct.copyFrom(knownNpcStayStruct);
-
-        if (outNpcStayStruct.getPlace() != EntitySetting.NPC_PLACE_TABLE_INDEX_NONE
-                && livingManager.getLivingHandleFromLivingID(
-                outNpcStayStruct.getLivingID()).getPlace() == LivingPlace.SQUAT
-                && !npcHouseholdBranch.isVacant(outNpcStayStruct.getPlace(), day))
-            outNpcStayStruct.set(outNpcStayStruct.getStart(), outNpcStayStruct.getEnd(), roadLivingHandle.getLivingID(),
-            EntitySetting.NPC_PLACE_TABLE_INDEX_NONE);
+        return npcStayStruct;
     }
 
     private void drawStay(int origin, NpcLineageStruct npcLineageStruct, double day, NpcStayStruct npcStayStruct) {

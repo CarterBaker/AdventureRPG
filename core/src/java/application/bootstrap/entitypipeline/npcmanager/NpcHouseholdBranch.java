@@ -2,15 +2,12 @@ package application.bootstrap.entitypipeline.npcmanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.entitypipeline.EntitySetting;
-import application.bootstrap.entitypipeline.living.LivingHandle;
-import application.bootstrap.entitypipeline.livingmanager.LivingManager;
 import application.bootstrap.entitypipeline.npc.NpcHandle;
 import application.bootstrap.entitypipeline.npc.NpcHouseholdRole;
 import application.bootstrap.entitypipeline.npc.NpcHouseholdStruct;
 import application.bootstrap.entitypipeline.npc.NpcLineageStruct;
 import application.bootstrap.entitypipeline.npc.NpcPlaceKind;
 import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
-import application.bootstrap.entitypipeline.npc.NpcStayStruct;
 import application.bootstrap.entitypipeline.npc.NpcTenureStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
@@ -51,7 +48,8 @@ class NpcHouseholdBranch extends BranchPackage {
      * their parents. One who left the home it was born in lives where its stay
      * that day takes it (NpcStayBranch), and gatherPlace() finds everyone at a
      * place on a day: its own tenures' people at home, and every one who left
-     * a home within reach whose stay that day is there — lodging in a home, a
+     * a home within reach whose stay that day is there (NpcGuestBranch), once
+     * isReady() says they are all known — lodging in a home, a
      * guest of an inn's rooms, sleeping rough at a commons, squatting in a
      * home standing empty — no more than the place takes, less whoever is away
      * on a trip and with whoever is visiting (NpcTripBranch). Every tenure
@@ -61,11 +59,10 @@ class NpcHouseholdBranch extends BranchPackage {
 
     // Internal
     private ClockManager clockManager;
-    private LivingManager livingManager;
     private NpcManager npcManager;
     private NpcLifeBranch npcLifeBranch;
     private NpcPlaceBranch npcPlaceBranch;
-    private NpcStayBranch npcStayBranch;
+    private NpcGuestBranch npcGuestBranch;
     private NpcPossessionBranch npcPossessionBranch;
     private NpcSpotBranch npcSpotBranch;
     private NpcTripBranch npcTripBranch;
@@ -85,7 +82,6 @@ class NpcHouseholdBranch extends BranchPackage {
 
     // Scratch
     private NpcTenureStruct coupleScratchNpcTenureStruct;
-    private NpcStayStruct npcStayStruct;
 
     // Internal \\
 
@@ -105,7 +101,6 @@ class NpcHouseholdBranch extends BranchPackage {
 
         // Scratch
         this.coupleScratchNpcTenureStruct = new NpcTenureStruct();
-        this.npcStayStruct = new NpcStayStruct();
     }
 
     @Override
@@ -113,11 +108,10 @@ class NpcHouseholdBranch extends BranchPackage {
 
         // Internal
         this.clockManager = get(ClockManager.class);
-        this.livingManager = get(LivingManager.class);
         this.npcManager = get(NpcManager.class);
         this.npcLifeBranch = get(NpcLifeBranch.class);
         this.npcPlaceBranch = get(NpcPlaceBranch.class);
-        this.npcStayBranch = get(NpcStayBranch.class);
+        this.npcGuestBranch = get(NpcGuestBranch.class);
         this.npcPossessionBranch = get(NpcPossessionBranch.class);
         this.npcSpotBranch = get(NpcSpotBranch.class);
         this.npcTripBranch = get(NpcTripBranch.class);
@@ -133,6 +127,7 @@ class NpcHouseholdBranch extends BranchPackage {
 
         if (npcPlaceBranch.prepare(worldHandle)) {
             forget();
+            npcPossessionBranch.forget();
             npcTripBranch.begin(worldHandle);
             npcMendBranch.begin(worldHandle);
             npcSpotBranch.forget();
@@ -147,7 +142,7 @@ class NpcHouseholdBranch extends BranchPackage {
         key2Tenure.clear();
         place2Near.clear();
         place2NearKinds.clear();
-        npcPossessionBranch.forget();
+        npcGuestBranch.forget();
     }
 
     int resolveTenureIndex(int place, double day) {
@@ -559,6 +554,10 @@ class NpcHouseholdBranch extends BranchPackage {
 
     // Gather \\
 
+    boolean isReady(int place) {
+        return npcTripBranch.isReady(place) & npcGuestBranch.isReady(place);
+    }
+
     NpcHouseholdStruct gatherPlace(int place, double day) {
 
         npcHouseholdStruct.clear();
@@ -569,17 +568,8 @@ class NpcHouseholdBranch extends BranchPackage {
         if (kind == NpcPlaceKind.HOME)
             gatherHome(place, day, npcHouseholdStruct, true);
 
-        IntArrayList near = resolveNear(place);
-        int capacity = resolveCapacity(kind, npcPlaceTableStruct.getRooms(place));
-
-        for (int i = 0; i < near.size() && npcHouseholdStruct.getCount() < capacity; i++) {
-
-            int origin = near.getInt(i);
-
-            if (npcPlaceTableStruct.getKind(origin) == NpcPlaceKind.HOME)
-                gatherStaying(origin, place, day, capacity);
-        }
-
+        npcGuestBranch.gather(
+                place, day, resolveCapacity(kind, npcPlaceTableStruct.getRooms(place)), npcHouseholdStruct);
         npcTripBranch.visit(place, day, npcHouseholdStruct);
 
         return npcHouseholdStruct;
@@ -663,40 +653,9 @@ class NpcHouseholdBranch extends BranchPackage {
         npcHouseholdStruct.add(npcLineageStruct, role);
     }
 
-    private void gatherStaying(int origin, int place, double day, int capacity) {
-
-        int index = resolveTenureIndex(origin, day);
-
-        for (int tenureIndex = index - resolveLookback(origin); tenureIndex <= index; tenureIndex++) {
-
-            NpcTenureStruct npcTenureStruct = resolveTenure(origin, tenureIndex);
-
-            for (int i = 0; i < npcTenureStruct.getChildCount() && npcHouseholdStruct.getCount() < capacity; i++) {
-
-                if (i == npcTenureStruct.getHeir() || !isAway(npcTenureStruct, i, day))
-                    continue;
-
-                NpcLineageStruct npcLineageStruct = resolveDescribedTenure(origin, tenureIndex).getChild(i);
-
-                npcStayBranch.resolveStay(origin, npcLineageStruct, day, npcStayStruct);
-
-                if (!npcStayStruct.isFound() || npcStayStruct.getPlace() != place)
-                    continue;
-
-                LivingHandle livingHandle = livingManager.getLivingHandleFromLivingID(npcStayStruct.getLivingID());
-
-                npcHouseholdStruct.add(npcLineageStruct, livingHandle.getPlace().getRole());
-            }
-        }
-    }
-
     private static boolean isChildHome(NpcTenureStruct npcTenureStruct, int child, double day) {
         return npcTenureStruct.getChildBirthDay(child) <= day && day < npcTenureStruct.getChildLeaveDay(child)
                 && day < npcTenureStruct.getChildDeathDay(child);
-    }
-
-    private static boolean isAway(NpcTenureStruct npcTenureStruct, int child, double day) {
-        return npcTenureStruct.getChildLeaveDay(child) <= day && day < npcTenureStruct.getChildDeathDay(child);
     }
 
     private static int resolveCapacity(NpcPlaceKind kind, int rooms) {

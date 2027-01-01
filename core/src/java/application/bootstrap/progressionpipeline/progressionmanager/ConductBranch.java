@@ -5,9 +5,11 @@ import application.bootstrap.entitypipeline.progression.ConductHandle;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.deed.DeedHandle;
 import application.bootstrap.progressionpipeline.deedmanager.DeedManager;
+import application.bootstrap.progressionpipeline.socialclassmanager.SocialClassManager;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import application.bootstrap.progressionpipeline.util.ProficiencyUtility;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
+import application.bootstrap.reputepipeline.reputemanager.ReputeManager;
 import engine.root.BranchPackage;
 
 class ConductBranch extends BranchPackage {
@@ -23,16 +25,19 @@ class ConductBranch extends BranchPackage {
      * Affinity is what one being thinks of another by identity; gains are
      * multiplied by the persuasion of whoever is liked, and an opinion adds a
      * sway toward those whose morality lies near one's own and the bond of
-     * whatever the other is to the being — its young, its mate, its fellow.
+     * whatever the other is to the being — its young, its mate, its fellow —
+     * and what people of its class think of those of the other's.
      * restoreMorality() and restoreDeed() put back what a save kept.
      */
 
     // Internal
     private DeedManager deedManager;
     private StatManager statManager;
+    private SocialClassManager socialClassManager;
     private ExperienceBranch experienceBranch;
     private ProficiencyBranch proficiencyBranch;
     private CareerBranch careerBranch;
+    private ReputeManager reputeManager;
 
     // Internal \\
 
@@ -42,9 +47,11 @@ class ConductBranch extends BranchPackage {
         // Internal
         this.deedManager = get(DeedManager.class);
         this.statManager = get(StatManager.class);
+        this.socialClassManager = get(SocialClassManager.class);
         this.experienceBranch = get(ExperienceBranch.class);
         this.proficiencyBranch = get(ProficiencyBranch.class);
         this.careerBranch = get(CareerBranch.class);
+        this.reputeManager = get(ReputeManager.class);
     }
 
     // Deeds \\
@@ -66,6 +73,8 @@ class ConductBranch extends BranchPackage {
         for (int i = 0; i < valueMapStruct.size(); i++)
             proficiencyBranch.learnTrade(entityInstance, valueMapStruct.getID(i), valueMapStruct.getValue(i)
                     * magnitude, false);
+
+        reputeManager.spread(entityInstance, deedHandle.getRenown() * magnitude);
 
         if (!deedHandle.isCounted())
             return;
@@ -141,7 +150,8 @@ class ConductBranch extends BranchPackage {
         float sway = ProgressionSetting.AFFINITY_MORALITY_SWAY * (1f - gap);
 
         return clampAffinity(entityInstance.getConductHandle().getAffinity(identity) + sway
-                + entityInstance.getDispositionHandle().getBond(identity));
+                + entityInstance.getDispositionHandle().getBond(identity)
+                + socialClassManager.getRegard(entityInstance, otherEntityInstance));
     }
 
     private float clampAffinity(float affinity) {

@@ -20,6 +20,7 @@ public class DialogueProfileStruct extends StructPackage {
     private String name;
     private String title;
     private short professionID;
+    private short socialClassID;
 
     // Traits
     private final short[] traitIDs;
@@ -37,6 +38,7 @@ public class DialogueProfileStruct extends StructPackage {
 
     // Speaker
     private String speakerName;
+    private short speakerSocialClassID;
 
     // Constructor \\
 
@@ -64,6 +66,7 @@ public class DialogueProfileStruct extends StructPackage {
         this.name = DialogueSetting.DIALOGUE_TEXT_NONE;
         this.title = DialogueSetting.DIALOGUE_TEXT_NONE;
         this.professionID = EngineSetting.REGISTRY_RESERVED_ID;
+        this.socialClassID = EngineSetting.REGISTRY_RESERVED_ID;
 
         // Traits
         this.traitCount = 0;
@@ -81,6 +84,7 @@ public class DialogueProfileStruct extends StructPackage {
 
         // Speaker
         this.speakerName = DialogueSetting.DIALOGUE_TEXT_NONE;
+        this.speakerSocialClassID = EngineSetting.REGISTRY_RESERVED_ID;
     }
 
     public void copy(DialogueProfileStruct otherDialogueProfileStruct) {
@@ -89,6 +93,7 @@ public class DialogueProfileStruct extends StructPackage {
         this.name = otherDialogueProfileStruct.name;
         this.title = otherDialogueProfileStruct.title;
         this.professionID = otherDialogueProfileStruct.professionID;
+        this.socialClassID = otherDialogueProfileStruct.socialClassID;
 
         // Traits
         this.traitCount = otherDialogueProfileStruct.traitCount;
@@ -106,6 +111,7 @@ public class DialogueProfileStruct extends StructPackage {
 
         // Speaker
         this.speakerName = otherDialogueProfileStruct.speakerName;
+        this.speakerSocialClassID = otherDialogueProfileStruct.speakerSocialClassID;
     }
 
     // Traits \\
@@ -218,6 +224,14 @@ public class DialogueProfileStruct extends StructPackage {
         this.professionID = professionID;
     }
 
+    public short getSocialClassID() {
+        return socialClassID;
+    }
+
+    public void setSocialClassID(short socialClassID) {
+        this.socialClassID = socialClassID;
+    }
+
     public int getTraitCount() {
         return traitCount;
     }
@@ -276,5 +290,13 @@ public class DialogueProfileStruct extends StructPackage {
 
     public void setSpeakerName(String speakerName) {
         this.speakerName = speakerName;
+    }
+
+    public short getSpeakerSocialClassID() {
+        return speakerSocialClassID;
+    }
+
+    public void setSpeakerSocialClassID(short speakerSocialClassID) {
+        this.speakerSocialClassID = speakerSocialClassID;
     }
 }

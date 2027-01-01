@@ -8,6 +8,7 @@ import application.bootstrap.entitypipeline.npc.NpcHandle;
 import application.bootstrap.entitypipeline.npc.NpcHouseholdRole;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcTripStruct;
+import application.bootstrap.kingdompipeline.kingdommanager.KingdomManager;
 import application.bootstrap.shoppipeline.ShopSetting;
 import application.bootstrap.shoppipeline.shop.ShopInstance;
 import application.bootstrap.shoppipeline.shopmanager.ShopManager;
@@ -36,6 +37,7 @@ class NpcKeeperBranch extends BranchPackage {
     // Internal
     private NpcTableStruct npcTableStruct;
     private ShopManager shopManager;
+    private KingdomManager kingdomManager;
     private IntentManager intentManager;
     private NpcManager npcManager;
     private NpcLifeBranch npcLifeBranch;
@@ -63,6 +65,7 @@ class NpcKeeperBranch extends BranchPackage {
         // Internal
         this.npcTableStruct = get(NpcManager.class).getResidents();
         this.shopManager = get(ShopManager.class);
+        this.kingdomManager = get(KingdomManager.class);
         this.intentManager = get(IntentManager.class);
         this.npcManager = get(NpcManager.class);
         this.npcLifeBranch = get(NpcLifeBranch.class);
@@ -84,7 +87,7 @@ class NpcKeeperBranch extends BranchPackage {
 
         short[] shopIDs = worldSpawnStruct.getConstruct().getShopIDs();
 
-        if (shopIDs.length == 0 || !npcPossessionBranch.isStood(place)
+        if (shopIDs.length == 0 || !worldSpawnStruct.getDwelling().isMain() || !npcPossessionBranch.isStood(place)
                 || !npcPossessionBranch.isHomeLoaded(
                         chunkInstance.getWorldHandle(), chunkInstance.getCoordinate(), worldSpawnStruct))
             return;
@@ -118,7 +121,7 @@ class NpcKeeperBranch extends BranchPackage {
         short packID = resolvePackID(resident);
 
         if (packID != ShopSetting.SHOP_NONE) {
-            shopManager.open(packID, identity, entityInstance);
+            shopManager.open(packID, identity, entityInstance, kingdomManager.locateProvince(entityInstance));
             return;
         }
 

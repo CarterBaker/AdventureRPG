@@ -4,9 +4,9 @@ import java.util.concurrent.atomic.AtomicLongArray;
 
 import application.bootstrap.kingdompipeline.KingdomSetting;
 import application.bootstrap.kingdompipeline.kingdom.KingdomAtlasStruct;
+import application.bootstrap.kingdompipeline.util.KingdomWaveUtility;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import engine.root.BranchPackage;
-import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.extras.RandomUtility;
 
@@ -15,14 +15,24 @@ class KingdomClaimBranch extends BranchPackage {
     /*
      * Any thread — works out which seat holds a province on a day, from the place, the day and the universe's seed
      * alone, never from the day before, so any day can be asked for in any order. The might of a seat is what its land
-     * is worth and three slow waves of luck, and its claim on a province its might less what the way there costs. The
-     * strongest claim holds the province, or nobody does where every claim is weaker than the land asks for: good
-     * ground is taken by whoever can reach it, and a barren rock far out by nobody. A seat a stronger claim reaches
-     * answers to it, and so on up, and might only grows along the way, so it always ends. The land changes hands in
-     * wars: each theatre, a part of a cube face, settles who holds what every few years, and the provinces that change
-     * then fall one after another. Since theatres settle at different times, the seat found is asked who holds its own
-     * ground until one does hold its own, so every kingdom holds its capital.
+     * is worth, what the form of government gives it and three slow waves of luck, and its claim on a province its
+     * might less what the way there costs. The strongest claim holds the province, or nobody does where every claim is
+     * weaker than the land asks for: good ground is taken by whoever can reach it, and a barren rock far out by nobody.
+     * A seat a stronger claim reaches answers to it, and so on up, and might only grows along the way, so it always
+     * ends. The land changes hands in wars: each theatre, a part of a cube face, settles who holds what every few
+     * years, and the provinces that change then fall one after another. Since theatres settle at different times, the
+     * seat found is asked who holds its own ground until one does hold its own, so every kingdom holds its capital.
      */
+
+    // Internal
+    private KingdomHouseBranch kingdomHouseBranch;
+
+    // Internal \\
+
+    @Override
+    protected void get() {
+        this.kingdomHouseBranch = get(KingdomHouseBranch.class);
+    }
 
     // Hold \\
 
@@ -35,14 +45,14 @@ class KingdomClaimBranch extends BranchPackage {
         if (settled != 0L && Coordinate2Long.unpackX(settled) == day)
             return Coordinate2Long.unpackY(settled) - 1;
 
-        int seat = followCrown(kingdomAtlasStruct, province, (double) day / daysPerYear);
+        int seat = traceHolder(kingdomAtlasStruct, province, (double) day / daysPerYear);
 
         provinceHolders.set(province, Coordinate2Long.pack(day, seat + 1));
 
         return seat;
     }
 
-    private int followCrown(KingdomAtlasStruct kingdomAtlasStruct, int province, double year) {
+    int traceHolder(KingdomAtlasStruct kingdomAtlasStruct, int province, double year) {
 
         int seat = resolveLocal(kingdomAtlasStruct, province, year);
 
@@ -128,22 +138,13 @@ class KingdomClaimBranch extends BranchPackage {
         long seed = kingdomAtlasStruct.getWorldHandle().getPersonalitySeed() ^ KingdomSetting.KINGDOM_MIGHT_SALT;
         double might = KingdomSetting.KINGDOM_MIGHT_BASE
                 + KingdomSetting.KINGDOM_MIGHT_WORTH
-                * kingdomAtlasStruct.getWorth(kingdomAtlasStruct.getSeatProvince(seat));
+                * kingdomAtlasStruct.getWorth(kingdomAtlasStruct.getSeatProvince(seat))
+                + kingdomHouseBranch.resolveGovernment(kingdomAtlasStruct, seat, year).getMight();
 
-        for (int wave = 0; wave < KingdomSetting.KINGDOM_MIGHT_WAVE_YEARS.length; wave++) {
-
-            long waveSeed = RandomUtility.mix64(BiomeFieldUtility.hashCell(
-                    seed, kingdomAtlasStruct.getSeatProvince(seat), wave));
-            double phase = year / KingdomSetting.KINGDOM_MIGHT_WAVE_YEARS[wave]
-                    + RandomUtility.toUnitFloat(waveSeed) * KingdomSetting.KINGDOM_MIGHT_WAVE_PHASE;
-            long step = (long) Math.floor(phase);
-            float from = BiomeFieldUtility.hash01(waveSeed + step);
-            float to = BiomeFieldUtility.hash01(waveSeed + step + 1L);
-
-            might += KingdomSetting.KINGDOM_MIGHT_WAVE_STRENGTHS[wave] * (from
-                    + (to - from) * CurveUtility.smootherstep((float) (phase - step))
-                    - KingdomSetting.KINGDOM_MIGHT_WAVE_MEAN);
-        }
+        for (int wave = 0; wave < KingdomSetting.KINGDOM_MIGHT_WAVE_YEARS.length; wave++)
+            might += KingdomSetting.KINGDOM_MIGHT_WAVE_STRENGTHS[wave] * KingdomWaveUtility.sample(
+                    BiomeFieldUtility.hashCell(seed, kingdomAtlasStruct.getSeatProvince(seat), wave), year,
+                    KingdomSetting.KINGDOM_MIGHT_WAVE_YEARS[wave]);
 
         return might;
     }

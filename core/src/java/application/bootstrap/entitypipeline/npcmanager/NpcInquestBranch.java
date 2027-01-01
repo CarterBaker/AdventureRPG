@@ -14,8 +14,9 @@ import application.bootstrap.entitypipeline.remainsmanager.RemainsManager;
 import application.bootstrap.lawpipeline.crimemanager.CrimeManager;
 import application.bootstrap.lawpipeline.lawmanager.LawManager;
 import application.bootstrap.physicspipeline.movementmanager.MovementManager;
-import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.physicspipeline.raycastmanager.RaycastManager;
+import application.bootstrap.physicspipeline.util.BlockCastStruct;
+import application.bootstrap.reputepipeline.reputemanager.ReputeManager;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
@@ -45,6 +46,7 @@ class NpcInquestBranch extends BranchPackage {
     private NpcTableStruct npcTableStruct;
     private ClockManager clockManager;
     private LawManager lawManager;
+    private ReputeManager reputeManager;
     private CrimeManager crimeManager;
     private RemainsManager remainsManager;
     private MovementManager movementManager;
@@ -88,6 +90,7 @@ class NpcInquestBranch extends BranchPackage {
         this.npcTableStruct = npcManager.getResidents();
         this.clockManager = get(ClockManager.class);
         this.lawManager = get(LawManager.class);
+        this.reputeManager = get(ReputeManager.class);
         this.crimeManager = get(CrimeManager.class);
         this.remainsManager = get(RemainsManager.class);
         this.movementManager = get(MovementManager.class);
@@ -414,7 +417,7 @@ class NpcInquestBranch extends BranchPackage {
                 suspectEntityInstance, remainsInstance.getIdentity(), crimeManager.getMurderCrimeID(),
                 WorldPositionUtility.resolveWorldX(remainsInstance.getFigure().getWorldPositionStruct()),
                 WorldPositionUtility.resolveWorldZ(remainsInstance.getFigure().getWorldPositionStruct()),
-                clockManager.getCalendarDay(), false);
+                clockManager.getCalendarDay(), false, reputeManager.resolveOutfit(suspectEntityInstance));
         lawManager.solve(
                 suspectEntityInstance.getWorldHandle(), remainsInstance.getIdentity(),
                 crimeManager.getMurderCrimeID());
@@ -473,7 +476,7 @@ class NpcInquestBranch extends BranchPackage {
                 playerEntityInstance, identity, crimeManager.getMurderCrimeID(),
                 WorldPositionUtility.resolveWorldX(playerEntityInstance.getWorldPositionStruct()),
                 WorldPositionUtility.resolveWorldZ(playerEntityInstance.getWorldPositionStruct()),
-                clockManager.getCalendarDay(), false);
+                clockManager.getCalendarDay(), false, reputeManager.resolveOutfit(playerEntityInstance));
         lawManager.solve(playerEntityInstance.getWorldHandle(), identity, crimeManager.getMurderCrimeID());
     }
 

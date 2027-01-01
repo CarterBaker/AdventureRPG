@@ -10,7 +10,8 @@ public class RoadQueryStruct extends StructPackage {
      * how far along the road it lies, the road's surface height and span
      * there, the road's heading there, and the segment of the centreline that
      * point lies on with how far along it, so anything kept a value to a point
-     * is read between two of them. Written in place — never allocated per
+     * is read between two of them. While a road is searched it holds the
+     * nearest segment found so far. Written in place — never allocated per
      * query.
      */
 
@@ -26,7 +27,19 @@ public class RoadQueryStruct extends StructPackage {
     private int segment;
     private float fraction;
 
+    // Search
+    private double nearestSquared;
+    private int nearestSegment;
+    private double nearestFraction;
+
     // Management \\
+
+    public void setNearest(double nearestSquared, int nearestSegment, double nearestFraction) {
+
+        this.nearestSquared = nearestSquared;
+        this.nearestSegment = nearestSegment;
+        this.nearestFraction = nearestFraction;
+    }
 
     public void set(
             double distance,
@@ -84,6 +97,18 @@ public class RoadQueryStruct extends StructPackage {
 
     public double getHeadingZ() {
         return headingZ;
+    }
+
+    public double getNearestSquared() {
+        return nearestSquared;
+    }
+
+    public int getNearestSegment() {
+        return nearestSegment;
+    }
+
+    public double getNearestFraction() {
+        return nearestFraction;
     }
 
     public float sample(float[] pointValues) {

@@ -30,6 +30,8 @@ notices whom; `ItemInstance` holds the owner and whether the thing is stolen; th
   the wrong is charged once, with the worth of everything taken in that visit.
 - **Charging:** `LawManager.charge()` alone. The same wrong against the same owner is one record that grows.
   `certain` performs `law_broken` and has witnesses think the less of the offender (`NpcManager.witness`).
+- **The local scale:** `LawFineBranch` multiplies every fine by `GovernmentHandle.resolveFineScale` of whoever governs where
+  it is asked; `LoreWrittenBranch.tellCrime` says the same figure through `LoreHearerStruct`.
 - **Reporting a killing:** `LawManager.report()` with where it was done and the day it is known, called by the witness
   and inquest branches alone. A day ahead is a frightened witness who will break; `silence()` takes such a one back when
   the last who would have told is dead.
@@ -60,6 +62,8 @@ notices whom; `ItemInstance` holds the owner and whether the thing is stolen; th
 
 ## Traps
 
+- A wrong done with the face hidden is known by the outfit that hid it (`CrimeRecordStruct.isCovered`), one done openly
+  by the face: `hear` asks `ReputeManager.isPlaced`. Bounties and disguises are in `EncounterPipeline.md`.
 - **`hear()` returns the branch's scratch list.** Use it before the next question.
 - **A record's day may lie ahead:** a thing only missed is dated to the day it will be.
 - **Deeds perform once per thing taken, crimes once per visit.** Do not tie the two.

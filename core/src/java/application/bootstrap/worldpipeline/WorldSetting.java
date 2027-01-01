@@ -624,6 +624,8 @@ public class WorldSetting {
     public static final float DEFAULT_CONSTRUCT_WEIGHT = 1f;
     public static final int DEFAULT_CONSTRUCT_Y_OFFSET_BLOCKS = 0;
     public static final String CONSTRUCT_HOUSEHOLD_NONE = "";
+    public static final int[] CONSTRUCT_DWELLING_MIN = { Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE };
+    public static final int[] CONSTRUCT_DWELLING_END = { Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE };
     public static final float ROAD_MAX_WIDTH_BLOCKS = 12f;
     public static final int DEFAULT_ROAD_CLEARANCE_BLOCKS = 4;
     public static final float DEFAULT_ROAD_MAX_GRADE = 0.18f;
@@ -661,6 +663,7 @@ public class WorldSetting {
     public static final String CONSTRUCT_KEY_FURNISHINGS = "furnishings";
     public static final String CONSTRUCT_KEY_PARTS = "parts";
     public static final String CONSTRUCT_KEY_HOUSEHOLD = "household";
+    public static final String CONSTRUCT_KEY_DWELLINGS = "dwellings";
     public static final String CONSTRUCT_KEY_SHOPS = "shops";
     public static final String CONSTRUCT_KEY_LODGING = "lodging";
     public static final String CONSTRUCT_KEY_COMMONS = "commons";
@@ -1137,6 +1140,13 @@ public class WorldSetting {
     public static final String LAYOUT_KEY_SPREAD_DEGREES = "spread_degrees";
     public static final String LAYOUT_KEY_TERRACE = "terrace";
     public static final String LAYOUT_KEY_STAND = "stand";
+    public static final String LAYOUT_KEY_FROM_BLOCKS = "from_blocks";
+    public static final String LAYOUT_KEY_TO_BLOCKS = "to_blocks";
+    public static final String LAYOUT_KEY_STRAIGHT = "straight";
+
+    // Layout Draft
+    public static final int LAYOUT_TILE_SHIFT = 3;
+    public static final int LAYOUT_TILE_BLOCKS = 1 << LAYOUT_TILE_SHIFT;
 
     // Layout Lot
     public static final double LAYOUT_LOT_GAP_BLOCKS = 2.0;
@@ -1500,6 +1510,12 @@ public class WorldSetting {
     public static final double RIVER_MEANDER_TAPER_WIDTHS = 6.0;
 
     // Road Path
+    public static final int ROAD_RUN_SEGMENTS = 8;
+    public static final int ROAD_RUN_MIN_X = 0;
+    public static final int ROAD_RUN_MAX_X = 1;
+    public static final int ROAD_RUN_MIN_Z = 2;
+    public static final int ROAD_RUN_MAX_Z = 3;
+    public static final int ROAD_RUN_BOUND_FIELDS = 4;
     public static final double ROAD_POINT_SPACING_BLOCKS = 2.0;
     public static final double ROAD_CURVE_HARMONIC_FALLOFF = 0.5;
     public static final double ROAD_CURVE_BEND_SCALE = 0.25;
@@ -1706,6 +1722,7 @@ public class WorldSetting {
     // Settlement Grid
     public static final int SETTLEMENT_GRID_SETS = 2;
     public static final float SETTLEMENT_GRID_BEND = 0.05f;
+    public static final double SETTLEMENT_GRID_MIN_STREET_BLOCKS = 12.0;
 
     // Settlement Collect
     public static final int SETTLEMENT_LINK_WINDOW_CELLS = 2;

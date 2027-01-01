@@ -851,8 +851,37 @@ public class WorldItemSpaceSystem extends SystemPackage {
                 Math.floorDiv(boundsMax[axisX] - 1, resolution),
                 Math.floorDiv(boundsMax[axisY] - 1, resolution),
                 Math.floorDiv(boundsMax[axisZ] - 1, resolution));
+        keepWithinBounds();
 
         return queryComplete;
+    }
+
+    private void keepWithinBounds() {
+
+        int kept = 0;
+
+        for (int i = 0; i < candidates.size(); i++) {
+
+            WorldItemInstance worldItemInstance = candidates.get(i);
+            int offsetX = candidateOffsetX.getInt(i);
+            int offsetZ = candidateOffsetZ.getInt(i);
+
+            if (worldItemInstance.getMinX() + offsetX >= boundsMax[axisX]
+                    || worldItemInstance.getMaxX() + offsetX <= boundsMin[axisX]
+                    || worldItemInstance.getMinY() >= boundsMax[axisY]
+                    || worldItemInstance.getMaxY() <= boundsMin[axisY]
+                    || worldItemInstance.getMinZ() + offsetZ >= boundsMax[axisZ]
+                    || worldItemInstance.getMaxZ() + offsetZ <= boundsMin[axisZ])
+                continue;
+
+            candidates.set(kept, worldItemInstance);
+            candidateOffsetX.set(kept, offsetX);
+            candidateOffsetZ.set(kept++, offsetZ);
+        }
+
+        candidates.size(kept);
+        candidateOffsetX.size(kept);
+        candidateOffsetZ.size(kept);
     }
 
     private void collect(

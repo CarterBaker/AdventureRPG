@@ -89,10 +89,11 @@ class ItemDefinitionBuilder extends BuilderPackage {
      * over the tops and boards of a piece of furniture that a shop sets its goods out in. A "blueprint" names the
      * "library" a paper's design is copied into, the asset it is copied from as its "source" and the "name" it is kept
      * under. "claim_blocks" makes a paper the deed to a square of land that many blocks across, and "teaches" one that
-     * sets down the recipe it names. A "serving" says what eating or drinking the item does: its "kind", the "verb" for
-     * having it, the share of "health" it gives back over its "seconds", the "stats" it lends for as long as it
-     * "lasts", and its "cue". "leaves" names what is left once an item is used up, and "scoops" the block one takes up
-     * where it lies to become the item "scooped" names. Bootstrap-only.
+     * sets down the recipe it names. "conceals" is the share of a face that wearing it hides. A "serving" says what
+     * eating or drinking the item does: its "kind", the "verb" for having it, the share of "health" it gives back over
+     * its "seconds", the "stats" it lends for as long as it "lasts", and its "cue". "leaves" names what is left once an
+     * item is used up, and "scoops" the block one takes up where it lies to become the item "scooped" names.
+     * Bootstrap-only.
      */
 
     // Internal
@@ -291,13 +292,27 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 ArpgUtility.getInt(
                         itemArpg, ItemSetting.ITEM_DEFINITION_KEY_CLAIM_BLOCKS, ItemSetting.ITEM_CLAIM_NONE),
                 ArpgUtility.getString(
-                        itemArpg, ItemSetting.ITEM_DEFINITION_KEY_TEACHES, ItemSetting.ITEM_TEACHES_NONE));
+                        itemArpg, ItemSetting.ITEM_DEFINITION_KEY_TEACHES, ItemSetting.ITEM_TEACHES_NONE),
+                parseConceals(itemArpg, itemName));
 
         ItemDefinitionHandle itemDefinitionHandle = create(ItemDefinitionHandle.class);
 
         itemDefinitionHandle.constructor(itemDefinitionData);
 
         return itemDefinitionHandle;
+    }
+
+    private float parseConceals(ArpgObjectStruct itemArpg, String itemName) {
+
+        float concealment = ArpgUtility.getFloat(
+                itemArpg, ItemSetting.ITEM_DEFINITION_KEY_CONCEALS, ItemSetting.ITEM_CONCEALS_NONE);
+
+        if (concealment < 0f || concealment > 1f)
+            throwException("Item '" + itemName + "' \"conceals\" " + concealment
+                    + " of whoever wears it — name a share "
+                    + "from 0 to 1.");
+
+        return concealment;
     }
 
     private FitHandle parseFit(ArpgObjectStruct itemArpg) {

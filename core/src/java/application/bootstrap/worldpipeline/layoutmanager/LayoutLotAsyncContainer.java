@@ -9,7 +9,7 @@ public class LayoutLotAsyncContainer extends AsyncContainerPackage {
     /*
      * Thread-local scratch for fitting one lot: the surface sample the ground
      * under it is read through, and where each point of it stands against a
-     * centreline it must keep clear of.
+     * passage it must keep out of.
      */
 
     // Surface

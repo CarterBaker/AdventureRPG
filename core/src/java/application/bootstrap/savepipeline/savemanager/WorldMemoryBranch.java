@@ -3,6 +3,7 @@ package application.bootstrap.savepipeline.savemanager;
 import java.io.File;
 
 import application.bootstrap.itempipeline.tooltype.MaterialSource;
+import application.bootstrap.lawpipeline.LawSetting;
 import application.bootstrap.lawpipeline.crime.CrimeRecordStruct;
 import application.bootstrap.lawpipeline.crimemanager.CrimeManager;
 import application.bootstrap.rankpipeline.holding.HoldingRecordStruct;
@@ -35,7 +36,8 @@ class WorldMemoryBranch extends BranchPackage {
      * holds every being play changed with its regards and the names it calls others by and the day they were kept,
      * every being felled by a blow with the day it fell, every thing a household keeps that a player took with the day
      * it was taken and the day its household has another, every thing a household lacked that a player brought it, what
-     * a shop's till was changed by, every wrong somebody knows of, every shop and piece of land a player owns, and
+     * a shop's till was changed by, every wrong somebody knows of, every encounter people remember, what is told of
+     * every player and what it is owed for outlaws, every shop and piece of land a player owns, and
      * every settlement's tally of the material it used mending what players broke; every identity is kept whole. An
      * entry that cannot be read is passed over, a file without one of its lists is refused, and one that cannot be read
      * at all is a world play has changed nothing in yet.
@@ -45,6 +47,8 @@ class WorldMemoryBranch extends BranchPackage {
     private SaveManager saveManager;
     private CrimeManager crimeManager;
     private RemainsArpgBranch remainsArpgBranch;
+    private EncounterArpgBranch encounterArpgBranch;
+    private ReputeArpgBranch reputeArpgBranch;
 
     // Memories
     private Int2ObjectOpenHashMap<WorldMemoryInstance> worldID2Memory;
@@ -65,6 +69,8 @@ class WorldMemoryBranch extends BranchPackage {
         this.saveManager = get(SaveManager.class);
         this.crimeManager = get(CrimeManager.class);
         this.remainsArpgBranch = get(RemainsArpgBranch.class);
+        this.encounterArpgBranch = get(EncounterArpgBranch.class);
+        this.reputeArpgBranch = get(ReputeArpgBranch.class);
     }
 
     // Memory \\
@@ -106,6 +112,12 @@ class WorldMemoryBranch extends BranchPackage {
         readRemains(ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_REMAINS), worldMemoryInstance);
         readVehicles(ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_VEHICLES), worldMemoryInstance);
         readCrimes(ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_CRIMES), worldMemoryInstance);
+        encounterArpgBranch.read(
+                ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_ENCOUNTERS), worldMemoryInstance);
+        reputeArpgBranch.readRenowns(
+                ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_RENOWNS), worldMemoryInstance);
+        reputeArpgBranch.readBounties(
+                ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_BOUNTIES), worldMemoryInstance);
         readHoldings(ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_HOLDINGS), worldMemoryInstance);
         readMaterials(
                 ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_MATERIALS), worldMemoryInstance);
@@ -291,7 +303,10 @@ class WorldMemoryBranch extends BranchPackage {
                     entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_DAY).getAsDouble(),
                     ArpgUtility.getFloat(entryArpg, SaveSetting.WORLD_MEMORY_KEY_WORTH, 0f),
                     ArpgUtility.getBoolean(entryArpg, SaveSetting.WORLD_MEMORY_KEY_CERTAIN, false),
-                    ArpgUtility.getBoolean(entryArpg, SaveSetting.WORLD_MEMORY_KEY_BANISHED, false)));
+                    ArpgUtility.getBoolean(entryArpg, SaveSetting.WORLD_MEMORY_KEY_BANISHED, false),
+                    ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_OUTFIT)
+                            ? entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_OUTFIT).getAsLong()
+                            : LawSetting.LAW_OUTFIT_NONE));
         }
     }
 
@@ -356,6 +371,9 @@ class WorldMemoryBranch extends BranchPackage {
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_REMAINS, buildRemains(worldMemoryInstance));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_VEHICLES, buildVehicles(worldMemoryInstance));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_CRIMES, buildCrimes(worldMemoryInstance));
+        memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_ENCOUNTERS, encounterArpgBranch.build(worldMemoryInstance));
+        memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_RENOWNS, reputeArpgBranch.buildRenowns(worldMemoryInstance));
+        memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_BOUNTIES, reputeArpgBranch.buildBounties(worldMemoryInstance));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_HOLDINGS, buildHoldings(worldMemoryInstance));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_MATERIALS, buildMaterials(worldMemoryInstance));
 
@@ -534,6 +552,10 @@ class WorldMemoryBranch extends BranchPackage {
             entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_WORTH, crimeRecordStruct.getWorth());
             entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_CERTAIN, crimeRecordStruct.isCertain());
             entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_BANISHED, crimeRecordStruct.isBanished());
+
+            if (crimeRecordStruct.isCovered())
+                entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_OUTFIT, crimeRecordStruct.getOutfit());
+
             crimesArpg.add(entryArpg);
         }
     }

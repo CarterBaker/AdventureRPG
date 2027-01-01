@@ -258,13 +258,21 @@ public class DialogueBranch extends BranchPackage implements InputListener {
                 dialogueExchangeInstance, partnerEntityInstance,
                 playerManager.getPlayerForWindow(windowInstance.getWindowID()));
 
-        if (listenedNpcChatStruct == null) {
-            showSaid(resident, DialogueSetting.DIALOGUE_TEXT_NONE);
-            refreshHeard();
+        if (listenedNpcChatStruct != null) {
+            followChat();
             return;
         }
 
-        followChat();
+        if (!trained)
+            openEncounter(playerManager.getPlayerForWindow(windowInstance.getWindowID()));
+
+        showSaid(resident, dialogueExchangeInstance.getSaid());
+        refreshHeard();
+    }
+
+    private void openEncounter(EntityInstance playerEntityInstance) {
+        if (npcManager.openEncounter(partner, playerEntityInstance, dialogueExchangeInstance))
+            refreshOffer();
     }
 
     public void closeMenu() {

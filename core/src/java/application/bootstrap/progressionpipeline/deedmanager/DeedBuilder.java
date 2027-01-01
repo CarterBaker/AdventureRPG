@@ -72,6 +72,7 @@ class DeedBuilder extends BuilderPackage {
                 ArpgUtility.getFloat(deedArpg, ProgressionSetting.DEED_KEY_MORALITY, 0f),
                 ProgressionArpgUtility.parseValueMap(
                         deedArpg, ProgressionSetting.DEED_KEY_TRADES, tradeManager::getTradeIDFromTradeName, owner),
+                ArpgUtility.getFloat(deedArpg, ProgressionSetting.DEED_KEY_RENOWN, 0f),
                 ArpgUtility.getBoolean(deedArpg, ProgressionSetting.DEED_KEY_COUNTED, false));
 
         DeedHandle deedHandle = create(DeedHandle.class);

@@ -22,15 +22,15 @@ saved. `.claude/CLAUDE.md` still applies in full.
   `CHUNK_EDIT_REGION_CHUNKS` square, laid back over every chunk generated (`SaveManager.applyEdits`, `GenerationBranch`)
   and written whenever a character is saved. What generation stood in each changed cell is kept as it is overwritten, so
   `BlockPlacementSystem.restoreCell` gives a cell back as it was built and the saves forget it; villagers mend their own
-  village's buildings that way (`NpcRepairBranch`, the `REPAIR` mind), never a structure a player stood or the world's
-  own placements. Every edit keeps the day it was made (`hours` in the region file), and a cell a player broke in a
-  settlement's building (`SettlementManager.findMender`) settles back as its chunk generates once a drawn
-  `SETTLE_MEND_MIN_DAYS` to `SETTLE_MEND_MAX_DAYS` have passed, forgotten like a cell its villagers mend. Either way the
-  settlement's tally of the material it used is raised in the world's memory by where the block's material comes from
-  (its required tool type's `source`: quarry, wood lot or bought), and the derived world shows it
-  (`SettlementWorksBranch`): a quarry pit a drawn bearing past the settlement's edge dug a block for every block of
-  stone and earth, a wood lot cleared of trees as wide as the wood used; what was bought shows only in the tally, for
-  the economy to come.
+  village's buildings that way, and those who live along a road between settlements the buildings of that road
+  (`NpcRepairBranch`, the `REPAIR` mind), never a structure a player stood or the world's own placements. Every edit
+  keeps the day it was made (`hours` in the region file), and a cell a player broke in a settlement's building
+  (`SettlementManager.findMender`) settles back as its chunk generates once a drawn `SETTLE_MEND_MIN_DAYS` to
+  `SETTLE_MEND_MAX_DAYS` have passed, forgotten like a cell its villagers mend. Either way the settlement's tally of the
+  material it used is raised in the world's memory by where the block's material comes from (its required tool type's
+  `source`: quarry, wood lot or bought), and the derived world shows it (`SettlementWorksBranch`): a quarry pit a drawn
+  bearing past the settlement's edge dug a block for every block of stone and earth, a wood lot cleared of trees as wide
+  as the wood used; what was bought shows only in the tally, for the economy to come.
 - **The universe has one clock.** `Saves/Universe.arpg` (`UniverseSaveBranch`) keeps the moment of real time it counts
   from, written when the first character is made; the time on every planet is worked out from it, so it passes while
   no one plays. Leaving a planet writes what it remembers (`SaveManager.leaveWorld`).

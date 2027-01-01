@@ -13,11 +13,14 @@ public enum DialogueValue {
      * the one it is about, WAY the way to them and REWARD what is given for it, and PLACE what the speaker asked the
      * way to and ROUTE the way there. RANK is the rank talked of and WANTING what the speaker lacks for it, RULER
      * whoever rules here, SEAT the way to where they rule from, REALM the kingdom that holds the land and CROWN who
-     * wears its crown, ASKING what the keeper would sell its shop for and TAKINGS what is waiting for its owner. HUSH
-     * is what a witness would take to hold its tongue. HOUR is the part of the day it is, DATE the day itself, SEASON
-     * the season, LAND the world they stand on and TOWN the town they stand in, DOING what the one replying is busy
-     * with, AGE how many years old it is, and SAID what it said last. KNOWN is everything it knows of the thing it was
-     * asked about and LORE the part of it that answers what was asked.
+     * rules all of it, RULE who decides things there, SUCCESSION how power passes on, TAX the share taken of what
+     * people earn and LIVING what most of them live by. CALLING is how one of the speaker's class is spoken to. ASKING
+     * is what the keeper would sell its shop for and TAKINGS what is waiting for its owner. HUSH is what a witness
+     * would take to hold its tongue. HOUR is the part of the day it is, DATE the day itself, SEASON the season, LAND
+     * the world they stand on and TOWN the town they stand in, DOING what the one replying is busy with, AGE how many
+     * years old it is, and SAID what it said last. KNOWN is everything it knows of the thing it was asked about and
+     * LORE the part of it that answers what was asked. OWN is the speaker's own name, whatever it is called here, GUISE
+     * who it passes for, BOUNTY what is offered for it and DUE what it is owed for the outlaws it felled.
      */
 
     PLAYER,
@@ -43,6 +46,11 @@ public enum DialogueValue {
     SEAT,
     REALM,
     CROWN,
+    RULE,
+    SUCCESSION,
+    TAX,
+    LIVING,
+    CALLING,
     ASKING,
     TAKINGS,
     HUSH,
@@ -55,7 +63,11 @@ public enum DialogueValue {
     AGE,
     SAID,
     KNOWN,
-    LORE;
+    LORE,
+    OWN,
+    GUISE,
+    BOUNTY,
+    DUE;
 
     // Values
     public static final DialogueValue[] VALUES = values();

@@ -4,7 +4,9 @@ import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import engine.root.DataPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.extras.Coordinate3Long;
 import engine.util.mathematics.extras.Direction3Vector;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
 
@@ -30,10 +32,11 @@ public class ConstructData extends DataPackage {
      * turn it to face a road. Its furnishings are the places it comes furnished
      * at and its spawns the spots NPCs live at, both measured from its origin,
      * as are its connectors, the doorways a partial construct joins others at.
-     * A home names the NPC whose household lives in it, and every construct
-     * keeps its floor cells, each a cell to stand in under a roof with a
-     * floor below it and headroom above, from its origin, which a household
-     * stands about and wanders from. An inn has rooms it lets to those who
+     * Every construct keeps its floor cells, each a cell to stand in under a
+     * roof with a floor below it and headroom above, from its origin, sorted
+     * by its dwellings, the rooms one household each lives in, stands about
+     * and wanders from: one for a cottage, one to a flat for an apartment
+     * house. An inn has rooms it lets to those who
      * left their own homes, and a commons is where those without a roof
      * gather.
      * Placement rolls are salted by the name seed, so a construct lands in the
@@ -108,9 +111,8 @@ public class ConstructData extends DataPackage {
     // Residents
     private final ObjectArrayList<ConstructSpawnStruct> spawns;
 
-    // Household
-    private final String householdNpcName;
-    private final short householdNpcID;
+    // Dwellings
+    private final ConstructDwellingStruct[] dwellings;
     private final short[] shopIDs;
 
     // Lodging
@@ -121,6 +123,7 @@ public class ConstructData extends DataPackage {
     private final int[] floorCellX;
     private final int[] floorCellY;
     private final int[] floorCellZ;
+    private final Long2IntOpenHashMap block2FloorCell;
 
     // Connectors
     private final ConstructConnectorStruct[] connectors;
@@ -175,8 +178,7 @@ public class ConstructData extends DataPackage {
             Direction3Vector front,
             ObjectArrayList<FurnishingSlotStruct> furnishings,
             ObjectArrayList<ConstructSpawnStruct> spawns,
-            String householdNpcName,
-            short householdNpcID,
+            ConstructDwellingStruct[] dwellings,
             short[] shopIDs,
             int lodgingRooms,
             boolean commons,
@@ -252,9 +254,8 @@ public class ConstructData extends DataPackage {
         // Residents
         this.spawns = spawns;
 
-        // Household
-        this.householdNpcName = householdNpcName;
-        this.householdNpcID = householdNpcID;
+        // Dwellings
+        this.dwellings = dwellings;
         this.shopIDs = shopIDs;
 
         // Lodging
@@ -265,6 +266,11 @@ public class ConstructData extends DataPackage {
         this.floorCellX = floorCellX;
         this.floorCellY = floorCellY;
         this.floorCellZ = floorCellZ;
+        this.block2FloorCell = new Long2IntOpenHashMap(floorCellX.length);
+        this.block2FloorCell.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
+
+        for (int i = 0; i < floorCellX.length; i++)
+            block2FloorCell.put(Coordinate3Long.pack(floorCellX[i], floorCellY[i], floorCellZ[i]), i);
 
         // Connectors
         this.connectors = connectors;
@@ -453,20 +459,16 @@ public class ConstructData extends DataPackage {
         return spawns;
     }
 
-    public String getHouseholdNpcName() {
-        return householdNpcName;
+    public ConstructDwellingStruct[] getDwellings() {
+        return dwellings;
     }
 
-    public short getHouseholdNpcID() {
-        return householdNpcID;
+    public ConstructDwellingStruct getMainDwelling() {
+        return dwellings[0];
     }
 
     public short[] getShopIDs() {
         return shopIDs;
-    }
-
-    public boolean hasHousehold() {
-        return householdNpcID != EngineSetting.REGISTRY_RESERVED_ID;
     }
 
     public int getLodgingRooms() {
@@ -477,12 +479,12 @@ public class ConstructData extends DataPackage {
         return commons;
     }
 
-    public boolean isLivedIn() {
-        return hasHousehold() || lodgingRooms > 0 || commons;
-    }
-
     public int getFloorCellCount() {
         return floorCellX.length;
+    }
+
+    public int findFloorCell(int x, int y, int z) {
+        return block2FloorCell.get(Coordinate3Long.pack(x, y, z));
     }
 
     public int getFloorCellX(int index) {

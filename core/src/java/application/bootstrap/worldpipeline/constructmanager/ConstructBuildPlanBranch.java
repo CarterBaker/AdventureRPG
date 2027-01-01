@@ -4,9 +4,6 @@ import java.util.Arrays;
 
 import application.bootstrap.craftingpipeline.buildmaterial.BuildMaterialHandle;
 import application.bootstrap.craftingpipeline.buildmaterialmanager.BuildMaterialManager;
-import application.bootstrap.entitypipeline.EntitySetting;
-import application.bootstrap.entitypipeline.npcmanager.NpcManager;
-import application.bootstrap.entitypipeline.possessionmanager.PossessionManager;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.geometrypipeline.GeometrySetting;
@@ -41,8 +38,7 @@ class ConstructBuildPlanBranch extends BranchPackage {
     private BlockManager blockManager;
     private BuildMaterialManager buildMaterialManager;
     private FurnishingManager furnishingManager;
-    private NpcManager npcManager;
-    private PossessionManager possessionManager;
+    private ConstructStampBranch constructStampBranch;
 
     // Courses
     private IntArrayList courseStages;
@@ -69,8 +65,7 @@ class ConstructBuildPlanBranch extends BranchPackage {
         this.blockManager = get(BlockManager.class);
         this.buildMaterialManager = get(BuildMaterialManager.class);
         this.furnishingManager = get(FurnishingManager.class);
-        this.npcManager = get(NpcManager.class);
-        this.possessionManager = get(PossessionManager.class);
+        this.constructStampBranch = get(ConstructStampBranch.class);
     }
 
     // Plan \\
@@ -219,16 +214,13 @@ class ConstructBuildPlanBranch extends BranchPackage {
             int[] furnishingCourses) {
 
         ObjectArrayList<FurnishingSlotStruct> slots = constructHandle.getFurnishings();
-        short[] keptIDs = constructHandle.hasHousehold()
-                ? npcManager.getNpcHandleFromNpcID(constructHandle.getHouseholdNpcID()).getPossessionIDs()
-                : EntitySetting.NPC_POSSESSIONS_NONE;
 
         for (int i = firstSlot; i < endSlot; i++) {
 
-            short furnishingID = slots.get(i).getFurnishingID();
-
-            if (possessionManager.isKept(keptIDs, furnishingID))
+            if (constructStampBranch.isKept(constructHandle, slots.get(i)))
                 continue;
+
+            short furnishingID = slots.get(i).getFurnishingID();
 
             furnishingCourses[i] = courseStages.size();
             addCourse(constructStagesHandle.getFurnishingStage(), buildMaterialManager.getCommonMaterial(),

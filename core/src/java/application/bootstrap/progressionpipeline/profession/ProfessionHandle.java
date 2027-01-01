@@ -47,6 +47,10 @@ public class ProfessionHandle extends HandlePackage {
         return professionData.hasTitle(genderID);
     }
 
+    public short getSocialClassID() {
+        return professionData.getSocialClassID();
+    }
+
     public boolean isStarting() {
         return professionData.isStarting();
     }

@@ -69,6 +69,8 @@ public class DialogueSetting {
     public static final String DIALOGUE_KEY_NOT_TRAITS = "not_traits";
     public static final String DIALOGUE_KEY_MOODS = "moods";
     public static final String DIALOGUE_KEY_PROFESSIONS = "professions";
+    public static final String DIALOGUE_KEY_CLASSES = "classes";
+    public static final String DIALOGUE_KEY_SPEAKER_CLASSES = "speaker_classes";
     public static final String DIALOGUE_KEY_RELATIONS = "relations";
     public static final String DIALOGUE_KEY_TOPIC = "topic";
     public static final String DIALOGUE_KEY_MATTERS = "matters";
@@ -179,6 +181,13 @@ public class DialogueSetting {
     public static final String DIALOGUE_SENTENCE_MARKS = "?!";
     public static final int DIALOGUE_SALT_MARK = 0x1F83D9AB;
 
+    // Dialogue Standing Branch
+    public static final String[] DIALOGUE_STANDING_NEGATIONS = {
+            "not", "no", "never", "don't", "dont", "won't", "wont", "can't", "cant", "cannot", "nothing", "isn't",
+            "aren't", "didn't" };
+    public static final float DIALOGUE_STANDING_SHARE_MIN = 0.6f;
+    public static final float DIALOGUE_STANDING_OPPOSED_SCALE = 0.7f;
+
     // Dialogue Respond Branch
     public static final float DIALOGUE_TONE_AFFINITY = 1f;
     public static final int DIALOGUE_SALT_TRAIT = 0x72BE5D74;
@@ -271,6 +280,7 @@ public class DialogueSetting {
 
     // Dialogue Offer Branch
     public static final int QUICK_REPLY_SALT = 0x6C44198C;
+    public static final float QUICK_REPLY_STANDING_FIT = 100f;
     public static final float QUICK_REPLY_OCCASION_FIT = 2f;
     public static final float QUICK_REPLY_TOPIC_FIT = 2f;
     public static final float QUICK_REPLY_SHUFFLE = 0.6f;

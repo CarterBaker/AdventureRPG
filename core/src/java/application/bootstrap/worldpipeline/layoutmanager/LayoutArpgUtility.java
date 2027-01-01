@@ -54,7 +54,7 @@ class LayoutArpgUtility extends EngineUtility {
         if (weight < 0f || radiusBlocks <= 0)
             throw buildInternalException(layoutName, "needs a weight of at least 0 and a radius greater than 0.");
 
-        ObjectArrayList<LayoutStepStruct> steps = parseSteps(arpg, layoutName);
+        ObjectArrayList<LayoutStepStruct> steps = parseSteps(arpg, radiusBlocks, layoutName);
         int reachBlocks = resolveReach(steps, radiusBlocks);
 
         if (reachBlocks > WorldSetting.SETTLEMENT_MAX_REACH_BLOCKS)
@@ -91,7 +91,10 @@ class LayoutArpgUtility extends EngineUtility {
 
     // Steps \\
 
-    private static ObjectArrayList<LayoutStepStruct> parseSteps(ArpgObjectStruct arpg, String layoutName) {
+    private static ObjectArrayList<LayoutStepStruct> parseSteps(
+            ArpgObjectStruct arpg,
+            int radiusBlocks,
+            String layoutName) {
 
         ArpgArrayStruct stepsArpg = ArpgUtility.validateArray(arpg, WorldSetting.LAYOUT_KEY_STEPS);
         ObjectArrayList<LayoutStepStruct> steps = new ObjectArrayList<>(stepsArpg.size());
@@ -113,7 +116,7 @@ class LayoutArpgUtility extends EngineUtility {
                         + ") needs what no step before it lays.");
 
             given |= part.getGives();
-            steps.add(parseStep(stepArpg, part, i, layoutName));
+            steps.add(parseStep(stepArpg, part, i, radiusBlocks, layoutName));
         }
 
         return steps;
@@ -137,6 +140,7 @@ class LayoutArpgUtility extends EngineUtility {
             ArpgObjectStruct stepArpg,
             LayoutPart part,
             int index,
+            int layoutRadiusBlocks,
             String layoutName) {
 
         float odds = ArpgUtility.getFloat(stepArpg, WorldSetting.LAYOUT_KEY_ODDS, 1f);
@@ -145,6 +149,8 @@ class LayoutArpgUtility extends EngineUtility {
         int spacingBlocks = ArpgUtility.getInt(stepArpg, WorldSetting.LAYOUT_KEY_SPACING_BLOCKS,
                 WorldSetting.DEFAULT_SETTLEMENT_TOWER_SPACING_BLOCKS);
         int maxLots = ArpgUtility.getInt(stepArpg, WorldSetting.LAYOUT_KEY_MAX_LOTS, 0);
+        int fromBlocks = ArpgUtility.getInt(stepArpg, WorldSetting.LAYOUT_KEY_FROM_BLOCKS, 0);
+        int toBlocks = ArpgUtility.getInt(stepArpg, WorldSetting.LAYOUT_KEY_TO_BLOCKS, layoutRadiusBlocks);
 
         if (odds < 0f || odds > 1f || chance < 0f || chance > 1f)
             throw buildInternalException(layoutName, "step " + index + " (" + part
@@ -153,6 +159,10 @@ class LayoutArpgUtility extends EngineUtility {
         if (radiusBlocks < 0 || spacingBlocks < 1 || maxLots < 0)
             throw buildInternalException(layoutName, "step " + index + " (" + part
                     + ") needs a radius and lot limit of at least 0 and a spacing of at least 1.");
+
+        if (fromBlocks < 0 || toBlocks <= fromBlocks || toBlocks > layoutRadiusBlocks)
+            throw buildInternalException(layoutName, "step " + index + " (" + part + ") lines streets from "
+                    + fromBlocks + " to " + toBlocks + " blocks — a band runs outward within the layout's radius.");
 
         return new LayoutStepStruct(
                 part,
@@ -175,7 +185,10 @@ class LayoutArpgUtility extends EngineUtility {
                 ArpgUtility.getBoolean(stepArpg, WorldSetting.LAYOUT_KEY_TERRACE, false),
                 ArpgUtility.getEnum(stepArpg, WorldSetting.LAYOUT_KEY_STAND, PassageStandKind.class,
                         PassageStandKind.ALCOVE),
-                chance);
+                chance,
+                fromBlocks,
+                toBlocks,
+                ArpgUtility.getBoolean(stepArpg, WorldSetting.LAYOUT_KEY_STRAIGHT, false));
     }
 
     // Roles \\
@@ -223,27 +236,40 @@ class LayoutArpgUtility extends EngineUtility {
 
     private static int resolveReach(ObjectArrayList<LayoutStepStruct> steps, int radiusBlocks) {
 
-        int laidBlocks = 0;
+        int centerBlocks = 0;
+        int streetBlocks = 0;
+        int branchBlocks = 0;
+        int ringBlocks = 0;
 
         for (int i = 0; i < steps.size(); i++) {
 
             LayoutStepStruct layoutStepStruct = steps.get(i);
 
-            laidBlocks += switch (layoutStepStruct.getPart()) {
-                case CENTER -> layoutStepStruct.getSite() == LayoutSite.MIDDLE
+            switch (layoutStepStruct.getPart()) {
+                case CENTER -> centerBlocks += layoutStepStruct.getSite() == LayoutSite.MIDDLE
                         ? 0
                         : (int) Math.ceil(radiusBlocks * WorldSetting.LAYOUT_CENTER_SITE_MAX_FRACTION);
-                case RING -> WorldSetting.SETTLEMENT_RING_MAX_RADIUS_BLOCKS;
-                case SPOKES, LANES, TRAILS -> layoutStepStruct.getLengthBlocks().getMax();
-                case AXIS, GRID -> (int) Math.ceil(layoutStepStruct.getLengthBlocks().getMax() * EngineSetting.HALF);
-                case WALL -> layoutStepStruct.getRadiusBlocks();
-                default -> 0;
-            };
+                case RING -> {
+                    centerBlocks += layoutStepStruct.getRadiusBlocks() == 0
+                            ? WorldSetting.SETTLEMENT_RING_MAX_RADIUS_BLOCKS
+                            : 0;
+                    ringBlocks = Math.max(ringBlocks, layoutStepStruct.getRadiusBlocks());
+                }
+                case SPOKES -> streetBlocks = Math.max(streetBlocks, layoutStepStruct.getLengthBlocks().getMax());
+                case AXIS, GRID -> streetBlocks = Math.max(streetBlocks,
+                        (int) Math.ceil(layoutStepStruct.getLengthBlocks().getMax() * EngineSetting.HALF));
+                case LANES, TRAILS -> branchBlocks += layoutStepStruct.getLengthBlocks().getMax();
+                case WALL -> ringBlocks = Math.max(ringBlocks, layoutStepStruct.getRadiusBlocks());
+                default -> {
+                }
+            }
         }
 
-        return laidBlocks == 0
+        int furthestBlocks = Math.max(ringBlocks, centerBlocks + streetBlocks + branchBlocks);
+
+        return furthestBlocks == 0
                 ? radiusBlocks
-                : Math.max(radiusBlocks, laidBlocks + WorldSetting.SETTLEMENT_REACH_MARGIN_BLOCKS);
+                : Math.max(radiusBlocks, furthestBlocks + WorldSetting.SETTLEMENT_REACH_MARGIN_BLOCKS);
     }
 
     private static InternalException buildInternalException(String layoutName, String message) {

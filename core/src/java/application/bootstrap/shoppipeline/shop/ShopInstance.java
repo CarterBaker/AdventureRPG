@@ -22,6 +22,7 @@ public class ShopInstance extends InstancePackage {
     private ShopHandle shopHandle;
     private WorldHandle worldHandle;
     private long identity;
+    private long provinceID;
     private EntityInstance keeperEntityInstance;
 
     // Site
@@ -48,12 +49,13 @@ public class ShopInstance extends InstancePackage {
 
     // Constructor \\
 
-    public void constructor(ShopHandle shopHandle, WorldHandle worldHandle, long identity) {
+    public void constructor(ShopHandle shopHandle, WorldHandle worldHandle, long identity, long provinceID) {
 
         // Identity
         this.shopHandle = shopHandle;
         this.worldHandle = worldHandle;
         this.identity = identity;
+        this.provinceID = provinceID;
 
         // Site
         this.settlement = identity;
@@ -148,6 +150,10 @@ public class ShopInstance extends InstancePackage {
 
     public long getIdentity() {
         return identity;
+    }
+
+    public long getProvinceID() {
+        return provinceID;
     }
 
     public EntityInstance getKeeper() {

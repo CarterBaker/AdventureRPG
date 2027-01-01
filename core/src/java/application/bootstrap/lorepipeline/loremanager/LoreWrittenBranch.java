@@ -67,17 +67,24 @@ class LoreWrittenBranch extends LoreSourceBranch {
             return;
 
         if (loreHandle.getCrimeHandle() != null)
-            tellCrime(loreHandle.getCrimeHandle(), loreTellingStruct);
+            tellCrime(loreHandle.getCrimeHandle(), loreHearerStruct, loreTellingStruct);
 
         for (int i = 0; i < loreHandle.getFactCount(); i++)
             loreTellingStruct.beginFact(loreHandle.getFactAspectID(i)).append(loreHandle.getFact(i));
     }
 
-    private void tellCrime(CrimeHandle crimeHandle, LoreTellingStruct loreTellingStruct) {
+    private void tellCrime(
+            CrimeHandle crimeHandle,
+            LoreHearerStruct loreHearerStruct,
+            LoreTellingStruct loreTellingStruct) {
+
+        float fineScale = loreHearerStruct.getGovernment() != null
+                ? loreHearerStruct.getGovernment().resolveFineScale(crimeHandle.getCrimeID())
+                : 1f;
 
         StringBuilder stringBuilder = loreTellingStruct.beginFact(dangerAspectID)
                 .append(LoreSetting.LORE_CRIME_CHARGE).append(crimeHandle.getCharge())
-                .append(LoreSetting.LORE_CRIME_FINE).append(crimeHandle.getFine())
+                .append(LoreSetting.LORE_CRIME_FINE).append((int) Math.ceil(crimeHandle.getFine() * fineScale))
                 .append(LoreSetting.LORE_CRIME_COIN);
 
         if (crimeHandle.getWorthShare() > 0f)

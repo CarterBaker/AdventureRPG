@@ -1,29 +1,25 @@
 package application.bootstrap.entitypipeline.npcmanager;
 
-import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entitymanager.EntityRenderSystem;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
-import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
 import engine.root.SystemPackage;
-import engine.util.mathematics.extras.Coordinate2Long;
 
 public class NpcRenderSystem extends SystemPackage {
 
     /*
-     * Draws every NPC near a viewer into a window's world target. Each
-     * resident within NPC_RENDER_CHUNK_RADIUS chunks of the viewer's chunk,
-     * measured across the world's wrap, is handed to
-     * EntityRenderSystem.pushCharacter() and placed relative to that chunk,
-     * so NPCs are drawn exactly as the player is. Held residents are not
-     * drawn, nor is one whose day has not stood it in the world yet.
+     * Draws every NPC a viewer can see into a window's world target. Each resident NpcSightBranch passes for the
+     * window's camera is handed to EntityRenderSystem.pushCharacter() and placed relative to the viewer's chunk, so
+     * NPCs are drawn exactly as the player is, and marked as seen so that NpcManager goes on animating it. Held
+     * residents are not drawn, nor is one whose day has not stood it in the world yet.
      */
 
     // Internal
     private NpcManager npcManager;
+    private NpcSightBranch npcSightBranch;
     private EntityRenderSystem entityRenderSystem;
 
     // Internal \\
@@ -32,6 +28,7 @@ public class NpcRenderSystem extends SystemPackage {
     protected void get() {
 
         this.npcManager = get(NpcManager.class);
+        this.npcSightBranch = get(NpcSightBranch.class);
         this.entityRenderSystem = get(EntityRenderSystem.class);
     }
 
@@ -48,26 +45,19 @@ public class NpcRenderSystem extends SystemPackage {
 
         NpcTableStruct npcTableStruct = npcManager.getResidents();
 
+        npcSightBranch.look(windowInstance.getActiveCamera());
+
         for (int i = 0; i < npcTableStruct.getCount(); i++) {
 
-            EntityInstance entityInstance = npcTableStruct.getEntityInstance(npcTableStruct.get(i));
+            int resident = npcTableStruct.get(i);
+            EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
 
-            if (!npcTableStruct.isPlaced(npcTableStruct.get(i)) || entityInstance.getWorldHandle() != worldHandle
-                    || !isWithinReach(entityInstance, viewerChunkCoordinate))
+            if (!npcTableStruct.isPlaced(resident) || entityInstance.getWorldHandle() != worldHandle
+                    || !npcSightBranch.isSeen(resident, viewerChunkCoordinate))
                 continue;
 
+            npcTableStruct.see(resident);
             entityRenderSystem.pushCharacter(entityInstance, false, viewerChunkCoordinate, fboInstance, windowInstance);
         }
-    }
-
-    private boolean isWithinReach(EntityInstance entityInstance, long viewerChunkCoordinate) {
-
-        long delta = WorldWrapUtility.unwrapToGridCoordinate(
-                entityInstance.getWorldHandle(),
-                viewerChunkCoordinate,
-                entityInstance.getWorldPositionStruct().getChunkCoordinate());
-
-        return Math.abs(Coordinate2Long.unpackX(delta)) <= EntitySetting.NPC_RENDER_CHUNK_RADIUS
-                && Math.abs(Coordinate2Long.unpackY(delta)) <= EntitySetting.NPC_RENDER_CHUNK_RADIUS;
     }
 }

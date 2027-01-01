@@ -10,6 +10,7 @@ import application.bootstrap.progressionpipeline.profession.ProfessionData;
 import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
 import application.bootstrap.progressionpipeline.profession.RequirementGroupStruct;
 import application.bootstrap.progressionpipeline.skillmanager.SkillManager;
+import application.bootstrap.progressionpipeline.socialclassmanager.SocialClassManager;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import application.bootstrap.progressionpipeline.trademanager.TradeManager;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
@@ -24,7 +25,8 @@ class ProfessionBuilder extends BuilderPackage {
     /*
      * Parses profession ARPG files and builds ProfessionHandle instances. Each
      * file lists its professions under a "professions" array, each named by
-     * its "name" field: its "titles" by gender, whether it is "starting", its
+     * its "name" field: its "titles" by gender, the "class" of people who
+     * follow it, whether it is "starting", its
      * "requirements" as groups whose "all" list must hold at once, and its
      * effects — the "stats" it adds, the "learning" multipliers of trades, the
      * "trades" a newcomer starts with, and the "attributes" an NPC spends its
@@ -39,6 +41,7 @@ class ProfessionBuilder extends BuilderPackage {
     // Internal
     private ProfessionManager professionManager;
     private GenderManager genderManager;
+    private SocialClassManager socialClassManager;
     private StatManager statManager;
     private TradeManager tradeManager;
     private SkillManager skillManager;
@@ -52,6 +55,7 @@ class ProfessionBuilder extends BuilderPackage {
 
         this.professionManager = get(ProfessionManager.class);
         this.genderManager = get(GenderManager.class);
+        this.socialClassManager = get(SocialClassManager.class);
         this.statManager = get(StatManager.class);
         this.tradeManager = get(TradeManager.class);
         this.skillManager = get(SkillManager.class);
@@ -114,6 +118,8 @@ class ProfessionBuilder extends BuilderPackage {
                 ProgressionSetting.PROGRESSION_TEXT_NONE),
                 titleGenderIDs,
                 titles,
+                socialClassManager.getSocialClassIDFromSocialClassName(
+                        ArpgUtility.validateString(professionArpg, ProgressionSetting.PROFESSION_KEY_CLASS)),
                 starting,
                 requirementGroups,
                 ProgressionArpgUtility.parseValueMap(

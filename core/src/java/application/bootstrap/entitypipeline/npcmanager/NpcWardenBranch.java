@@ -12,6 +12,7 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.lawpipeline.crimemanager.CrimeManager;
 import application.bootstrap.lawpipeline.lawmanager.LawManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
+import application.bootstrap.reputepipeline.reputemanager.ReputeManager;
 import application.bootstrap.shoppipeline.shopmanager.ShopManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -40,6 +41,7 @@ class NpcWardenBranch extends BranchPackage {
     private CrimeManager crimeManager;
     private ShopManager shopManager;
     private ProgressionManager progressionManager;
+    private ReputeManager reputeManager;
     private IntentManager intentManager;
     private NpcPerceptionBranch npcPerceptionBranch;
     private NpcRoutineBranch npcRoutineBranch;
@@ -70,6 +72,7 @@ class NpcWardenBranch extends BranchPackage {
         this.crimeManager = get(CrimeManager.class);
         this.shopManager = get(ShopManager.class);
         this.progressionManager = get(ProgressionManager.class);
+        this.reputeManager = get(ReputeManager.class);
         this.intentManager = get(IntentManager.class);
         this.npcPerceptionBranch = get(NpcPerceptionBranch.class);
         this.npcRoutineBranch = get(NpcRoutineBranch.class);
@@ -302,6 +305,7 @@ class NpcWardenBranch extends BranchPackage {
 
             if (!npcTableStruct.isFallen(resident)
                     && !npcTableStruct.getNpcHandle(resident).getTemperament().isLawless()
+                    && reputeManager.isPlaced(offenderEntityInstance, entityInstance)
                     && (entityInstance.getConductHandle().getIdentity() == wrongedIdentity
                             || npcTableStruct.getHomeIdentity(resident) == wrongedIdentity
                             || npcPerceptionBranch.notices(

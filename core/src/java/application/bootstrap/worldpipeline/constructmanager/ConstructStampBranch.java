@@ -3,7 +3,6 @@ package application.bootstrap.worldpipeline.constructmanager;
 import java.util.Arrays;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
-import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.possessionmanager.PossessionManager;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
@@ -19,6 +18,7 @@ import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.construct.ConstructBuildPlanStruct;
 import application.bootstrap.worldpipeline.construct.ConstructDamageStruct;
+import application.bootstrap.worldpipeline.construct.ConstructDwellingStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.construct.ConstructPartStruct;
 import application.bootstrap.worldpipeline.construct.ConstructSpawnStruct;
@@ -548,15 +548,12 @@ class ConstructStampBranch extends BranchPackage {
             int fittedCount) {
 
         ObjectArrayList<FurnishingSlotStruct> slots = constructHandle.getFurnishings();
-        short[] keptIDs = constructHandle.hasHousehold()
-                ? npcManager.getNpcHandleFromNpcID(constructHandle.getHouseholdNpcID()).getPossessionIDs()
-                : EntitySetting.NPC_POSSESSIONS_NONE;
 
         for (int i = firstSlot; i < endSlot; i++) {
 
             FurnishingSlotStruct furnishingSlotStruct = slots.get(i);
 
-            if (possessionManager.isKept(keptIDs, furnishingSlotStruct.getFurnishingID())
+            if (isKept(constructHandle, furnishingSlotStruct)
                     || constructBuildPlanStruct != null
                     && constructBuildPlanStruct.getFurnishingCourse(i) >= fittedCount)
                 continue;
@@ -589,6 +586,17 @@ class ConstructStampBranch extends BranchPackage {
                     furnishingSlotStruct.getLootTableID(),
                     null));
         }
+    }
+
+    boolean isKept(ConstructHandle constructHandle, FurnishingSlotStruct furnishingSlotStruct) {
+
+        for (ConstructDwellingStruct constructDwellingStruct : constructHandle.getDwellings())
+            if (constructDwellingStruct.isHome() && constructDwellingStruct.holds(furnishingSlotStruct))
+                return possessionManager.isKept(
+                        npcManager.getNpcHandleFromNpcID(constructDwellingStruct.getNpcID()).getPossessionIDs(),
+                        furnishingSlotStruct.getFurnishingID());
+
+        return false;
     }
 
     long resolveSlotSeed(long placementSeed, int slot, FurnishingSlotStruct furnishingSlotStruct) {
@@ -686,6 +694,7 @@ class ConstructStampBranch extends BranchPackage {
                     constructSpawnStruct.getNpcID(),
                     i,
                     constructHandle,
+                    constructHandle.getMainDwelling(),
                     architectureHandle,
                     quarterTurns,
                     (int) relativeX,
@@ -706,16 +715,33 @@ class ConstructStampBranch extends BranchPackage {
             long anchorZ,
             int anchorY,
             int quarterTurns) {
+        for (ConstructDwellingStruct constructDwellingStruct : constructHandle.getDwellings())
+            if (constructDwellingStruct.isHome() || constructDwellingStruct.isMain()
+                    && (constructHandle.getLodgingRooms() > 0 || constructHandle.isCommons()))
+                houseDwelling(
+                        subChunks, constructHandle, constructDwellingStruct, architectureHandle, relativeX, relativeZ,
+                        anchorX, anchorZ, anchorY, quarterTurns);
+    }
 
-        if (!constructHandle.isLivedIn())
-            return;
+    private void houseDwelling(
+            SubChunkInstance[] subChunks,
+            ConstructHandle constructHandle,
+            ConstructDwellingStruct constructDwellingStruct,
+            ArchitectureHandle architectureHandle,
+            long relativeX,
+            long relativeZ,
+            long anchorX,
+            long anchorZ,
+            int anchorY,
+            int quarterTurns) {
 
-        boolean floored = constructHandle.getFloorCellCount() > 0;
-        int cellX = floored ? constructHandle.getFloorCellX(0) : 0;
-        int cellZ = floored ? constructHandle.getFloorCellZ(0) : 0;
+        boolean floored = constructDwellingStruct.getFloorCellCount() > 0;
+        int cell = constructDwellingStruct.getFirstFloorCell();
+        int cellX = floored ? constructHandle.getFloorCellX(cell) : 0;
+        int cellZ = floored ? constructHandle.getFloorCellZ(cell) : 0;
         long localX = relativeX + ConstructPlacementUtility.rotateX(cellX, cellZ, quarterTurns);
         long localZ = relativeZ + ConstructPlacementUtility.rotateZ(cellX, cellZ, quarterTurns);
-        int worldY = anchorY + (floored ? constructHandle.getFloorCellY(0) : 0);
+        int worldY = anchorY + (floored ? constructHandle.getFloorCellY(cell) : 0);
 
         if (localX < 0 || localX >= chunkSize || localZ < 0 || localZ >= chunkSize
                 || worldY < 0 || worldY >= EngineSetting.WORLD_HEIGHT * chunkSize)
@@ -725,9 +751,10 @@ class ConstructStampBranch extends BranchPackage {
                 (int) localX,
                 worldY,
                 (int) localZ,
-                constructHandle.getHouseholdNpcID(),
+                constructDwellingStruct.getNpcID(),
                 WorldSetting.WORLD_SPAWN_HOME,
                 constructHandle,
+                constructDwellingStruct,
                 architectureHandle,
                 quarterTurns,
                 (int) relativeX,

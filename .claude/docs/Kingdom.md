@@ -17,6 +17,9 @@ Who holds the land, and how it shows. What the owner asked for and what was sett
 - "a ruler should rule these regions."
 - "all of it in the math forumlae for seed/time/location + player offsets ofcourse, everything should follow that rule."
 
+- "then each will have like social classes and governments and economies.. various forms of each."
+- "lore itself needs to say things like the economy was good a few years ago here or they took over and now it is poor."
+
 ## Rules
 
 - **Worked out, never saved.** Who holds a province follows from the place, the day and the universe's seed, each time
@@ -39,7 +42,36 @@ Who holds the land, and how it shows. What the owner asked for and what was sett
 - **Whole lists are data:** tinctures, divisions and charges in `assets/heraldries/`, the word Kingdom in
   `assets/namings/kingdoms/`.
 
+## How people live
+
+- **A government** belongs to the house that rules: a new house keeps the last one's or brings another. Six kinds, all
+  data: a crown, a council, a league of merchants, a priesthood, a war chief, and free towns where nobody rules. Each
+  says who sits in the capital and who in the other seats, what its lands are called, how power passes on, how much tax
+  it takes, how hard it punishes what, how strong it is in war and how well people do under it.
+- **An economy** is what most people of a province live by: farming, herding, mining, timber, fishing, trade or
+  raiding. It is whatever suits the ground and the government best, strayed a little.
+- **How well off a province is** runs from nothing to one. It starts from what the land is worth, rises and sinks with
+  good and bad years that whole stretches of country share, loses what the tax takes, and is poorer for about five years
+  after the land changed hands. Any day can be asked for, as with who holds the land.
+- **A class** is what people are born to by their work, or rise to by what they do: nobles, clergy, merchants, soldiers,
+  craftsmen, farmers, labourers, outcasts. A title makes anybody a noble, vows make clergy and owning a shop a merchant.
+  The higher of work and deeds counts.
+- **All three lists are the owner's data** (`governments/`, `economies/`, `socialclasses/`). Which land gets which is
+  drawn.
+
 ## How it shows
+
+- **Prices, shelves and tills:** a land's own goods are cheap and what it lacks is dear; tax goes on every price; poor
+  land has thin shelves, empty tills and higher prices. Rent from land and shops follows too.
+- **Fines** are the government's: a league doubles the fine for theft, priests double it for violence, a war chief asks
+  a quarter for a brawl.
+- **Clothes:** whoever has no dress of its trade dresses by its class and by how well off the land and itself are, from
+  barefoot in a linen shirt to a cloak and rings.
+- **Rulers** look their part: a chancellor, merchant prince, high priest or chief in the capital, and a lord, governor,
+  prior, headman or mayor elsewhere.
+- **People** say how times are, what they live by, what the tax is, who decides things and who comes next, grumble or
+  rejoice among themselves, and call a noble "my lord" and a merchant "good sir". Classes think a little better or worse
+  of each other before they know them.
 
 - **Banners** on castles, keeps, gatehouses and wall towers bear the arms of whoever holds the land. A banner anyone
   stands shows them too.
@@ -56,6 +88,12 @@ Who holds the land, and how it shows. What the owner asked for and what was sett
 quarters of the land, 10 provinces to a middling one and about 110 to the largest. About 54 provinces change hands in a
 year, each once in 38 years or so.
 
+Of the provinces on land (2,785), 894 live by timber, 684 by herding, 678 by farming, 225 by mining, 130 by trade, 106
+by raiding and 68 by fishing. 605 stand under a crown, 496 a council, 478 a war chief, 373 a league, 118 priests, and
+715 are free. The middle province is 0.46 well off, one in ten below 0.20 and one in ten above 0.72. Taxes take 9
+percent in the middle. 240 provinces changed hands in the last five years. A seat changes its government about three
+times in a thousand years. What a shop asks for food runs from 0.64 to 1.74 times its usual price across the world.
+
 ## What land is worth
 
 - "islands can have regions and be controlled bviously. Though it needs to be inuitive enough that hey rocks are not
@@ -66,7 +104,7 @@ year, each once in 38 years or so.
 
 ## Not built
 
-Ruling (needs, policies, posts), a player's own kingdom, armies and battles to walk into, languages (taught by a
-teacher at a university, never by a book), building styles of their own, governments and economies, children succeeding
-by name, and resources and harbors in what land is worth. What a battle was and who won belongs to `History.md` once it
-has a source beside the written one.
+Ruling (needs, policies, posts), a player's own kingdom, armies and battles to walk into, languages (taught by a teacher
+at a university, never by a book), building styles of their own, towns that grow and shrink with their fortunes, classes
+deciding where people live, children succeeding by name, and resources and harbors in what land is worth. What a battle
+was and who won belongs to `History.md` once it has a source beside the written one.

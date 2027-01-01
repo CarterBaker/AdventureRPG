@@ -23,6 +23,7 @@ public class NpcWitnessStruct extends StructPackage {
     private final double worldX;
     private final double worldZ;
     private final boolean certain;
+    private final long outfit;
 
     // Telling
     private EntityInstance listenerEntityInstance;
@@ -45,6 +46,7 @@ public class NpcWitnessStruct extends StructPackage {
             double worldX,
             double worldZ,
             boolean certain,
+            long outfit,
             float boltSeconds) {
 
         // Witness
@@ -57,6 +59,7 @@ public class NpcWitnessStruct extends StructPackage {
         this.worldX = worldX;
         this.worldZ = worldZ;
         this.certain = certain;
+        this.outfit = outfit;
 
         // Telling
         this.boltSeconds = boltSeconds;
@@ -121,6 +124,10 @@ public class NpcWitnessStruct extends StructPackage {
 
     public double getWorldZ() {
         return worldZ;
+    }
+
+    public long getOutfit() {
+        return outfit;
     }
 
     public boolean isCertain() {

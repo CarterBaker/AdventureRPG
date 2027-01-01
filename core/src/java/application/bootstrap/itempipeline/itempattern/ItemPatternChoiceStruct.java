@@ -1,6 +1,7 @@
 package application.bootstrap.itempipeline.itempattern;
 
 import application.bootstrap.kingdompipeline.heraldry.ArmsPart;
+import application.bootstrap.reputepipeline.repute.PortraitPart;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
@@ -9,8 +10,9 @@ public class ItemPatternChoiceStruct extends StructPackage {
     /*
      * One thing an item pattern leaves open, by name: which mesh a part is, or which texture a finish puts in place of
      * the one its parts were painted with (the painted texture, null for a part). It may show one part of a coat of
-     * arms, which then picks its option by name (null where it shows none). A finish also keeps the tile of its painted
-     * texture, for worn models drawn with it. The first option is the one an item takes when nothing was rolled for it.
+     * arms or of somebody wanted, which then picks its option by name (null where it shows neither). A finish also
+     * keeps the tile of its painted texture, for worn models drawn with it. The first option is the one an item takes
+     * when nothing was rolled for it.
      */
 
     // Identity
@@ -18,8 +20,9 @@ public class ItemPatternChoiceStruct extends StructPackage {
     private final String paintedTextureName;
     private final int paintedTile;
 
-    // Arms
+    // Shown
     private final ArmsPart shownArmsPart;
+    private final PortraitPart shownPortraitPart;
 
     // Options
     private final ItemPatternOptionStruct[] options;
@@ -31,6 +34,7 @@ public class ItemPatternChoiceStruct extends StructPackage {
             String paintedTextureName,
             int paintedTile,
             ArmsPart shownArmsPart,
+            PortraitPart shownPortraitPart,
             ItemPatternOptionStruct[] options) {
 
         // Identity
@@ -38,8 +42,9 @@ public class ItemPatternChoiceStruct extends StructPackage {
         this.paintedTextureName = paintedTextureName;
         this.paintedTile = paintedTile;
 
-        // Arms
+        // Shown
         this.shownArmsPart = shownArmsPart;
+        this.shownPortraitPart = shownPortraitPart;
 
         // Options
         this.options = options;
@@ -85,6 +90,10 @@ public class ItemPatternChoiceStruct extends StructPackage {
         return shownArmsPart;
     }
 
+    public PortraitPart getShownPortraitPart() {
+        return shownPortraitPart;
+    }
+
     public ItemPatternOptionStruct getOption(int optionIndex) {
         return options[optionIndex];
     }
@@ -93,10 +102,10 @@ public class ItemPatternChoiceStruct extends StructPackage {
         return options.length;
     }
 
-    public int findArmsOption(String armsName) {
+    public int findShownOption(String shownName) {
 
         for (int i = 0; i < options.length; i++)
-            if (options[i].getArmsName().equals(armsName))
+            if (options[i].getShownName().equals(shownName))
                 return i;
 
         return EngineSetting.INDEX_NOT_FOUND;

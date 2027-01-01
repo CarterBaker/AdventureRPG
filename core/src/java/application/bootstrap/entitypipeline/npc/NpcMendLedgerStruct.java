@@ -49,7 +49,7 @@ public class NpcMendLedgerStruct extends StructPackage {
     // Progress \\
 
     public boolean hasPlace() {
-        return nextPlace < places.size();
+        return nextPlace < layoutPlanStruct.getLots().length;
     }
 
     public int takePlace() {
@@ -61,7 +61,7 @@ public class NpcMendLedgerStruct extends StructPackage {
     }
 
     public boolean isGathered() {
-        return nextPlace >= places.size() && nextJob >= jobs.size();
+        return nextPlace >= layoutPlanStruct.getLots().length && nextJob >= jobs.size();
     }
 
     // Jobs \\

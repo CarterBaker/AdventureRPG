@@ -68,7 +68,8 @@ The settled design (the owner agreed it on 2026-12-25). The code is in `LawPipel
 - Whoever defends others, and whoever the wrong was done to, comes over, says what it is about and waits. The answer is
   talk: pay, deny or refuse.
 - **Pay:** the fine, and for a theft what was taken as well, handed back if it is still in the bag and paid for if not.
-  Then it is forgotten.
+  Then it is forgotten. How dear a wrong is depends on who governs the land (`Kingdom.md`): each kind of government may
+  ask more or less than usual for each crime, and people asked about the law say what it costs here.
 - **Deny:** only a suspicion can be denied. Whether it is believed is one draw a case, better the better the player
   talks and is liked. What was seen cannot be talked away.
 - **Refuse, walk off or say nothing:** banished. The player is told to leave everywhere the wrong is known, and driven

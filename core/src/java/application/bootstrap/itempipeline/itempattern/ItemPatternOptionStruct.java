@@ -15,7 +15,7 @@ public class ItemPatternOptionStruct extends StructPackage {
     private final int tile;
 
     // Arms
-    private final String armsName;
+    private final String shownName;
 
     // Roll
     private final float weight;
@@ -27,7 +27,7 @@ public class ItemPatternOptionStruct extends StructPackage {
     public ItemPatternOptionStruct(
             String resourceName,
             int tile,
-            String armsName,
+            String shownName,
             float weight,
             short lowestTierID,
             short highestTierID) {
@@ -37,7 +37,7 @@ public class ItemPatternOptionStruct extends StructPackage {
         this.tile = tile;
 
         // Arms
-        this.armsName = armsName;
+        this.shownName = shownName;
 
         // Roll
         this.weight = weight;
@@ -55,8 +55,8 @@ public class ItemPatternOptionStruct extends StructPackage {
         return tile;
     }
 
-    public String getArmsName() {
-        return armsName;
+    public String getShownName() {
+        return shownName;
     }
 
     public short getLowestTierID() {

@@ -102,16 +102,18 @@ A line is `{"text", "weight", "when"}`. Its text may hold:
   being's name, its profession's title, the word that raised the topic, and the name the speaker gave for itself (the
   speaker's name when it gave none).
 - `<bill>`, `<want>`, `<charge>`, `<way>` and the other values of the business between the two (`DialogueValue`),
-  filled in before the turn (`Shop.md`, `Law.md`, `Quest.md`, `Rank.md`).
+  filled in before the turn (`Shop.md`, `Law.md`, `Quest.md`, `Rank.md`, `Kingdom.md`). `<calling>` is how somebody of
+  the speaker's class is spoken to ("my lord").
 
 A line naming `<subject>` is only said once a topic was raised; one expanding `{topic}` only of a topic the being
 knows. Lines end without a closing stop where a reply adds one; the polish drops a doubled stop.
 
 ### Conditions (`when`)
 
-`traits` (all held), `not_traits` (none held), `moods` (dominant mood one of; `calm` for none), `professions` (one
-of), `relations` (one of; `stranger` for none), `affinity_min`, `affinity_max`, `topic` (`any`, `none`, `known`,
-`unknown`), `matters` (all stand between the two), `not_matters` (none does). Words, lines, replies and topics all take it.
+`traits` (all held), `not_traits` (none held), `moods` (dominant mood one of; `calm` for none), `professions` (one of),
+`classes` and `speaker_classes` (the class of the one replying and of the one speaking, one of), `relations` (one of;
+`stranger` for none), `affinity_min`, `affinity_max`, `topic` (`any`, `none`, `known`, `unknown`), `matters` (all stand
+between the two), `not_matters` (none does). Words, lines, replies and topics all take it.
 
 **Wordless beings.** A being with a `wordless` trait (a beast) is only ever given a reply or a topic whose `when`
 names a wordless trait. Beasts therefore answer only in the replies written for them, and know no topics.

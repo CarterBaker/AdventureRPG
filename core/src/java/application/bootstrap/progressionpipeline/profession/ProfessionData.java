@@ -23,6 +23,7 @@ public class ProfessionData extends DataPackage {
     private final String description;
     private final short[] titleGenderIDs;
     private final String[] titles;
+    private final short socialClassID;
 
     // Access
     private final boolean starting;
@@ -43,6 +44,7 @@ public class ProfessionData extends DataPackage {
             String description,
             short[] titleGenderIDs,
             String[] titles,
+            short socialClassID,
             boolean starting,
             RequirementGroupStruct[] requirementGroups,
             ValueMapStruct statBonusesValueMapStruct,
@@ -59,6 +61,7 @@ public class ProfessionData extends DataPackage {
         this.description = description;
         this.titleGenderIDs = titleGenderIDs;
         this.titles = titles;
+        this.socialClassID = socialClassID;
 
         // Access
         this.starting = starting;
@@ -105,6 +108,10 @@ public class ProfessionData extends DataPackage {
                 return true;
 
         return false;
+    }
+
+    public short getSocialClassID() {
+        return socialClassID;
     }
 
     public boolean isStarting() {

@@ -40,12 +40,13 @@ applies in full.
 
 ## How the formula is built
 
-- **Settled people** (`NpcHouseholdBranch`, `NpcLifeBranch`). Every home, inn and commons is a place known from the
+- **Settled people** (`NpcHouseholdBranch`, `NpcLifeBranch`). Every home, each flat of a tenement one of its own, inn and commons is a place known from the
   settlement plans by its anchor. A home's history is cut into tenures on a jittered grid of its own (a race's coming
   of age plus `NPC_TENURE_PAST_ADULT_YEARS` each), so the tenure a day falls in is found at once; each tenure's keeper,
   mate, children and heir are draws by the identity of the home's line and the tenure's index, with one look at the
   tenure before for an heir. Those who leave home live in fixed stays of `NPC_STAY_YEARS` from the day they left
-  (`NpcStayBranch`).
+  (`NpcStayBranch`). Who stays at a place is asked of every home about it, so `NpcGuestBranch` keeps that turned round:
+  each home is surveyed once, a few a frame, and again only on the day something in it changes.
   A spot set by hand holds one being per tenure the same way.
 - **People who roam** (`NpcRoamBranch`). Each roaming living is an even spread of points over the whole world. Time
   carries every point along one smooth way (a drift whose heading turns slowly, plus gentle waves), and that way can

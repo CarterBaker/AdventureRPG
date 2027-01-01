@@ -9,6 +9,7 @@ import application.bootstrap.itempipeline.itempattern.ItemPatternHandle;
 import application.bootstrap.itempipeline.itempattern.ItemPatternOptionStruct;
 import application.bootstrap.kingdompipeline.heraldry.ArmsPart;
 import application.bootstrap.progressionpipeline.tiermanager.TierManager;
+import application.bootstrap.reputepipeline.repute.PortraitPart;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import engine.root.BuilderPackage;
 import engine.root.EngineSetting;
@@ -25,9 +26,10 @@ class ItemPatternBuilder extends BuilderPackage {
      * the item about its handle, in degrees. Each of the "parts" has a name and "options", the meshes it may be; each
      * of the "finishes" a name, the "texture" its parts were painted with and "options", the textures that may stand in
      * for it. An option may give a "weight", and the lowest ("tier") and highest ("last_tier") gear tier it is open to.
-     * A choice that "shows" a part of a coat of arms names the one each of its options stands for under "arms". The
-     * first option of a choice is the look of an item nothing was rolled for. A choice's name is what a save keeps, so
-     * no two share one, and a look holds only so many choices and options.
+     * A choice that "shows" a part of a coat of arms names the one each of its options stands for under "arms", and one
+     * that "portrays" a part of somebody wanted the one each stands for under "feature". The first option of a choice
+     * is the look of an item nothing was rolled for. A choice's name is what a save keeps, so no two share one, and a
+     * look holds only so many choices and options.
      */
 
     // Internal
@@ -73,7 +75,8 @@ class ItemPatternBuilder extends BuilderPackage {
                 parseGripMatrix(ArpgUtility.validateObject(itemPatternArpg, ItemSetting.ITEM_PATTERN_KEY_GRIP)),
                 choices.toArray(new ItemPatternChoiceStruct[0]),
                 partArray.size(),
-                showsArms(choices)));
+                showsArms(choices),
+                showsPortrait(choices)));
 
         return itemPatternHandle;
     }
@@ -119,6 +122,15 @@ class ItemPatternBuilder extends BuilderPackage {
         return false;
     }
 
+    private boolean showsPortrait(ObjectArrayList<ItemPatternChoiceStruct> choices) {
+
+        for (int i = 0; i < choices.size(); i++)
+            if (choices.get(i).getShownPortraitPart() != null)
+                return true;
+
+        return false;
+    }
+
     private void addChoice(
             ObjectArrayList<ItemPatternChoiceStruct> choices,
             ArpgObjectStruct choiceArpg,
@@ -149,6 +161,8 @@ class ItemPatternBuilder extends BuilderPackage {
                 paintedTextureName != null ? textureManager.getTileIDFromTextureName(paintedTextureName)
                         : EngineSetting.INDEX_NOT_FOUND,
                 ArpgUtility.getEnum(choiceArpg, ItemSetting.ITEM_PATTERN_KEY_SHOWS, ArmsPart.class, null),
+                ArpgUtility.getEnum(
+                        choiceArpg, ItemSetting.ITEM_PATTERN_KEY_PORTRAYS, PortraitPart.class, null),
                 options));
     }
 
@@ -168,7 +182,9 @@ class ItemPatternBuilder extends BuilderPackage {
                         ? textureManager.getTileIDFromTextureName(resourceName)
                         : EngineSetting.INDEX_NOT_FOUND,
                 ArpgUtility.getString(
-                        optionArpg, ItemSetting.ITEM_PATTERN_KEY_ARMS, ItemSetting.ITEM_PATTERN_ARMS_NONE),
+                        optionArpg, ItemSetting.ITEM_PATTERN_KEY_ARMS, ArpgUtility.getString(
+                                optionArpg, ItemSetting.ITEM_PATTERN_KEY_FEATURE,
+                                ItemSetting.ITEM_PATTERN_SHOWN_NONE)),
                 weight,
                 parseTier(optionArpg, ItemSetting.ITEM_PATTERN_KEY_TIER, Short.MIN_VALUE),
                 parseTier(optionArpg, ItemSetting.ITEM_PATTERN_KEY_LAST_TIER, Short.MAX_VALUE));

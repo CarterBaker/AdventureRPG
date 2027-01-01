@@ -3,6 +3,7 @@ package application.bootstrap.dialoguepipeline.dialoguemanager;
 import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueProfileStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueStandingStruct;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueTopicState;
 import application.bootstrap.dialoguepipeline.intent.IntentHandle;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
@@ -24,12 +25,13 @@ class DialogueRespondBranch extends BranchPackage {
     /*
      * Chooses what a being answers with, for DialogueManager. respond() first lets what was meant land: the intent
      * moves the being's regard for the speaker and its moods, more for harsher or kinder words and by as much as its
-     * traits allow. The being as it then stands is what the choice is made on. weigh() gathers the replies the intent
-     * can be answered with that the being may give, falling back on the confused intent's when none is open and never
-     * one barred on the turn unless every one is, raises a feature for everything about the being and the turn — alone
-     * and paired with the intent — and gives each reply a share from what its leans say of the being plus what the
-     * response model has learned. One reply is drawn by those shares, and it moves the being's regard and moods in
-     * turn. LearnBranch calls weigh() on a lesson's being to teach the model, so a turn is weighed one way live and
+     * traits allow. The being as it then stands is what the choice is made on. When the speaker gave one of the answers
+     * standing open in the talk, its reply is given and nothing is weighed. weigh() gathers the replies the intent can
+     * be answered with that the being may give, falling back on the confused intent's when none is open and never one
+     * barred on the turn unless every one is, raises a feature for everything about the being and the turn — alone and
+     * paired with the intent — and gives each reply a share from what its leans say of the being plus what the response
+     * model has learned. One reply is drawn by those shares, and it moves the being's regard and moods in turn.
+     * LearnBranch calls weigh() on a lesson's being to teach the model, so a turn is weighed one way live and
      * relearned.
      */
 
@@ -41,6 +43,7 @@ class DialogueRespondBranch extends BranchPackage {
     private TraitManager traitManager;
     private RelationManager relationManager;
     private ProfessionManager professionManager;
+    private DialogueStandingBranch dialogueStandingBranch;
 
     // Internal \\
 
@@ -55,6 +58,7 @@ class DialogueRespondBranch extends BranchPackage {
         this.traitManager = get(TraitManager.class);
         this.relationManager = get(RelationManager.class);
         this.professionManager = get(ProfessionManager.class);
+        this.dialogueStandingBranch = get(DialogueStandingBranch.class);
     }
 
     // Respond \\
@@ -69,6 +73,15 @@ class DialogueRespondBranch extends BranchPackage {
                 intentHandle.getAffinity() * (1f + Math.abs(tone)) + tone * DialogueSetting.DIALOGUE_TONE_AFFINITY,
                 intentHandle.getMoodShifts());
         dialogueExchangeInstance.getDecided().copy(dialogueExchangeInstance.getProfile());
+
+        DialogueStandingStruct dialogueStandingStruct = dialogueStandingBranch.find(dialogueExchangeInstance);
+
+        if (dialogueStandingStruct != null) {
+            dialogueExchangeInstance.giveStanding(dialogueStandingStruct);
+            give(dialogueExchangeInstance, dialogueStandingStruct.getReplyID());
+            return;
+        }
+
         weigh(dialogueExchangeInstance);
 
         if (dialogueExchangeInstance.getCandidateCount() == 0)
@@ -77,8 +90,13 @@ class DialogueRespondBranch extends BranchPackage {
         int chosen = DialogueMathUtility.pick(
                 dialogueExchangeInstance.getCandidateShares(), dialogueExchangeInstance.getCandidateCount(),
                 dialogueExchangeInstance.roll());
-        ReplyHandle replyHandle =
-                replyManager.getReplyHandleFromReplyID(dialogueExchangeInstance.getCandidateIDs()[chosen]);
+
+        give(dialogueExchangeInstance, dialogueExchangeInstance.getCandidateIDs()[chosen]);
+    }
+
+    void give(DialogueExchangeInstance dialogueExchangeInstance, short replyID) {
+
+        ReplyHandle replyHandle = replyManager.getReplyHandleFromReplyID(replyID);
 
         dialogueExchangeInstance.setReply(replyHandle.getReplyID(), replyHandle.getAction());
         move(dialogueExchangeInstance, replyHandle.getAffinity(), replyHandle.getMoodShifts());

@@ -199,6 +199,7 @@ public class WorldEditorSetting {
     public static final String WORLD_MAP_STATUS_SEPARATOR = "   |   ";
     public static final String WORLD_MAP_STATUS_WITHIN = ", ";
     public static final String WORLD_MAP_STATUS_FREE_LAND = "Free land";
+    public static final String WORLD_MAP_STATUS_LIFE_FORMAT = ", %.0f%% well off, %.0f%% tax";
     public static final String WORLD_MAP_STATUS_SCALE = "Blocks per pixel ";
     public static final String WORLD_MAP_STATUS_SCALE_FORMAT = "%.3g";
     public static final String WORLD_MAP_STATUS_LATITUDE = "Latitude ";

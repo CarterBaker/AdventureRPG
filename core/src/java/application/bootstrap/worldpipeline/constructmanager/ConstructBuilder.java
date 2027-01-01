@@ -28,6 +28,7 @@ import application.bootstrap.worldpipeline.construct.ConstructConnectorRole;
 import application.bootstrap.worldpipeline.construct.ConstructConnectorStruct;
 import application.bootstrap.worldpipeline.construct.ConstructData;
 import application.bootstrap.worldpipeline.construct.ConstructDrawingRole;
+import application.bootstrap.worldpipeline.construct.ConstructDwellingStruct;
 import application.bootstrap.worldpipeline.construct.ConstructFixedPlacementStruct;
 import application.bootstrap.worldpipeline.construct.ConstructFrequencyStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
@@ -127,6 +128,7 @@ class ConstructBuilder extends BuilderPackage {
     private ShopManager shopManager;
     private ArchitectureManager architectureManager;
     private ConstructDrawingBranch constructDrawingBranch;
+    private ConstructWalkwayBranch constructWalkwayBranch;
     private ItemRotationBufferSystem itemRotationBufferSystem;
 
     // Palette
@@ -152,6 +154,7 @@ class ConstructBuilder extends BuilderPackage {
     private IntArrayList floorCellY;
     private IntArrayList floorCellZ;
     private LongOpenHashSet furnishedCells;
+    private LongOpenHashSet passageCells;
 
     // Drawing
     private ConstructPaletteEntryStruct[] drawingMaterials;
@@ -186,6 +189,7 @@ class ConstructBuilder extends BuilderPackage {
         this.floorCellY = new IntArrayList();
         this.floorCellZ = new IntArrayList();
         this.furnishedCells = new LongOpenHashSet();
+        this.passageCells = new LongOpenHashSet();
 
         // Drawing
         this.drawingMaterials = new ConstructPaletteEntryStruct[ConstructDrawingRole.VALUES.length + 1];
@@ -207,6 +211,7 @@ class ConstructBuilder extends BuilderPackage {
         this.shopManager = get(ShopManager.class);
         this.architectureManager = get(ArchitectureManager.class);
         this.constructDrawingBranch = get(ConstructDrawingBranch.class);
+        this.constructWalkwayBranch = get(ConstructWalkwayBranch.class);
         this.itemRotationBufferSystem = get(ItemRotationBufferSystem.class);
     }
 
@@ -304,11 +309,7 @@ class ConstructBuilder extends BuilderPackage {
         ConstructPartStruct[] parts = buildParts(
                 chancedPartsArpg, certainBlockCount, partEndBlocks, constructName, furnishings, spawns);
 
-        String householdNpcName = ArpgUtility.getString(arpg, WorldSetting.CONSTRUCT_KEY_HOUSEHOLD,
-                WorldSetting.CONSTRUCT_HOUSEHOLD_NONE);
-        short householdNpcID = householdNpcName.isEmpty()
-                ? EngineSetting.REGISTRY_RESERVED_ID
-                : npcManager.getNpcIDFromNpcName(householdNpcName);
+        short householdNpcID = parseHousehold(arpg, EngineSetting.REGISTRY_RESERVED_ID);
 
         short[] shopIDs = ProgressionArpgUtility.parseNames(
                 arpg, WorldSetting.CONSTRUCT_KEY_SHOPS, shopManager::getShopIDFromShopName);
@@ -325,17 +326,14 @@ class ConstructBuilder extends BuilderPackage {
 
         buildFloorCells(certainBlockCount, furnishings);
 
+        ConstructDwellingStruct[] dwellings = buildDwellings(arpg, constructName, origin, householdNpcID);
+
         int[] exposedBlocks = buildExposedBlocks(
                 certainBlockCount, minOffsetX, minOffsetZ, width, footprint.length);
 
         if (lodgingRooms > 0 && floorCellX.isEmpty())
             throwException("Construct \"" + constructName + "\" lets rooms but has no floor cell — an inn needs a "
                     + "whole block to stand on under a roof, with headroom.");
-
-        if (householdNpcID != EngineSetting.REGISTRY_RESERVED_ID && floorCellX.isEmpty())
-            throwException("Construct \"" + constructName + "\" is a home for \"" + householdNpcName
-                    + "\" but has no floor cell — a home needs a whole block to stand on under a roof, "
-                    + "with headroom.");
 
         ConstructConnectorStruct[] connectors = parseConnectors(arpg, constructName);
         ConstructRulesStruct constructRulesStruct = parseRules(arpg, constructName);
@@ -347,7 +345,7 @@ class ConstructBuilder extends BuilderPackage {
                     + " — only a simple construct places itself through a \"frequency\" or \"fixed_placements\".");
 
         if (type.isLaidAlongLine()
-                && (!furnishings.isEmpty() || !spawns.isEmpty() || householdNpcID != EngineSetting.REGISTRY_RESERVED_ID
+                && (!furnishings.isEmpty() || !spawns.isEmpty() || dwellings[0].isHome()
                         || lodgingRooms > 0 || commons))
             throwException("Construct \"" + constructName
                     + "\" is laid along a line — a road or passage construct is furnished and lived in by nothing.");
@@ -366,7 +364,7 @@ class ConstructBuilder extends BuilderPackage {
                 footprint, footprintGrounded, footprintTopOffsetY, footprintTopColors, footprintSideColors,
                 yOffsetBlocks, foundationBlockID, foundationSlotID, foundation, clearTerrain,
                 front, furnishings, spawns,
-                householdNpcName, householdNpcID, shopIDs, lodgingRooms, commons,
+                dwellings, shopIDs, lodgingRooms, commons,
                 floorCellX.toIntArray(), floorCellY.toIntArray(), floorCellZ.toIntArray(),
                 connectors,
                 constructRulesStruct, constructFrequencyStruct, fixedPlacements);
@@ -1397,6 +1395,7 @@ class ConstructBuilder extends BuilderPackage {
         floorCellY.clear();
         floorCellZ.clear();
         furnishedCells.clear();
+        passageCells.clear();
 
         for (int i = 0; i < furnishings.size(); i++)
             addFurnishedCells(furnishings.get(i));
@@ -1411,6 +1410,9 @@ class ConstructBuilder extends BuilderPackage {
             int y = offsetY.getInt(i) + 1;
             int z = offsetZ.getInt(i);
 
+            if (blockGeometry.get(i) == DynamicGeometryType.PARTIAL && isOpen(x, y, z))
+                passageCells.add(Coordinate3Long.pack(x, y - 1, z));
+
             if (blockGeometry.get(i) != DynamicGeometryType.FULL || !isOpen(x, y, z) || !isOpen(x, y + 1, z)
                     || furnishedCells.contains(Coordinate3Long.pack(x, y, z))
                     || furnishedCells.contains(Coordinate3Long.pack(x, y + 1, z))
@@ -1421,6 +1423,90 @@ class ConstructBuilder extends BuilderPackage {
             floorCellY.add(y);
             floorCellZ.add(z);
         }
+    }
+
+    // Dwellings \\
+
+    private ConstructDwellingStruct[] buildDwellings(
+            ArpgObjectStruct arpg,
+            String constructName,
+            int[] origin,
+            short householdNpcID) {
+
+        if (!ArpgUtility.hasArray(arpg, WorldSetting.CONSTRUCT_KEY_DWELLINGS)) {
+
+            requireFloor(constructName, 0, householdNpcID, floorCellX.size());
+            return new ConstructDwellingStruct[] { new ConstructDwellingStruct(
+                    0, householdNpcID, WorldSetting.CONSTRUCT_DWELLING_MIN, WorldSetting.CONSTRUCT_DWELLING_END, 0,
+                    floorCellX.size(), sortSpareCells(0, floorCellX.size())) };
+        }
+
+        ArpgArrayStruct dwellingsArpg = arpg.getAsArray(WorldSetting.CONSTRUCT_KEY_DWELLINGS);
+        ConstructDwellingStruct[] dwellings = new ConstructDwellingStruct[dwellingsArpg.size()];
+        int sorted = 0;
+
+        for (int i = 0; i < dwellings.length; i++) {
+
+            ArpgObjectStruct dwellingArpg = dwellingsArpg.get(i).getAsObject();
+            short npcID = parseHousehold(dwellingArpg, householdNpcID);
+            int[] from = parseVector(dwellingArpg, WorldSetting.CONSTRUCT_KEY_FROM);
+            int[] to = parseVector(dwellingArpg, WorldSetting.CONSTRUCT_KEY_TO);
+
+            for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
+                from[axis] -= origin[axis];
+                to[axis] += 1 - origin[axis];
+            }
+
+            int end = sortFloorCells(from, to, sorted);
+
+            requireFloor(constructName, i, npcID, end - sorted);
+            dwellings[i] = new ConstructDwellingStruct(
+                    i, npcID, from, to, sorted, end - sorted, sortSpareCells(sorted, end));
+            sorted = end;
+        }
+
+        return dwellings;
+    }
+
+    private short parseHousehold(ArpgObjectStruct arpg, short fallbackNpcID) {
+
+        String npcName = ArpgUtility.getString(arpg, WorldSetting.CONSTRUCT_KEY_HOUSEHOLD,
+                WorldSetting.CONSTRUCT_HOUSEHOLD_NONE);
+
+        return npcName.isEmpty() ? fallbackNpcID : npcManager.getNpcIDFromNpcName(npcName);
+    }
+
+    private int sortFloorCells(int[] min, int[] end, int sorted) {
+
+        for (int i = sorted; i < floorCellX.size(); i++)
+            if (isBetween(floorCellX.getInt(i), min, end, EngineSetting.AXIS_X)
+                    && isBetween(floorCellY.getInt(i), min, end, EngineSetting.AXIS_Y)
+                    && isBetween(floorCellZ.getInt(i), min, end, EngineSetting.AXIS_Z)) {
+                swap(floorCellX, i, sorted);
+                swap(floorCellY, i, sorted);
+                swap(floorCellZ, i, sorted);
+                sorted++;
+            }
+
+        return sorted;
+    }
+
+    private int sortSpareCells(int first, int end) {
+        return constructWalkwayBranch.sortSpareCells(floorCellX, floorCellY, floorCellZ, first, end, passageCells);
+    }
+
+    private static boolean isBetween(int value, int[] min, int[] end, int axis) {
+        return value >= min[axis] && value < end[axis];
+    }
+
+    private void swap(IntArrayList values, int first, int second) {
+        values.set(first, values.set(second, values.getInt(first)));
+    }
+
+    private void requireFloor(String constructName, int number, short npcID, int count) {
+        if (npcID != EngineSetting.REGISTRY_RESERVED_ID && count == 0)
+            throwException("Construct \"" + constructName + "\" is a home but its dwelling " + number
+                    + " has no floor cell — a home needs a whole block to stand on under a roof, with headroom.");
     }
 
     private void addFurnishedCells(FurnishingSlotStruct furnishingSlotStruct) {
@@ -1451,8 +1537,18 @@ class ConstructBuilder extends BuilderPackage {
                     furnishingSlotStruct.getCornerX()); x <= maxX; x++)
                 for (int y = minY; y <= maxY; y++)
                     for (int z = minZ; z <= maxZ; z++)
-                        furnishedCells.add(Coordinate3Long.pack(x, y, z));
+                        addFurnishedCell(x, y, z, itemDefinitionHandles[i].getHandAction() != null);
         }
+    }
+
+    private void addFurnishedCell(int x, int y, int z, boolean opens) {
+
+        long cell = Coordinate3Long.pack(x, y, z);
+
+        furnishedCells.add(cell);
+
+        if (opens)
+            passageCells.add(cell);
     }
 
     private int toShapeMinBlock(ItemShapeStruct itemShapeStruct, int orientation, int axis, int corner) {

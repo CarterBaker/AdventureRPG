@@ -14,11 +14,15 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
+- 244 (`CitiesAndSituations`), BASE 243, holds how people live (governments, livings, classes), situations with fame,
+  disguises and wanted posters, big cities with apartment buildings, and a fix for a crash in people who repair
+  buildings. Seven word lists for open seas are gone. `SAVE_FORMAT` is 3, so the next start asks to delete the saves
+  from before it. The next delivery is 245, BASE 244.
 - 243 (`WindowsBuildFix`), BASE 242, lets the native kernels link for macOS again: `LanguageLearnUtility.c` (241) has
   local arrays, which clang guards on macOS through symbols of the C runtime the kernels do not link, so
   `core:natives` and with it every run on Windows stopped. `-fno-stack-protector` in `core/build.gradle` ends that.
   The crash on start reported on 241 may have been this; the owner has not confirmed it. An earlier zip named 243
-  (`KingdomsAndTowns`) was withdrawn. The next delivery is 244, BASE 243.
+  (`KingdomsAndTowns`) was withdrawn.
 - 242 (`EverythingTo243`), BASE 241, is one zip with everything finished since 241: the first step of the kingdoms (who
   holds the land, with seats, banners and colours), names for towns and oceans, people shown by their trade until they
   give their name, a name for every stretch of land and water and the provinces beneath them, six build materials no
@@ -30,6 +34,54 @@ this file before every delivery and send it with the zip.
 - **The model's weights** go in as ordinary files, never through Git LFS.
 - **Saves:** the owner does not care about save data in development, so nothing reads old saves. The start finds them
   and asks to delete them. **Raise `SaveSetting.SAVE_FORMAT` whenever anything written under `Saves/` changes.**
+
+## Recent work (244, situations, fame, disguises and wanted posters)
+
+- **Owner's words:** in `docs/Encounter.md`. Code guide `docs/EncounterPipeline.md`, owner's guide
+  `docs/Situations.docx`.
+- **Built:** the encounter pipeline (91 situations, each a file) and the repute pipeline (fame, faces, guises,
+  bounties); crown, mummer's crown, hood and mask; wanted posters through the banner system; two crimes, three deeds.
+- **Seen in the game:** every answer of every situation heard as meant; guards stopping a masked player, people seeing
+  through a false king, a child's question; fame, a bounty and answered situations kept over a restart.
+- **Not seen:** a poster on a wall on screen, a guard paying a bounty, impostors and outlaws met on the road.
+- **Saves:** `SAVE_FORMAT` is 3.
+- **Waits for the owner:** the assassin's errand.
+- **Next, when wanted:** the situations marked "needs" in the owner's list; children for the game of hide and seek,
+  pets, contests and the rest each need something of their own first.
+
+## Recent work (244, how people live)
+
+- **Owner's words:** in `docs/Kingdom.md`. This is step 2 of the plan, begun on the coordinator's word while the owner
+  was away.
+- **Built:** governments, economies and classes as three lists of data; every province has a government, a living, a tax
+  and a measure of how well off it is, worked out from the seed and the day, nothing saved. They move prices, shelves,
+  tills, rents, fines, clothes and who sits in the castle. People say how times are, what they live by, what the tax is,
+  who decides and who comes next. Eight new professions for the rulers, open to players.
+- **Seen in the game:** people asked sixteen questions each in five kingdoms of five governments, rich and poor; the
+  clothes; the editor's three new tabs and its map's read-out. Measures are in `docs/Kingdom.md`. Generation and meshing
+  give the same result at the same speed.
+- **Not seen:** a mayor in a free town, people grumbling among themselves, and the sheet's Class line.
+- **Limits:** `DialogueMatter` has room for one more. The linen shirt is the only shirt there is, so rich and poor
+  differ by boots, belt, cloak and rings until there are more clothes.
+- **Next steps of the plan:** what happened here, told by people (good years, wars); then languages.
+
+## Recent work (244, big cities and apartment buildings)
+
+- **Owner's words:** "there will need to be apartment buildings and big cities and stuff, perhaps these are naturally
+  mainly occuring as capitol cities but not exclusively lots of cities should be capable of being big."
+- **Built** (`docs/World.md`, Cities; `docs/WorldPipeline.md`, Dwellings and Spare cells; `docs/EntityPipeline.md`, A
+  city of thousands): city layouts for seats of the second rank, 171 of the 179 seats of TerraArcana; six apartment
+  buildings with a family in every flat; 17 island biomes build in a style, so their land has towns.
+- **Measured:** a full city of 4,062 people in 736 homes, without drawing, on a slow cloud machine: 19 ms a frame in
+  the middle, 39 ms at worst, 21 ms while it fills. Every flat tried in the three tenement kinds has a way to the
+  street.
+- **Not seen:** a whole city drawn by day, since the software renderer takes minutes over one picture. Watch the frame
+  rate there on a real graphics card.
+- **Saves:** a home is remembered by its number in its building too, so `SAVE_FORMAT` is 3.
+- **Next:** universities and classes (owner: "universities in the game in major cities and have them have several
+  classes capable of teaching multitudes of things"). Designed, not built: lecture rooms and professors' homes as
+  dwellings of one construct, students as a living that takes grown children there, courses as data naming the skills
+  and trades taught with room for languages, a term paid for in talk, learning by being in the room.
 
 ## Recent work (242, old saves cleaned up at start)
 
@@ -63,8 +115,8 @@ this file before every delivery and send it with the zip.
   **Not seen:** a voyage by ship, and a person saying the town's name on screen.
 - **The painted seas keep their names** (Glasswater Sea, Sea of Lanterns and 34 more): their biomes name no
   `place_naming`. The coordinator chose this while the owner was away; to have one named from the word lists instead,
-  give its biome a `place_naming` under `places/sea/` in Properties. Until the owner has answered, the lists and the sea
-  cell (`PLACE_STRETCH_SEA_CELL_BLOCKS`) that only such seas use are kept; no painted sea reads them today.
+  write a list for it under `namings/places/sea/` and give its biome that `place_naming` in Properties. The seven lists
+  for open seas, used by none since, were taken out with 244.
 - **Nothing happens in storied waters yet.**
 
 ## Recent work (242, who holds the land)

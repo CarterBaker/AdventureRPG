@@ -72,6 +72,11 @@ public class DialogueArpgUtility extends EngineUtility {
                 dialogueResolverStruct::resolveProfession),
                 ProgressionArpgUtility
                 .parseNames(whenArpg, DialogueSetting.DIALOGUE_KEY_RELATIONS, dialogueResolverStruct::resolveRelation),
+                ProgressionArpgUtility.parseNames(
+                        whenArpg, DialogueSetting.DIALOGUE_KEY_CLASSES, dialogueResolverStruct::resolveSocialClass),
+                ProgressionArpgUtility.parseNames(
+                        whenArpg, DialogueSetting.DIALOGUE_KEY_SPEAKER_CLASSES,
+                        dialogueResolverStruct::resolveSocialClass),
                 affinityMin,
                 affinityMax,
                 ArpgUtility

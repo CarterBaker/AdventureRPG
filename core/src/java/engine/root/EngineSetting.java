@@ -462,6 +462,7 @@ public class EngineSetting {
     public static final String SNOW_PATH = "snows";
     public static final String POSSESSION_PATH = "possessions";
     public static final String PROFESSION_PATH = "professions";
+    public static final String SOCIAL_CLASS_PATH = "socialclasses";
     public static final String QUICK_REPLY_PATH = "quickreplies";
     public static final String RACE_PATH = "races";
     public static final String BONE_CONTROL_PATH = "bonecontrols";
@@ -472,9 +473,13 @@ public class EngineSetting {
     public static final String SEASON_PATH = "seasons";
     public static final String SHADER_PATH = "shaders";
     public static final String SHOP_PATH = "shops";
+    public static final String ENCOUNTER_PATH = "encounters";
+    public static final String GUISE_PATH = "guises";
     public static final String CRIME_PATH = "crimes";
     public static final String NAMING_PATH = "namings";
     public static final String HERALDRY_PATH = "heraldries";
+    public static final String ECONOMY_PATH = "economies";
+    public static final String GOVERNMENT_PATH = "governments";
     public static final String NEED_PATH = "needs";
     public static final String LANDMARK_PATH = "landmarks";
     public static final String ASPECT_PATH = "aspects";

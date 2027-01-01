@@ -28,8 +28,10 @@ The settled design (the owner agreed it on 2026-12-25). The code is in `RankPipe
 
 ## Who rules
 
-- Every settled province has a castle or keep and answers to whoever sits in it. A king or queen sits only in a
-  kingdom's capital; every other seat has a lord or lady, who answers to the crown that holds the land (`Kingdom.md`).
+- Every settled province has a castle or keep and answers to whoever sits in it. Whoever rules the
+  kingdom sits only in its capital: a king, chancellor, merchant prince, high priest or chief, by its government. Every
+  other seat has somebody who answers to that ruler, and free land has a mayor who answers to nobody (`Kingdom.md`).
+- Each of those is a profession too, open to a player who was raised as high and is as good at what it takes.
 - Anybody can be asked who rules here, and tells the name and the way. Whoever holds the seat may die; the next one is
   another person with another name.
 
@@ -44,7 +46,8 @@ The settled design (the owner agreed it on 2026-12-25). The code is in `RankPipe
 - Whoever rules sells deeds. A deed is good for a square of ground twenty-four blocks across, wherever somebody rules,
   nobody has built and nobody owns it. Hold the paper and it says whether the ground will do; use it there and the
   ground is yours, and the paper is gone.
-- Whoever you bought it from keeps your rent, as a keeper keeps the takings.
+- Whoever you bought it from keeps your rent, as a keeper keeps the takings. Both bring more where people are well off
+  and less where they are poor, and the tax comes off first.
 - Building needs no land. Land is standing and income, and what a title asks for.
 
 ## Not here yet

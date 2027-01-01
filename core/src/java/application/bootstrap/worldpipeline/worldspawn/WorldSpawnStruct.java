@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.worldspawn;
 
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
+import application.bootstrap.worldpipeline.construct.ConstructDwellingStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import engine.root.StructPackage;
 
@@ -12,8 +13,9 @@ public class WorldSpawnStruct extends StructPackage {
      * chunk-local block it stands in, its height in the world, and the NPC
      * that comes into the world there whenever the chunk's items do. A spot
      * set by hand holds one being and keeps its number among the construct's
-     * spots. A home holds a household of its NPC and is recorded at its first
-     * floor cell. Both keep the construct they belong to, the architecture it
+     * spots. A home holds a household of its NPC and is recorded at its
+     * dwelling's first floor cell. Both keep the construct they belong to, the
+     * dwelling in it, the architecture it
      * was built in (null for its own blocks), which the things a household
      * keeps are drawn in, its quarter turns, its anchor in the chunk's own
      * blocks, which may lie outside the chunk, and its anchor as a wrapped
@@ -31,6 +33,7 @@ public class WorldSpawnStruct extends StructPackage {
 
     // Construct
     private final ConstructHandle constructHandle;
+    private final ConstructDwellingStruct constructDwellingStruct;
     private final ArchitectureHandle architectureHandle;
     private final int quarterTurns;
     private final int originX;
@@ -48,6 +51,7 @@ public class WorldSpawnStruct extends StructPackage {
             short npcID,
             int spawnIndex,
             ConstructHandle constructHandle,
+            ConstructDwellingStruct constructDwellingStruct,
             ArchitectureHandle architectureHandle,
             int quarterTurns,
             int originX,
@@ -67,6 +71,7 @@ public class WorldSpawnStruct extends StructPackage {
 
         // Construct
         this.constructHandle = constructHandle;
+        this.constructDwellingStruct = constructDwellingStruct;
         this.architectureHandle = architectureHandle;
         this.quarterTurns = quarterTurns;
         this.originX = originX;
@@ -104,6 +109,10 @@ public class WorldSpawnStruct extends StructPackage {
 
     public ConstructHandle getConstruct() {
         return constructHandle;
+    }
+
+    public ConstructDwellingStruct getDwelling() {
+        return constructDwellingStruct;
     }
 
     public ArchitectureHandle getArchitecture() {

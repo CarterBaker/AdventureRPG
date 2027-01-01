@@ -102,6 +102,15 @@ public enum LayoutPlannerParameter implements PlannerParameter {
             LayoutPlannerNode.STEP, WorldSetting.LAYOUT_KEY_STEPS, WorldSetting.LAYOUT_KEY_MAX_LOTS,
             EngineSetting.INDEX_NOT_FOUND, "Most buildings", 1f, 0f, LayoutPlannerSetting.LAYOUT_PLANNER_MAX_LOTS, true,
             0f, null),
+    FROM(
+            LayoutPlannerNode.STEP, WorldSetting.LAYOUT_KEY_STEPS, WorldSetting.LAYOUT_KEY_FROM_BLOCKS,
+            EngineSetting.INDEX_NOT_FOUND, "From distance", 1f, 0f,
+            LayoutPlannerSetting.LAYOUT_PLANNER_MAX_REACH_BLOCKS, true, 0f, null),
+    TO(
+            LayoutPlannerNode.STEP, WorldSetting.LAYOUT_KEY_STEPS, WorldSetting.LAYOUT_KEY_TO_BLOCKS,
+            EngineSetting.INDEX_NOT_FOUND, "To distance", 1f, 1f,
+            LayoutPlannerSetting.LAYOUT_PLANNER_MAX_REACH_BLOCKS, true,
+            LayoutPlannerSetting.LAYOUT_PLANNER_DEFAULT_RADIUS_BLOCKS, null),
     STAND(
             LayoutPlannerNode.STEP, WorldSetting.LAYOUT_KEY_STEPS, WorldSetting.LAYOUT_KEY_STAND,
             EngineSetting.INDEX_NOT_FOUND, "Stand", 1f, 0f, PassageStandKind.values().length - 1, true,

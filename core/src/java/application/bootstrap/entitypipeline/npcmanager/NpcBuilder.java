@@ -144,9 +144,7 @@ class NpcBuilder extends BuilderPackage {
                 ProgressionArpgUtility.parseNames(
                         arpg, EntitySetting.NPC_KEY_GRANTS, rankManager::getRankIDFromRankName),
                 ArpgUtility.getInt(arpg, EntitySetting.NPC_KEY_RULES, EntitySetting.NPC_RULING_NONE),
-                ArpgUtility.hasString(arpg, EntitySetting.NPC_KEY_VASSAL)
-                        ? npcManager.registerNpcName(arpg.get(EntitySetting.NPC_KEY_VASSAL).getAsString())
-                        : EngineSetting.REGISTRY_RESERVED_ID,
+                ArpgUtility.getBoolean(arpg, EntitySetting.NPC_KEY_CROWNED, false),
                 ArpgUtility.getBoolean(arpg, EntitySetting.NPC_KEY_WEARS_ARMS, false),
                 ArpgUtility.hasString(arpg, EntitySetting.NPC_KEY_SLAIN_UNSEEN)
                         ? deedManager.getDeedIDFromDeedName(

@@ -328,6 +328,9 @@ public class AppearanceHandle extends HandlePackage {
 
     public void setShapeValue(int shapeIndex, float value) {
 
+        if (shapeValues[shapeIndex] == appearanceData.getShape(shapeIndex).clamp(value))
+            return;
+
         writeShapeValue(shapeIndex, value);
 
         if (appearanceData.getShape(shapeIndex).shapesBones())

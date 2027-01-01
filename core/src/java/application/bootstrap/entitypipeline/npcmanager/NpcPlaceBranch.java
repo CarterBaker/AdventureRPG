@@ -1,10 +1,12 @@
 package application.bootstrap.entitypipeline.npcmanager;
 
 import application.bootstrap.entitypipeline.EntitySetting;
+import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcPlaceKind;
 import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
 import application.bootstrap.worldpipeline.WorldSetting;
+import application.bootstrap.worldpipeline.construct.ConstructDwellingStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
@@ -105,12 +107,14 @@ class NpcPlaceBranch extends BranchPackage {
     int resolve(
             WorldHandle worldHandle,
             ConstructHandle constructHandle,
+            ConstructDwellingStruct constructDwellingStruct,
             long anchorX,
             int anchorY,
             long anchorZ,
             int quarterTurns) {
 
-        long identity = IdentityUtility.fromHome(anchorX, anchorY, anchorZ);
+        long identity = IdentityUtility.fromHome(
+                anchorX, anchorY, anchorZ, constructDwellingStruct.getNumber());
         int index = npcPlaceTableStruct.find(identity);
 
         if (index != EntitySetting.NPC_PLACE_TABLE_INDEX_NONE)
@@ -124,10 +128,12 @@ class NpcPlaceBranch extends BranchPackage {
                 : npcPlaceTableStruct.add(
                         identity,
                         IdentityUtility.fromGround(
-                                worldHandle.getBloodlineSeed(), IdentityUtility.fromHome(anchorX, 0, anchorZ),
-                                resolveDwellerNameSeed(constructHandle), 0),
-                        resolveKind(constructHandle),
+                                worldHandle.getBloodlineSeed(), IdentityUtility.fromHome(anchorX, 0, anchorZ, 0),
+                                resolveDwellerNameSeed(constructHandle, constructDwellingStruct),
+                                constructDwellingStruct.getNumber()),
+                        resolveKind(constructHandle, constructDwellingStruct),
                         constructHandle,
+                        constructDwellingStruct,
                         anchorX,
                         anchorY,
                         anchorZ,
@@ -166,6 +172,31 @@ class NpcPlaceBranch extends BranchPackage {
                 worldHandle, nearChunkCoordinate,
                 npcPlaceTableStruct.getAnchorX(place) + WorldSetting.BLOCK_CENTER_OFFSET, 0f,
                 npcPlaceTableStruct.getAnchorZ(place) + WorldSetting.BLOCK_CENTER_OFFSET, pointScratch));
+    }
+
+    boolean isUnderRoof(EntityInstance entityInstance, int place) {
+
+        if (place == EntitySetting.NPC_PLACE_TABLE_INDEX_NONE)
+            return false;
+
+        long anchorX = npcPlaceTableStruct.getAnchorX(place);
+        long anchorZ = npcPlaceTableStruct.getAnchorZ(place);
+
+        npcFrameBranch.locate(entityInstance);
+        npcFrameBranch.unfold(entityInstance.getWorldHandle(), anchorX, anchorZ, npcFrameBranch.getLocatedX(),
+                npcFrameBranch.getLocatedZ());
+
+        int turns = -npcPlaceTableStruct.getTurns(place);
+        int offsetX = (int) Math.floor(npcFrameBranch.getUnfoldedX() - anchorX);
+        int offsetZ = (int) Math.floor(npcFrameBranch.getUnfoldedZ() - anchorZ);
+        int offsetY = (int) Math.floor(entityInstance.getWorldPositionStruct().getPosition().y)
+                - npcPlaceTableStruct.getAnchorY(place);
+        int cellX = ConstructPlacementUtility.rotateX(offsetX, offsetZ, turns);
+        int cellZ = ConstructPlacementUtility.rotateZ(offsetX, offsetZ, turns);
+        ConstructHandle constructHandle = npcPlaceTableStruct.getConstruct(place);
+
+        return constructHandle.findFloorCell(cellX, offsetY, cellZ) != EngineSetting.INDEX_NOT_FOUND
+                || constructHandle.findFloorCell(cellX, offsetY - 1, cellZ) != EngineSetting.INDEX_NOT_FOUND;
     }
 
     Vector3 resolveCell(WorldHandle worldHandle, long chunkCoordinate, int place, int cell, Vector3 out) {
@@ -214,40 +245,61 @@ class NpcPlaceBranch extends BranchPackage {
 
         dwellerNameSeed2Count.clear();
 
-        for (LayoutLotStruct lot : lots) {
+        for (LayoutLotStruct layoutLotStruct : lots)
+            planPlaces.add(addPlace(worldHandle, planKey, townCell, layoutLotStruct,
+                    layoutLotStruct.getConstructHandle().getMainDwelling()));
 
-            ConstructHandle constructHandle = lot.getConstructHandle();
-            int dwellerNameSeed = resolveDwellerNameSeed(constructHandle);
-
-            planPlaces.add(npcPlaceTableStruct.add(
-                    IdentityUtility.fromHome(lot.getAnchorX(), lot.getAnchorY(), lot.getAnchorZ()),
-                    IdentityUtility.fromGround(
-                            worldHandle.getBloodlineSeed(), planKey, dwellerNameSeed,
-                            dwellerNameSeed2Count.addTo(dwellerNameSeed, 1)),
-                    resolveKind(constructHandle),
-                    constructHandle,
-                    lot.getAnchorX(),
-                    lot.getAnchorY(),
-                    lot.getAnchorZ(),
-                    lot.getQuarterTurns(),
-                    townCell));
-        }
+        for (LayoutLotStruct layoutLotStruct : lots)
+            for (ConstructDwellingStruct constructDwellingStruct : layoutLotStruct.getConstructHandle().getDwellings())
+                if (!constructDwellingStruct.isMain())
+                    planPlaces.add(addPlace(worldHandle, planKey, townCell, layoutLotStruct, constructDwellingStruct));
 
         planKey2Places.put(planKey, planPlaces);
 
         return planPlaces;
     }
 
-    private int resolveDwellerNameSeed(ConstructHandle constructHandle) {
-        return constructHandle.hasHousehold()
+    private int addPlace(
+            WorldHandle worldHandle,
+            long planKey,
+            long townCell,
+            LayoutLotStruct layoutLotStruct,
+            ConstructDwellingStruct constructDwellingStruct) {
+
+        ConstructHandle constructHandle = layoutLotStruct.getConstructHandle();
+        int dwellerNameSeed = resolveDwellerNameSeed(constructHandle, constructDwellingStruct);
+
+        return npcPlaceTableStruct.add(
+                IdentityUtility.fromHome(
+                        layoutLotStruct.getAnchorX(), layoutLotStruct.getAnchorY(), layoutLotStruct.getAnchorZ(),
+                        constructDwellingStruct.getNumber()),
+                IdentityUtility.fromGround(
+                        worldHandle.getBloodlineSeed(), planKey, dwellerNameSeed,
+                        dwellerNameSeed2Count.addTo(dwellerNameSeed, 1)),
+                resolveKind(constructHandle, constructDwellingStruct),
+                constructHandle,
+                constructDwellingStruct,
+                layoutLotStruct.getAnchorX(),
+                layoutLotStruct.getAnchorY(),
+                layoutLotStruct.getAnchorZ(),
+                layoutLotStruct.getQuarterTurns(),
+                townCell);
+    }
+
+    private int resolveDwellerNameSeed(
+            ConstructHandle constructHandle,
+            ConstructDwellingStruct constructDwellingStruct) {
+        return constructDwellingStruct.isHome()
                 ? RegistryUtility.toNameSeed(
-                        npcManager.getNpcHandleFromNpcID(constructHandle.getHouseholdNpcID()).getNpcName())
+                        npcManager.getNpcHandleFromNpcID(constructDwellingStruct.getNpcID()).getNpcName())
                 : constructHandle.getNameSeed();
     }
 
-    private static NpcPlaceKind resolveKind(ConstructHandle constructHandle) {
+    private static NpcPlaceKind resolveKind(
+            ConstructHandle constructHandle,
+            ConstructDwellingStruct constructDwellingStruct) {
 
-        if (constructHandle.hasHousehold())
+        if (constructDwellingStruct.isHome())
             return NpcPlaceKind.HOME;
 
         if (constructHandle.getLodgingRooms() > 0)

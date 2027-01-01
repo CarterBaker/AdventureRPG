@@ -36,6 +36,9 @@ public class LayoutStepStruct extends StructPackage {
     private final boolean terrace;
     private final PassageStandKind passageStandKind;
     private final float chance;
+    private final int fromBlocks;
+    private final int toBlocks;
+    private final boolean straight;
 
     // Constructor \\
 
@@ -56,7 +59,10 @@ public class LayoutStepStruct extends StructPackage {
             ObjectArrayList<LayoutRoleStruct> roles,
             boolean terrace,
             PassageStandKind passageStandKind,
-            float chance) {
+            float chance,
+            int fromBlocks,
+            int toBlocks,
+            boolean straight) {
 
         // Part
         this.part = part;
@@ -78,6 +84,9 @@ public class LayoutStepStruct extends StructPackage {
         this.terrace = terrace;
         this.passageStandKind = passageStandKind;
         this.chance = chance;
+        this.fromBlocks = fromBlocks;
+        this.toBlocks = toBlocks;
+        this.straight = straight;
     }
 
     // Accessible \\
@@ -148,5 +157,17 @@ public class LayoutStepStruct extends StructPackage {
 
     public float getChance() {
         return chance;
+    }
+
+    public int getFromBlocks() {
+        return fromBlocks;
+    }
+
+    public int getToBlocks() {
+        return toBlocks;
+    }
+
+    public boolean isStraight() {
+        return straight;
     }
 }

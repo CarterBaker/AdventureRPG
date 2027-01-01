@@ -39,12 +39,15 @@ says where things live, which method owns each operation, and the traps. `.claud
 | `ExperienceBranch` | Level curve, window, wield level, experience award, kill experience |
 | `AttributeBranch` | Staging, creation staging, clear, confirm |
 | `ProficiencyBranch` | Practice, learning, decay settlement, effective skill, step deeds |
-| `ConductBranch` | Deeds, morality, affinity, opinion, kill morality |
+| `ConductBranch` | Deeds, morality, affinity, opinion (with what one class thinks of another), kill morality |
 | `CareerBranch` | Choose, switch, grant, unlock checks, requirement values, NPC attribute weights |
 | `DiscoveryBranch` | Discoveries by path, counts under each path, site names, discovery wording |
 | `VitalityBranch` | Wounds, bleeding, regeneration, healing by a share, restore |
 | `NourishmentBranch` | What was eaten and drunk: one of a kind at a time, the health it gives back, the stats it lends |
 | `GearBranch` | Forging (level, tier, bonuses, the look of an item built from a pattern), item stats, condition, wield check, wear |
+
+**Classes:** `SocialClassManager.resolveSocialClassID(entity)` is the one place that says which class a being is of;
+`getRegard` is what its class thinks of another's. A `Professions` entry without a `class` fails to load.
 
 Per-being state lives in `entitypipeline/progression/`:
 

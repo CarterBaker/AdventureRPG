@@ -89,7 +89,7 @@ class SettlementSpokesBranch extends BranchPackage implements SettlementStep {
                 layoutStepStruct.getLengthBlocks().getMax());
         RoadPathStruct roadPathStruct = settlementTrailBranch.layStreet(
                 scratch, startX, startZ, startX + headingX * length, startZ + headingZ * length,
-                layoutStepStruct.getBend(), startY, WorldSetting.ROAD_HEIGHT_FREE, true);
+                layoutStepStruct.getBend(), startY, WorldSetting.ROAD_HEIGHT_FREE, !layoutStepStruct.isStraight());
 
         scratch.spokes.add(roadPathStruct);
         settlementTrailBranch.addExit(scratch, roadPathStruct, false);

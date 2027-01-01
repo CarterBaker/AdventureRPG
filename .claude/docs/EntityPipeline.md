@@ -33,7 +33,7 @@ comes after what it names.
 | `placementmanager/`, `placement/` | `PlacementManager` (the one route an action reaches the world), `BlockBranch`, `SnowBranch` (digging lying snow and taking snowballs), `ItemBranch`, `ItemActionBranch`, `CoverageBranch` (sowing, and gathering by hand), `ServingBranch` (eating, drinking, filling), `PlacementPreviewRenderSystem` |
 | `pathfindingmanager/`, `pathfinding/` | `PathfindingManager`, `PathTerrainBranch` (where a body stands, climbs, drops, and the doors it may open), `PathSearchBranch` (A*), `PathStruct` |
 | `livingmanager/`, `possessionmanager/`, `activitymanager/`, `schedulemanager/` (and their data folders) | How a being that left home lives, what a household keeps, what a being keeps to, its hours |
-| `npcmanager/`, `npc/` | `NpcManager`, its branches (life, household, place, stay, roam, trip: who is away from home and where, route: the ways they take, situation: what a trained talk is set in, frame: planned ground to chunk and back, mend: who mends what the weather broke and when, possession, routine: what its day has a resident do in any window, journey: the walk through that day, door, steer, perception, combat, speech, chat, repair, keeper: who keeps a shop and waits on its customers, `ShopPipeline.md`; warden: who charges, fines and drives out a wrongdoer, witness: who saw a killing and runs to tell, and inquest: who finds a body and looks into it, `LawPipeline.md`; moment: what is so as a talk goes on, for the dialogue to know of; need: what people ask a player for, and way: how they tell the way, `QuestPipeline.md`; seat: who rules where, rank: whom they raise, and holding: shops and land they sell and what they put by for the owner, `RankPipeline.md`), `NpcTableStruct` and the other packed tables, `NpcRenderSystem` |
+| `npcmanager/`, `npc/` | `NpcManager`, its branches (life, household, place, stay, guest: who stays where having left home, sight: who the camera sees, roam, trip: who is away from home and where, route: the ways they take, situation: what a trained talk is set in, frame: planned ground to chunk and back, mend: who mends what the weather broke and when, possession, routine: what its day has a resident do in any window, journey: the walk through that day, door, steer, perception, combat, speech, chat, repair, keeper: who keeps a shop and waits on its customers, `ShopPipeline.md`; warden: who charges, fines and drives out a wrongdoer, witness: who saw a killing and runs to tell, and inquest: who finds a body and looks into it, `LawPipeline.md`; moment: what is so as a talk goes on, for the dialogue to know of; need: what people ask a player for, and way: how they tell the way, `QuestPipeline.md`; seat: who rules where, rank: whom they raise, and holding: shops and land they sell and what they put by for the owner, `RankPipeline.md`), `NpcTableStruct` and the other packed tables, `NpcRenderSystem` |
 | `remainsmanager/`, `remains/` | The dead: `RemainsManager` and its branches (body: a figure laid as a ragdoll and divided, content: what is on it, strike: blows on it, hold: dragging it), `RemainsRenderSystem`; `RemainsInstance`, `RemainsCastStruct` |
 | Per window (`RuntimeContext` creates them) | `playermanager/InputSystem`, `PlayerSystem`, `PlayerRenderSystem`, `PlayerDiscoverySystem`; `npcmanager/NpcSystem`, `SpeechBubbleSystem`; `placementmanager/PlacementPreviewSystem` |
 | `inventory/`, `progression/`, `statistics/` | The handles an instance carries (worn and held items, conduct and discovery, health and stats); `EquipmentBoxStruct`, `EquipmentAnchorStruct`, `EquipmentBoard` |
@@ -62,7 +62,9 @@ Builder`.
 - **Spawn:** `EntityManager.spawnEntity` and `despawnEntity`; `createPuppet` makes an instance that is only drawn (a
   recording's actor). `rerollEntity` rolls an instance again in place.
 - **Dress:** `EntityManager.dressEntity(entity, lootTableIDs, seed, armsStruct)` draws loot tables and wears what they
-  give: a template's `outfit` when `rerollEntity` makes a new character, a resident's gear when `NpcManager` raises it.
+  give: a template's `outfit` when `rerollEntity` makes a new character, a resident's gear when `NpcManager` raises it
+  (`NpcDressBranch`). An NPC definition with `gear` wears that; one without dresses by its class and how well off the
+  land is, strayed by its own draw (`SocialClassManager`, `KingdomManager.findLife`), so most trades should name none.
   The arms are those the gear shows, null for none: an NPC with `wears_arms` wears those of whoever holds the land
   (`KingdomPipeline.md`).
 - **A new character's place:** `EntityManager.resolveStartChunk` draws random chunks until one lies in a biome people
@@ -111,6 +113,11 @@ Builder`.
 - **Residents:** `NpcManager.spawnResidents` and `despawnResidents` are the one way residents enter and leave the
   world, as their chunk's items do. Who lives where on a day is worked out from identities and the day
   (`NpcLifeBranch`, `NpcHouseholdBranch`), never stored, so a home brings back the same family.
+- **A city of thousands:** only who is in the camera's sight is drawn and animated (`NpcSightBranch.isSeen`: in the
+  view, and close by when under a roof), and everybody seen shares `NPC_ANIMATIONS_PER_FRAME` full animations a frame,
+  the far ones moving in longer steps. Homes are furnished and filled a few a frame (`NPC_PLACES_STOOD_PER_FRAME`,
+  `NPC_PLACES_PEOPLED_PER_FRAME`). Measured at 4,062 residents in 736 homes, without drawing, on a slow cloud machine:
+  19 ms a frame in the middle and 39 ms at worst, against 85 to 165 ms before.
 
 ## Setting notes
 

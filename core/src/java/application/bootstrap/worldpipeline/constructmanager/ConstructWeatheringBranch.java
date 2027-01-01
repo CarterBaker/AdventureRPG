@@ -12,7 +12,6 @@ import application.bootstrap.worldpipeline.construct.ConstructDamageStruct;
 import application.bootstrap.worldpipeline.construct.ConstructGustLogStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
-import application.bootstrap.worldpipeline.layout.LayoutPlacement;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
@@ -130,8 +129,7 @@ class ConstructWeatheringBranch extends BranchPackage {
             LayoutLotStruct layoutLotStruct) {
 
         if (layoutLotStruct.isBuried() || layoutLotStruct.getConstructHandle().getExposedBlocks().length == 0
-                || layoutPlanStruct.getLayoutHandle() != null
-                        && layoutPlanStruct.getLayoutHandle().getPlacement() != LayoutPlacement.FREE)
+                || !layoutPlanStruct.isFree())
             return null;
 
         synchronized (lotKey2Damage) {

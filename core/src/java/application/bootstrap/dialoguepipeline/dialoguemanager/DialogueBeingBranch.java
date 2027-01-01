@@ -20,6 +20,8 @@ import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
+import application.bootstrap.progressionpipeline.socialclassmanager.SocialClassManager;
+import application.bootstrap.reputepipeline.reputemanager.ReputeManager;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -49,9 +51,11 @@ class DialogueBeingBranch extends BranchPackage {
     private ProgressionManager progressionManager;
     private ProfessionManager professionManager;
     private GenderManager genderManager;
+    private SocialClassManager socialClassManager;
     private TraitManager traitManager;
     private MoodManager moodManager;
     private RelationManager relationManager;
+    private ReputeManager reputeManager;
     private WordManager wordManager;
     private DialogueWordingBranch dialogueWordingBranch;
 
@@ -76,9 +80,11 @@ class DialogueBeingBranch extends BranchPackage {
         this.progressionManager = get(ProgressionManager.class);
         this.professionManager = get(ProfessionManager.class);
         this.genderManager = get(GenderManager.class);
+        this.socialClassManager = get(SocialClassManager.class);
         this.traitManager = get(TraitManager.class);
         this.moodManager = get(MoodManager.class);
         this.relationManager = get(RelationManager.class);
+        this.reputeManager = get(ReputeManager.class);
         this.wordManager = get(WordManager.class);
         this.dialogueWordingBranch = get(DialogueWordingBranch.class);
     }
@@ -221,7 +227,10 @@ class DialogueBeingBranch extends BranchPackage {
         DispositionHandle dispositionHandle = listenerEntityInstance.getDispositionHandle();
         short professionID = listenerEntityInstance.getCareerHandle().getActiveProfessionID();
         float opinion = progressionManager.getOpinion(listenerEntityInstance, speakerEntityInstance);
-        String speakerName = resolveAddress(speakerEntityInstance);
+        boolean stranger = reputeManager.isStranger(speakerEntityInstance, listenerEntityInstance);
+        String speakerName = stranger
+                ? reputeManager.resolveGuiseTitle(speakerEntityInstance, listenerEntityInstance)
+                : resolveAddress(speakerEntityInstance);
 
         settle(dispositionHandle);
         brief(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance, opinion);
@@ -230,6 +239,8 @@ class DialogueBeingBranch extends BranchPackage {
         dialogueProfileStruct
                 .setSpeakerName(speakerName.isEmpty() ? DialogueSetting.DIALOGUE_SPEAKER_NAME_DEFAULT : speakerName);
         dialogueProfileStruct.setProfessionID(professionID);
+        dialogueProfileStruct.setSocialClassID(socialClassManager.resolveSocialClassID(listenerEntityInstance));
+        dialogueProfileStruct.setSpeakerSocialClassID(socialClassManager.resolveSocialClassID(speakerEntityInstance));
         dialogueProfileStruct.setAffinity(opinion);
         dialogueProfileStruct.setMorality(progressionManager.getMoralityShade(listenerEntityInstance));
         dialogueProfileStruct.setMatters(dialogueExchangeInstance.getMatters().getMask());
@@ -249,9 +260,9 @@ class DialogueBeingBranch extends BranchPackage {
                 moodID < dispositionHandle.getMoodIDCount(); moodID++)
             dialogueProfileStruct.setMoodLevel(moodID, dispositionHandle.getMoodLevel(moodID));
 
-        dialogueProfileStruct
-                .setSpeakerName(resolveCalledName(listenerEntityInstance, speakerEntityInstance,
-                dialogueProfileStruct));
+        if (!stranger || speakerName.isEmpty())
+            dialogueProfileStruct.setSpeakerName(resolveCalledName(
+                    listenerEntityInstance, speakerEntityInstance, dialogueProfileStruct, stranger));
     }
 
     private void brief(
@@ -268,6 +279,19 @@ class DialogueBeingBranch extends BranchPackage {
         if (speakerEntityInstance.getDispositionHandle()
                 .knowsName(listenerEntityInstance.getConductHandle().getIdentity()))
             dialogueMatterStruct.add(DialogueMatter.NAMED);
+
+        short speakerSocialClassID = socialClassManager.resolveSocialClassID(speakerEntityInstance);
+
+        if (speakerSocialClassID != EngineSetting.REGISTRY_RESERVED_ID)
+            dialogueMatterStruct.beginWords(DialogueValue.CALLING).append(
+                    socialClassManager.getSocialClassHandleFromSocialClassID(speakerSocialClassID)
+                            .getCalling(speakerEntityInstance.getGenderID()));
+
+        DialogueTextUtility.appendCapitalised(
+                dialogueMatterStruct.beginWords(DialogueValue.OWN),
+                speakerEntityInstance.getDispositionHandle().getName().isEmpty()
+                        ? DialogueSetting.DIALOGUE_SPEAKER_NAME_DEFAULT
+                        : speakerEntityInstance.getDispositionHandle().getName());
 
         if (dialogueExchangeInstance.getSaid().isEmpty())
             return;
@@ -295,13 +319,14 @@ class DialogueBeingBranch extends BranchPackage {
     private String resolveCalledName(
             EntityInstance listenerEntityInstance,
             EntityInstance speakerEntityInstance,
-            DialogueProfileStruct dialogueProfileStruct) {
+            DialogueProfileStruct dialogueProfileStruct,
+            boolean stranger) {
 
         long listenerIdentity = listenerEntityInstance.getConductHandle().getIdentity();
         long speakerIdentity = speakerEntityInstance.getConductHandle().getIdentity();
         String calledName = listenerEntityInstance.getDispositionHandle().getCalledName(speakerIdentity);
 
-        if (calledName != null)
+        if (calledName != null && !stranger)
             return calledName;
 
         nicknameScratchStringBuilder.setLength(0);

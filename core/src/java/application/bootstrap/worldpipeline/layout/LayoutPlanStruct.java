@@ -98,6 +98,10 @@ public class LayoutPlanStruct extends StructPackage {
         return layoutHandle;
     }
 
+    public boolean isFree() {
+        return layoutHandle == null || layoutHandle.getPlacement() == LayoutPlacement.FREE;
+    }
+
     public ArchitectureHandle getArchitectureHandle() {
         return architectureHandle;
     }

@@ -18,7 +18,8 @@ public class IdentityUtility extends EngineUtility {
      * in that family. A spot set by hand in a construct has a line of its own,
      * known by the construct's and the spot's number in it, and holds one
      * being a generation: its first holder is known by the spot's line, every
-     * later one by that and its generation. A home is known by its anchor, and
+     * later one by that and its generation. A home is known by its anchor and
+     * its number among the dwellings there, and
      * each thing its household keeps by the home, the kind of thing and its
      * place among those of its kind. A being who roams the world is known by
      * the point of a roaming living's spread it starts from and the span of
@@ -76,13 +77,14 @@ public class IdentityUtility extends EngineUtility {
         return finish(hash);
     }
 
-    public static long fromHome(long anchorX, int anchorY, long anchorZ) {
+    public static long fromHome(long anchorX, int anchorY, long anchorZ, int dwelling) {
 
         long hash = EngineSetting.FNV64_OFFSET_BASIS ^ ProgressionSetting.IDENTITY_HOME_SALT;
 
         hash = (hash ^ anchorX) * EngineSetting.FNV64_PRIME;
         hash = (hash ^ anchorY) * EngineSetting.FNV64_PRIME;
         hash = (hash ^ anchorZ) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ dwelling) * EngineSetting.FNV64_PRIME;
 
         return finish(hash);
     }

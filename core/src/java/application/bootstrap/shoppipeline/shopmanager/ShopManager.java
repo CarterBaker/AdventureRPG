@@ -4,6 +4,7 @@ import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueMatterStruct;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.kingdompipeline.kingdommanager.KingdomManager;
 import application.bootstrap.shoppipeline.shop.ShopGoodStruct;
 import application.bootstrap.shoppipeline.shop.ShopHandle;
 import application.bootstrap.shoppipeline.shop.ShopInstance;
@@ -38,6 +39,7 @@ public class ShopManager extends ManagerPackage {
     private SettlementManager settlementManager;
     private WorldItemPlacementSystem worldItemPlacementSystem;
     private ClockManager clockManager;
+    private KingdomManager kingdomManager;
 
     // Branches
     private ShopStockBranch shopStockBranch;
@@ -83,6 +85,7 @@ public class ShopManager extends ManagerPackage {
         this.settlementManager = get(SettlementManager.class);
         this.worldItemPlacementSystem = get(WorldItemPlacementSystem.class);
         this.clockManager = get(ClockManager.class);
+        this.kingdomManager = get(KingdomManager.class);
     }
 
     @Override
@@ -118,8 +121,14 @@ public class ShopManager extends ManagerPackage {
 
     // Stand \\
 
-    public void open(short shopID, long identity, EntityInstance keeperEntityInstance) {
-        resolveShop(shopID, identity, keeperEntityInstance.getWorldHandle()).setKeeper(keeperEntityInstance);
+    public void open(short shopID, long identity, EntityInstance keeperEntityInstance, long provinceID) {
+
+        ShopInstance shopInstance = identity2Shop.get(identity);
+
+        if (shopInstance == null)
+            shopInstance = foundShop(shopID, identity, keeperEntityInstance.getWorldHandle(), provinceID);
+
+        shopInstance.setKeeper(keeperEntityInstance);
     }
 
     public void stand(
@@ -129,7 +138,11 @@ public class ShopManager extends ManagerPackage {
             WorldSpawnStruct worldSpawnStruct,
             boolean unseen) {
 
-        ShopInstance shopInstance = resolveShop(shopID, identity, chunkInstance.getWorldHandle());
+        ShopInstance shopInstance = identity2Shop.get(identity);
+
+        if (shopInstance == null)
+            shopInstance = foundShop(
+                    shopID, identity, chunkInstance.getWorldHandle(), kingdomManager.locateProvince(chunkInstance));
 
         if (!shopInstance.isBuilding())
             shopInstance.setSite(worldSpawnStruct, chunkInstance.getCoordinate(),
@@ -150,15 +163,11 @@ public class ShopManager extends ManagerPackage {
         shopInstance.setStood(true);
     }
 
-    private ShopInstance resolveShop(short shopID, long identity, WorldHandle worldHandle) {
+    private ShopInstance foundShop(short shopID, long identity, WorldHandle worldHandle, long provinceID) {
 
-        ShopInstance shopInstance = identity2Shop.get(identity);
+        ShopInstance shopInstance = create(ShopInstance.class);
 
-        if (shopInstance != null)
-            return shopInstance;
-
-        shopInstance = create(ShopInstance.class);
-        shopInstance.constructor(getShopHandleFromShopID(shopID), worldHandle, identity);
+        shopInstance.constructor(getShopHandleFromShopID(shopID), worldHandle, identity, provinceID);
         shopStockBranch.stock(shopInstance);
         identity2Shop.put(identity, shopInstance);
         shops.add(shopInstance);
@@ -293,6 +302,10 @@ public class ShopManager extends ManagerPackage {
 
     public void collectCarried(EntityInstance entityInstance, ObjectArrayList<ItemInstance> out) {
         shopPurseBranch.collectCarried(entityInstance, out);
+    }
+
+    public void hand(EntityInstance entityInstance, ItemInstance itemInstance) {
+        shopPurseBranch.hand(entityInstance, itemInstance);
     }
 
     public void takeCarried(EntityInstance entityInstance, ItemInstance itemInstance) {

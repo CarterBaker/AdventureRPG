@@ -57,7 +57,7 @@ public class NpcData extends DataPackage {
     // Standing
     private final short[] rankIDs;
     private final int ruling;
-    private final short vassalNpcID;
+    private final boolean crowned;
     private final boolean wearsArms;
     private final short slainUnseenDeedID;
 
@@ -85,7 +85,7 @@ public class NpcData extends DataPackage {
             short shopID,
             short[] rankIDs,
             int ruling,
-            short vassalNpcID,
+            boolean crowned,
             boolean wearsArms,
             short slainUnseenDeedID) {
 
@@ -129,7 +129,7 @@ public class NpcData extends DataPackage {
         // Standing
         this.rankIDs = rankIDs;
         this.ruling = ruling;
-        this.vassalNpcID = vassalNpcID;
+        this.crowned = crowned;
         this.wearsArms = wearsArms;
         this.slainUnseenDeedID = slainUnseenDeedID;
     }
@@ -162,8 +162,8 @@ public class NpcData extends DataPackage {
         return ruling;
     }
 
-    public short getVassalNpcID() {
-        return vassalNpcID;
+    public boolean isCrowned() {
+        return crowned;
     }
 
     public boolean wearsArms() {

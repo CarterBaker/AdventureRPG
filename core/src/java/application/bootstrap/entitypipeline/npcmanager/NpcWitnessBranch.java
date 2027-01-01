@@ -18,6 +18,7 @@ import application.bootstrap.lawpipeline.lawmanager.LawManager;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.progressionpipeline.trademanager.TradeManager;
+import application.bootstrap.reputepipeline.reputemanager.ReputeManager;
 import application.bootstrap.shoppipeline.shopmanager.ShopManager;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
@@ -50,6 +51,7 @@ class NpcWitnessBranch extends BranchPackage {
     private CrimeManager crimeManager;
     private ShopManager shopManager;
     private ProgressionManager progressionManager;
+    private ReputeManager reputeManager;
     private TradeManager tradeManager;
     private IntentManager intentManager;
     private NpcPerceptionBranch npcPerceptionBranch;
@@ -85,6 +87,7 @@ class NpcWitnessBranch extends BranchPackage {
         this.crimeManager = get(CrimeManager.class);
         this.shopManager = get(ShopManager.class);
         this.progressionManager = get(ProgressionManager.class);
+        this.reputeManager = get(ReputeManager.class);
         this.tradeManager = get(TradeManager.class);
         this.intentManager = get(IntentManager.class);
         this.npcPerceptionBranch = get(NpcPerceptionBranch.class);
@@ -135,8 +138,10 @@ class NpcWitnessBranch extends BranchPackage {
             if (knows(resident, offenderEntityInstance, wrongedIdentity))
                 continue;
 
-            progressionManager.shiftAffinity(
-                    npcTableStruct.getEntityInstance(resident), offenderEntityInstance, -regard);
+            if (reputeManager.isPlaced(offenderEntityInstance, npcTableStruct.getEntityInstance(resident)))
+                progressionManager.shiftAffinity(
+                        npcTableStruct.getEntityInstance(resident), offenderEntityInstance, -regard);
+
             see(resident, offenderEntityInstance, wrongedIdentity, crimeID, offenderEntityInstance, certain);
             npcSpeechBranch.bark(resident, offenderEntityInstance, intentManager.getWitnessedIntentID());
         }
@@ -146,7 +151,7 @@ class NpcWitnessBranch extends BranchPackage {
                     offenderEntityInstance, wrongedIdentity, crimeID,
                     WorldPositionUtility.resolveWorldX(offenderEntityInstance.getWorldPositionStruct()),
                     WorldPositionUtility.resolveWorldZ(offenderEntityInstance.getWorldPositionStruct()),
-                    clockManager.getCalendarDay(), certain);
+                    clockManager.getCalendarDay(), certain, reputeManager.resolveOutfit(offenderEntityInstance));
     }
 
     void see(
@@ -161,7 +166,7 @@ class NpcWitnessBranch extends BranchPackage {
                 npcTableStruct.getEntityInstance(resident), offenderEntityInstance, wrongedIdentity, crimeID,
                 WorldPositionUtility.resolveWorldX(placeEntityInstance.getWorldPositionStruct()),
                 WorldPositionUtility.resolveWorldZ(placeEntityInstance.getWorldPositionStruct()),
-                certain, EntitySetting.NPC_REPORT_START_SECONDS));
+                certain, reputeManager.resolveOutfit(offenderEntityInstance), EntitySetting.NPC_REPORT_START_SECONDS));
         npcTableStruct.getPathStruct(resident).clear();
         npcTableStruct.setErrand(resident, NpcMind.REPORT);
     }
@@ -355,7 +360,8 @@ class NpcWitnessBranch extends BranchPackage {
 
         lawManager.report(
                 npcWitnessStruct.getOffender(), npcWitnessStruct.getWrongedIdentity(), npcWitnessStruct.getCrimeID(),
-                npcWitnessStruct.getWorldX(), npcWitnessStruct.getWorldZ(), day, npcWitnessStruct.isCertain());
+                npcWitnessStruct.getWorldX(), npcWitnessStruct.getWorldZ(), day, npcWitnessStruct.isCertain(),
+                npcWitnessStruct.getOutfit());
     }
 
     private void release(int resident) {
@@ -563,7 +569,7 @@ class NpcWitnessBranch extends BranchPackage {
                     npcWitnessStruct.getOffender().getConductHandle().getIdentity(),
                     npcWitnessStruct.getWrongedIdentity(), npcWitnessStruct.getCrimeID(),
                     npcWitnessStruct.getWorldX(), npcWitnessStruct.getWorldZ(), clockManager.getCalendarDay(), 0f,
-                    npcWitnessStruct.isCertain(), false));
+                    npcWitnessStruct.isCertain(), false, npcWitnessStruct.getOutfit()));
         }
     }
 }
