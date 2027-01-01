@@ -41,12 +41,16 @@ linux-x64, macos-x64 and macos-arm64 into `core/build/natives/<os>/<arch>/advent
 first. It needs clang and lld: on Windows install llvm-mingw and put its `bin` folder on the PATH, or set
 `adventurerpg.clang=<path to clang>` in `gradle.properties`. Deliveries ship the C source only.
 
+A change to any C source or to these flags is linked for all four targets before it is delivered: Windows builds all
+four too, so one target that fails to link stops every run. The editor smoke test builds Linux alone and proves
+nothing here.
+
 The same build directly, from the project root (`$N` = a folder under your scratchpad); kernel sources compile once
 per level the target lists, `KernelUtility.c` once at level 2. Add `-Werror` to prove zero warnings:
 
 ```
 F="-std=c11 -O2 -mtune=generic -ffp-contract=off -fno-fast-math -fno-math-errno -ffreestanding"
-F="$F -fvisibility=hidden -g -Wall -Wextra -Icore/src/c"
+F="$F -fno-stack-protector -fvisibility=hidden -g -Wall -Wextra -Icore/src/c"
 B=core/src/c/application/kernel/kernelpipeline/kernelmanager/KernelUtility.c
 for T in x86_64-linux-gnu:-fPIC:linux/x64/adventurerpg/libAdventureRPG.so:2,3 \
          x86_64-w64-windows-gnu::windows/x64/adventurerpg/AdventureRPG.dll:2,3 \

@@ -45,7 +45,7 @@ javac -nowarn -encoding UTF-8 -d "$WORK/out" -cp "$CP" $(find core/src/java lwjg
 LIB=$WORK/natives/linux/x64/adventurerpg/libAdventureRPG.so
 if [ ! -f "$LIB" ] || [ -n "$(find core/src/c -name '*.[ch]' -newer "$LIB")" ]; then
     F="-std=c11 -O2 -mtune=generic -ffp-contract=off -fno-fast-math -fno-math-errno -ffreestanding"
-    F="$F -fvisibility=hidden -g -Wall -Wextra -Icore/src/c -fPIC --target=x86_64-linux-gnu"
+    F="$F -fno-stack-protector -fvisibility=hidden -g -Wall -Wextra -Icore/src/c -fPIC --target=x86_64-linux-gnu"
     OBJ=$WORK/natives_obj
     mkdir -p "$OBJ" "$(dirname "$LIB")"
     BASE=core/src/c/application/kernel/kernelpipeline/kernelmanager/KernelUtility.c

@@ -14,12 +14,17 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
+- 243 (`WindowsBuildFix`), BASE 242, lets the native kernels link for macOS again: `LanguageLearnUtility.c` (241) has
+  local arrays, which clang guards on macOS through symbols of the C runtime the kernels do not link, so
+  `core:natives` and with it every run on Windows stopped. `-fno-stack-protector` in `core/build.gradle` ends that.
+  The crash on start reported on 241 may have been this; the owner has not confirmed it. An earlier zip named 243
+  (`KingdomsAndTowns`) was withdrawn. The next delivery is 244, BASE 243.
 - 242 (`EverythingTo243`), BASE 241, is one zip with everything finished since 241: the first step of the kingdoms (who
   holds the land, with seats, banners and colours), names for towns and oceans, people shown by their trade until they
   give their name, a name for every stretch of land and water and the provinces beneath them, six build materials no
   longer marked red, the talking model trained again on telling the past, children who never agree to go along, and the
   question about old saves at start. Every biome painted on a map needs a `tongue`. Every other zip sent after 241
-  (numbered 242 to 244) is used up. The next delivery is 243, BASE 242.
+  (numbered 242 to 244) is used up.
 - 241 (`PeopleTalkAndLore`), BASE 240, holds people who know things, the newly trained talking model, the Dialogue and
   Language Trainers, the history people know of, the Lore tab and the start in the Second Age. It is on `main`.
 - **The model's weights** go in as ordinary files, never through Git LFS.

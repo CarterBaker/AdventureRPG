@@ -160,7 +160,8 @@ This is why every bound is checked in Java before the call.
 ## 9. Build and toolchain
 
 - **`gradlew core:natives`** compiles every `core/src/c/**/*.c` with clang and links one `AdventureRPG` library per
-  target with lld, freestanding (`-ffreestanding -nostdlib`: no C runtime, no imports), into
+  target with lld, freestanding (`-ffreestanding -nostdlib`: no C runtime, no imports; `-fno-stack-protector`, since
+  clang guards local arrays by default on macOS through two symbols of that runtime), into
   `core/build/natives/<os>/<arch>/adventurerpg/`: `windows/x64/AdventureRPG.dll`, `linux/x64/libAdventureRPG.so`,
   `macos/x64/libAdventureRPG.dylib` and `macos/arm64/libAdventureRPG.dylib` (macOS 11 or later; lld signs the arm64
   library ad hoc, as Apple Silicon requires). Every target builds on any host, so the jars and packages carry all

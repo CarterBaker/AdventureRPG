@@ -63,7 +63,7 @@ def nativesTargets = [
 ]
 def nativesCompileFlags = [
   '-std=c11', '-O2', '-mtune=generic', '-ffp-contract=off', '-fno-fast-math', '-fno-math-errno',
-  '-ffreestanding', '-fvisibility=hidden', '-g', '-Wall', '-Wextra'
+  '-ffreestanding', '-fno-stack-protector', '-fvisibility=hidden', '-g', '-Wall', '-Wextra'
 ]
 def nativesLinkFlags = ['-shared', '-nostdlib', '-fuse-ld=lld']
 
