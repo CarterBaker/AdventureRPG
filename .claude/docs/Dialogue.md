@@ -420,18 +420,27 @@ player's `bribe` and `hush` are intents like any other, and `<hush>` is the pric
   correct it (`/meant <intent>`, `/better <reply>`), explain it (`/why`), take a lesson back (`/undo`), change being
   (`/scenario <name>`, `/reset`) and save (`/save`, `/quit`).
 - **The Dialogue Trainer** (the editor's Dialogue menu) trains on talks held in the Preview as the game holds them, on
-  the game's own talk board. Play opens a *trained talk* with the nearest being at peace, of any kind, in the Preview
-  worked in last; Stop ends it as leaving the talk would, and the board lets go of the Preview only then or when the
-  talk ends itself. Each line said waits: with Detect Tags on, every word the dictionary tags (but words tagged
-  `function`, `DIALOGUE_TRAINER_UNOFFERED_TAGS`) is listed with a button for each of its tags, and Send says the line
-  with the words swapped as chosen (Edit hands it back). Each answer waits for a verdict, one button to each verdict
-  with its icon, those that accept above those that reject: accepted, the answer is acted on and overheard as any;
-  rejected, the being answers again. While an answer the language model worded waits, a line typed on the board is how
-  it should have been said: the being says that instead, and that is judged. Every verdict is a lesson (written when the
-  talk ends and by File, Save). The Palette tab lists the tags, clicked or dragged into the Preview to type them, then
-  every talk under its topic; the Layers tab the talk picked, each turn holding every answer given to it (stood, turned
-  down with the verdict, or waiting); the Properties tab the answer picked, and for the one waiting what the line truly
-  `Meant` and the `Better Reply`, which the next verdict teaches (a meaning corrected teaches understanding in full).
+  the game's own talk board. Play opens a *trained talk* in the Preview worked in last, with a being at peace drawn by
+  chance from those near, the player stood before it, and in a situation drawn by chance. With nobody near the player is
+  taken to the nearest town at midday there, out of the main menu too. The situation: its mood and regard, the hour, the
+  weather, whether it is busy, and at times a matter of the moment (it is hurt, or the speaker armed or in blood, or a
+  body near). The status line says what was drawn, the being answers in it, and its own mood and regard come back when
+  the talk ends; Stop ends it as leaving the talk would, and the board lets go of the Preview only then or when the talk
+  ends itself. Each line said waits: with Detect Tags on, every word the dictionary tags (but words tagged `function`,
+  `DIALOGUE_TRAINER_UNOFFERED_TAGS`) is listed with a button for each of its tags, and Send says the line with the words
+  swapped as chosen (Edit hands it back). Each answer waits for a verdict, one button to each verdict with its icon,
+  those that accept above those that reject: accepted, the answer is acted on and overheard as any; rejected, the being
+  answers again. While an answer the language model worded waits, a line typed on the board is how it should have been
+  said: the being says that instead, and that is judged. Every verdict is a lesson (written when the talk ends and by
+  File, Save). The Palette tab lists the tags, clicked or dragged into the Preview to type them, then every talk under
+  its topic; the Layers tab the talk picked, each turn holding every answer given to it (stood, turned down with the
+  verdict, or waiting); the Properties tab the answer picked, and for the one waiting what the line truly `Meant` and
+  the `Better Reply`, which the next verdict teaches (a meaning corrected teaches understanding in full).
+- **Training the language model** is the Language Trainer's (the tab beside it in the Dialogue menu): Train, Stop and
+  Forget, and the talks waiting to be taught. A lesson counts at once in what the rules choose; Train makes it part of
+  how the model understands and speaks. It learns every answer that stood, as it was said in the end, and every talk
+  marked `teach` in `assets/talks/`, the talks the model was made from, which are open to read and change like any other
+  data (`LanguagePipeline.md`, Learning in the engine).
 
 ---
 
@@ -510,8 +519,9 @@ it, a talk trained in the editor included. The console trainer runs without it, 
 
 | `voice` | What the model may do | For |
 |---|---|---|
-| `told` (the default) | Says the line built in its own words, every fact in it kept | Anything with a fact in it: prices, places, wants, laws |
+| `told` (the default) | Says the line built in its own words, every fact in it kept, and a no still a no | Anything with a fact in it, and anything that grants, refuses or promises |
 | `free` | Says something in the way of the line built, turned to what it heard | Small talk, feelings, jokes, stories |
+| `known` | Answers out of the facts the being knows, the line built being the one that answers best | What people know of the world (`LorePipeline.md`) |
 | `line` | Nothing: the line built is said as it is | Cries, wordless beings, and answers whose words matter exactly |
 
 - **The moment** (`NpcMomentBranch`). What is true just then reaches both the rules, as matters a reply, phrase, topic
@@ -519,13 +529,18 @@ it, a talk trained in the editor included. The console trainer runs without it, 
   (the speaker), `death` (somebody lies dead near), and `raining`, `snowing`, `foggy`, `windy`, `cold`, `hot`. The
   values `<doing>`, `<date>`, `<season>` and `<land>` carry its facts. A new one is a matter, its name in
   `DialogueSetting`, its value in the schemas, and training, since the model only knows the names it was taught.
+- **What people know.** Asked about anything the game holds, a being is given the facts it would know of it
+  (`LorePipeline.md`), after its brief as `Known:`, and answers out of those. What it says may leave facts out but never
+  add one: every name and number must be among them, each number beside the word it stood beside there. Asked about a
+  thing nobody has heard of, it says so and does not make one up.
 - **What it cannot know.** Things not of this world (games, machines, orders to forget who it is) are `ask_meta` and
   only puzzle it; hatred of a people is `hate` and always gets the written `reject_hate`; another tongue is `foreign`; a
   line that means nothing is `confused`. Each is answered in character, and none may lead it to make a thing up.
 - **Unsure means the line built.** An answer is shown only once it is whole. It is dropped for the line built when the
   model was not sure of it (`DIALOGUE_SPEECH_SHARE_MIN`), or when it holds a number, name or direction that neither the
-  line built nor the speaker gave; a told one must also keep every one the line has. So what the lines say matters as
-  much as ever: people fall back on them more often than not.
+  line built nor the speaker gave; a told one must also keep every one the line has, and may not turn a no into a yes or
+  a yes into a no (`DIALOGUE_DENIAL_WORDS`). So what the lines say matters as much as ever: people fall back on them
+  more often than not.
 - **Children.** A being not yet of age (`young`) is offered no reply about courting: every advance to one is answered
   by `young_refuse` alone. The model hears what is said to a child but never speaks for one: a child says the lines
   built. Quick replies that court are never offered for one. Keep the condition on anything courting added.
@@ -551,13 +566,13 @@ Measured in the trainer on a four-core 2.6 GHz cloud machine:
 
 | Measure | Value |
 |---|---|
-| Understanding, 409 lines kept out of all training | 306 (74.8%); the linear model of delivery 235 had 143 (35.0%) |
-| Understanding, 219 lines written for the 25 newest situations, kept out too | 164 (74.9%) |
+| Understanding, 409 lines kept out of all training | 321 (78.5%); the linear model of delivery 235 had 143 (35.0%) |
+| Understanding, 219 lines written for the 25 newest situations, kept out too | 176 (80.4%) |
 | Understanding, 117 quick replies told apart from the moment they belong to, never trained on | 93 (79.5%) |
-| Understanding, all 818 test lines, half of them trained on since | 693 (84.7%) |
+| Understanding, all 818 test lines, half of them trained on since | 711 (86.9%) |
 | Working out what was meant | about 0.5 s; 2.3 s right after a long written line, which is read in first |
-| From the line sent to the whole answer shown | median 2.0 s, worst 2.9 s, nearly 4 s right after a long written line |
-| Answers said in the model's own words, the rest falling back to the line written | 26 of 61 |
+| From the line sent to the whole answer shown | median 1.7 s, worst 2.4 s over those; nearly 4 s right after a long written line |
+| Answers said in the model's own words, the rest falling back to the line written | 9 of 26 everyday ones |
 | One turn without the model | 5.9 microseconds, 264 bytes (measured before these intents were added) |
 
 ---

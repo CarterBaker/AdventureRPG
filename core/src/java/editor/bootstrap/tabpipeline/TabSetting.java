@@ -64,6 +64,8 @@ public class TabSetting {
     public static final String TAB_TITLE_SOUND_LIBRARY = "Sound Library";
     public static final String TAB_TITLE_SCENE_ASSETS = "Scene Assets";
     public static final String TAB_TITLE_DIALOGUE_TRAINER = "Dialogue Trainer";
+    public static final String TAB_TITLE_LANGUAGE_TRAINER = "Language Trainer";
+    public static final String TAB_TITLE_LORE_EDITOR = "Lore";
     public static final String TAB_TITLE_NOTE_LIBRARY = "Note Library";
     public static final String TAB_TITLE_TRANSITIONS = "Transitions";
     public static final String TAB_TITLE_FILTERS = "Filters";

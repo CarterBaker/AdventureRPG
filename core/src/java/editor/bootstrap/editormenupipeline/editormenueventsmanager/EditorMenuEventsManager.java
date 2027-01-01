@@ -21,8 +21,10 @@ import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.ImageEd
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.InfoDialogBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.InfoPanelBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.ItemEditorBranch;
+import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.LanguageTrainerBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.LayersBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.LayoutPlannerBranch;
+import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.LoreEditorBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.MaterialsBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.NameDialogBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.NewImageDialogBranch;
@@ -108,6 +110,8 @@ public class EditorMenuEventsManager extends ManagerPackage {
         create(NoteLibraryBranch.class);
         create(SceneAssetsBranch.class);
         create(DialogueTrainerBranch.class);
+        create(LanguageTrainerBranch.class);
+        create(LoreEditorBranch.class);
         create(TransitionsBranch.class);
         create(MaterialsBranch.class);
         create(ViewCameraBranch.class);

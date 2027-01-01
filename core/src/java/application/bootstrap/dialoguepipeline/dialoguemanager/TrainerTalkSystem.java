@@ -16,6 +16,8 @@ import application.bootstrap.dialoguepipeline.trait.TraitHandle;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
 import application.bootstrap.dialoguepipeline.verdict.VerdictHandle;
 import application.bootstrap.dialoguepipeline.verdictmanager.VerdictManager;
+import application.bootstrap.lorepipeline.lore.LoreHearerStruct;
+import application.bootstrap.lorepipeline.loremanager.LoreManager;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.EngineSetting;
@@ -46,6 +48,7 @@ public class TrainerTalkSystem extends SystemPackage {
     private ProfessionManager professionManager;
     private VerdictManager verdictManager;
     private ScenarioManager scenarioManager;
+    private LoreManager loreManager;
 
     // Console
     private PrintStream console;
@@ -53,10 +56,17 @@ public class TrainerTalkSystem extends SystemPackage {
 
     // Talk
     private DialogueExchangeInstance dialogueExchangeInstance;
+    private LoreHearerStruct loreHearerStruct;
+    private long identity;
     private short scenarioID;
     private boolean answered;
 
     // Internal \\
+
+    @Override
+    protected void create() {
+        this.loreHearerStruct = new LoreHearerStruct();
+    }
 
     @Override
     protected void get() {
@@ -70,6 +80,7 @@ public class TrainerTalkSystem extends SystemPackage {
         this.professionManager = get(ProfessionManager.class);
         this.verdictManager = get(VerdictManager.class);
         this.scenarioManager = get(ScenarioManager.class);
+        this.loreManager = get(LoreManager.class);
     }
 
     @Override
@@ -122,10 +133,11 @@ public class TrainerTalkSystem extends SystemPackage {
         ValueMapStruct moodLevelsValueMapStruct = scenarioHandle.getMoodLevels();
         short professionID = scenarioHandle.getProfessionID();
 
+        this.identity = System.nanoTime();
         this.scenarioID = scenarioID;
         this.answered = false;
 
-        dialogueExchangeInstance.begin(System.nanoTime());
+        dialogueExchangeInstance.begin(identity);
         dialogueProfileStruct.clear();
         dialogueProfileStruct.setName(scenarioHandle.getListenerName());
         dialogueProfileStruct.setSpeakerName(scenarioHandle.getSpeakerName());
@@ -161,6 +173,10 @@ public class TrainerTalkSystem extends SystemPackage {
         dialogueExchangeInstance.getHeard().setLength(0);
         dialogueExchangeInstance.getHeard()
                 .append(line, 0, Math.min(line.length(), DialogueSetting.DIALOGUE_HEARD_MAX_LENGTH));
+        dialogueExchangeInstance.getMatters().clear();
+        loreHearerStruct.set(identity, dialogueProfileStruct.getProfessionID(), dialogueProfileStruct.getAffinity());
+        loreManager.brief(dialogueExchangeInstance, loreHearerStruct);
+        dialogueProfileStruct.setMatters(dialogueExchangeInstance.getMatters().getMask());
         dialogueManager.converse(dialogueExchangeInstance);
         this.answered = true;
 

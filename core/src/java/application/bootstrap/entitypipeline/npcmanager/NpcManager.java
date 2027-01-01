@@ -32,6 +32,8 @@ import application.bootstrap.itempipeline.container.ContainerSlotStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.lawpipeline.crime.CrimeRecordStruct;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
+import application.bootstrap.lorepipeline.lore.LoreHearerStruct;
+import application.bootstrap.lorepipeline.loremanager.LoreManager;
 import application.bootstrap.physicspipeline.movementmanager.MovementManager;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
@@ -143,6 +145,7 @@ public class NpcManager extends ManagerPackage {
     private StatManager statManager;
     private ClockManager clockManager;
     private DialogueManager dialogueManager;
+    private LoreManager loreManager;
     private RelationManager relationManager;
     private SaveManager saveManager;
     private BlockManager blockManager;
@@ -173,6 +176,7 @@ public class NpcManager extends ManagerPackage {
     private NpcSeatBranch npcSeatBranch;
     private NpcRankBranch npcRankBranch;
     private NpcMomentBranch npcMomentBranch;
+    private NpcSituationBranch npcSituationBranch;
     private NpcHoldingBranch npcHoldingBranch;
 
     // Palette
@@ -209,6 +213,7 @@ public class NpcManager extends ManagerPackage {
     // Scratch
     private ObjectArrayList<ItemInstance> itemScratch;
     private Vector3 positionScratch;
+    private LoreHearerStruct loreHearerStruct;
     private Vector3 blowScratch;
 
     // Internal \\
@@ -254,6 +259,7 @@ public class NpcManager extends ManagerPackage {
         this.npcSeatBranch = create(NpcSeatBranch.class);
         this.npcRankBranch = create(NpcRankBranch.class);
         this.npcMomentBranch = create(NpcMomentBranch.class);
+        this.npcSituationBranch = create(NpcSituationBranch.class);
         this.npcHoldingBranch = create(NpcHoldingBranch.class);
 
         // Systems
@@ -280,6 +286,7 @@ public class NpcManager extends ManagerPackage {
         // Scratch
         this.itemScratch = new ObjectArrayList<>();
         this.positionScratch = new Vector3();
+        this.loreHearerStruct = new LoreHearerStruct();
         this.blowScratch = new Vector3();
     }
 
@@ -297,6 +304,7 @@ public class NpcManager extends ManagerPackage {
         this.statManager = get(StatManager.class);
         this.clockManager = get(ClockManager.class);
         this.dialogueManager = get(DialogueManager.class);
+        this.loreManager = get(LoreManager.class);
         this.relationManager = get(RelationManager.class);
         this.saveManager = get(SaveManager.class);
         this.blockManager = get(BlockManager.class);
@@ -1520,14 +1528,23 @@ public class NpcManager extends ManagerPackage {
 
     public void brief(int resident, EntityInstance entityInstance, DialogueExchangeInstance dialogueExchangeInstance) {
 
+        EntityInstance residentEntityInstance = npcTableStruct.getEntityInstance(resident);
+
         dialogueExchangeInstance.getMatters().clear();
         npcMomentBranch.brief(resident, entityInstance, dialogueExchangeInstance.getMatters());
+        npcSituationBranch.brief(resident, dialogueExchangeInstance.getMatters());
         npcWardenBranch.brief(resident, entityInstance, dialogueExchangeInstance.getMatters());
         npcWitnessBranch.brief(resident, entityInstance, dialogueExchangeInstance.getMatters());
         npcKeeperBranch.brief(resident, entityInstance, dialogueExchangeInstance);
         npcNeedBranch.brief(resident, entityInstance, dialogueExchangeInstance);
         npcRankBranch.brief(resident, entityInstance, dialogueExchangeInstance);
         npcHoldingBranch.brief(resident, entityInstance, dialogueExchangeInstance.getMatters());
+        loreHearerStruct.set(
+                residentEntityInstance.getConductHandle().getIdentity(),
+                residentEntityInstance.getCareerHandle().getActiveProfessionID(),
+                residentEntityInstance.getConductHandle()
+                        .getAffinity(entityInstance.getConductHandle().getIdentity()));
+        loreManager.brief(dialogueExchangeInstance, loreHearerStruct);
     }
 
     public boolean act(int resident, EntityInstance entityInstance, DialogueExchangeInstance dialogueExchangeInstance) {
@@ -1631,30 +1648,16 @@ public class NpcManager extends ManagerPackage {
                 || npcTableStruct.isTalking(resident) && npcTableStruct.getMind(resident) == NpcMind.RETURN;
     }
 
-    public int findNearestResident(EntityInstance entityInstance) {
+    public int chooseResident(EntityInstance entityInstance) {
+        return npcSituationBranch.choose(entityInstance);
+    }
 
-        int nearest = EntitySetting.NPC_TABLE_SLOT_NONE;
-        float nearestDistance = Float.POSITIVE_INFINITY;
+    public void beginSituation(int resident, EntityInstance entityInstance) {
+        npcSituationBranch.begin(resident, entityInstance);
+    }
 
-        for (int i = 0; i < npcTableStruct.getCount(); i++) {
-
-            int resident = npcTableStruct.get(i);
-
-            if (npcTableStruct.isFallen(resident) || !npcTableStruct.isPlaced(resident)
-                    || !isApproachable(resident)
-                    || npcTableStruct.getEntityInstance(resident).getWorldHandle() != entityInstance.getWorldHandle())
-                continue;
-
-            float distance = npcPerceptionBranch.resolveDistanceSquared(resident, entityInstance);
-
-            if (distance >= nearestDistance)
-                continue;
-
-            nearest = resident;
-            nearestDistance = distance;
-        }
-
-        return nearest;
+    public void endSituation() {
+        npcSituationBranch.end();
     }
 
     // Hold \\

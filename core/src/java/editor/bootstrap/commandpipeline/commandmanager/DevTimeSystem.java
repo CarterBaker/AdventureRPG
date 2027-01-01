@@ -95,7 +95,7 @@ public class DevTimeSystem extends SystemPackage {
 
         if (totalDaysWithOffset > DevTimeUtility.getLastDay(calendarHandle)) {
             errorLog(windowInstance.getTitle() + CommandSetting.COMMAND_MESSAGE_TIME_AFTER_CALENDAR
-                    + DevTimeUtility.getMaximum(DevTimeUnit.AGE, clockManager.getClockHandle(), calendarHandle));
+                    + DevTimeUtility.describeLastYear(calendarHandle));
             return;
         }
 

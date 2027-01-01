@@ -14,15 +14,80 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
-- 240 (`EverythingTo244`), BASE 239, is the all-in-one zip run from 239. It holds the universe D14Delta and its seeds,
-  crafting steps 4 to 6, people met away from home, people talking with a language model, the Dialogue Trainer with
-  it, plastic from oil shale, level ground round town buildings, the follow camera that stops at hills, and town
-  buildings worn by storms and mended by their people. The other all-in-one zips for 239, the separate zips once sent
-  as 240 to 246 and the small ones sent as 241 (`OilShale`), 242 (`DoorsOnSlopes`), 243 (`FollowCamera`) and 244
-  (`MendedBuildings`) hold parts of the same and are not needed after it. The next delivery is 241, BASE 240.
+- 241 (`PeopleTalkAndLore`), BASE 240, holds people who know things, the newly trained talking model, the Dialogue and
+  Language Trainers, the history people know of, the Lore tab and the start in the Second Age. It goes on `main` at 240
+  (`EverythingTo244`); every other zip sent before it is used up. The next delivery is 242, BASE 241.
 - **The model's weights** go in as ordinary files, never through Git LFS.
-- **Saves:** 240 needs an empty `Saves` folder. The game stops at saves of another universe or seed, and at a world's
-  memory file without one of its lists.
+- **Saves:** saves from before 240 stop the game and the editor at start ("Missing required field: 'universe'"): delete
+  the `Saves` folder. The owner does not care about save data in development, so nothing reads old ones. The game also
+  stops at saves of another universe or seed, and at a world's memory file without one of its lists.
+
+## Recent work (241, what people know of the past)
+
+- **Owner's words:** "have npc's know things based on intillect"; "Most lore should be like battles fought and won and
+  who controls what. This will need to tie into factions system, and territory"; "do not invent lore beyond what I gave
+  you but the system can be in place"; "that lore is locked. I also need an editor tool"; "1000 years after sorry, 100
+  years from today is the collapse. game is in 1100 years".
+- **Built:** `docs/HistoryPipeline.md`, `docs/History.md`. The owner's history, and nothing else, is in
+  `assets/histories/`: magic is real to everybody, that people made it is known to about 1 priest in 600 and why they
+  made it to about 1 priest in 8,000. People are sure, half remember, pass on talk, do not know, or keep the secret from
+  somebody they hardly like. The secret is the same in every universe.
+- **The Lore tab** (Dialogue menu, `docs/EditorMedia.md`) lists the written lore and says who knows each fact; the
+  entry picked is changed in Properties, and people know the change at once.
+- **The Second Age (owner's words in `docs/History.md`):** the game starts in year 500 of the Second Age. Ages are data
+  in the calendar (`docs/CalendarPipeline.md`) and years count on beneath them, so no day, birthday or weather moved and
+  no `Saves` folder has to be emptied. Each event is an entry of its own: magic, the Great Collapse, the First Age, the
+  Second Age; that dragons are rare today is in `assets/lores/`. The Third Age waits for the main story.
+- **Fixed:** people said tomorrow's weekday for today's, and on the last day of the week there was none to say.
+- **New and Duplicate in the editor** now fill a list that must hold something, so an entry of any kind whose lists have
+  a least count can be made.
+- **Next, with the owner's designs:** factions and territory, then battles and who controls what told from them.
+- **Open with the owner:** what the technology was.
+- **The model was not trained on this yet:** the new answers use the lines the game builds, which it may reword.
+
+## Recent work (241, training the model inside the engine)
+
+- **Owner's words:** "I had imagined it all being built into the engine, with a really good model that you help train
+  and provide data for yourself using. So it is good but also humanly possible to alter."
+- **Owner's words:** "each tab had one job"; the trainer "would port you an npc, in a random situation and let you talk
+  to them and train them with an actual conversation creating data the game could use"; nothing in the game itself does
+  it, only single-purpose tabs.
+- **Built, the Dialogue Trainer:** Play draws somebody near by chance (going to the nearest town at midday when nobody
+  is), stands the player before them and puts them in a situation drawn by chance
+  (`NpcSituationBranch`): mood, regard, hour, weather, busy, and matters such as being hurt, or the player being armed.
+- **Built, the Language Trainer,** a tab of its own: Train, Stop and Forget (`docs/LanguagePipeline.md`, Learning in the
+  engine; `docs/Dialogue.md` 8). It learns every answer that stood and every talk marked `teach`, beside talks it knows,
+  on the processor, with the editor free to use. Standard low-rank adapters: the weights that ship are never written
+  over.
+- **The training talks are in the project:** 12,003 talks in `assets/talks/`, open in the Hierarchy and Properties.
+- **New kernel** `LanguageLearn` (kernel library version 3: rebuild the natives), checked against PyTorch.
+- **What was taught is the owner's:** `assets/taught/Village.arpg` is written by Train and never goes in a delivery. A
+  delivery with new weights leaves it unused until Train is pressed again.
+- **Measured:** six talks held in the trainer and eight made-up sayings took 5.3 minutes on four cores. Before, two of
+  the eight were understood; after, all eight, and the 219 unusual test lines stood at 176 as before.
+- **Seen:** the game held trained talks with six people in six situations, a child among them, each answering to it. The
+  editor opened both trainers and trained with the tab open, 48 ms a frame under software drawing. Play pressed in the
+  editor's own Preview, from the main menu, went to a town and opened a talk with the player stood before the person,
+  and a second Play straight after opened the next.
+
+## Recent work (241, people who know things)
+
+- **Owner's words:** the model must suit a game of this scope, fit its other features and run beside them.
+- **Built:** people answer questions about the world from the game's own data (`docs/LorePipeline.md`): how a thing is
+  made, what it is worth, who sells it, a trade, a crime and its fine, another planet, and 61 written subjects
+  (`assets/lores/`). Whoever would not know says who might, nobody invents, and a child is not asked to know.
+- **The model trained again** on 1,670 talks of that kind and 4,300 more lines as players of all ages type them. Four
+  rounds, each tested on lines kept out of all training; the last is the one shipped: 321 of 409 ordinary lines (306
+  before), 176 of 219 unusual ones (164 before), 93 of 117 quick replies (93 before). The new lines of the last two
+  rounds were written for the kinds of thing that had been misheard, never from the test lines themselves, but that may
+  flatter the second number a little. Later rounds trade a little of one for another, so this is about what this size
+  gives.
+- **A bigger model was tried and turned down:** Qwen3 0.6B, given the same training, did worse than SmolLM2 360M (loss
+  1.239 against 1.136) and would run about a third slower.
+- **Out of the way:** the language thread has the lowest priority of all (`priority` in `ThreadPools.arpg`).
+- **Seen:** everyday talk, questions about the world, despair, hate and advances to a child read through by hand with
+  the model shipped, and answered as they should be. About one answer in three is in the model's own words: it must be
+  75% sure of them (`DIALOGUE_SPEECH_SHARE_MIN`), or the written line is said.
 
 ## Recent work (240, people mend storm-worn buildings)
 

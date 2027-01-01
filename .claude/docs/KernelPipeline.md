@@ -41,7 +41,8 @@ live, which method owns each operation, and the traps. `.claude/CLAUDE.md` still
 | Kernel | C | Java caller |
 |---|---|---|
 | `CaveDensity` | `core/src/c/application/bootstrap/worldpipeline/worldgenerationmanager/CaveDensityUtility.{h,c}` | `CaveCarveBranch` |
-| `LanguageForward` | `core/src/c/application/bootstrap/languagepipeline/languagemanager/LanguageForwardUtility.{h,c}` | `LanguageThinkBranch` |
+| `LanguageForward` | `core/src/c/application/bootstrap/languagepipeline/languagemanager/LanguageForwardUtility.{h,c}` | `LanguagePassBranch` |
+| `LanguageLearn` | `core/src/c/application/bootstrap/languagepipeline/languagemanager/LanguageLearnUtility.{h,c}` | `LanguageLearnBranch` |
 
 - **`CaveCarveBranch`** resolves the ID in `get()` and owns the per-thread `CaveDensityAsyncContainer` (the field):
   - `bindField(frame, column)` copies the frame's lattice and lakes and the chunk's column fields into the field and
@@ -52,9 +53,11 @@ live, which method owns each operation, and the traps. `.claude/CLAUDE.md` still
     `probeCaveFloor`, `WorldGenerationManager.resolveTideFloors`, `CaveDressingBranch`'s giant formation scan.
   - `isCarved(..., density)` and `isSeaFeature` stay Java; the sea channel and cave region warps still sample the
     lattice in Java through `resolveFramePoint` / `sampleFramePoint`.
-- **`LanguageThinkBranch.pass`** writes the `LanguageForwardArgumentStruct` slots: the shape and weights from the
-  `LanguageHandle`, the attention memory from the `LanguageTalkInstance`, the scratch from `LanguageAsyncContainer`
-  (`LanguagePipeline.md`).
+- **`LanguagePassBranch.pass`** writes the `LanguageForwardArgumentStruct` slots: the shape, weights and adapters from
+  the `LanguageHandle`, the attention memory from the `LanguageMemoryStruct` it is given, the scratch from
+  `LanguageAsyncContainer`. **`LanguageLearnBranch.learn`** writes `LanguageLearnArgumentStruct`'s from the
+  `LanguageLearnerInstance` (`LanguagePipeline.md`). Both kernels share `LanguageMatrixUtility.{h,c}`, whose functions
+  carry the variant's suffix through `KERNEL_SYMBOL`, so each variant calls its own.
 - **Adding a kernel:** name in `EngineSetting.KERNEL_NAMES`, `<Name>Utility.{h,c}` in the caller's mirrored `c/`
   folder, the ID resolved in the caller's `get()`, buffers and one `KernelArgumentInstance` on a per-thread container,
   the slot writes in one method beside the call.

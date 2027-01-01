@@ -16,7 +16,8 @@ public class CalendarSetting {
     public static final String CALENDAR_KEY_HOURS_PER_DAY = "hoursPerDay";
     public static final String CALENDAR_KEY_MINUTES_PER_HOUR = "minutesPerHour";
     public static final String CALENDAR_KEY_MIDDAY_OFFSET = "middayOffset";
-    public static final String CALENDAR_KEY_YEARS_PER_AGE = "yearsPerAge";
+    public static final String CALENDAR_KEY_AGES = "ages";
+    public static final String CALENDAR_KEY_BEGINS = "begins";
     public static final String CALENDAR_KEY_START = "start";
     public static final String CALENDAR_KEY_YEAR = "year";
     public static final String CALENDAR_KEY_AGE = "age";
@@ -24,6 +25,11 @@ public class CalendarSetting {
     public static final String CALENDAR_KEY_DAY_OF_MONTH = "dayOfMonth";
     public static final String CALENDAR_KEY_HOUR = "hour";
     public static final String CALENDAR_KEY_MINUTE = "minute";
+
+    // Calendar Ages
+    public static final int CALENDAR_AGE_NONE = 0;
+    public static final int CALENDAR_YEAR_NOT_COME = 1 << 30;
+    public static final String CALENDAR_AGE_JOIN = " of the ";
 
     // Time & Clock
     public static final long CLOCK_DAILY_STREAM_NOISE = 0L;

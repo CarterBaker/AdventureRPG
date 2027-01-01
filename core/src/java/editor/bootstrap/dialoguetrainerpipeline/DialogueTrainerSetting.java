@@ -14,9 +14,10 @@ public class DialogueTrainerSetting {
      */
 
     // Dialogue Trainer Manager
-    public static final String DIALOGUE_TRAINER_STATUS_IDLE = "Press Play to talk to the nearest being in the Preview";
+    public static final String DIALOGUE_TRAINER_STATUS_IDLE = "Press Play to talk to somebody near in the Preview";
     public static final String DIALOGUE_TRAINER_STATUS_STARTING = "Opening a talk in the Preview worked in last";
     public static final String DIALOGUE_TRAINER_STATUS_TALKING = "Talking to ";
+    public static final String DIALOGUE_TRAINER_SITUATION_SEPARATOR = ": ";
     public static final String DIALOGUE_TRAINER_STATUS_ENDED = "The talk is over and its lessons are saved";
     public static final String DIALOGUE_TRAINER_STATUS_SAVE_FAILED = "The lessons could not be written";
     public static final String DIALOGUE_TRAINER_STATUS_ASKING = "Keep each word or swap it for a tag, then Send";
@@ -165,5 +166,8 @@ public class DialogueTrainerSetting {
     // Dev Dialogue Trainer System
     public static final String DIALOGUE_TRAINER_STATUS_NO_PLAYER = "The Preview has no player in a world yet";
     public static final String DIALOGUE_TRAINER_STATUS_NO_ONE = "No one at peace is near the Preview's player";
+    public static final String DIALOGUE_TRAINER_STATUS_TRAVELLING =
+            "Nobody is near: going to the nearest town to find somebody";
+    public static final long DIALOGUE_TRAINER_ARRIVAL_NANOS = 120_000_000_000L;
     public static final String DIALOGUE_TRAINER_STATUS_BUSY = "The Preview's player cannot talk right now";
 }

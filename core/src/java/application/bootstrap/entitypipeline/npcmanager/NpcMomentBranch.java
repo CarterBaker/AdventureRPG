@@ -124,14 +124,17 @@ class NpcMomentBranch extends BranchPackage {
 
         dialogueMatterStruct.beginWords(DialogueValue.HOUR).append(resolveHourName(clockManager.computeLocalTimeOfDay(
                 worldHandle, residentEntityInstance.getWorldPositionStruct().getChunkCoordinate())));
-        dialogueMatterStruct.beginWords(DialogueValue.DATE)
-                .append(calendarHandle.getDay(clockHandle.getCurrentDayOfWeek()))
+
+        StringBuilder dateStringBuilder = dialogueMatterStruct.beginWords(DialogueValue.DATE)
+                .append(calendarHandle.getDay(clockHandle.getCurrentDayOfWeek() - 1))
                 .append(EntitySetting.NPC_MOMENT_DATE_DAY)
                 .append(clockHandle.getCurrentDayOfMonth())
                 .append(EntitySetting.NPC_MOMENT_DATE_MONTH)
                 .append(calendarHandle.getMonthName(clockHandle.getCurrentMonth()))
                 .append(EntitySetting.NPC_MOMENT_DATE_YEAR)
                 .append(clockHandle.getCurrentYear());
+
+        calendarHandle.appendAge(clockHandle.getCurrentAge(), dateStringBuilder);
         dialogueMatterStruct.beginWords(DialogueValue.SEASON).append(resolveSeasonName(
                 clockManager.getSeasonOfDay(worldHandle, (long) Math.floor(clockManager.getCalendarDay()))));
         dialogueMatterStruct.beginWords(DialogueValue.LAND).append(resolveLandName(worldHandle));

@@ -1,5 +1,6 @@
 package application.bootstrap.calendarpipeline.calendar;
 
+import application.bootstrap.calendarpipeline.CalendarSetting;
 import engine.root.DataPackage;
 import it.unimi.dsi.fastutil.objects.Object2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -7,11 +8,11 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class CalendarData extends DataPackage {
 
     /*
-     * Immutable calendar definition loaded from ARPG. Holds the day and month
-     * layout for one named calendar, the exact starting point in the
-     * calendar's own units of time, and the shape of its day and year. The
-     * seasons that divide its year are each planet's own. Owned by
-     * CalendarHandle for the engine lifetime.
+     * Immutable calendar definition loaded from ARPG. Holds the day and month layout for one named calendar, the ages
+     * its years fall into, the exact starting point in the calendar's own units of time, and the shape of its day and
+     * year. Years are counted on from the calendar's first, and each age counts its own from the year it began in, so
+     * writing another age renames years and never moves a day. The seasons that divide its year are each planet's own.
+     * Owned by CalendarHandle for the engine lifetime.
      */
 
     // Internal
@@ -22,6 +23,9 @@ public class CalendarData extends DataPackage {
 
     // Calculated
     private final int totalDaysInYear;
+
+    // Ages
+    private final ObjectArrayList<CalendarAgeStruct> calendarAgeStructs;
 
     // Starting Point
     private final CalendarStartStruct calendarStartStruct;
@@ -37,6 +41,7 @@ public class CalendarData extends DataPackage {
             ObjectArrayList<String> monthNames,
             Object2ByteOpenHashMap<String> monthDays,
             int totalDaysInYear,
+            ObjectArrayList<CalendarAgeStruct> calendarAgeStructs,
             CalendarStartStruct calendarStartStruct,
             CalendarTimeStruct calendarTimeStruct) {
 
@@ -48,6 +53,9 @@ public class CalendarData extends DataPackage {
 
         // Calculated
         this.totalDaysInYear = totalDaysInYear;
+
+        // Ages
+        this.calendarAgeStructs = calendarAgeStructs;
 
         // Starting Point
         this.calendarStartStruct = calendarStartStruct;
@@ -70,6 +78,26 @@ public class CalendarData extends DataPackage {
         return dayOfYear;
     }
 
+    // Ages \\
+
+    public int getAgeOfYear(long calendarYear) {
+
+        int age = calendarAgeStructs.size();
+
+        while (age > CalendarSetting.CALENDAR_AGE_NONE && calendarAgeStructs.get(age - 1).getFirstYear() > calendarYear)
+            age--;
+
+        return age;
+    }
+
+    public int getFirstYearOfAge(int age) {
+
+        if (age > calendarAgeStructs.size())
+            return CalendarSetting.CALENDAR_YEAR_NOT_COME;
+
+        return age > CalendarSetting.CALENDAR_AGE_NONE ? calendarAgeStructs.get(age - 1).getFirstYear() : 0;
+    }
+
     // Accessible \\
 
     public String getCalendarName() {
@@ -90,6 +118,10 @@ public class CalendarData extends DataPackage {
 
     public int getTotalDaysInYear() {
         return totalDaysInYear;
+    }
+
+    public ObjectArrayList<CalendarAgeStruct> getAges() {
+        return calendarAgeStructs;
     }
 
     public CalendarStartStruct getStart() {

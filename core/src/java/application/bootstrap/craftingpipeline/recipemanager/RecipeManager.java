@@ -121,6 +121,10 @@ public class RecipeManager extends ManagerPackage {
         return recipeID2RecipeHandle.get(recipeID);
     }
 
+    public int getRecipeIDCount() {
+        return recipeID2RecipeHandle.size();
+    }
+
     public IntArrayList getStationRecipeIDs(String stationName) {
         return stationName2RecipeIDs.getOrDefault(stationName, noRecipes);
     }

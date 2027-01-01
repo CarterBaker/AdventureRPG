@@ -7,6 +7,7 @@ import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.lesson.LessonStruct;
 import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
 import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
+import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
 import application.bootstrap.dialoguepipeline.verdict.VerdictHandle;
 import application.bootstrap.dialoguepipeline.verdictmanager.VerdictManager;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
@@ -28,7 +29,7 @@ public class DialogueTrainerManager extends ManagerPackage {
 
     /*
      * Owns the Dialogue Trainer's shared state: a trained talk held in the Preview, and every talk trained before. Play
-     * asks the Preview worked in last to open a trained talk on the nearest being at peace; its
+     * asks the Preview worked in last to open a trained talk on somebody near at peace, drawn by chance; its
      * DevDialogueTrainerSystem carries out every request made here on that window's talk board and reports back what
      * the board did. A line said there waits: while tags are detected, every word of it the dictionary tags is asked
      * about first, each kept or swapped for one of its tags, and the line is said as composed (Send) or handed back to
@@ -40,7 +41,7 @@ public class DialogueTrainerManager extends ManagerPackage {
      * lists the tags, clicked or carried into the Preview to type them, and every talk under the topic it raised; the
      * Layers tab the talk picked, each turn holding every answer given; the Properties tab the answer picked, and for
      * the one waiting what the line truly meant and the reply that would have been better, which the next verdict
-     * teaches.
+     * teaches. The Language Trainer teaches the talks held here to the language model itself.
      */
 
     // Internal
@@ -88,6 +89,7 @@ public class DialogueTrainerManager extends ManagerPackage {
     private ObjectArrayList<DialogueTrainerConversationStruct> conversations;
     private int gatheredLessonCount;
     private boolean talksDirty;
+    private int talkRevision;
     private String pickedTalkName;
     private String pickedAnswerKey;
     private String draggedTag;
@@ -181,6 +183,7 @@ public class DialogueTrainerManager extends ManagerPackage {
         if (awaiting)
             addAwaitingAnswer();
 
+        talkRevision++;
         revision++;
     }
 
@@ -219,8 +222,7 @@ public class DialogueTrainerManager extends ManagerPackage {
 
     public void requestPlay() {
 
-        if (isPlaying())
-            requestStop();
+        requestStop();
 
         this.playRequested = true;
         setStatus(DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_STARTING);
@@ -253,7 +255,7 @@ public class DialogueTrainerManager extends ManagerPackage {
         setStatus(reason);
     }
 
-    public void beginSession(int windowID, String talkName, String beingName) {
+    public void beginSession(int windowID, String talkName, String beingName, String situation) {
 
         this.sessionWindowID = windowID;
         this.sessionTalkName = talkName;
@@ -263,7 +265,8 @@ public class DialogueTrainerManager extends ManagerPackage {
 
         clearLine();
         clearAnswer();
-        setStatus(DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_TALKING + beingName);
+        setStatus(DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_TALKING + DialogueTextUtility.toName(beingName)
+                + DialogueTrainerSetting.DIALOGUE_TRAINER_SITUATION_SEPARATOR + situation);
     }
 
     public void endSession() {
@@ -860,6 +863,14 @@ public class DialogueTrainerManager extends ManagerPackage {
 
     public ObjectArrayList<DialogueTrainerQuestionStruct> getQuestions() {
         return questions;
+    }
+
+    public ObjectArrayList<DialogueTrainerConversationStruct> getConversations() {
+        return conversations;
+    }
+
+    public int getTalkRevision() {
+        return talkRevision;
     }
 
     public int getRevision() {

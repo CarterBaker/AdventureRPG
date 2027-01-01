@@ -1,6 +1,7 @@
 # Editor: Media Tabs
 
-Recording, the timeline, keys, filters, the note library, animation and blend tree editing, and the dialogue trainer.
+Recording, the timeline, keys, filters, the note library, animation and blend tree editing, and the dialogue
+and language trainers.
 Shared editor rules are in `Editor.md`; animation data in `AnimationPipeline.md` and `CharacterEditorPipeline.md`.
 
 ---
@@ -82,9 +83,34 @@ Shared editor rules are in `Editor.md`; animation data in `AnimationPipeline.md`
 ## Dialogue Trainer
 
 `DialogueTrainerContext` (under Training in the Dialogue menu) trains the dialogue models on talks held in the Preview
-on the game's talk board: Play, Stop and Detect Tags in the header with the status line; below, the words of a line that
-may become tags (a button per tag, then Send and Edit) or, while an answer waits, a button per verdict, accepting ones
-first. The language model words the answers; while one waits, a line typed in the Preview is how it should have been
-said, and is said instead. Palette: tags (clicked or dragged in to type them), then every talk by topic. Layers: the
-talk picked, a group per turn holding every answer. Properties: the answer picked, and for the waiting one `Meant` and
-`Better Reply`. File, Save writes the lessons (`DialogueTrainerManager`, `Dialogue.md` §8).
+on the game's talk board. Play stands you before somebody near, drawn by chance, and opens a talk; with nobody near it
+takes you to the nearest town at midday first, from the main menu too. The situation is drawn by chance: their mood,
+what they think of you, the hour and the weather, whether they are busy, and now and then something that cannot be
+overlooked (they are hurt, or you hold a weapon). The status line says who and what it is. Play, Stop and Detect Tags in
+the header with the status line; below, the words of a line that may become tags (a button per tag, then Send and Edit)
+or, while an answer waits, a button per verdict, accepting ones first. The language model words the answers; while one
+waits, a line typed in the Preview is how it should have been said, and is said instead. Palette: tags (clicked or
+dragged in to type them), then every talk by topic. Layers: the talk picked, a group per turn holding every answer.
+Properties: the answer picked, and for the waiting one `Meant` and `Better Reply`. File, Save writes the lessons
+(`DialogueTrainerManager`, `Dialogue.md` §8).
+
+## Language Trainer
+
+`LanguageTrainerContext` (under Training in the Dialogue menu) trains the language model itself and does nothing else.
+**Train** teaches it every answer that stood in a talk held in the Dialogue Trainer and every training talk marked
+Teach, beside talks it knows, with its progress and the minutes left in the status line and the rest of the editor free
+to use; **Stop** calls it off and changes nothing; **Forget** goes back to the model as it came. Below, the talks from
+the Dialogue Trainer waiting to be taught. The talks the model was made from are the Hierarchy's Talks, read and changed
+in Properties like anything else; new ones go in a file of their own (`LanguagePipeline.md`, Learning in the engine).
+
+## Lore
+
+`LoreEditorContext` (under Writing in the Dialogue menu) is the list of lore written by hand, and its one job is to show
+what is written and who knows it. Two sections fold at their headers: **What happened** (`assets/histories/`, the great
+secret among it) and **How the world works** (`assets/lores/`). The entry picked is changed in Properties, like any
+other content. Each event is an entry of its own. Beside the list, each fact as it is told today, with how many are sure
+of it among most people and among the profession that knows most, and how many have at least heard of it; a change of
+depth or obscurity moves the figures as it is made. For how the world works it names who knows it. New, Duplicate, Save,
+Revert and Delete are the File menu's and have their usual keys (`shortcuts/LoreEditor.arpg`). People in the Preview
+know a change the next time they are asked, saved or not. An event dated later than today says that it has not happened
+yet. Lore a universe's seed makes is not listed.

@@ -113,9 +113,9 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
   asked about and the line composed; `dialoguetrainer/` holds the conversation, turn, answer and question structs),
   `dialoguetrainermanager/` (`DialogueTrainerPanelSystem`, and `DevDialogueTrainerSystem`, the go-between in the
   Preview), the tab's context `editor/runtime/dialoguetrainer/DialogueTrainerContext`,
-  `editormenupipeline/editormenueventsmanager/menus/DialogueTrainerBranch`, `assets/menus/editor/DialogueTrainer.arpg` and the icons under
-  `sprites/menus/dialoguetrainer/`. Its constants, its window's included, are `DialogueTrainerSetting` beside its
-  pipeline (`EditorToolsPipeline.md`).
+  `editormenupipeline/editormenueventsmanager/menus/DialogueTrainerBranch`, `assets/menus/editor/DialogueTrainer.arpg`
+  and the icons under `sprites/menus/dialoguetrainer/`. Its constants, its window's included, are
+  `DialogueTrainerSetting` beside its pipeline (`EditorToolsPipeline.md`).
 
 ---
 
@@ -140,7 +140,7 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | A verdict | `DialogueManager.judge(...)`; undo `forgetLesson()`; persist `saveLessons()`; rebuild `retrain()` |
 | The last turn answered again | `DialogueManager.answerAgain(exchange, listener, speaker)`; bar a reply `exchange.barReply` |
 | A trained talk on the board | `DialogueBranch.beginTrainedTalk`, then `sayPending` / `returnPending`, `acceptAnswer` / `answerAgain`, `typeText` |
-| The being a trained talk opens on | `NpcManager.findNearestResident(entity)` |
+| The being a trained talk opens on, and its situation | `NpcManager.chooseResident(entity)`, then `beginSituation` / `endSituation` from `DialogueBranch` only; `PlayerManager.standPlayerBefore` stands the player there |
 | A being's nature | `drawTraits` (from `NpcLifeBranch`), `disposeBeing` (from `NpcManager.raise`), `nameBeing` (from `SaveManager`), `relateBeings` |
 | Whoever holds a resident's spot now | `NpcLifeBranch.trace` (from `NpcManager.spawnResident` only) |
 | Whoever lives at a place now | `NpcHouseholdBranch.gatherPlace` (from `NpcManager.spawnPlace` and `renewPlace` only) |

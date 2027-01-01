@@ -39,7 +39,7 @@ public class SettlementManager extends ManagerPackage {
      * On a globe the cells are every cube face's own, a chunk asks for what reaches the place it truly stands, and each
      * layout is laid into it through the transform from the chunk's chart into the layout's frame. The game asks which
      * lot a being stands in, so walking into a construct discovers it, and which town each road out of a town leads to,
-     * so people are found on the roads between.
+     * so people are found on the roads between; the editor asks for the nearest town, to go where people are.
      */
 
     // Internal
@@ -270,6 +270,12 @@ public class SettlementManager extends ManagerPackage {
 
     public LayoutPlanStruct getTown(WorldHandle worldHandle, long cell) {
         return settlementTravelBranch.getTown(worldHandle, cell);
+    }
+
+    public LayoutPlanStruct findNearestTown(WorldHandle worldHandle, long worldX, long worldZ) {
+        return settlementTravelBranch.findNearestTown(
+                worldHandle, Coordinate2Long.pack(
+                        settlementSiteBranch.resolveCell(worldX), settlementSiteBranch.resolveCell(worldZ)));
     }
 
     public long findNextTown(WorldHandle worldHandle, long cell, int side) {

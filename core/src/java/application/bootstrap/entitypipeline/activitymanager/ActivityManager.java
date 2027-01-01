@@ -122,6 +122,10 @@ public class ActivityManager extends ManagerPackage {
         return RegistryUtility.getHandle(activityName2ActivityID, activityID2ActivityHandle, activityName) != null;
     }
 
+    public int getActivityIDCount() {
+        return activityID2ActivityHandle.size();
+    }
+
     public ActivityHandle getActivityHandleFromActivityID(short activityID) {
         return activityID2ActivityHandle.get(activityID);
     }

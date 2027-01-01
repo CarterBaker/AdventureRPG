@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+#include "application/bootstrap/languagepipeline/languagemanager/LanguageMatrixUtility.h"
 #include "application/kernel/kernelpipeline/kernelmanager/KernelUtility.h"
 
 /*
@@ -11,48 +12,17 @@
  * and the likelihood of every token that could follow the last is written out.
  * LanguageThinkBranch writes the argument slots in exactly the order
  * LanguageForwardArgumentStruct lists them; every buffer is the caller's and
- * sized on the Java side before the call.
- *
- * A weight matrix is its row scales, one float a row, then panels of
- * LANGUAGE_PANEL_ROWS rows. A panel is one block for every LANGUAGE_GROUP_WIDTH
- * columns: a signed sixteen-bit share of the row scale for each row, then the
- * four-bit weights column pair by column pair, the first half of the group's
- * columns in the low nibbles and the second half in the high.
+ * sized on the Java side before the call. The adapters are a table laid out as
+ * the tensors are, null where the model was taught nothing. Only the first
+ * passedLayerCount layers are passed through; short of all of them, the states
+ * they hand on are the result, one for every token.
  */
-
-// Matrix Layout
-#define LANGUAGE_PANEL_ROWS 16
-#define LANGUAGE_GROUP_WIDTH 32
-#define LANGUAGE_GROUP_PAIRS 16
-#define LANGUAGE_WEIGHT_BIAS 8
-#define LANGUAGE_NIBBLE_BITS 4
-#define LANGUAGE_NIBBLE_MASK 15
-
-// Rotation
-#define LANGUAGE_ROTATION_AXES 2
-
-// Layer Tensors
-#define LANGUAGE_TENSOR_ATTENTION_NORM 0
-#define LANGUAGE_TENSOR_QUERY 1
-#define LANGUAGE_TENSOR_KEY 2
-#define LANGUAGE_TENSOR_VALUE 3
-#define LANGUAGE_TENSOR_ATTENTION_OUTPUT 4
-#define LANGUAGE_TENSOR_HIDDEN_NORM 5
-#define LANGUAGE_TENSOR_GATE 6
-#define LANGUAGE_TENSOR_UP 7
-#define LANGUAGE_TENSOR_DOWN 8
-#define LANGUAGE_LAYER_TENSORS 9
-
-// Panel Block
-typedef struct {
-    int16_t scaleShares[LANGUAGE_PANEL_ROWS];
-    uint8_t weights[LANGUAGE_GROUP_PAIRS][LANGUAGE_PANEL_ROWS];
-} LanguagePanelBlockStruct;
 
 typedef struct {
 
     // Shape
     int64_t layerCount;
+    int64_t passedLayerCount;
     int64_t width;
     int64_t hiddenWidth;
     int64_t headCount;
@@ -64,6 +34,8 @@ typedef struct {
 
     // Weights
     const int64_t *tensors;
+    const int64_t *adapters;
+    int64_t rank;
 
     // Rotation
     const float *cosines;
@@ -91,9 +63,7 @@ typedef struct {
     float *valueScratch;
     float *gates;
     float *ups;
-    int8_t *quantized;
-    float *quantizedScales;
-    int32_t *quantizedSums;
+    LanguageMatrixScratchStruct scratch;
     float *attention;
 } LanguageForwardArgumentStruct;
 

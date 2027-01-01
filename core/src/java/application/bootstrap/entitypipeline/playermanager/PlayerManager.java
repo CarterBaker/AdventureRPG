@@ -66,8 +66,9 @@ public class PlayerManager extends ManagerPackage {
      * while a still player looks around, and CameraShakeBranch shakes the view
      * with the jolts the player takes while it is in play. Only the hovered
      * window's player updates, gated on its menu lock. Also handles
-     * free-camera flight, rerolls, spawn verification, and character-creator
-     * previews, and advances the player's animation after movement each frame.
+     * free-camera flight, rerolls, spawn verification, standing the player
+     * before somebody to talk to through PlayerStandBranch, and
+     * character-creator previews, and advances the player's animation after movement each frame.
      * despawnPlayer() mirrors spawnPlayer(), forgetting every per-window entry
      * and taking the player out of the world when its window closes. After
      * movement the player's input reaches the world through PlacementManager
@@ -108,6 +109,7 @@ public class PlayerManager extends ManagerPackage {
     private PlayerBufferSystem playerBufferSystem;
     private FirstPersonBranch firstPersonBranch;
     private FollowCameraBranch followCameraBranch;
+    private PlayerStandBranch playerStandBranch;
     private CameraShakeBranch cameraShakeBranch;
     private MenuViewBranch menuViewBranch;
     private PhotoCameraBranch photoCameraBranch;
@@ -181,6 +183,7 @@ public class PlayerManager extends ManagerPackage {
         this.playerBufferSystem = create(PlayerBufferSystem.class);
         this.firstPersonBranch = create(FirstPersonBranch.class);
         this.followCameraBranch = create(FollowCameraBranch.class);
+        this.playerStandBranch = create(PlayerStandBranch.class);
         this.cameraShakeBranch = create(CameraShakeBranch.class);
         this.menuViewBranch = create(MenuViewBranch.class);
         this.photoCameraBranch = create(PhotoCameraBranch.class);
@@ -532,7 +535,7 @@ public class PlayerManager extends ManagerPackage {
         playerBufferSystem.updatePlayerPosition(worldPositionStruct);
     }
 
-    private void teleportPlayerToColumn(int windowID, long blockX, long blockZ) {
+    public void teleportPlayerToColumn(int windowID, long blockX, long blockZ) {
         teleportPlayerForWindow(
                 windowID,
                 Coordinate2Long.pack(
@@ -540,6 +543,21 @@ public class PlayerManager extends ManagerPackage {
                         (int) Math.floorDiv(blockZ, EngineSetting.CHUNK_SIZE)),
                 (int) Math.floorMod(blockX, EngineSetting.CHUNK_SIZE),
                 (int) Math.floorMod(blockZ, EngineSetting.CHUNK_SIZE));
+    }
+
+    public void standPlayerBefore(int windowID, EntityInstance entityInstance) {
+
+        EntityInstance playerEntityInstance = windowID2Player.get(windowID);
+        CameraInstance cameraInstance = windowID2Camera.get(windowID);
+
+        vehicleManager.releaseEntity(playerEntityInstance);
+        playerStandBranch.standBefore(playerEntityInstance, entityInstance, cameraInstance);
+        windowID2VerifyPlayerPosition.put(windowID, false);
+        holdFirstPerson(windowID);
+        seatCamera(
+                playerEntityInstance, cameraInstance, windowID2CameraState.get(windowID),
+                EntitySetting.CAMERA_ZOOM_MIN);
+        playerBufferSystem.updatePlayerPosition(playerEntityInstance.getWorldPositionStruct());
     }
 
     // Travel \\
@@ -681,16 +699,8 @@ public class PlayerManager extends ManagerPackage {
         movementManager.move(entityInstance);
 
         float zoomDistance = updateZoom(windowID, rawInputHandle);
-        float eyeBlend = firstPersonBranch.resolveEyeBlend(
-                followCameraBranch.resolveShownDistance(playerCameraInstance, zoomDistance));
 
-        firstPersonBranch.pose(entityInstance, eyeBlend);
-        entityInstance.updateAnimation(internal.getDeltaTime());
-
-        resolveEyePosition(entityInstance);
-
-        firstPersonBranch.resolveCameraOrigin(entityInstance, eyeBlend, eyePosition, cameraPosition);
-        followCameraBranch.trail(entityInstance, cameraInstance, playerCameraInstance, cameraPosition, zoomDistance);
+        seatCamera(entityInstance, cameraInstance, playerCameraInstance, zoomDistance);
         cameraShakeBranch.update(entityInstance, cameraInstance, playerCameraInstance);
 
         boolean activated = entityInputHandle.isActivateAction()
@@ -709,6 +719,24 @@ public class PlayerManager extends ManagerPackage {
             remainsManager.drag(entityInstance, eyePosition, cameraInstance.getDirection());
 
         playerBufferSystem.updatePlayerPosition(worldPositionStruct);
+    }
+
+    private void seatCamera(
+            EntityInstance entityInstance,
+            CameraInstance cameraInstance,
+            PlayerCameraInstance playerCameraInstance,
+            float zoomDistance) {
+
+        float eyeBlend = firstPersonBranch.resolveEyeBlend(
+                followCameraBranch.resolveShownDistance(playerCameraInstance, zoomDistance));
+
+        firstPersonBranch.pose(entityInstance, eyeBlend);
+        entityInstance.updateAnimation(internal.getDeltaTime());
+
+        resolveEyePosition(entityInstance);
+
+        firstPersonBranch.resolveCameraOrigin(entityInstance, eyeBlend, eyePosition, cameraPosition);
+        followCameraBranch.trail(entityInstance, cameraInstance, playerCameraInstance, cameraPosition, zoomDistance);
     }
 
     private void calculateFreeCameraPosition(EntityInstance entityInstance, CameraInstance cameraInstance) {
@@ -1121,6 +1149,15 @@ public class PlayerManager extends ManagerPackage {
         windowID2FirstPersonToggled.put(windowID, false);
 
         return windowID2PreFirstPersonZoomTarget.get(windowID);
+    }
+
+    private void holdFirstPerson(int windowID) {
+
+        if (!windowID2FirstPersonToggled.get(windowID))
+            toggleFirstPerson(windowID, windowID2ZoomTarget.get(windowID));
+
+        windowID2ZoomTarget.put(windowID, EntitySetting.CAMERA_ZOOM_MIN);
+        windowID2ZoomDistance.put(windowID, EntitySetting.CAMERA_ZOOM_MIN);
     }
 
     public boolean isFirstPerson(int windowID) {

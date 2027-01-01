@@ -15,7 +15,8 @@ public enum DialogueValue {
      * whoever rules here and SEAT the way to where they rule from, ASKING what the keeper would sell its shop for and
      * TAKINGS what is waiting for its owner. HUSH is what a witness would take to hold its tongue. HOUR is the part of
      * the day it is, DATE the day itself, SEASON the season and LAND the world they stand on, DOING what the one
-     * replying is busy with, AGE how many years old it is, and SAID what it said last.
+     * replying is busy with, AGE how many years old it is, and SAID what it said last. KNOWN is everything it
+     * knows of the thing it was asked about and LORE the part of it that answers what was asked.
      */
 
     PLAYER,
@@ -48,7 +49,9 @@ public enum DialogueValue {
     LAND,
     DOING,
     AGE,
-    SAID;
+    SAID,
+    KNOWN,
+    LORE;
 
     // Values
     public static final DialogueValue[] VALUES = values();

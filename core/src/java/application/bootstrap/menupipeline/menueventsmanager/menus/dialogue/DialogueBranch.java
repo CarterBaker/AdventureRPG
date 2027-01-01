@@ -55,12 +55,12 @@ public class DialogueBranch extends BranchPackage implements InputListener {
      * bindings — to the quick replies DialogueManager offers for the talk as it stands, two columns of the best lines,
      * move among them with the talk bindings and say one with the say binding or a click: saying a line is typing it,
      * and the paper flips back to show the answer. Typing anything flips it back as well. The editor's Dialogue Trainer
-     * holds a trained talk here (beginTrainedTalk): opened on a resident it names, closed only by the trainer or the
-     * talk's own end, each line said waits until the trainer says it (sayPending) or hands it back for typing
-     * (returnPending), and each answer waits for its verdict — accepted, it is acted on and heard by those in earshot
-     * as any answer is (acceptAnswer); turned down, the resident answers the same line again (answerAgain). While an
-     * answer the model worded waits, what the trainer types is how the resident should have said it, and it says that
-     * instead (rewordAnswer).
+     * holds a trained talk here (beginTrainedTalk): opened on a resident it names, put in a situation drawn by chance,
+     * closed only by the trainer or the talk's own end, each line said waits until the trainer says it (sayPending) or
+     * hands it back for typing (returnPending), and each answer waits for its verdict — accepted, it is acted on and
+     * heard by those in earshot as any answer is (acceptAnswer); turned down, the resident answers the same line again
+     * (answerAgain). While an answer the model worded waits, what the trainer types is how the resident should have
+     * said it, and it says that instead (rewordAnswer).
      */
 
     // Internal
@@ -281,6 +281,10 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         this.thinking = false;
         this.speaking = false;
         this.partner = EntitySetting.NPC_TABLE_SLOT_NONE;
+
+        if (trained)
+            npcManager.endSituation();
+
         this.partnerEntityInstance = null;
         this.listenedNpcChatStruct = null;
         this.trained = false;
@@ -305,6 +309,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
             npcManager.endChat(residentsNpcTableStruct.getChat(resident));
 
         this.trained = true;
+        npcManager.beginSituation(resident, playerManager.getPlayerForWindow(windowInstance.getWindowID()));
         openMenu(windowInstance, resident);
 
         return true;

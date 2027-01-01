@@ -1654,6 +1654,11 @@ public class WorldSetting {
     public static final int SETTLEMENT_LINK_WINDOW_CELLS = 2;
     public static final double SETTLEMENT_LINK_REACH_BLOCKS = 768.0;
 
+    // Settlement Travel
+    public static final int SETTLEMENT_NEAREST_REACH_CELLS = 4096;
+    public static final int SETTLEMENT_NEAREST_RINGS = 16;
+    public static final int SETTLEMENT_NEAREST_OUTER_RING = SETTLEMENT_NEAREST_RINGS / 2 + 1;
+
     // Settlement Dungeon
     public static final int DUNGEON_PIECE_ATTEMPTS = 8;
     public static final int DUNGEON_PASSAGE_ATTEMPTS = 10;

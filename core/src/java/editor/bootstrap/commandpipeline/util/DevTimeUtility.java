@@ -23,9 +23,10 @@ public class DevTimeUtility extends EngineUtility {
      * so sixty minutes past the hour is the next hour and a month past the
      * last is the next year. A month keeps the day of the month, held to the
      * new month's length; a season lands on the first day of the season it
-     * reaches; the weekday and the moon move the date a day at a time. The
-     * clock reaches from the first day of the calendar's starting age to the
-     * last day of the final age the editor allows.
+     * reaches; the weekday and the moon move the date a day at a time. An age
+     * keeps the year counted in it, held to how long the age lasted. The clock
+     * reaches from the calendar's first day to the last year the editor allows
+     * the age that has no end.
      */
 
     // Availability \\
@@ -40,7 +41,7 @@ public class DevTimeUtility extends EngineUtility {
         return switch (unit) {
             case HOUR, MINUTE, YEAR -> 0;
             case WEEKDAY, DAY, MONTH, SEASON, MOON -> 1;
-            case AGE -> calendarHandle.getStartAge();
+            case AGE -> calendarHandle.getAgeOfYear(0);
         };
     }
 
@@ -52,8 +53,8 @@ public class DevTimeUtility extends EngineUtility {
             case DAY -> calendarHandle.getMonthDays(clockHandle.getCurrentMonth());
             case MONTH -> calendarHandle.getMonthCount();
             case SEASON -> clockHandle.getSeasonCycle().getSeasons().size();
-            case YEAR -> calendarHandle.getYearsPerAge() - 1;
-            case AGE -> calendarHandle.getStartAge() + CommandSetting.DEV_TIME_AGE_SPAN;
+            case YEAR -> resolveYearsOfAge(clockHandle.getCurrentAge(), calendarHandle) - 1;
+            case AGE -> calendarHandle.getAgeCount();
             case MOON -> resolveMoonCycleDays(clockHandle);
         };
     }
@@ -130,16 +131,18 @@ public class DevTimeUtility extends EngineUtility {
     }
 
     public static String describeDate(int dayOfMonth, int month, int year, int age, CalendarHandle calendarHandle) {
-        return new StringBuilder()
+
+        StringBuilder stringBuilder = new StringBuilder()
                 .append(dayOfMonth)
                 .append(CommandSetting.DEV_TIME_WORD_SEPARATOR)
                 .append(calendarHandle.getMonthName(month))
                 .append(CommandSetting.DEV_TIME_DATE_SEPARATOR)
                 .append(CommandSetting.DEV_TIME_YEAR_PREFIX)
-                .append(year)
-                .append(CommandSetting.DEV_TIME_AGE_PREFIX)
-                .append(age)
-                .toString();
+                .append(year);
+
+        calendarHandle.appendAge(age, stringBuilder);
+
+        return stringBuilder.toString();
     }
 
     public static String describeClock(ClockHandle clockHandle, CalendarHandle calendarHandle) {
@@ -160,15 +163,25 @@ public class DevTimeUtility extends EngineUtility {
 
         stringBuilder.append(CommandSetting.DEV_TIME_DATE_SEPARATOR)
                 .append(CommandSetting.DEV_TIME_YEAR_PREFIX)
-                .append(clockHandle.getCurrentYear())
-                .append(CommandSetting.DEV_TIME_AGE_PREFIX)
-                .append(clockHandle.getCurrentAge());
+                .append(clockHandle.getCurrentYear());
+
+        calendarHandle.appendAge(clockHandle.getCurrentAge(), stringBuilder);
 
         if (isAvailable(DevTimeUnit.MOON, clockHandle))
             stringBuilder.append(CommandSetting.DEV_TIME_DATE_SEPARATOR)
                     .append(
                     formatValue(DevTimeUnit.MOON, resolveMoonValue(clockHandle), clockHandle, calendarHandle))
                     .append(CommandSetting.DEV_TIME_MOON_SUFFIX);
+
+        return stringBuilder.toString();
+    }
+
+    public static String describeLastYear(CalendarHandle calendarHandle) {
+
+        int age = calendarHandle.getAgeCount();
+        StringBuilder stringBuilder = new StringBuilder().append(resolveYearsOfAge(age, calendarHandle) - 1);
+
+        calendarHandle.appendAge(age, stringBuilder);
 
         return stringBuilder.toString();
     }
@@ -190,7 +203,7 @@ public class DevTimeUtility extends EngineUtility {
             case MONTH -> resolveMonthTarget(amount, clockHandle, calendarHandle);
             case SEASON -> resolveSeasonTarget(amount, clockHandle, calendarHandle);
             case YEAR -> day + amount * calendarHandle.getTotalDaysInYear();
-            case AGE -> day + amount * resolveDaysPerAge(calendarHandle);
+            case AGE -> resolveAgeTarget(amount, clockHandle, calendarHandle);
         };
     }
 
@@ -207,7 +220,11 @@ public class DevTimeUtility extends EngineUtility {
     }
 
     public static long getLastDay(CalendarHandle calendarHandle) {
-        return (CommandSetting.DEV_TIME_AGE_SPAN + 1L) * resolveDaysPerAge(calendarHandle) - 1;
+
+        int age = calendarHandle.getAgeCount();
+
+        return ((long) calendarHandle.getFirstYearOfAge(age) + resolveYearsOfAge(age, calendarHandle))
+                * calendarHandle.getTotalDaysInYear() - 1;
     }
 
     public static int resolveMinuteOfDayAtRawTime(double rawTimeOfDay, CalendarHandle calendarHandle) {
@@ -263,12 +280,30 @@ public class DevTimeUtility extends EngineUtility {
                 + seasonCycleStruct.getStartDayOfYear(seasonRangeStruct);
     }
 
-    private static long resolveYearCount(ClockHandle clockHandle, CalendarHandle calendarHandle) {
-        return Math.floorDiv(clockHandle.getTotalDaysWithOffset(), calendarHandle.getTotalDaysInYear());
+    private static long resolveAgeTarget(long amount, ClockHandle clockHandle, CalendarHandle calendarHandle) {
+
+        long age = clockHandle.getCurrentAge() + amount;
+
+        if (age < calendarHandle.getAgeOfYear(0))
+            return -1;
+
+        if (age > calendarHandle.getAgeCount())
+            return getLastDay(calendarHandle) + 1;
+
+        int year = Math.min(clockHandle.getCurrentYear(), resolveYearsOfAge((int) age, calendarHandle) - 1);
+
+        return ((long) calendarHandle.getFirstYearOfAge((int) age) + year) * calendarHandle.getTotalDaysInYear()
+                + Math.floorMod(clockHandle.getTotalDaysWithOffset(), (long) calendarHandle.getTotalDaysInYear());
     }
 
-    private static long resolveDaysPerAge(CalendarHandle calendarHandle) {
-        return (long) calendarHandle.getYearsPerAge() * calendarHandle.getTotalDaysInYear();
+    private static int resolveYearsOfAge(int age, CalendarHandle calendarHandle) {
+        return age < calendarHandle.getAgeCount()
+                ? calendarHandle.getFirstYearOfAge(age + 1) - calendarHandle.getFirstYearOfAge(age)
+                : CommandSetting.DEV_TIME_LAST_AGE_YEARS;
+    }
+
+    private static long resolveYearCount(ClockHandle clockHandle, CalendarHandle calendarHandle) {
+        return Math.floorDiv(clockHandle.getTotalDaysWithOffset(), calendarHandle.getTotalDaysInYear());
     }
 
     private static int resolveMinutesPerDay(CalendarHandle calendarHandle) {

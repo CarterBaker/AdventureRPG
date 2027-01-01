@@ -3,6 +3,7 @@ package application.bootstrap.calendarpipeline.calendarmanager;
 import java.io.File;
 
 import application.bootstrap.calendarpipeline.CalendarSetting;
+import application.bootstrap.calendarpipeline.calendar.CalendarAgeStruct;
 import application.bootstrap.calendarpipeline.calendar.CalendarData;
 import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
 import application.bootstrap.calendarpipeline.calendar.CalendarStartStruct;
@@ -18,11 +19,10 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class CalendarBuilder extends BuilderPackage {
 
     /*
-     * Parses calendar ARPG into a CalendarData/CalendarHandle: the day-of-
-     * week and month layout, this calendar's own day/year shape, its starting
-     * point, and its named seasons — each anchoring a name to a start date and
-     * a day length. A season's climate and sky-color values are resolved
-     * separately, by name, through SeasonManager. Bootstrap-only.
+     * Parses calendar ARPG into a CalendarData/CalendarHandle: the day-of-week and month layout, this calendar's own
+     * day/year shape, its ages in the order they began, its starting point, and its named seasons — each anchoring a
+     * name to a start date and a day length. A season's climate and sky-color values are resolved separately, by name,
+     * through SeasonManager. Bootstrap-only.
      */
 
     // Build \\
@@ -36,12 +36,13 @@ class CalendarBuilder extends BuilderPackage {
         int totalDaysInYear = calculateTotalDaysInYear(monthDays);
 
         CalendarTimeStruct calendarTimeStruct = parseTime(arpg, calendarName);
+        ObjectArrayList<CalendarAgeStruct> calendarAgeStructs = parseAges(arpg, calendarName);
         CalendarStartStruct calendarStartStruct = parseStart(arpg, calendarName, monthNames, monthDays,
-                calendarTimeStruct);
+                calendarAgeStructs, calendarTimeStruct);
 
         CalendarData calendarData = new CalendarData(
                 calendarName, daysOfWeek, monthNames, monthDays, totalDaysInYear,
-                calendarStartStruct, calendarTimeStruct);
+                calendarAgeStructs, calendarStartStruct, calendarTimeStruct);
 
         CalendarHandle calendarHandle = create(CalendarHandle.class);
 
@@ -95,13 +96,33 @@ class CalendarBuilder extends BuilderPackage {
         int hoursPerDay = ArpgUtility.validateInt(arpg, CalendarSetting.CALENDAR_KEY_HOURS_PER_DAY);
         int minutesPerHour = ArpgUtility.validateInt(arpg, CalendarSetting.CALENDAR_KEY_MINUTES_PER_HOUR);
         float middayOffset = ArpgUtility.validateFloat(arpg, CalendarSetting.CALENDAR_KEY_MIDDAY_OFFSET);
-        int yearsPerAge = ArpgUtility.validateInt(arpg, CalendarSetting.CALENDAR_KEY_YEARS_PER_AGE);
 
-        validateTime(calendarName, daysPerDay, hoursPerDay, minutesPerHour, middayOffset,
-                yearsPerAge);
+        validateTime(calendarName, daysPerDay, hoursPerDay, minutesPerHour, middayOffset);
 
-        return new CalendarTimeStruct(daysPerDay, hoursPerDay, minutesPerHour, middayOffset,
-                yearsPerAge);
+        return new CalendarTimeStruct(daysPerDay, hoursPerDay, minutesPerHour, middayOffset);
+    }
+
+    private ObjectArrayList<CalendarAgeStruct> parseAges(ArpgObjectStruct arpg, String calendarName) {
+
+        ArpgArrayStruct ageArray = ArpgUtility.validateArray(arpg, CalendarSetting.CALENDAR_KEY_AGES);
+        ObjectArrayList<CalendarAgeStruct> calendarAgeStructs = new ObjectArrayList<>(ageArray.size());
+        int lastYear = -1;
+
+        for (int i = 0; i < ageArray.size(); i++) {
+
+            ArpgObjectStruct ageArpg = ageArray.get(i).getAsObject();
+            int firstYear = ArpgUtility.validateInt(ageArpg, CalendarSetting.CALENDAR_KEY_BEGINS);
+
+            if (firstYear <= lastYear)
+                throwException("Calendar \"" + calendarName + "\" age " + (i + 1) + " begins in the year " + firstYear
+                        + " — must be 0 or later, and after the age before it");
+
+            lastYear = firstYear;
+            calendarAgeStructs.add(new CalendarAgeStruct(
+                    ArpgUtility.validateString(ageArpg, CalendarSetting.CALENDAR_KEY_NAME), firstYear));
+        }
+
+        return calendarAgeStructs;
     }
 
     private CalendarStartStruct parseStart(
@@ -109,6 +130,7 @@ class CalendarBuilder extends BuilderPackage {
             String calendarName,
             ObjectArrayList<String> monthNames,
             Object2ByteOpenHashMap<String> monthDays,
+            ObjectArrayList<CalendarAgeStruct> calendarAgeStructs,
             CalendarTimeStruct calendarTimeStruct) {
 
         if (!arpg.has(CalendarSetting.CALENDAR_KEY_START))
@@ -123,6 +145,7 @@ class CalendarBuilder extends BuilderPackage {
         int hour = ArpgUtility.validateInt(startObject, CalendarSetting.CALENDAR_KEY_HOUR);
         int minute = ArpgUtility.validateInt(startObject, CalendarSetting.CALENDAR_KEY_MINUTE);
 
+        validateStartAge(calendarName, year, age, calendarAgeStructs.size());
         validateStartDate(calendarName, month, dayOfMonth, monthNames, monthDays);
         validateStartTime(calendarName, hour, minute, calendarTimeStruct);
 
@@ -136,13 +159,11 @@ class CalendarBuilder extends BuilderPackage {
             int daysPerDay,
             int hoursPerDay,
             int minutesPerHour,
-            float middayOffset,
-            int yearsPerAge) {
+            float middayOffset) {
 
         validatePositive(calendarName, CalendarSetting.CALENDAR_KEY_DAYS_PER_DAY, daysPerDay);
         validatePositive(calendarName, CalendarSetting.CALENDAR_KEY_HOURS_PER_DAY, hoursPerDay);
         validatePositive(calendarName, CalendarSetting.CALENDAR_KEY_MINUTES_PER_HOUR, minutesPerHour);
-        validatePositive(calendarName, CalendarSetting.CALENDAR_KEY_YEARS_PER_AGE, yearsPerAge);
 
         if (middayOffset < 0f || middayOffset >= 1f)
             throwException("Calendar \"" + calendarName + "\" middayOffset " + middayOffset +
@@ -153,6 +174,17 @@ class CalendarBuilder extends BuilderPackage {
         if (value < 1)
             throwException("Calendar \"" + calendarName + "\" " + field + " " + value +
                     " is out of range — must be 1 or greater");
+    }
+
+    private void validateStartAge(String calendarName, int year, int age, int ageCount) {
+
+        if (age < CalendarSetting.CALENDAR_AGE_NONE || age > ageCount)
+            throwException("Calendar \"" + calendarName + "\" start.age " + age +
+                    " is out of range — must be between 0 and " + ageCount);
+
+        if (year < 0)
+            throwException("Calendar \"" + calendarName + "\" start.year " + year +
+                    " is out of range — must be 0 or greater");
     }
 
     private void validateStartDate(

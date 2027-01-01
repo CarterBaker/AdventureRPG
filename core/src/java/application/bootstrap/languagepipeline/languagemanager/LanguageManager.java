@@ -3,6 +3,8 @@ package application.bootstrap.languagepipeline.languagemanager;
 import application.bootstrap.languagepipeline.LanguageSetting;
 import application.bootstrap.languagepipeline.language.LanguageChoiceStruct;
 import application.bootstrap.languagepipeline.language.LanguageHandle;
+import application.bootstrap.languagepipeline.language.LanguageLearningInstance;
+import application.bootstrap.languagepipeline.language.LanguageLessonStruct;
 import application.bootstrap.languagepipeline.language.LanguageTalkInstance;
 import application.bootstrap.languagepipeline.language.LanguageTalkState;
 import application.kernel.threadpipeline.thread.ThreadHandle;
@@ -10,6 +12,7 @@ import application.kernel.threadpipeline.threadmanager.ThreadManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.registry.RegistryUtility;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -23,9 +26,11 @@ public class LanguageManager extends ManagerPackage {
      * word, amend() one said in place of what it wrote, and reconsider() forget its last answer and take the line it
      * answered as meaning what it is told. Each returns at once: LanguageThinkBranch does the work on the one language
      * thread, in the order asked, and the conversation's state tells when it is done and how sure of its speech the
-     * model was. close() drops whatever is still being worked on. A model asked for by name before the bootstrap batch
-     * has reached it is loaded there and then, and the language thread reads the weights of every model in as soon as
-     * it is loaded, so the first conversation never waits on the disk.
+     * model was. close() drops whatever is still being worked on. learn() teaches a model, from lessons beside talks it
+     * knows, on threads of its own while conversations go on, and forget() has it lose all it was taught; what it
+     * learned is kept in a file of its own and put back whenever the model is loaded. A model asked for by name before
+     * the bootstrap batch has reached it is loaded there and then, and the language thread reads the weights of every
+     * model in as soon as it is loaded, so the first conversation never waits on the disk.
      */
 
     // Internal
@@ -39,6 +44,8 @@ public class LanguageManager extends ManagerPackage {
     // Branches
     private LanguageTokenBranch languageTokenBranch;
     private LanguageThinkBranch languageThinkBranch;
+    private LanguageTaughtBranch languageTaughtBranch;
+    private LanguageLearnBranch languageLearnBranch;
 
     // Internal \\
 
@@ -52,7 +59,10 @@ public class LanguageManager extends ManagerPackage {
 
         // Branches
         this.languageTokenBranch = create(LanguageTokenBranch.class);
+        create(LanguagePassBranch.class);
         this.languageThinkBranch = create(LanguageThinkBranch.class);
+        this.languageTaughtBranch = create(LanguageTaughtBranch.class);
+        this.languageLearnBranch = create(LanguageLearnBranch.class);
     }
 
     @Override
@@ -81,6 +91,7 @@ public class LanguageManager extends ManagerPackage {
 
         languageID2LanguageHandle.set(languageID, languageHandle);
         threadManager.executeAsync(threadHandle, languageHandle::readWeights);
+        threadManager.executeAsync(threadHandle, () -> languageTaughtBranch.recall(languageHandle));
     }
 
     // Talk \\
@@ -98,9 +109,13 @@ public class LanguageManager extends ManagerPackage {
 
         LanguageHandle languageHandle = getLanguageHandleFromLanguageID(languageID);
         int[][] nameTokenIDs = new int[names.length][];
+        IntArrayList tokenIDs = new IntArrayList();
 
-        for (int i = 0; i < names.length; i++)
-            nameTokenIDs[i] = languageTokenBranch.encodeName(languageHandle, names[i]);
+        for (int i = 0; i < names.length; i++) {
+            languageTokenBranch.appendName(languageHandle, names[i], tokenIDs);
+            nameTokenIDs[i] = tokenIDs.toIntArray();
+            tokenIDs.clear();
+        }
 
         return new LanguageChoiceStruct(nameTokenIDs);
     }
@@ -168,6 +183,25 @@ public class LanguageManager extends ManagerPackage {
 
     public void close(LanguageTalkInstance languageTalkInstance) {
         languageTalkInstance.begin();
+    }
+
+    // Learn \\
+
+    public LanguageLearningInstance learn(
+            int languageID,
+            ObjectArrayList<LanguageLessonStruct> lessons,
+            ObjectArrayList<LanguageLessonStruct> knownTalks) {
+
+        LanguageLearningInstance languageLearningInstance =
+                languageLearnBranch.plan(getLanguageHandleFromLanguageID(languageID), lessons, knownTalks);
+
+        languageLearnBranch.openStep(languageLearningInstance);
+
+        return languageLearningInstance;
+    }
+
+    public void forget(int languageID) {
+        languageTaughtBranch.forget(getLanguageHandleFromLanguageID(languageID));
     }
 
     // Accessible \\

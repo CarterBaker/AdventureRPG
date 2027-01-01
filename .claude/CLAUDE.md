@@ -92,7 +92,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Compiling without Gradle, kernels, the editor smoke test, trainer, benchmark | `docs/Build.md` |
 | Any editor window, tab, tool, brush, value row, file action or viewport | `docs/Editor.md` |
 | World editor tabs, planners, construct and tree tools | `docs/EditorWorld.md` |
-| Recorder, timeline, keys, filters, note library, animation and blend tree editing, dialogue trainer | `docs/EditorMedia.md` |
+| Recorder, timeline, keys, filters, note library, animation and blend tree editing, dialogue and language trainers, the Lore tab | `docs/EditorMedia.md` |
 | Recorder code: media files, takes, tracks, clips, curves, history, music and video export | `docs/RecorderPipeline.md` |
 | Item Editor, materials painting into items, character tool tabs overview | `docs/EditorAssets.md` |
 | Editor keyboard shortcuts (any key or modifier) | `docs/Shortcut.md` |
@@ -115,7 +115,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Image editing framework (strokes, layers, history, map generation) | `docs/ImagePipeline.md` |
 | Image Editor, Palette maps, layered images | `docs/ImageEditorPipeline.md` |
 | Editor tabs, docking, layouts, tools, shortcut dispatch, File menu, Layers and Properties targets, info content, commands, stamps, transitions, libraries, materials, tree viewer and impostors, editor menu callbacks, the editor's runtime contexts (code) | `docs/EditorCorePipeline.md` |
-| World Editor, planners, construct tools, Item Editor, Dialogue Trainer, Animation and Animation Tree Editors (code) | `docs/EditorToolsPipeline.md` |
+| World Editor, planners, construct tools, Item Editor, Dialogue Trainer, Language Trainer, Lore tab, Animation and Animation Tree Editors (code) | `docs/EditorToolsPipeline.md` |
 | Character tool tabs, UV and Animation Editors, races, appearance | `docs/CharacterEditorPipeline.md` |
 | Levels, stats, gear, skills, professions, morality, health | `docs/ProgressionPipeline.md`, `docs/Progression.md` |
 | Movement, collision, swimming, ledges, hazards, raycasts | `docs/PhysicsPipeline.md` |
@@ -139,6 +139,8 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Menus, fonts, elements, hit testing, hierarchy panels | `docs/MenuPipeline.md` |
 | Instruments, songs, MIDI, the sampler | `docs/MusicPipeline.md`, `docs/Music.md` |
 | Talk with NPCs, dialogue models, NPC lives and households | `docs/DialoguePipeline.md`, `docs/Dialogue.md` |
+| What people know of the world when asked: items, recipes, laws, planets, written lore | `docs/LorePipeline.md` |
+| The past, who still knows of it and how surely, secrets | `docs/History.md` (design), `docs/HistoryPipeline.md` (code) |
 | The language model people talk with: its files, running it, training it | `docs/LanguagePipeline.md` |
 | Starting a conversation: status, next work, open findings | `Handoff.md` (first) |
 

@@ -65,18 +65,19 @@ shown as ignored.
   "stem"|"file"|"tile"}`), `local` (`a[]`, `a[.]`, `m{.}`, `m{}`), `key_reference` on maps, `allow` (e.g. `""`),
   `acyclic`.
 - Numbers: `min`/`max`, `above`/`below`, `multiple_of`, `at_least_field`, `one_of`, `index_into`, `ascending_from`.
-  Lists: `min_count`/`max_count`, `record`s for packed int arrays. Maps: those counts, and the `total` their numbers add
-  up to. Fields: `required_unless`, `required_when`, `conflicts_with`, `distinct`, `unique`. Schema-wide:
+  Lists: `min_count`/`max_count`, `record`s for packed int arrays; a new list is filled to its `length` or `min_count`
+  with defaults, so a default that names something must name something real. Maps: those counts, and the `total` their
+  numbers add up to. Fields: `required_unless`, `required_when`, `conflicts_with`, `distinct`, `unique`. Schema-wide:
   `reference_form: "name"`, `required_names`, `fixed_entries: true`, `pairs` (`{"first", "second", "name_join",
-  "second_join"}`: an entry holding both lists stands for every pairing the game makes of it, as a two-sided block kind
-  does).
+  "second_join"}`: an entry holding both lists stands for every pairing the game makes of it, as a two-sided block
+  kind does).
 
 | Layout | Schemas |
 |---|---|
 | One entry per file; the path under the directory, without extension, is the name | Activities, AnimationTrees, Animations, Architectures, AwayLives, Behaviors, Biomes, BoneControls, Brushes, BuildMaterials, Calendars, Clouds, Constructs, Entities, Features, Furnishings, Instruments, ItemPatterns, Layouts, Livings, Materials, NoteSets, Passes, Planets, Possessions, Races, Recipes, Rigs, Schedules, Seasons, Shaders, ShipStyles, Shipyards, Shortcuts, Songs, SoundCues, Sounds, Sprites, Stamps, TextureAliases, Trips, UBOs, Universes, Vehicles, Weathers |
-| An array of entries named by `name` | Atoms, Particles, Substances, Species (lower-case directory and key); Blocks (`blocks`), FBOs (`application/fbos`, `fbos`), Items (`items`), PhotoFilters (`photo_filters`), Threads (`application/threads`), Tools (`tools`), Works (`works`); Words, Intents, Replies, Phrases, Topics, Traits, Moods, Relations, Verdicts, Scenarios (lower-case directory and key); QuickReplies (`quick_replies`) |
+| An array of entries named by `name` | Atoms, Particles, Substances, Species (lower-case directory and key); Blocks (`blocks`), FBOs (`application/fbos`, `fbos`), Items (`items`), PhotoFilters (`photo_filters`), Threads (`application/threads`), Tools (`tools`), Works (`works`); Words, Intents, Replies, Phrases, Topics, Traits, Moods, Relations, Verdicts, Scenarios, Aspects, Lores, Histories, Talks (lower-case directory and key); QuickReplies (`quick_replies`) |
 | No schema: read the code | Menus (`MenuBuilder`), Meshes (`MeshBuilder`, `RiggedMeshArpgUtility`, `SubVoxelArpgUtility`), Commands (`CommandBuilder`) |
-| Written only by a tool | `bakedtextures` (bake tool), `lessons` (dialogue trainer), `bakedimpostors` (editor impostor bake), `languages` (the packing script of the training kit, `LanguagePipeline.md`) |
+| Written only by a tool | `bakedtextures` (bake tool), `lessons` and `taught` (dialogue trainer), `bakedimpostors` (editor impostor bake), `languages` (the packing script of the training kit, `LanguagePipeline.md`) |
 
 ## Baked textures
 

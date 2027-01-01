@@ -1,12 +1,8 @@
 package application.bootstrap.languagepipeline.language;
 
-import java.nio.ByteBuffer;
-import java.nio.FloatBuffer;
-
 import application.bootstrap.languagepipeline.LanguageSetting;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
-import engine.util.memory.BufferUtility;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
 public class LanguageTalkInstance extends InstancePackage {
@@ -40,10 +36,7 @@ public class LanguageTalkInstance extends InstancePackage {
     private IntArrayList saidTokenIDs;
 
     // Memory
-    private ByteBuffer keys;
-    private FloatBuffer keyScales;
-    private ByteBuffer values;
-    private FloatBuffer valueScales;
+    private LanguageMemoryStruct languageMemoryStruct;
     private int position;
     private int openingEnd;
     private int choiceStart;
@@ -56,9 +49,6 @@ public class LanguageTalkInstance extends InstancePackage {
     // Constructor \\
 
     public void constructor(LanguageHandle languageHandle) {
-
-        int memoryHeads = languageHandle.getLayerCount() * languageHandle.getKeyHeadCount()
-                * LanguageSetting.LANGUAGE_CONTEXT_TOKENS;
 
         // Internal
         this.languageHandle = languageHandle;
@@ -74,10 +64,7 @@ public class LanguageTalkInstance extends InstancePackage {
         this.saidTokenIDs = new IntArrayList(LanguageSetting.LANGUAGE_CONTEXT_TOKENS);
 
         // Memory
-        this.keys = BufferUtility.newByteBuffer(memoryHeads * languageHandle.getHeadWidth());
-        this.keyScales = BufferUtility.newFloatBuffer(memoryHeads);
-        this.values = BufferUtility.newByteBuffer(memoryHeads * languageHandle.getHeadWidth());
-        this.valueScales = BufferUtility.newFloatBuffer(memoryHeads);
+        this.languageMemoryStruct = new LanguageMemoryStruct(languageHandle, languageHandle.getLayerCount());
 
         // Tokens
         this.unreadTokenIDs = new IntArrayList(LanguageSetting.LANGUAGE_CONTEXT_TOKENS);
@@ -235,20 +222,8 @@ public class LanguageTalkInstance extends InstancePackage {
         return speech[place];
     }
 
-    public ByteBuffer getKeys() {
-        return keys;
-    }
-
-    public FloatBuffer getKeyScales() {
-        return keyScales;
-    }
-
-    public ByteBuffer getValues() {
-        return values;
-    }
-
-    public FloatBuffer getValueScales() {
-        return valueScales;
+    public LanguageMemoryStruct getMemory() {
+        return languageMemoryStruct;
     }
 
     public int getPosition() {

@@ -319,6 +319,14 @@ public class EditorBranch extends BranchPackage {
         tabManager.openDialogueTrainer(windowInstance.getGLWindow());
     }
 
+    public void openLanguageTrainer(WindowInstance windowInstance) {
+        tabManager.openLanguageTrainer(windowInstance.getGLWindow());
+    }
+
+    public void openLoreEditor(WindowInstance windowInstance) {
+        tabManager.openLoreEditor(windowInstance.getGLWindow());
+    }
+
     // Debug Dropdown \\
 
     public void openPreview(WindowInstance windowInstance) {

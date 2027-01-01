@@ -25,19 +25,15 @@ public class DialogueTrainerContext extends ContextPackage
         implements LayersProvider, PaletteRowSource, PropertiesProvider, CharacterViewRowSource, FileMenuProvider {
 
     /*
-     * Editor tab, the Dialogue menu's, that trains the dialogue models on
-     * talks held in the Preview as the game holds them. Its header holds Play,
-     * which opens a talk with the nearest being at peace in the Preview worked
-     * in last, Stop, which ends it as leaving the talk would, and the Detect
-     * Tags switch; below them the words of a line said that may be swapped
-     * for tags, or, while an answer waits, a button for every verdict, those
-     * that turn it down having the being answer again. The Palette tab lists
-     * the tags, clicked or carried into the Preview to type them, and every
-     * talk trained under its topic; the Layers tab the talk picked, each turn
-     * holding every answer given; the Properties tab the answer picked, and
-     * for the one waiting what the line meant and the better reply. File,
-     * Save writes the lessons. All state lives in DialogueTrainerManager; this
-     * tab only shows it.
+     * Editor tab, the Dialogue menu's, that trains the dialogue models on talks held in the Preview as the game holds
+     * them. Its header holds Play, which opens a talk with anybody near in the Preview worked in last, drawn by chance
+     * and put in a situation drawn by chance, Stop, which ends it as leaving the talk would, and the Detect Tags
+     * switch; below them the words of a line said that may be swapped for tags, or, while an answer waits, a button for
+     * every verdict, those that turn it down having the being answer again. The Palette tab lists the tags, clicked or
+     * carried into the Preview to type them, and every talk trained under its topic; the Layers tab the talk picked,
+     * each turn holding every answer given; the Properties tab the answer picked, and for the one waiting what the line
+     * meant and the better reply. File, Save writes the lessons. All state lives in DialogueTrainerManager; this tab
+     * only shows it.
      */
 
     // Internal

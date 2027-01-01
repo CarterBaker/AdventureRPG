@@ -7,20 +7,27 @@ class NamedThreadFactory implements ThreadFactory {
 
     /*
      * Thread factory naming each pool thread after its pool with a running
-     * index, so thread dumps and logs show which pool a thread serves.
+     * index, so thread dumps and logs show which pool a thread serves, and
+     * giving it the priority of its pool.
      */
 
     // Naming
     private final String baseName;
     private final AtomicInteger count;
 
+    // Priority
+    private final int priority;
+
     // Constructor \\
 
-    NamedThreadFactory(String baseName) {
+    NamedThreadFactory(String baseName, int priority) {
 
-        // Values
-        this.count = new AtomicInteger(1);
+        // Naming
         this.baseName = baseName;
+        this.count = new AtomicInteger(1);
+
+        // Priority
+        this.priority = priority;
     }
 
     // Accessible \\
@@ -30,7 +37,7 @@ class NamedThreadFactory implements ThreadFactory {
 
         Thread thread = new Thread(r, baseName + count.getAndIncrement());
 
-        thread.setPriority(Thread.NORM_PRIORITY);
+        thread.setPriority(priority);
 
         return thread;
     }

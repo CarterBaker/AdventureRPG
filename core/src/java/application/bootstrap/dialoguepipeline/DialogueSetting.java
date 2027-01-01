@@ -237,6 +237,7 @@ public class DialogueSetting {
     public static final String DIALOGUE_CARD_TRADELESS = "villager";
     public static final String DIALOGUE_BRIEF_OPENING = "[";
     public static final String DIALOGUE_BRIEF_CLOSING = "]";
+    public static final String DIALOGUE_BRIEF_KNOWN = "\nKnown: ";
     public static final String DIALOGUE_BRIEF_TOLD = "\nSay: ";
     public static final DialogueMatter[] DIALOGUE_MOMENT_MATTERS = {
             DialogueMatter.HURT, DialogueMatter.ARMED, DialogueMatter.BLEEDING, DialogueMatter.DEATH,
@@ -245,6 +246,11 @@ public class DialogueSetting {
     };
     public static final String[] DIALOGUE_MOMENT_NAMES = {
             "you are hurt", "they are armed", "they are bleeding", "somebody lies dead here",
+            "raining", "snowing", "foggy", "windy",
+            "cold", "hot"
+    };
+    public static final String[] DIALOGUE_SITUATION_NAMES = {
+            "hurt", "you hold a weapon", "you are bleeding", "somebody lies dead here",
             "raining", "snowing", "foggy", "windy",
             "cold", "hot"
     };
@@ -258,7 +264,10 @@ public class DialogueSetting {
     public static final String[] DIALOGUE_DIRECTION_WORDS = {
             "north", "south", "east", "west", "north-east", "north-west", "south-east", "south-west"
     };
-    public static final float DIALOGUE_SPEECH_SHARE_MIN = 0.7f;
+    public static final String[] DIALOGUE_DENIAL_WORDS = {
+            "no", "not", "never", "nothing", "nobody", "none", "nor", "cannot", "rather"
+    };
+    public static final float DIALOGUE_SPEECH_SHARE_MIN = 0.75f;
 
     // Dialogue Offer Branch
     public static final int QUICK_REPLY_SALT = 0x6C44198C;

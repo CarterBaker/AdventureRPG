@@ -1,10 +1,11 @@
 # Editor Tools Pipelines
 
-Code guide for the thirteen tool pipelines under `core/src/java/editor/bootstrap/`: the World Editor and its planners
+Code guide for the tool pipelines under `core/src/java/editor/bootstrap/`: the World Editor and its planners
 (settlement, layout, camera, biome), the construct tools (Construct Editor, Connections, Architecture Builder, Style
-Builder, Ship Viewer), the Item Editor, the Dialogue Trainer and the two animation editors. What each tool does for
-the owner is in `EditorWorld.md`, `EditorMedia.md` and `EditorAssets.md`; the shared editor rules are in `Editor.md`
-and the editor core (tabs, tools, Layers, Properties, info content) in `EditorCorePipeline.md`.
+Builder, Ship Viewer), the Item Editor, the Dialogue and Language Trainers, the Lore tab and the two animation editors.
+What each tool does for the owner is in `EditorWorld.md`, `EditorMedia.md` and `EditorAssets.md`; the shared editor
+rules are in `Editor.md` and the editor core (tabs, tools, Layers, Properties, info content) in
+`EditorCorePipeline.md`.
 
 ---
 
@@ -130,8 +131,36 @@ and the editor core (tabs, tools, Layers, Properties, info content) in `EditorCo
   verdict is kept as a lesson through `DialogueManager.judge`, which teaches it at once, and the lessons are written
   when a talk ends or on Save (`DialoguePipeline.md`). A live session runs on the Preview's talk board through
   `DevDialogueTrainerSystem`.
+- Play has `NpcManager.chooseResident` draw who is talked to and `beginSituation` what they are in; the talk ends with
+  `endSituation`, which gives the person back their own mood and regard (`EntityPipeline.md`). With nobody near,
+  `DevDialogueTrainerSystem.travel` closes the main menu, sends the player to `SettlementManager.findNearestTown` and
+  moves the clock to midday there, and `arrive` waits for the first resident (`DIALOGUE_TRAINER_ARRIVAL_NANOS`).
+- Play is pressed with the pointer over the trainer, and only the hovered window's player updates, so nothing in this
+  may wait on the Preview's player moving: `PlayerManager.standPlayerBefore` places body and camera itself, in first
+  person (F5 goes back). A second Play asks for a stop first and is taken on the next frame, when the closed board has
+  let go of the input.
 - The four Structs are the panel's list rows, gathered again from the lessons whenever their count moves, so they stay
   Structs.
+
+## Language Trainer (`languagetrainerpipeline`)
+
+- `LanguageTrainerManager` trains the language model: it asks `TalkManager` for the training talks, adds the talks held
+  in the Dialogue Trainer (`DialogueTrainerManager.getConversations`, each turned into a lesson of the answers that
+  stood by `LanguageTrainerLessonBranch`), hands both to `LanguageManager.learn` and follows the course until it ends.
+- `TalkManager` (`talkmanager/`) reads `assets/talks/` through `TalkLoader` and `TalkBuilder` on the learning threads
+  each time it is asked, into a `TalkCourseStruct`: the talks taught and the talks known. Nothing is kept.
+- `LanguageTrainerPanelSystem` shows the status and the talks waiting; its rows are the Dialogue Trainer's templates.
+
+## Lore (`loreeditorpipeline`)
+
+- The entries are content of the schemas `Histories` and `Lores`, owned by `InfoManager`. `LoreEditorManager` keeps only
+  which sections are open and which entry is picked, follows the shared selection, and sets it when a row is clicked.
+- A change or a deletion in either schema marks the lore stale. Its next `update()` retires every history and lore and
+  builds them again from the entries as they stand (`HistoryPipeline.md`, `LorePipeline.md`), all at once, since one
+  entry's words may take or free another's. An entry the builder refuses is logged and left out.
+- `LoreEditorPanelSystem` fills the list and the details when the lore's or the content's revision moves.
+- `LoreEditorBranch` runs the File menu's actions through `InfoPanelBranch`, after making this tab's entry the shared
+  selection, so they never act on something picked in another tab.
 
 ## Animation Editor and Animation Tree Editor
 

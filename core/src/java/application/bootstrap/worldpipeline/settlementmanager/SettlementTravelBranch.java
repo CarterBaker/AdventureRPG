@@ -14,8 +14,10 @@ class SettlementTravelBranch extends BranchPackage {
      * Async — leads from town to town along the roads between them, each town known by its settlement cell and each way
      * out of it by the side of the cell it leaves by, a quarter turn apart from east toward south, in the axes of the
      * cell's own cube face. findNextTown() says which town a road leads to on a side, from the two sites alone and so
-     * without planning either; getTown() and getRoad() plan what they are asked for. A road is owned by one of its two
-     * towns, as SettlementCacheBranch keeps it, whichever of them it is asked from.
+     * without planning either; getTown() and getRoad() plan what they are asked for. findNearestTown() plans the first
+     * town it comes to, walking the cells in rings about one; with none near it goes on in strides that double, as
+     * across a sea, so that a far town costs few more looks than a near one. A road is owned by one of its two towns,
+     * as SettlementCacheBranch keeps it, whichever of them it is asked from.
      */
 
     // Internal
@@ -57,6 +59,54 @@ class SettlementTravelBranch extends BranchPackage {
                 resolveOwnerSide(scratch, worldHandle, owning, side), Coordinate2Long.unpackX(other),
                 Coordinate2Long.unpackY(other))
                 ? next : WorldSetting.SETTLEMENT_CELL_NONE;
+    }
+
+    LayoutPlanStruct findNearestTown(WorldHandle worldHandle, long cell) {
+
+        int reach = worldHandle.isGlobe()
+                ? settlementCacheBranch.resolveCellsPerFace(worldHandle)
+                : WorldSetting.SETTLEMENT_NEAREST_REACH_CELLS;
+        int firstRing = 0;
+
+        for (int stride = 1; stride <= reach; stride += stride) {
+
+            for (int ring = firstRing; ring <= WorldSetting.SETTLEMENT_NEAREST_RINGS
+                    && ring * stride <= reach; ring++) {
+
+                LayoutPlanStruct layoutPlanStruct = findTownInRing(worldHandle, cell, ring, stride);
+
+                if (layoutPlanStruct != null)
+                    return layoutPlanStruct;
+            }
+
+            firstRing = WorldSetting.SETTLEMENT_NEAREST_OUTER_RING;
+        }
+
+        return null;
+    }
+
+    private LayoutPlanStruct findTownInRing(WorldHandle worldHandle, long cell, int ring, int stride) {
+
+        SettlementCollectAsyncContainer scratch = collectContainer.getInstance();
+
+        for (int offsetZ = -ring; offsetZ <= ring; offsetZ++) {
+
+            int step = Math.abs(offsetZ) == ring ? 1 : Math.max(1, ring + ring);
+
+            for (int offsetX = -ring; offsetX <= ring; offsetX += step) {
+
+                LayoutPlanStruct layoutPlanStruct = getTown(worldHandle, settlementCacheBranch.canonicalizeCell(
+                        worldHandle,
+                        Coordinate2Long.unpackX(cell) + offsetX * stride,
+                        Coordinate2Long.unpackY(cell) + offsetZ * stride,
+                        scratch.globeFrameStruct));
+
+                if (layoutPlanStruct != null)
+                    return layoutPlanStruct;
+            }
+        }
+
+        return null;
     }
 
     // Roads \\

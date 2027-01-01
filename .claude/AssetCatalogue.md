@@ -1205,6 +1205,27 @@ One line per session that changed this file: the date, what was added or removed
   `FellTimber`, `FetchMaterials`, `HireMender` and `MendBuilding`, the possession `Hammer` and its furnishing table
   `furnishings/house/Hammering.arpg` (the iron hammer); `npcs/Villager.arpg` names both `mends` and the hammer,
   and the schemas `Activities` and `Npcs` their keys.
+- 2026-12-31: What people know. Added `aspects/Aspects.arpg` (the ways of asking after a thing), `lores/Lores.arpg` (61
+  subjects written about how the world and the game work) and the schemas `Aspects.arpg` and `Lores.arpg`; rewrote
+  `intents/Intents.arpg` and `replies/Replies.arpg` (telling what is known, telling who would know, never having heard
+  of it), `application/threads/ThreadPools.arpg` (the language thread gives way to every other) and the schemas
+  `Phrases`, `QuickReplies`, `Replies`, `Topics`, `Words` and `Threads`; trained the language model
+  `languages/Village` again on 1,670 talks about all of it and 4,300 more lines as players of all ages type them.
+- 2026-12-31: Training in the engine. Added `talks/everyday/`, `talks/known/` and `talks/heard/` (244 files holding the
+  12,003 talks the language model was taught, all written by Claude), `schemas/Talks.arpg` and
+  `menus/editor/LanguageTrainer.arpg` (the tab that trains it); rewrote `menus/editor/EditorWindow.arpg` (its entry in
+  the Dialogue menu) and `application/threads/ThreadPools.arpg` (the threads that learn).
+- 2027-01-01: What happened in the past. Added `histories/Histories.arpg` (the owner's history of magic and of the end
+  of the old world, worded by Claude) and its schema; rewrote `replies/Replies.arpg` (half remembering, hearsay, keeping
+  a secret), `intents/Intents.arpg` (where those are said), `lores/Lores.arpg` (no longer says there is no magic) and
+  the schemas `Phrases`, `QuickReplies`, `Replies`, `Topics` and `Words`.
+- 2027-01-01: The Lore tab. Added `menus/editor/LoreEditor.arpg` and `shortcuts/LoreEditor.arpg` (the list of written
+  lore and who knows it, and its keys); rewrote `menus/editor/EditorWindow.arpg` (Lore under Writing in the Dialogue
+  menu) and the schemas `Histories` and `Lores` (a new entry starts with a fact that can be saved; `space` is required).
+- 2027-01-01: The Second Age, from the owner's words. Rewrote `calendars/TerraArcanaCalendar.arpg` (the First and Second
+  Ages, and a start in year 500 of the Second), `histories/Histories.arpg` (one entry an event: magic, the Great
+  Collapse, the First Age, the Second Age), `lores/Lores.arpg` (dragons are rare), `intents/Intents.arpg` (asking about
+  the ages and the collapse) and the schemas `Calendars` and `Histories` (ages; an event's age).
 
 ## Textures and Sprites (3069 files)
 
@@ -3019,9 +3040,13 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (5498 files)
+## Data Files (5752 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
+
+### `assets/aspects/`
+
+`Aspects.arpg`
 
 ### `assets/awaylives/`
 
@@ -3873,6 +3898,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Genders.arpg`
 
+### `assets/histories/`
+
+`Histories.arpg`
+
 ### `assets/instruments/`
 
 `BaroqueAltoRecorder.arpg`, `BaroqueBassRecorder.arpg`, `BaroqueSopranoRecorder.arpg`, `BaroqueTenorRecorder.arpg`,
@@ -4001,6 +4030,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `Adventurer.arpg`, `Bandit.arpg`, `Guard.arpg`, `Miner.arpg`, `Noble.arpg`, `Peddler.arpg`, `Smuggler.arpg`,
 `Villager.arpg`
 
+### `assets/lores/`
+
+`Lores.arpg`
+
 ### `assets/materials/characters/`
 
 `CharacterEyeMaterial.arpg`, `CharacterTeethMaterial.arpg`, `StandardCharacterMaterial.arpg`
@@ -4104,7 +4137,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/menus/editor/`
 
-`AnimationEditor.arpg`, `AnimationTreeEditor.arpg`, `ArchitectureBuilder.arpg`, `ArpgViewer.arpg`, `LayoutPlanner.arpg`, `ConstructEditor.arpg`,
+`AnimationEditor.arpg`, `AnimationTreeEditor.arpg`, `ArchitectureBuilder.arpg`, `ArpgViewer.arpg`,
+`LanguageTrainer.arpg`, `LayoutPlanner.arpg`, `LoreEditor.arpg`, `ConstructEditor.arpg`,
 `BiomePlanner.arpg`, `BiomeViewer.arpg`, `Brushes.arpg`, `CameraPlanner.arpg`, `CharacterEditor.arpg`,
 `CommandConsole.arpg`, `Console.arpg`, `DevInfo.arpg`, `DialogueTrainer.arpg`, `EditorWindow.arpg`, `Filters.arpg`,
 `ImageEditor.arpg`, `InfoDialog.arpg`, `ItemEditor.arpg`, `Layers.arpg`, `MaterialViewer.arpg`, `Materials.arpg`,
@@ -4531,20 +4565,21 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/schemas/`
 
-`Activities.arpg`, `AnimationTrees.arpg`, `Animations.arpg`, `Architectures.arpg`, `Atoms.arpg`, `Attributes.arpg`,
-`AwayLives.arpg`, `Behaviors.arpg`, `Biomes.arpg`, `Blocks.arpg`, `BodySlots.arpg`, `BoneControls.arpg`, `Brushes.arpg`,
-`BuildMaterials.arpg`, `Calendars.arpg`, `CaveBiomes.arpg`, `Clouds.arpg`, `ConstructStages.arpg`, `Constructs.arpg`,
-`Contents.arpg`, `Coverings.arpg`, `Crimes.arpg`, `DamageTypes.arpg`, `Deeds.arpg`, `Entities.arpg`, `FBOs.arpg`,
-`Features.arpg`, `Fits.arpg`, `Furnishings.arpg`, `Genders.arpg`, `Instruments.arpg`, `Intents.arpg`,
-`ItemCategories.arpg`, `ItemPatterns.arpg`, `Items.arpg`, `Landmarks.arpg`, `Layouts.arpg`, `Livings.arpg`,
-`LootTables.arpg`, `Materials.arpg`, `Moods.arpg`, `Needs.arpg`, `NoteSets.arpg`, `Npcs.arpg`, `Particles.arpg`,
-`Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`, `Planets.arpg`, `Possessions.arpg`, `Professions.arpg`,
-`QuickReplies.arpg`, `Races.arpg`, `Ranks.arpg`, `Recipes.arpg`, `Relations.arpg`, `Replies.arpg`, `Rigs.arpg`,
-`Scenarios.arpg`, `Schedules.arpg`, `Seasons.arpg`, `Shaders.arpg`, `ShipStyles.arpg`, `Shipyards.arpg`, `Shops.arpg`,
-`Shortcuts.arpg`, `Skills.arpg`, `Snows.arpg`, `Songs.arpg`, `SoundCues.arpg`, `Sounds.arpg`, `Species.arpg`,
-`Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`, `Substances.arpg`, `TextureAliases.arpg`, `Threads.arpg`, `Tiers.arpg`,
-`Tools.arpg`, `Topics.arpg`, `Trades.arpg`, `Traits.arpg`, `Transitions.arpg`, `Trees.arpg`, `Trips.arpg`, `UBOs.arpg`,
-`Universes.arpg`, `Vehicles.arpg`, `Verdicts.arpg`, `Weapons.arpg`, `Weathers.arpg`, `Words.arpg`, `Works.arpg`
+`Activities.arpg`, `AnimationTrees.arpg`, `Animations.arpg`, `Architectures.arpg`, `Aspects.arpg`, `Atoms.arpg`,
+`Attributes.arpg`, `AwayLives.arpg`, `Behaviors.arpg`, `Biomes.arpg`, `Blocks.arpg`, `BodySlots.arpg`,
+`BoneControls.arpg`, `Brushes.arpg`, `BuildMaterials.arpg`, `Calendars.arpg`, `CaveBiomes.arpg`, `Clouds.arpg`,
+`ConstructStages.arpg`, `Constructs.arpg`, `Contents.arpg`, `Coverings.arpg`, `Crimes.arpg`, `DamageTypes.arpg`,
+`Deeds.arpg`, `Entities.arpg`, `FBOs.arpg`, `Features.arpg`, `Fits.arpg`, `Furnishings.arpg`, `Genders.arpg`,
+`Histories.arpg`, `Instruments.arpg`, `Intents.arpg`, `ItemCategories.arpg`, `ItemPatterns.arpg`, `Items.arpg`, `Landmarks.arpg`,
+`Layouts.arpg`, `Livings.arpg`, `LootTables.arpg`, `Lores.arpg`, `Materials.arpg`, `Moods.arpg`, `Needs.arpg`,
+`NoteSets.arpg`, `Npcs.arpg`, `Particles.arpg`, `Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`, `Planets.arpg`,
+`Possessions.arpg`, `Professions.arpg`, `QuickReplies.arpg`, `Races.arpg`, `Ranks.arpg`, `Recipes.arpg`,
+`Relations.arpg`, `Replies.arpg`, `Rigs.arpg`, `Scenarios.arpg`, `Schedules.arpg`, `Seasons.arpg`, `Shaders.arpg`,
+`ShipStyles.arpg`, `Shipyards.arpg`, `Shops.arpg`, `Shortcuts.arpg`, `Skills.arpg`, `Snows.arpg`, `Songs.arpg`,
+`SoundCues.arpg`, `Sounds.arpg`, `Species.arpg`, `Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`, `Substances.arpg`,
+`Talks.arpg`, `TextureAliases.arpg`, `Threads.arpg`, `Tiers.arpg`, `Tools.arpg`, `Topics.arpg`, `Trades.arpg`,
+`Traits.arpg`, `Transitions.arpg`, `Trees.arpg`, `Trips.arpg`, `UBOs.arpg`, `Universes.arpg`, `Vehicles.arpg`,
+`Verdicts.arpg`, `Weapons.arpg`, `Weathers.arpg`, `Words.arpg`, `Works.arpg`
 
 ### `assets/seasons/`
 
@@ -4763,7 +4798,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/shortcuts/`
 
-`AnimationEditor.arpg`, `AnimationTreeEditor.arpg`, `CameraPlanner.arpg`, `CharacterEditor.arpg`, `Hierarchy.arpg`, `ImageEditor.arpg`, `InfoDialog.arpg`, `ItemEditor.arpg`, `Layers.arpg`, `MaterialViewer.arpg`, `Materials.arpg`, `Profiler.arpg`, `Properties.arpg`, `Recorder.arpg`,
+`AnimationEditor.arpg`, `AnimationTreeEditor.arpg`, `CameraPlanner.arpg`, `CharacterEditor.arpg`, `Hierarchy.arpg`, `ImageEditor.arpg`, `InfoDialog.arpg`, `ItemEditor.arpg`, `Layers.arpg`, `LoreEditor.arpg`, `MaterialViewer.arpg`, `Materials.arpg`, `Profiler.arpg`, `Properties.arpg`, `Recorder.arpg`,
 `RecorderKeyGraph.arpg`,
 `RecorderKeys.arpg`, `SettlementPlanner.arpg`, `ConstructEditor.arpg`, `Timeline.arpg`, `Tools.arpg`, `UVEditor.arpg`,
 `WorldEditor.arpg`
@@ -5104,6 +5139,53 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/substances/`
 
 `Substances.arpg`
+
+### `assets/talks/everyday/`
+
+`AcceptOffer.arpg`, `Accuse.arpg`, `Agree.arpg`, `Apologize.arpg`, `AskAbout.arpg`, `AskAdvice.arpg`, `AskAge.arpg`,
+`AskBelief.arpg`, `AskCraft.arpg`, `AskDate.arpg`, `AskDead.arpg`, `AskDoing.arpg`, `AskFamily.arpg`, `AskFollow.arpg`,
+`AskGift.arpg`, `AskHealing.arpg`, `AskHelp.arpg`, `AskJoke.arpg`, `AskLaw.arpg`, `AskLife.arpg`, `AskLikes.arpg`,
+`AskLodging.arpg`, `AskLook.arpg`, `AskMeta.arpg`, `AskName.arpg`, `AskOpinion.arpg`, `AskOrigin.arpg`, `AskPast.arpg`,
+`AskPermission.arpg`, `AskPerson.arpg`, `AskPlace.arpg`, `AskPlay.arpg`, `AskProfession.arpg`, `AskReal.arpg`,
+`AskRemember.arpg`, `AskRepeat.arpg`, `AskRiddle.arpg`, `AskRuler.arpg`, `AskRumor.arpg`, `AskSafety.arpg`,
+`AskSelf.arpg`, `AskShop.arpg`, `AskSky.arpg`, `AskStory.arpg`, `AskTalk.arpg`, `AskTeach.arpg`, `AskTime.arpg`,
+`AskTrade.arpg`, `AskTravel.arpg`, `AskWellbeing.arpg`, `AskWhere.arpg`, `AskWhy.arpg`, `AskWork.arpg`, `AskWrong.arpg`,
+`Befriend.arpg`, `Beg.arpg`, `Brag.arpg`, `Bribe.arpg`, `Bring.arpg`, `BuyLand.arpg`, `BuyShop.arpg`, `Calm.arpg`,
+`Challenge.arpg`, `CollectTakings.arpg`, `Command.arpg`, `Complain.arpg`, `Compliment.arpg`, `Confess.arpg`,
+`Confused.arpg`, `Crude.arpg`, `Demand.arpg`, `Deny.arpg`, `Despair.arpg`, `Disagree.arpg`, `Dismiss.arpg`,
+`Exclaim.arpg`, `Farewell.arpg`, `Flatter.arpg`, `Flirt.arpg`, `Foreign.arpg`, `GiveFreely.arpg`, `GiveGift.arpg`,
+`Greet.arpg`, `Haggle.arpg`, `Hail.arpg`, `Hate.arpg`, `Hush.arpg`, `Insult.arpg`, `Introduce.arpg`, `Invite.arpg`,
+`Joke.arpg`, `Laugh.arpg`, `Lewd.arpg`, `NeverMind.arpg`, `Parrot.arpg`, `Pay.arpg`, `PayFine.arpg`, `Promise.arpg`,
+`Proposition.arpg`, `RefuseFine.arpg`, `RefuseOffer.arpg`, `RenameMe.arpg`, `ReportCrime.arpg`, `SeekRank.arpg`,
+`ShareJoy.arpg`, `ShareSadness.arpg`, `SmallTalk.arpg`, `Surrender.arpg`, `TalkWeather.arpg`, `TellNeed.arpg`,
+`TellNews.arpg`, `TellSelf.arpg`, `Thank.arpg`, `Threaten.arpg`, `Unsure.arpg`, `Wait.arpg`, `WarnDanger.arpg`,
+`WishWell.arpg`
+
+### `assets/talks/heard/`
+
+`AcceptOffer.arpg`, `Accuse.arpg`, `Agree.arpg`, `Apologize.arpg`, `AskAbout.arpg`, `AskAdvice.arpg`, `AskAge.arpg`,
+`AskBelief.arpg`, `AskCraft.arpg`, `AskDate.arpg`, `AskDead.arpg`, `AskDoing.arpg`, `AskFamily.arpg`, `AskFollow.arpg`,
+`AskGift.arpg`, `AskHealing.arpg`, `AskHelp.arpg`, `AskJoke.arpg`, `AskLaw.arpg`, `AskLife.arpg`, `AskLikes.arpg`,
+`AskLodging.arpg`, `AskLook.arpg`, `AskMeta.arpg`, `AskName.arpg`, `AskOpinion.arpg`, `AskOrigin.arpg`, `AskPast.arpg`,
+`AskPermission.arpg`, `AskPerson.arpg`, `AskPlace.arpg`, `AskPlay.arpg`, `AskProfession.arpg`, `AskReal.arpg`,
+`AskRemember.arpg`, `AskRepeat.arpg`, `AskRiddle.arpg`, `AskRuler.arpg`, `AskRumor.arpg`, `AskSafety.arpg`,
+`AskSelf.arpg`, `AskShop.arpg`, `AskSky.arpg`, `AskStory.arpg`, `AskTalk.arpg`, `AskTeach.arpg`, `AskTime.arpg`,
+`AskTrade.arpg`, `AskTravel.arpg`, `AskWellbeing.arpg`, `AskWhere.arpg`, `AskWhy.arpg`, `AskWork.arpg`, `AskWrong.arpg`,
+`Befriend.arpg`, `Beg.arpg`, `Brag.arpg`, `Bribe.arpg`, `Bring.arpg`, `BuyLand.arpg`, `BuyShop.arpg`, `Calm.arpg`,
+`Challenge.arpg`, `CollectTakings.arpg`, `Command.arpg`, `Complain.arpg`, `Compliment.arpg`, `Confess.arpg`,
+`Confused.arpg`, `Crude.arpg`, `Demand.arpg`, `Deny.arpg`, `Despair.arpg`, `Disagree.arpg`, `Dismiss.arpg`,
+`Exclaim.arpg`, `Farewell.arpg`, `Flatter.arpg`, `Flirt.arpg`, `Foreign.arpg`, `GiveFreely.arpg`, `GiveGift.arpg`,
+`Greet.arpg`, `Haggle.arpg`, `Hail.arpg`, `Hate.arpg`, `Hush.arpg`, `Insult.arpg`, `Introduce.arpg`, `Invite.arpg`,
+`Joke.arpg`, `Laugh.arpg`, `Lewd.arpg`, `NeverMind.arpg`, `Parrot.arpg`, `Pay.arpg`, `PayFine.arpg`, `Promise.arpg`,
+`Proposition.arpg`, `RefuseFine.arpg`, `RefuseOffer.arpg`, `RenameMe.arpg`, `ReportCrime.arpg`, `SeekRank.arpg`,
+`ShareJoy.arpg`, `ShareSadness.arpg`, `SmallTalk.arpg`, `Surrender.arpg`, `TalkWeather.arpg`, `TellNeed.arpg`,
+`TellNews.arpg`, `TellSelf.arpg`, `Thank.arpg`, `Threaten.arpg`, `Unsure.arpg`, `Wait.arpg`, `WarnDanger.arpg`,
+`WishWell.arpg`
+
+### `assets/talks/known/`
+
+`AskAbout.arpg`, `AskCraft.arpg`, `AskHealing.arpg`, `AskLaw.arpg`, `AskSky.arpg`, `AskTrade.arpg`, `AskTravel.arpg`,
+`AskWhere.arpg`
 
 ### `assets/texturealiases/`
 

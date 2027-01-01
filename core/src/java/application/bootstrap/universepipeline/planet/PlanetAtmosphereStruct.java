@@ -19,6 +19,7 @@ public class PlanetAtmosphereStruct extends StructPackage {
 
     // Internal
     private final float pressure;
+    private final float temperature;
     private final float scaleHeight;
     private final short[] particleIDs;
     private final float[] shares;
@@ -31,6 +32,7 @@ public class PlanetAtmosphereStruct extends StructPackage {
 
     public PlanetAtmosphereStruct(
             float pressure,
+            float temperature,
             float scaleHeight,
             short[] particleIDs,
             float[] shares,
@@ -38,6 +40,7 @@ public class PlanetAtmosphereStruct extends StructPackage {
 
         // Internal
         this.pressure = pressure;
+        this.temperature = temperature;
         this.scaleHeight = scaleHeight;
         this.particleIDs = particleIDs;
         this.shares = shares;
@@ -82,6 +85,10 @@ public class PlanetAtmosphereStruct extends StructPackage {
 
     public float getPressure() {
         return pressure;
+    }
+
+    public float getTemperature() {
+        return temperature;
     }
 
     public float getScaleHeight() {

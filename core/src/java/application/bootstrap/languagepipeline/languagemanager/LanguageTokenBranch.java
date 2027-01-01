@@ -43,14 +43,16 @@ class LanguageTokenBranch extends BranchPackage {
         encode(languageHandle, LanguageSetting.LANGUAGE_LINE_BREAK, tokenIDs);
     }
 
-    int[] encodeName(LanguageHandle languageHandle, String name) {
-
-        IntArrayList tokenIDs = new IntArrayList();
+    void appendName(LanguageHandle languageHandle, String name, IntArrayList tokenIDs) {
 
         encode(languageHandle, name, tokenIDs);
         encode(languageHandle, LanguageSetting.LANGUAGE_LINE_BREAK, tokenIDs);
+    }
 
-        return tokenIDs.toIntArray();
+    void appendBrief(LanguageHandle languageHandle, String brief, IntArrayList tokenIDs) {
+
+        encode(languageHandle, brief, tokenIDs);
+        encode(languageHandle, LanguageSetting.LANGUAGE_LINE_BREAK, tokenIDs);
     }
 
     // Encode \\

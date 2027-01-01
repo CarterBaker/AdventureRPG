@@ -34,11 +34,12 @@ class DialogueVoiceBranch extends BranchPackage {
      * day, what the reply is and the line built for it, to say in words of its own, built on the whole talk so far. The
      * words are shown once they are whole, and dropped for the line built when the model was not sure enough of them,
      * or when they hold a number, a name or a direction that neither the line nor the speaker gave. A reply told must
-     * also keep every one the line has. A reply kept to its line, and everything a being not yet of age says, is said
-     * as it was built, and the model only remembers it. A wordless being is left as it is. In a trained talk correct()
-     * settles what was meant, reconsider() has the model forget the answer turned down before another is given, and
-     * reword() puts the trainer's own words in the place of the model's. A talk's memory is large, so one closed is
-     * kept for the next.
+     * also keep every one the line has and may not turn a no into a yes, and one answered out of what the being knows
+     * is held to those facts, each number to the thing it counts. A reply kept to its line, and everything a being not
+     * yet of age says, is said as it was built, and the model only remembers it. A wordless being is left as it is. In
+     * a trained talk correct() settles what was meant, reconsider() has the model forget the answer turned down before
+     * another is given, and reword() puts the trainer's own words in the place of the model's. A talk's memory is
+     * large, so one closed is kept for the next.
      */
 
     // Internal
@@ -62,6 +63,7 @@ class DialogueVoiceBranch extends BranchPackage {
 
     // Facts
     private int[] directionHashes;
+    private int[] denialHashes;
 
     // Talks
     private ObjectArrayList<LanguageTalkInstance> idleLanguageTalkInstances;
@@ -75,18 +77,24 @@ class DialogueVoiceBranch extends BranchPackage {
     protected void create() {
 
         // Facts
-        this.directionHashes = new int[DialogueSetting.DIALOGUE_DIRECTION_WORDS.length];
-
-        for (int i = 0; i < directionHashes.length; i++)
-            directionHashes[i] = DialogueTextUtility.hashWord(
-                    DialogueSetting.DIALOGUE_DIRECTION_WORDS[i], 0,
-                    DialogueSetting.DIALOGUE_DIRECTION_WORDS[i].length());
+        this.directionHashes = hashWords(DialogueSetting.DIALOGUE_DIRECTION_WORDS);
+        this.denialHashes = hashWords(DialogueSetting.DIALOGUE_DENIAL_WORDS);
 
         // Talks
         this.idleLanguageTalkInstances = new ObjectArrayList<>();
 
         // Scratch
         this.textScratchStringBuilder = new StringBuilder();
+    }
+
+    private int[] hashWords(String[] words) {
+
+        int[] wordHashes = new int[words.length];
+
+        for (int i = 0; i < words.length; i++)
+            wordHashes[i] = DialogueTextUtility.hashWord(words[i], 0, words[i].length());
+
+        return wordHashes;
     }
 
     @Override
@@ -294,24 +302,20 @@ class DialogueVoiceBranch extends BranchPackage {
 
     private String brief(DialogueExchangeInstance dialogueExchangeInstance, ReplyHandle replyHandle) {
 
-        DialogueProfileStruct dialogueProfileStruct = dialogueExchangeInstance.getDecided();
-        short moodID = dialogueProfileStruct.getDominantMoodID();
-
         textScratchStringBuilder.setLength(0);
-        textScratchStringBuilder
-                .append(DialogueSetting.DIALOGUE_BRIEF_OPENING)
-                .append(moodID == EngineSetting.REGISTRY_RESERVED_ID
-                        ? DialogueSetting.DIALOGUE_MOOD_CALM
-                        : moodManager.getMoodHandleFromMoodID(moodID).getMoodName())
-                .append(DialogueSetting.DIALOGUE_CARD_SEPARATOR)
-                .append(resolveRegard(dialogueProfileStruct))
-                .append(DialogueSetting.DIALOGUE_CARD_SEPARATOR)
-                .append(dialogueExchangeInstance.getMatters().getWords(DialogueValue.HOUR));
-        appendMoment(dialogueExchangeInstance.getMatters());
+        textScratchStringBuilder.append(DialogueSetting.DIALOGUE_BRIEF_OPENING);
+        appendState(
+                dialogueExchangeInstance.getDecided(), dialogueExchangeInstance.getMatters(),
+                DialogueSetting.DIALOGUE_MOMENT_NAMES);
         textScratchStringBuilder.append(DialogueSetting.DIALOGUE_BRIEF_CLOSING);
 
         if (!replyHandle.getDescription().isEmpty())
             textScratchStringBuilder.append(' ').append(replyHandle.getDescription());
+
+        if (replyHandle.getVoice() == DialogueVoice.KNOWN)
+            textScratchStringBuilder
+                    .append(DialogueSetting.DIALOGUE_BRIEF_KNOWN)
+                    .append(dialogueExchangeInstance.getMatters().getWords(DialogueValue.KNOWN));
 
         textScratchStringBuilder
                 .append(DialogueSetting.DIALOGUE_BRIEF_TOLD).append(dialogueExchangeInstance.getSaid());
@@ -319,7 +323,35 @@ class DialogueVoiceBranch extends BranchPackage {
         return textScratchStringBuilder.toString();
     }
 
-    private void appendMoment(DialogueMatterStruct dialogueMatterStruct) {
+    String describeSituation(DialogueExchangeInstance dialogueExchangeInstance) {
+
+        textScratchStringBuilder.setLength(0);
+        appendState(
+                dialogueExchangeInstance.getProfile(), dialogueExchangeInstance.getMatters(),
+                DialogueSetting.DIALOGUE_SITUATION_NAMES);
+
+        return textScratchStringBuilder.toString();
+    }
+
+    private void appendState(
+            DialogueProfileStruct dialogueProfileStruct,
+            DialogueMatterStruct dialogueMatterStruct,
+            String[] momentNames) {
+
+        short moodID = dialogueProfileStruct.getDominantMoodID();
+
+        textScratchStringBuilder
+                .append(moodID == EngineSetting.REGISTRY_RESERVED_ID
+                        ? DialogueSetting.DIALOGUE_MOOD_CALM
+                        : moodManager.getMoodHandleFromMoodID(moodID).getMoodName())
+                .append(DialogueSetting.DIALOGUE_CARD_SEPARATOR)
+                .append(resolveRegard(dialogueProfileStruct))
+                .append(DialogueSetting.DIALOGUE_CARD_SEPARATOR)
+                .append(dialogueMatterStruct.getWords(DialogueValue.HOUR));
+        appendMoment(dialogueMatterStruct, momentNames);
+    }
+
+    private void appendMoment(DialogueMatterStruct dialogueMatterStruct, String[] momentNames) {
 
         if ((dialogueMatterStruct.getMask() & DialogueMatter.BUSY.toMask()) != 0)
             textScratchStringBuilder
@@ -330,7 +362,7 @@ class DialogueVoiceBranch extends BranchPackage {
             if ((dialogueMatterStruct.getMask() & DialogueSetting.DIALOGUE_MOMENT_MATTERS[i].toMask()) != 0)
                 textScratchStringBuilder
                         .append(DialogueSetting.DIALOGUE_CARD_SEPARATOR)
-                        .append(DialogueSetting.DIALOGUE_MOMENT_NAMES[i]);
+                        .append(momentNames[i]);
     }
 
     private String resolveRegard(DialogueProfileStruct dialogueProfileStruct) {
@@ -385,14 +417,70 @@ class DialogueVoiceBranch extends BranchPackage {
 
     private boolean isFit(DialogueExchangeInstance dialogueExchangeInstance) {
 
-        StringBuilder stringBuilder = dialogueExchangeInstance.getBuilt();
-        boolean told = replyManager.getReplyHandleFromReplyID(dialogueExchangeInstance.getReplyID()).getVoice()
-                == DialogueVoice.TOLD;
+        DialogueVoice voice = replyManager.getReplyHandleFromReplyID(dialogueExchangeInstance.getReplyID()).getVoice();
+        StringBuilder stringBuilder = voice == DialogueVoice.KNOWN
+                ? dialogueExchangeInstance.getMatters().getWords(DialogueValue.KNOWN)
+                : dialogueExchangeInstance.getBuilt();
 
         return !textScratchStringBuilder.isEmpty()
                 && dialogueExchangeInstance.getTalk().getSpeechShare() >= DialogueSetting.DIALOGUE_SPEECH_SHARE_MIN
-                && (!told || holdsFacts(stringBuilder, textScratchStringBuilder, textScratchStringBuilder))
+                && (voice != DialogueVoice.TOLD || holdsMeaning(stringBuilder, textScratchStringBuilder))
+                && (voice != DialogueVoice.KNOWN || holdsCounts(textScratchStringBuilder, stringBuilder))
                 && holdsFacts(textScratchStringBuilder, stringBuilder, dialogueExchangeInstance.getHeard());
+    }
+
+    private boolean holdsMeaning(CharSequence line, CharSequence said) {
+        return holdsFacts(line, said, said) && denies(line) == denies(said);
+    }
+
+    private boolean denies(CharSequence text) {
+
+        for (int start = DialogueTextUtility.findWordStart(text, 0); start < text.length();) {
+
+            int end = DialogueTextUtility.findWordEnd(text, start);
+
+            if (isAmong(denialHashes, DialogueTextUtility.hashWord(text, start, end)))
+                return true;
+
+            start = DialogueTextUtility.findWordStart(text, end);
+        }
+
+        return false;
+    }
+
+    private boolean holdsCounts(CharSequence facts, CharSequence text) {
+
+        for (int start = DialogueTextUtility.findWordStart(facts, 0); start < facts.length();) {
+
+            int end = DialogueTextUtility.findWordEnd(facts, start);
+            int next = DialogueTextUtility.findWordStart(facts, end);
+
+            if (Character.isDigit(facts.charAt(start)) && !holdsCount(
+                    text, DialogueTextUtility.hashWord(facts, start, end),
+                    DialogueTextUtility.hashWord(facts, next, DialogueTextUtility.findWordEnd(facts, next))))
+                return false;
+
+            start = next;
+        }
+
+        return true;
+    }
+
+    private boolean holdsCount(CharSequence text, int countHash, int countedHash) {
+
+        for (int start = DialogueTextUtility.findWordStart(text, 0); start < text.length();) {
+
+            int end = DialogueTextUtility.findWordEnd(text, start);
+            int next = DialogueTextUtility.findWordStart(text, end);
+
+            if (DialogueTextUtility.hashWord(text, start, end) == countHash && DialogueTextUtility
+                    .hashWord(text, next, DialogueTextUtility.findWordEnd(text, next)) == countedHash)
+                return true;
+
+            start = next;
+        }
+
+        return false;
     }
 
     private boolean holdsFacts(CharSequence facts, CharSequence text, CharSequence otherText) {
@@ -418,14 +506,14 @@ class DialogueVoiceBranch extends BranchPackage {
     }
 
     private boolean isFact(CharSequence text, int start, int end) {
+        return Character.isDigit(text.charAt(start))
+                || isAmong(directionHashes, DialogueTextUtility.hashWord(text, start, end));
+    }
 
-        if (Character.isDigit(text.charAt(start)))
-            return true;
+    private boolean isAmong(int[] wordHashes, int wordHash) {
 
-        int hash = DialogueTextUtility.hashWord(text, start, end);
-
-        for (int i = 0; i < directionHashes.length; i++)
-            if (directionHashes[i] == hash)
+        for (int i = 0; i < wordHashes.length; i++)
+            if (wordHashes[i] == wordHash)
                 return true;
 
         return false;

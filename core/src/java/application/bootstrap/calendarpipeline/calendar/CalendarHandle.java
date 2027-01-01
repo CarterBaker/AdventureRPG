@@ -1,5 +1,6 @@
 package application.bootstrap.calendarpipeline.calendar;
 
+import application.bootstrap.calendarpipeline.CalendarSetting;
 import engine.root.HandlePackage;
 
 public class CalendarHandle extends HandlePackage {
@@ -7,7 +8,8 @@ public class CalendarHandle extends HandlePackage {
     /*
      * Persistent reference to a loaded calendar definition. Registered and
      * owned by CalendarManager. Delegates all accessors through CalendarData,
-     * including the calendar's starting point, and its own day/year shape.
+     * including the calendar's ages and starting point, and its own day/year
+     * shape.
      */
 
     // Internal
@@ -24,11 +26,7 @@ public class CalendarHandle extends HandlePackage {
     // Starting Point \\
 
     public int getStartYear() {
-        return calendarData.getStart().getYear();
-    }
-
-    public int getStartAge() {
-        return calendarData.getStart().getAge();
+        return calendarData.getFirstYearOfAge(calendarData.getStart().getAge()) + calendarData.getStart().getYear();
     }
 
     public int getStartMonth() {
@@ -65,8 +63,24 @@ public class CalendarHandle extends HandlePackage {
         return calendarData.getTime().getMiddayOffset();
     }
 
-    public int getYearsPerAge() {
-        return calendarData.getTime().getYearsPerAge();
+    // Ages \\
+
+    public int getAgeCount() {
+        return calendarData.getAges().size();
+    }
+
+    public int getAgeOfYear(long calendarYear) {
+        return calendarData.getAgeOfYear(calendarYear);
+    }
+
+    public int getFirstYearOfAge(int age) {
+        return calendarData.getFirstYearOfAge(age);
+    }
+
+    public void appendAge(int age, StringBuilder stringBuilder) {
+        if (age != CalendarSetting.CALENDAR_AGE_NONE)
+            stringBuilder.append(CalendarSetting.CALENDAR_AGE_JOIN)
+                    .append(calendarData.getAges().get(age - 1).getAgeName());
     }
 
     // Accessible \\

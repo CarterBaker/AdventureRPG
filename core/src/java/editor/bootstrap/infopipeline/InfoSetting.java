@@ -244,6 +244,8 @@ public class InfoSetting {
     public static final String INFO_SCHEMA_FURNISHINGS = "Furnishings";
     public static final String INFO_SCHEMA_NPCS = "Npcs";
     public static final String INFO_SCHEMA_LOOT_TABLES = "LootTables";
+    public static final String INFO_SCHEMA_HISTORIES = "Histories";
+    public static final String INFO_SCHEMA_LORES = "Lores";
 
     // Item Fields
     public static final String INFO_ITEM_MESH_FIELD = "mesh";

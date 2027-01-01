@@ -7,8 +7,6 @@ import application.bootstrap.languagepipeline.language.LanguageChoiceStruct;
 import application.bootstrap.languagepipeline.language.LanguageHandle;
 import application.bootstrap.languagepipeline.language.LanguageTalkInstance;
 import application.bootstrap.languagepipeline.language.LanguageTalkState;
-import application.kernel.kernelpipeline.kernel.KernelArgumentInstance;
-import application.kernel.kernelpipeline.kernelmanager.KernelManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -19,7 +17,7 @@ class LanguageThinkBranch extends BranchPackage {
      * Async — holds the language thread's side of a conversation, for LanguageManager. open() reads in who the model
      * speaks as, understand() reads a line and settles on the name it comes under, and speak() reads what is to be said
      * and writes it. Text is only gathered as unread tokens until the model must answer, then read LANGUAGE_PASS_TOKENS
-     * at a time through the LanguageForward kernel, and a conversation closed meanwhile is dropped between two passes.
+     * at a time through LanguagePassBranch, and a conversation closed meanwhile is dropped between two passes.
      * A choice is walked token by token among the names still open, each taking the share the model gives it against
      * the others, and ends as soon as one name is left. Speech is drawn token by token at LANGUAGE_TEMPERATURE from
      * those at least LANGUAGE_SHARE_MIN as likely as the likeliest, tokens already said in it made less likely and one
@@ -33,29 +31,16 @@ class LanguageThinkBranch extends BranchPackage {
 
     // Internal
     private LanguageTokenBranch languageTokenBranch;
-    private KernelManager kernelManager;
-    private int languageForwardKernelID;
-
-    // Scratch
-    private LanguageAsyncContainer languageAsyncContainer;
+    private LanguagePassBranch languagePassBranch;
 
     // Internal \\
-
-    @Override
-    protected void create() {
-
-        // Scratch
-        this.languageAsyncContainer = create(LanguageAsyncContainer.class);
-    }
 
     @Override
     protected void get() {
 
         // Internal
         this.languageTokenBranch = get(LanguageTokenBranch.class);
-        this.kernelManager = get(KernelManager.class);
-        this.languageForwardKernelID =
-                kernelManager.getKernelIDFromKernelName(EngineSetting.KERNEL_LANGUAGE_FORWARD);
+        this.languagePassBranch = get(LanguagePassBranch.class);
     }
 
     // Open \\
@@ -111,8 +96,7 @@ class LanguageThinkBranch extends BranchPackage {
             int revision,
             LanguageChoiceStruct languageChoiceStruct) {
 
-        boolean[] open = languageAsyncContainer.<LanguageAsyncContainer>getInstance()
-                .openChoices(languageChoiceStruct.getCount());
+        boolean[] open = languagePassBranch.openChoices(languageChoiceStruct.getCount());
         int openCount = languageChoiceStruct.getCount();
         int place = 0;
         float share = 1f;
@@ -122,7 +106,7 @@ class LanguageThinkBranch extends BranchPackage {
             if (!readIn(languageTalkInstance, revision))
                 return;
 
-            FloatBuffer likelihoods = languageAsyncContainer.<LanguageAsyncContainer>getInstance().likelihoods;
+            FloatBuffer likelihoods = languagePassBranch.getLikelihoods();
             int tokenID = findLikeliest(languageChoiceStruct, open, place, likelihoods);
 
             share *= resolveShare(languageChoiceStruct, open, place, tokenID, likelihoods);
@@ -242,7 +226,8 @@ class LanguageThinkBranch extends BranchPackage {
         IntArrayList saidTokenIDs = languageTalkInstance.getSaidTokenIDs();
         int sentenceStart = saidTokenIDs.size();
 
-        appendBrief(languageTalkInstance, brief);
+        languageTokenBranch.appendBrief(
+                languageTalkInstance.getLanguageHandle(), brief, languageTalkInstance.getUnreadTokenIDs());
 
         if (!readIn(languageTalkInstance, revision))
             return;
@@ -274,19 +259,10 @@ class LanguageThinkBranch extends BranchPackage {
         finish(languageTalkInstance, revision, LanguageTalkState.SPOKEN);
     }
 
-    private void appendBrief(LanguageTalkInstance languageTalkInstance, String brief) {
-
-        LanguageHandle languageHandle = languageTalkInstance.getLanguageHandle();
-        IntArrayList unreadTokenIDs = languageTalkInstance.getUnreadTokenIDs();
-
-        languageTokenBranch.encode(languageHandle, brief, unreadTokenIDs);
-        languageTokenBranch.encode(languageHandle, LanguageSetting.LANGUAGE_LINE_BREAK, unreadTokenIDs);
-    }
-
     private void weaken(LanguageTalkInstance languageTalkInstance, int sentenceStart) {
 
         IntArrayList saidTokenIDs = languageTalkInstance.getSaidTokenIDs();
-        FloatBuffer likelihoods = languageAsyncContainer.<LanguageAsyncContainer>getInstance().likelihoods;
+        FloatBuffer likelihoods = languagePassBranch.getLikelihoods();
 
         for (int i = sentenceStart; i < saidTokenIDs.size(); i++)
             weaken(likelihoods, saidTokenIDs.getInt(i), LanguageSetting.LANGUAGE_REPEAT_COST);
@@ -312,7 +288,7 @@ class LanguageThinkBranch extends BranchPackage {
     private int drawToken(LanguageTalkInstance languageTalkInstance) {
 
         LanguageHandle languageHandle = languageTalkInstance.getLanguageHandle();
-        FloatBuffer likelihoods = languageAsyncContainer.<LanguageAsyncContainer>getInstance().likelihoods;
+        FloatBuffer likelihoods = languagePassBranch.getLikelihoods();
         float highest = Float.NEGATIVE_INFINITY;
 
         for (int tokenID = 0; tokenID < languageHandle.getTokenCount(); tokenID++)
@@ -360,7 +336,8 @@ class LanguageThinkBranch extends BranchPackage {
 
     void recite(LanguageTalkInstance languageTalkInstance, int revision, String brief, String line) {
 
-        appendBrief(languageTalkInstance, brief);
+        languageTokenBranch.appendBrief(
+                languageTalkInstance.getLanguageHandle(), brief, languageTalkInstance.getUnreadTokenIDs());
         remember(languageTalkInstance, revision, line);
     }
 
@@ -394,49 +371,17 @@ class LanguageThinkBranch extends BranchPackage {
 
             int count = Math.min(fitting - start, LanguageSetting.LANGUAGE_PASS_TOKENS);
 
-            pass(languageTalkInstance, start, count);
+            languagePassBranch.pass(
+                    languageTalkInstance.getLanguageHandle(), languageTalkInstance.getMemory(), unreadTokenIDs, start,
+                    count, languageTalkInstance.getPosition(),
+                    languageTalkInstance.getLanguageHandle().getLayerCount());
+            languageTalkInstance.advance(count);
             start += count;
         }
 
         unreadTokenIDs.clear();
 
         return languageTalkInstance.getRevision() == revision;
-    }
-
-    private void pass(LanguageTalkInstance languageTalkInstance, int start, int count) {
-
-        LanguageHandle languageHandle = languageTalkInstance.getLanguageHandle();
-        LanguageAsyncContainer threadLanguageAsyncContainer = languageAsyncContainer.getInstance();
-        KernelArgumentInstance kernelArgumentInstance = threadLanguageAsyncContainer.kernelArgumentInstance;
-
-        threadLanguageAsyncContainer.bind(languageHandle);
-
-        for (int i = 0; i < count; i++)
-            threadLanguageAsyncContainer.tokens.put(i, languageTalkInstance.getUnreadTokenIDs().getInt(start + i));
-
-        kernelArgumentInstance.reset();
-        kernelArgumentInstance.putInt(languageHandle.getLayerCount());
-        kernelArgumentInstance.putInt(languageHandle.getWidth());
-        kernelArgumentInstance.putInt(languageHandle.getHiddenWidth());
-        kernelArgumentInstance.putInt(languageHandle.getHeadCount());
-        kernelArgumentInstance.putInt(languageHandle.getKeyHeadCount());
-        kernelArgumentInstance.putInt(languageHandle.getHeadWidth());
-        kernelArgumentInstance.putInt(languageHandle.getTokenCount());
-        kernelArgumentInstance.putInt(LanguageSetting.LANGUAGE_CONTEXT_TOKENS);
-        kernelArgumentInstance.putFloat(languageHandle.getNormEpsilon());
-        kernelArgumentInstance.putBuffer(languageHandle.getTensors());
-        kernelArgumentInstance.putBuffer(languageHandle.getCosines());
-        kernelArgumentInstance.putBuffer(languageHandle.getSines());
-        kernelArgumentInstance.putBuffer(threadLanguageAsyncContainer.tokens);
-        kernelArgumentInstance.putInt(count);
-        kernelArgumentInstance.putInt(languageTalkInstance.getPosition());
-        kernelArgumentInstance.putBuffer(languageTalkInstance.getKeys());
-        kernelArgumentInstance.putBuffer(languageTalkInstance.getKeyScales());
-        kernelArgumentInstance.putBuffer(languageTalkInstance.getValues());
-        kernelArgumentInstance.putBuffer(languageTalkInstance.getValueScales());
-        threadLanguageAsyncContainer.putMemory();
-        kernelManager.invoke(languageForwardKernelID, kernelArgumentInstance);
-        languageTalkInstance.advance(count);
     }
 
     private void finish(

@@ -334,7 +334,7 @@ public class ClockManager extends ManagerPackage {
 
         if (totalDaysWithOffset < 0)
             throwException("Cannot move the clock to day " + totalDaysWithOffset
-                    + ", before the first day of the calendar's starting age.");
+                    + ", before the calendar's first day.");
 
         currentTrackerBranch.moveTo(totalDaysWithOffset - dayTrackerBranch.getStartDayOffset(), minuteOfDay);
 
@@ -423,20 +423,23 @@ public class ClockManager extends ManagerPackage {
                 getMonthOfDay(calendarDay), getDayOfMonthOfDay(calendarDay));
     }
 
+    public int getCalendarYearOfDay(long calendarDay) {
+        return (int) Math.floorDiv(calendarDay, (long) calendarHandle.getTotalDaysInYear());
+    }
+
     public int getYearOfDay(long calendarDay) {
-        return (int) (Math.floorMod(calendarDay, resolveDaysPerAge()) / calendarHandle.getTotalDaysInYear());
+
+        int calendarYear = getCalendarYearOfDay(calendarDay);
+
+        return calendarYear - calendarHandle.getFirstYearOfAge(calendarHandle.getAgeOfYear(calendarYear));
     }
 
     public int getAgeOfDay(long calendarDay) {
-        return (int) Math.floorDiv(calendarDay, resolveDaysPerAge()) + calendarHandle.getStartAge();
+        return calendarHandle.getAgeOfYear(getCalendarYearOfDay(calendarDay));
     }
 
     private int resolveDayOfYear(long calendarDay) {
         return (int) Math.floorMod(calendarDay, (long) calendarHandle.getTotalDaysInYear()) + 1;
-    }
-
-    private long resolveDaysPerAge() {
-        return (long) calendarHandle.getYearsPerAge() * calendarHandle.getTotalDaysInYear();
     }
 
     // Accessible \\

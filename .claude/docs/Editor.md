@@ -36,8 +36,9 @@ of each area are in `EditorWorld.md`, `EditorMedia.md` and `EditorAssets.md`; ke
   UV, UV Editor; Rigging: Rig, Weights); Animations (Pose Editor, Blend Tree, Blend Preview); Materials (Image Editor;
   Materials, Material Viewer); World (World Map, World Editor; Planners: Settlement, Architecture, Construct,
   Connections, Structure Table, Layout, Camera; Biome Planner, Biome Viewer; Tree Planner, Tree Viewer); Media
-  (Recorder, Timeline, Keys, Keys Graph; Sound Library, Note Library, Transitions, Filters); Dialogue (Dialogue
-  Trainer); Debug (Play, Output with the ARPG Viewer, Performance). A new tab joins the section for what it works on.
+  (Recorder, Timeline, Keys, Keys Graph; Sound Library, Note Library, Transitions, Filters); Dialogue (Training:
+  Dialogue Trainer, Language Trainer; Writing: Lore); Debug (Play, Output with the ARPG Viewer, Performance). A new tab
+  joins the section for what it works on.
   Preview opens `DevContext`, the only runtime tab. The Command Console follows the window worked in last
   (`CommandManager.resolveViewTarget`).
 - **Layouts are the user's** (`bin/editorLayout/`, `LayoutManager`); the editor ships none.

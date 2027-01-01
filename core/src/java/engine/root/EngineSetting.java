@@ -475,6 +475,9 @@ public class EngineSetting {
     public static final String CRIME_PATH = "crimes";
     public static final String NEED_PATH = "needs";
     public static final String LANDMARK_PATH = "landmarks";
+    public static final String ASPECT_PATH = "aspects";
+    public static final String LORE_PATH = "lores";
+    public static final String HISTORY_PATH = "histories";
     public static final String RANK_PATH = "ranks";
     public static final String SKILL_PATH = "skills";
     public static final String SOUND_FILE_EXTENSION = "ogg";
@@ -779,6 +782,7 @@ public class EngineSetting {
     public static final String THREAD_KEY_NAME = "name";
     public static final String THREAD_KEY_SIZE = "size";
     public static final String THREAD_KEY_MAX_IN_FLIGHT = "maxInFlight";
+    public static final String THREAD_KEY_PRIORITY = "priority";
     public static final String THREAD_SIZE_AUTO = "auto";
     public static final String THREAD_NAME_SEPARATOR = "-";
     public static final long THREAD_SHUTDOWN_TIMEOUT_SECONDS = 5L;
@@ -801,14 +805,16 @@ public class EngineSetting {
     // Kernels
     public static final String KERNEL_CAVE_DENSITY = "CaveDensity";
     public static final String KERNEL_LANGUAGE_FORWARD = "LanguageForward";
-    public static final String[] KERNEL_NAMES = { KERNEL_CAVE_DENSITY, KERNEL_LANGUAGE_FORWARD };
+    public static final String KERNEL_LANGUAGE_LEARN = "LanguageLearn";
+    public static final String[] KERNEL_NAMES = {
+            KERNEL_CAVE_DENSITY, KERNEL_LANGUAGE_FORWARD, KERNEL_LANGUAGE_LEARN };
     public static final int KERNEL_ID_COUNT = 256;
     public static final String KERNEL_LIBRARY_MODULE = "adventurerpg";
     public static final String KERNEL_LIBRARY_NAME = "AdventureRPG";
     public static final String KERNEL_SYMBOL_PREFIX = "ARPG_";
     public static final String KERNEL_ABI_SYMBOL = "ARPG_KernelABI";
     public static final String KERNEL_CPU_LEVEL_SYMBOL = "ARPG_KernelCpuLevel";
-    public static final int KERNEL_ABI_VERSION = 2;
+    public static final int KERNEL_ABI_VERSION = 3;
     public static final int KERNEL_STATUS_SUCCESS = 0;
     public static final int KERNEL_CPU_LEVEL_V2 = 2;
     public static final int KERNEL_CPU_LEVEL_V3 = 3;

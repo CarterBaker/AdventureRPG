@@ -263,6 +263,18 @@ public class LessonStruct extends StructPackage {
         return isWorded() ? spoken : said;
     }
 
+    public String getCard() {
+        return card;
+    }
+
+    public String getBrief() {
+        return brief;
+    }
+
+    public String getSpoken() {
+        return spoken;
+    }
+
     public int[] getLineKeys() {
         return lineKeys;
     }

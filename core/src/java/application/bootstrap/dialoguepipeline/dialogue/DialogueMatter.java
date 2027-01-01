@@ -25,7 +25,10 @@ public enum DialogueMatter {
      * this talk already, and MET when it has an opinion of the speaker to know it by. The rest are of the moment: BUSY
      * when the one replying has something in hand, HURT when it is badly hurt, ARMED when the speaker has a weapon in
      * hand and BLEEDING when the speaker bleeds, DEATH when somebody lies dead before them, and RAINING, SNOWING,
-     * FOGGY, WINDY, COLD and HOT as the weather is.
+     * FOGGY, WINDY, COLD and HOT as the weather is. KNOWS holds when the speaker asked about something of the world
+     * that the one replying knows of, PARTLY when it knows of it but not what was asked, UNTAUGHT when it knows
+     * nothing of what was asked about, HALF_KNOWN when it only half remembers, HEARSAY when it has only heard talk of
+     * it, and GUARDED when it knows but would not tell the speaker.
      */
 
     TRADE,
@@ -77,7 +80,13 @@ public enum DialogueMatter {
     FOGGY,
     WINDY,
     COLD,
-    HOT;
+    HOT,
+    KNOWS,
+    PARTLY,
+    UNTAUGHT,
+    HALF_KNOWN,
+    HEARSAY,
+    GUARDED;
 
     // Values
     public static final DialogueMatter[] VALUES = values();

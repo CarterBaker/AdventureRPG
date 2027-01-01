@@ -43,8 +43,10 @@ import editor.runtime.filters.FiltersContext;
 import editor.runtime.hierarchy.HierarchyContext;
 import editor.runtime.imageeditor.ImageEditorContext;
 import editor.runtime.itemeditor.ItemEditorContext;
+import editor.runtime.languagetrainer.LanguageTrainerContext;
 import editor.runtime.layers.LayersContext;
 import editor.runtime.layoutplanner.LayoutPlannerContext;
+import editor.runtime.loreeditor.LoreEditorContext;
 import editor.runtime.materials.MaterialsContext;
 import editor.runtime.materialviewer.MaterialViewerContext;
 import editor.runtime.notelibrary.NoteLibraryContext;
@@ -200,6 +202,8 @@ public class TabManager extends ManagerPackage {
         registerTitle(SoundLibraryContext.class, TabSetting.TAB_TITLE_SOUND_LIBRARY, TabGroup.PANEL);
         registerTitle(SceneAssetsContext.class, TabSetting.TAB_TITLE_SCENE_ASSETS, TabGroup.PANEL);
         registerTitle(DialogueTrainerContext.class, TabSetting.TAB_TITLE_DIALOGUE_TRAINER, TabGroup.WINDOW);
+        registerTitle(LanguageTrainerContext.class, TabSetting.TAB_TITLE_LANGUAGE_TRAINER, TabGroup.PANEL);
+        registerTitle(LoreEditorContext.class, TabSetting.TAB_TITLE_LORE_EDITOR, TabGroup.PANEL);
         registerTitle(NoteLibraryContext.class, TabSetting.TAB_TITLE_NOTE_LIBRARY, TabGroup.PANEL);
         registerTitle(TransitionsContext.class, TabSetting.TAB_TITLE_TRANSITIONS, TabGroup.PANEL);
         registerTitle(FiltersContext.class, TabSetting.TAB_TITLE_FILTERS, TabGroup.PANEL);
@@ -460,6 +464,14 @@ public class TabManager extends ManagerPackage {
 
     public TabHandle openDialogueTrainer(WindowInstance osWindowInstance) {
         return openTab(DialogueTrainerContext.class, osWindowInstance);
+    }
+
+    public TabHandle openLanguageTrainer(WindowInstance osWindowInstance) {
+        return openTab(LanguageTrainerContext.class, osWindowInstance);
+    }
+
+    public TabHandle openLoreEditor(WindowInstance osWindowInstance) {
+        return openTab(LoreEditorContext.class, osWindowInstance);
     }
 
     public TabHandle openNoteLibrary(WindowInstance osWindowInstance) {

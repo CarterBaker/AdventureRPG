@@ -1,5 +1,6 @@
 package application.bootstrap.entitypipeline;
 
+import application.bootstrap.dialoguepipeline.dialogue.DialogueMatter;
 import engine.root.EngineSetting;
 
 public class EntitySetting {
@@ -324,6 +325,15 @@ public class EntitySetting {
     public static final String UNIFORM_PLAYER_CHUNK_X = "u_playerChunkX";
     public static final String UNIFORM_PLAYER_CHUNK_Z = "u_playerChunkZ";
     public static final String UNIFORM_PLAYER_POSITION = "u_playerPosition";
+
+    // Player Standing
+    public static final float PLAYER_TALK_ROOM_NONE = -1f;
+    public static final float PLAYER_TALK_PROBE_HEIGHT_BLOCKS = 1f;
+    public static final int PLAYER_TALK_SIDES = 8;
+    public static final float PLAYER_TALK_DISTANCE_BLOCKS = 1.6f;
+    public static final float PLAYER_TALK_SIDE_RADIANS = (float) (2.0 * Math.PI / PLAYER_TALK_SIDES);
+    public static final float PLAYER_TALK_PROBE_RADIUS_BLOCKS = 0.45f;
+    public static final float PLAYER_TALK_LOOK_SLOPE = -0.35f;
 
     // Player Camera
     public static final float CAMERA_EYE_BLEND_DISTANCE = 1f;
@@ -930,6 +940,28 @@ public class EntitySetting {
     public static final float NPC_MOMENT_WIND_MIN = 1.5f;
     public static final float NPC_MOMENT_COLD_CELSIUS = 4f;
     public static final float NPC_MOMENT_HOT_CELSIUS = 28f;
+
+    // Resident Situation
+    public static final float NPC_SITUATION_MOOD_CHANCE = 0.7f;
+    public static final float NPC_SITUATION_MOOD_MIN = 0.4f;
+    public static final float NPC_SITUATION_MET_CHANCE = 0.6f;
+    public static final float NPC_SITUATION_AFFINITY_MIN = -60f;
+    public static final float NPC_SITUATION_AFFINITY_MAX = 80f;
+    public static final float NPC_SITUATION_BUSY_CHANCE = 0.5f;
+    public static final float NPC_SITUATION_HURT_CHANCE = 0.12f;
+    public static final float NPC_SITUATION_ARMED_CHANCE = 0.2f;
+    public static final float NPC_SITUATION_BLEEDING_CHANCE = 0.15f;
+    public static final float NPC_SITUATION_DEATH_CHANCE = 0.08f;
+    public static final float NPC_SITUATION_WINDY_CHANCE = 0.2f;
+    public static final float NPC_SITUATION_FALLING_CHANCE = 0.4f;
+    public static final float NPC_SITUATION_WARMTH_CHANCE = 0.3f;
+    public static final DialogueMatter[] NPC_SITUATION_SKIES = {
+            DialogueMatter.RAINING, DialogueMatter.SNOWING, DialogueMatter.FOGGY
+    };
+    public static final long NPC_SITUATION_MATTERS = DialogueMatter.BUSY.toMask() | DialogueMatter.HURT.toMask()
+            | DialogueMatter.ARMED.toMask() | DialogueMatter.BLEEDING.toMask() | DialogueMatter.DEATH.toMask()
+            | DialogueMatter.RAINING.toMask() | DialogueMatter.SNOWING.toMask() | DialogueMatter.FOGGY.toMask()
+            | DialogueMatter.WINDY.toMask() | DialogueMatter.COLD.toMask() | DialogueMatter.HOT.toMask();
 
     // Resident Repair
     public static final float NPC_REPAIR_SEEK_SECONDS = 6f;

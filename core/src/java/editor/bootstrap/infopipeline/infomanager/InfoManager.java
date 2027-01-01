@@ -411,6 +411,10 @@ public class InfoManager extends ManagerPackage {
 
     // Selection \\
 
+    public void selectTab(String schemaName) {
+        selectTab(getSchema(schemaName));
+    }
+
     public void selectTab(InfoSchemaHandle infoSchemaHandle) {
 
         if (infoSchemaHandle == activeInfoSchemaHandle)

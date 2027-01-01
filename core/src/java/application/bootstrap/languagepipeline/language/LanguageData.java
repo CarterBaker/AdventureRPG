@@ -3,7 +3,9 @@ package application.bootstrap.languagepipeline.language;
 import java.nio.FloatBuffer;
 import java.nio.LongBuffer;
 import java.nio.MappedByteBuffer;
+import java.util.zip.CRC32;
 
+import application.bootstrap.languagepipeline.LanguageSetting;
 import engine.root.DataPackage;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 
@@ -12,9 +14,10 @@ public class LanguageData extends DataPackage {
     /*
      * Immutable language model loaded from ARPG: the shape of its network, the tokens it reads and writes, the merges a
      * sentence is cut into them by, and its weights, mapped straight from their files so none are ever copied and read
-     * in by readWeights() ahead of their first use. The tensor table holds the address of each weight matrix in the
-     * order the LanguageForward kernel reads them, and the rotations how each place in a conversation turns what is
-     * remembered there. Owned by LanguageHandle for the engine lifetime.
+     * in by readWeights() ahead of their first use; digestWeights() tells one set of them from another. The tensor
+     * table holds the address of each weight matrix in the order the LanguageForward kernel reads them, and the
+     * rotations how each place in a conversation turns what is remembered there. Owned by LanguageHandle for the engine
+     * lifetime.
      */
 
     // Identity
@@ -106,6 +109,16 @@ public class LanguageData extends DataPackage {
             weights[i].load();
     }
 
+    long digestWeights() {
+
+        CRC32 crc32 = new CRC32();
+
+        for (int i = 0; i < weights.length; i++)
+            crc32.update(weights[i].duplicate());
+
+        return crc32.getValue();
+    }
+
     // Accessible \\
 
     public String getLanguageName() {
@@ -182,6 +195,19 @@ public class LanguageData extends DataPackage {
 
     public LongBuffer getTensors() {
         return tensors;
+    }
+
+    public int getTensorRows(int tensor) {
+        return switch (tensor) {
+            case LanguageSetting.LANGUAGE_TENSOR_KEY, LanguageSetting.LANGUAGE_TENSOR_VALUE ->
+                keyHeadCount * getHeadWidth();
+            case LanguageSetting.LANGUAGE_TENSOR_GATE, LanguageSetting.LANGUAGE_TENSOR_UP -> hiddenWidth;
+            default -> width;
+        };
+    }
+
+    public int getTensorColumns(int tensor) {
+        return tensor == LanguageSetting.LANGUAGE_TENSOR_DOWN ? hiddenWidth : width;
     }
 
     public FloatBuffer getCosines() {

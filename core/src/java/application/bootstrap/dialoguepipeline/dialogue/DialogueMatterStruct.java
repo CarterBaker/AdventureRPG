@@ -41,6 +41,10 @@ public class DialogueMatterStruct extends StructPackage {
         this.mask |= matter.toMask();
     }
 
+    public void replace(long clearedMask, long addedMask) {
+        this.mask = mask & ~clearedMask | addedMask;
+    }
+
     public StringBuilder beginWords(DialogueValue value) {
 
         words[value.ordinal()].setLength(0);

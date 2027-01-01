@@ -19,17 +19,14 @@ import engine.util.arpg.ArpgValueStruct;
 class InfoEditBranch extends BranchPackage {
 
     /*
-     * Performs every change to an entry's ARPG tree. A row path is resolved
-     * against the entry and its schema into an InfoTargetStruct; typed text is
-     * parsed by the type the value actually holds, so anything that does not
-     * match its schema is shown and edited as raw ARPG text. New values are
-     * built from the schema: objects with their required fields, fixed-length
-     * arrays filled, and primitives from their default. A number steps by
-     * one whole or by a small decimal, kept inside the range its schema
-     * declares, and a number declaring both ends of its range is also set at a
-     * share of it. A group standing in an array or a map is duplicated beside
-     * itself. The same removal and duplication rules decide both what the
-     * panel offers and what is allowed.
+     * Performs every change to an entry's ARPG tree. A row path is resolved against the entry and its schema into an
+     * InfoTargetStruct; typed text is parsed by the type the value actually holds, so anything that does not match its
+     * schema is shown and edited as raw ARPG text. New values are built from the schema: objects with their required
+     * fields, arrays filled to their fixed length or the fewest they may hold, and primitives from their default. A
+     * number steps by one whole or by a small decimal, kept inside the range its schema declares, and a number
+     * declaring both ends of its range is also set at a share of it. A group standing in an array or a map is
+     * duplicated beside itself. The same removal and duplication rules decide both what the panel offers and what is
+     * allowed.
      */
 
     // Internal
@@ -277,8 +274,9 @@ class InfoEditBranch extends BranchPackage {
     private ArpgArrayStruct createDefaultArray(InfoFieldStruct infoFieldStruct) {
 
         ArpgArrayStruct array = new ArpgArrayStruct();
+        int count = Math.max(infoFieldStruct.getLength(), infoFieldStruct.getRule().getMinCount());
 
-        for (int i = 0; i < infoFieldStruct.getLength(); i++)
+        for (int i = 0; i < count; i++)
             array.add(createDefault(infoFieldStruct.getElement()));
 
         return array;

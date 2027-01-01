@@ -14,8 +14,10 @@ import editor.bootstrap.filemenupipeline.FileMenuPipeline;
 import editor.bootstrap.imageeditorpipeline.ImageEditorPipeline;
 import editor.bootstrap.infopipeline.InfoPipeline;
 import editor.bootstrap.itemeditorpipeline.ItemEditorPipeline;
+import editor.bootstrap.languagetrainerpipeline.LanguageTrainerPipeline;
 import editor.bootstrap.layerspipeline.LayersPipeline;
 import editor.bootstrap.layoutplannerpipeline.LayoutPlannerPipeline;
+import editor.bootstrap.loreeditorpipeline.LoreEditorPipeline;
 import editor.bootstrap.materialspipeline.MaterialsPipeline;
 import editor.bootstrap.notelibrarypipeline.NoteLibraryPipeline;
 import editor.bootstrap.propertiespipeline.PropertiesPipeline;
@@ -85,6 +87,8 @@ public class EditorBootstrapAssembly extends AssemblyPackage {
         create(NoteLibraryPipeline.class);
         create(SceneAssetsPipeline.class);
         create(DialogueTrainerPipeline.class);
+        create(LanguageTrainerPipeline.class);
+        create(LoreEditorPipeline.class);
         create(ShortcutPipeline.class);
         create(EditorMenuPipeline.class);
     }

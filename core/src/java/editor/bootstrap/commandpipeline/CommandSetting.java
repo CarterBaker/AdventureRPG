@@ -116,10 +116,10 @@ public class CommandSetting {
     public static final String COMMAND_MESSAGE_TIME_UNIT_HINT = ", use one of: ";
     public static final String COMMAND_MESSAGE_TIME_UNAVAILABLE = ": this world's calendar has no ";
     public static final String COMMAND_MESSAGE_TIME_INVALID = ": time moves by a whole number, such as 3 or -3, not ";
-    public static final String COMMAND_MESSAGE_TIME_BEFORE_CALENDAR = ": cannot move the clock before the first day"
-            + " of the calendar's starting age";
+    public static final String COMMAND_MESSAGE_TIME_BEFORE_CALENDAR =
+            ": cannot move the clock before the calendar's first day";
     public static final String COMMAND_MESSAGE_TIME_AFTER_CALENDAR =
-            ": cannot move the clock past the last day of age ";
+            ": cannot move the clock past the year ";
     public static final String COMMAND_MESSAGE_TIME_MOVED = ": the clock now reads ";
 
     // Dev Time Unit
@@ -147,13 +147,12 @@ public class CommandSetting {
     public static final String DEV_TIME_GROUP_MOON = "Moon";
 
     // Dev Time Utility
-    public static final int DEV_TIME_AGE_SPAN = 999;
+    public static final int DEV_TIME_LAST_AGE_YEARS = 10000;
     public static final String DEV_TIME_MINUTE_FORMAT = "%02d";
     public static final String DEV_TIME_CLOCK_SEPARATOR = ":";
     public static final String DEV_TIME_DATE_SEPARATOR = ", ";
     public static final String DEV_TIME_WORD_SEPARATOR = " ";
     public static final String DEV_TIME_YEAR_PREFIX = "year ";
-    public static final String DEV_TIME_AGE_PREFIX = " of age ";
     public static final String DEV_TIME_MOON_SUFFIX = " moon";
     public static final String[] DEV_TIME_MOON_PHASES = {
             "New", "Waxing Crescent", "First Quarter", "Waxing Gibbous",

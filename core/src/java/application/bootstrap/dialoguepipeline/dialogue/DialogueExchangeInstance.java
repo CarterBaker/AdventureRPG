@@ -24,7 +24,8 @@ public class DialogueExchangeInstance extends InstancePackage {
      * that turn are barred from the next answer. What the speaker has meant so far is marked, so a thing said twice in
      * a talk is practice once. A talk a language model listens and speaks in carries its conversation with the model,
      * what the model took the line heard to mean, and, for an answer the model words, what it was told and the line
-     * built for it, whose place its words take. Created through DialogueManager, which sizes it from the registries.
+     * built for it, whose place its words take. The thing of the world it last spoke of is kept as whoever finds it
+     * numbered it, so a line may refer back to it. Created through DialogueManager, which sizes it from the registries.
      */
 
     // Talk
@@ -82,6 +83,9 @@ public class DialogueExchangeInstance extends InstancePackage {
     private IntArrayList wordIDs;
     private int saidHash;
 
+    // Subject
+    private long subject;
+
     // Constructor \\
 
     public void constructor(int moodIDCount, int replyIDCount, int intentIDCount) {
@@ -133,6 +137,7 @@ public class DialogueExchangeInstance extends InstancePackage {
         this.turnCount = 0;
         this.kept = false;
         this.saidHash = 0;
+        this.subject = EngineSetting.INDEX_NOT_FOUND;
 
         Arrays.fill(meantIntents, false);
         unbarReplies();
@@ -339,6 +344,14 @@ public class DialogueExchangeInstance extends InstancePackage {
 
     public DialogueMatterStruct getMatters() {
         return dialogueMatterStruct;
+    }
+
+    public long getSubject() {
+        return subject;
+    }
+
+    public void setSubject(long subject) {
+        this.subject = subject;
     }
 
     public StringBuilder getHeard() {

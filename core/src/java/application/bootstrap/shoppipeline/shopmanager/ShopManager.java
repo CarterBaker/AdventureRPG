@@ -366,6 +366,10 @@ public class ShopManager extends ManagerPackage {
         return (short) shopName2ShopID.getInt(shopName);
     }
 
+    public int getShopIDCount() {
+        return shopID2ShopHandle.size();
+    }
+
     public ShopHandle getShopHandleFromShopID(short shopID) {
 
         ShopHandle shopHandle = RegistryUtility.getHandle(shopID2ShopHandle, shopID);

@@ -17,7 +17,8 @@ class ThreadLoader extends LoaderPackage {
     /*
      * Loads named thread pool definitions from ARPG. "size" is a fixed count or "auto", resolved against the
      * processor count, and the optional "maxInFlight" caps queued and running tasks, defaulting to a small multiple of
-     * the thread count.
+     * the thread count. The optional "priority", from 1 to 10 with 5 as the usual, has the system give way to a pool
+     * or make it give way when the processor is full.
      */
 
     // Internal
@@ -76,7 +77,8 @@ class ThreadLoader extends LoaderPackage {
             String threadName = ArpgUtility.validateString(threadDef, EngineSetting.THREAD_KEY_NAME);
             int threadSize = resolveThreadSize(threadDef, threadName);
             int inFlightCapacity = resolveInFlightCapacity(threadDef, threadSize);
-            ThreadHandle threadHandle = internalThreadBuilder.build(threadName, threadSize, inFlightCapacity);
+            ThreadHandle threadHandle = internalThreadBuilder.build(
+                    threadName, threadSize, inFlightCapacity, resolvePriority(threadDef, threadName));
 
             internalThreadManager.addThreadHandle(threadName, threadHandle);
         }
@@ -169,5 +171,15 @@ class ThreadLoader extends LoaderPackage {
             return threadDef.get(EngineSetting.THREAD_KEY_MAX_IN_FLIGHT).getAsInt();
 
         return threadSize * EngineSetting.DEFAULT_IN_FLIGHT_MULTIPLIER;
+    }
+
+    private int resolvePriority(ArpgObjectStruct threadDef, String threadName) {
+
+        int priority = ArpgUtility.getInt(threadDef, EngineSetting.THREAD_KEY_PRIORITY, Thread.NORM_PRIORITY);
+
+        if (priority < Thread.MIN_PRIORITY || priority > Thread.MAX_PRIORITY)
+            throwException("Thread '" + threadName + "' has invalid priority: " + priority);
+
+        return priority;
     }
 }

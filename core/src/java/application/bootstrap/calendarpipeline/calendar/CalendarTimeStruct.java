@@ -7,8 +7,8 @@ public class CalendarTimeStruct extends StructPackage {
     /*
      * The shape of a day and a year for this calendar — game days per real
      * day, hours per day, minutes per hour, the middayOffset (the fraction of
-     * the calendar day at which the sun peaks, 0.5 for a clock-face noon), and
-     * how many years make up one age. Each calendar defines its own.
+     * the calendar day at which the sun peaks, 0.5 for a clock-face noon). Each
+     * calendar defines its own.
      */
 
     // Internal
@@ -16,7 +16,6 @@ public class CalendarTimeStruct extends StructPackage {
     private final int hoursPerDay;
     private final int minutesPerHour;
     private final float middayOffset;
-    private final int yearsPerAge;
 
     // Constructor \\
 
@@ -24,15 +23,13 @@ public class CalendarTimeStruct extends StructPackage {
             int daysPerDay,
             int hoursPerDay,
             int minutesPerHour,
-            float middayOffset,
-            int yearsPerAge) {
+            float middayOffset) {
 
         // Internal
         this.daysPerDay = daysPerDay;
         this.hoursPerDay = hoursPerDay;
         this.minutesPerHour = minutesPerHour;
         this.middayOffset = middayOffset;
-        this.yearsPerAge = yearsPerAge;
     }
 
     // Accessible \\
@@ -51,9 +48,5 @@ public class CalendarTimeStruct extends StructPackage {
 
     public float getMiddayOffset() {
         return middayOffset;
-    }
-
-    public int getYearsPerAge() {
-        return yearsPerAge;
     }
 }

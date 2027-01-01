@@ -9,11 +9,15 @@ public class LanguageHandle extends HandlePackage {
 
     /*
      * Persistent reference to a loaded language model. Registered and owned by LanguageManager. Delegates all accessors
-     * through LanguageData.
+     * through LanguageData. What the model was taught since it was built lies here, beside weights that never change;
+     * adopt() puts another teaching in its place, and only the language thread may, between two passes.
      */
 
     // Internal
     private LanguageData languageData;
+
+    // Teaching
+    private LanguageAdapterStruct languageAdapterStruct;
 
     // Constructor \\
 
@@ -21,12 +25,25 @@ public class LanguageHandle extends HandlePackage {
 
         // Internal
         this.languageData = languageData;
+
+        // Teaching
+        this.languageAdapterStruct = new LanguageAdapterStruct(this, 0);
     }
 
     // Weights \\
 
     public void readWeights() {
         languageData.readWeights();
+    }
+
+    public long digestWeights() {
+        return languageData.digestWeights();
+    }
+
+    // Teaching \\
+
+    public void adopt(LanguageAdapterStruct languageAdapterStruct) {
+        this.languageAdapterStruct = languageAdapterStruct;
     }
 
     // Accessible \\
@@ -105,6 +122,18 @@ public class LanguageHandle extends HandlePackage {
 
     public LongBuffer getTensors() {
         return languageData.getTensors();
+    }
+
+    public int getTensorRows(int tensor) {
+        return languageData.getTensorRows(tensor);
+    }
+
+    public int getTensorColumns(int tensor) {
+        return languageData.getTensorColumns(tensor);
+    }
+
+    public LongBuffer getAdapters() {
+        return languageAdapterStruct.getTable();
     }
 
     public FloatBuffer getCosines() {

@@ -11,16 +11,16 @@ class ThreadBuilder extends BuilderPackage {
 
     /*
      * Builds a ThreadHandle for one pool definition: a fixed-size executor with
-     * named threads and its in-flight capacity.
+     * named threads of one priority and its in-flight capacity.
      */
 
     // Build \\
 
-    ThreadHandle build(String threadName, int threadSize, int inFlightCapacity) {
+    ThreadHandle build(String threadName, int threadSize, int inFlightCapacity, int priority) {
 
         ExecutorService executor = Executors.newFixedThreadPool(
                 threadSize,
-                new NamedThreadFactory(threadName + EngineSetting.THREAD_NAME_SEPARATOR));
+                new NamedThreadFactory(threadName + EngineSetting.THREAD_NAME_SEPARATOR, priority));
         ThreadHandle threadHandle = create(ThreadHandle.class);
 
         threadHandle.constructor(threadName, threadSize, executor);

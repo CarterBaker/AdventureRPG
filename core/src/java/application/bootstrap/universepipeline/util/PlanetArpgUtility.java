@@ -293,6 +293,7 @@ public class PlanetArpgUtility extends EngineUtility {
 
         return new PlanetAtmosphereStruct(
                 pressure,
+                temperature,
                 resolveScaleHeight(temperature, molarMass, gravityMultiplier),
                 particleIDs,
                 shares,
@@ -306,7 +307,7 @@ public class PlanetArpgUtility extends EngineUtility {
     }
 
     public static PlanetAtmosphereStruct createVacuum() {
-        return new PlanetAtmosphereStruct(0f, 1f, new short[0], new float[0], new Vector3());
+        return new PlanetAtmosphereStruct(0f, 0f, 1f, new short[0], new float[0], new Vector3());
     }
 
     // Seasons \\

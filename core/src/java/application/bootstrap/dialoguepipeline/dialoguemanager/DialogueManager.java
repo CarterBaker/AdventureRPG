@@ -284,6 +284,10 @@ public class DialogueManager extends ManagerPackage {
         return dialogueBeingBranch.drawName(genderID, identity);
     }
 
+    public String describeSituation(DialogueExchangeInstance dialogueExchangeInstance) {
+        return dialogueVoiceBranch.describeSituation(dialogueExchangeInstance);
+    }
+
     public void nameBeing(EntityInstance entityInstance, String name) {
         entityInstance.getDispositionHandle().setName(name);
     }

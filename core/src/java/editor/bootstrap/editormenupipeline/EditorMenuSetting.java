@@ -128,7 +128,7 @@ public class EditorMenuSetting {
     public static final int ENTRY_NAME_DIALOG_LABEL = 0;
     public static final int ENTRY_NAME_DIALOG_TITLE = 1;
     public static final int ENTRY_NAME_DIALOG_MARK = 2;
-    public static final int TEXT_INPUT_MAX_LENGTH = 256;
+    public static final int TEXT_INPUT_MAX_LENGTH = 512;
     public static final float TEXT_INPUT_MARK_LEFT_PIXELS = 12f;
     public static final float TEXT_INPUT_MARK_HEIGHT_PIXELS = 20f;
     public static final float TEXT_INPUT_CARET_PIXELS = 2f;
