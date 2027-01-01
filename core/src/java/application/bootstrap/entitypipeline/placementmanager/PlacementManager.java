@@ -57,15 +57,17 @@ public class PlacementManager extends ManagerPackage {
      * it. A vehicle's deck or cargo nearer than anything in the world takes the action instead, through
      * VehicleCargoSystem, by the same rules: cargo's own actions come first, then the primary action picks cargo up,
      * and the activate action sets the held item down aboard, unless it is a block piece or activating the cargo opens
-     * it in the runtime. A workshop station takes what is held before anything else: one its tool works is left to
-     * CombatManager's blow, bare hands take back what lies on it, and layOnStation() lays a material in hand on it;
-     * only an empty one is picked up. findTargetStation() is the one place that decides which station is aimed at.
-     * findTargetVehicle() is the one place that decides whether a vehicle stands in front. Nothing happens here while
-     * the entity is caught up in a fight — attacking, reeling, aiming or guarding all belong to CombatManager.
-     * findTargetItem() is the one place that decides which world item an entity is aiming at, and where on it, a thing
-     * laid on a station being its station, and findTargetRemains() which of the dead, which nothing is placed on or
-     * picked up through. previewPlacement() resolves what the actions would do without doing it, through the very rules
-     * they run, for the green, red and black preview over the world.
+     * it in the runtime. Food or drink in hand is had, and a flask filled at water, through ServingBranch, where
+     * activating meets nothing else, and bare hands gather what grows in a tall covering through CoverageBranch. A
+     * workshop station takes what is held before anything else: one its tool works is left to CombatManager's blow,
+     * bare hands take back what lies on it, and layOnStation() lays a material in hand on it; only an empty one is
+     * picked up. findTargetStation() is the one place that decides which station is aimed at. findTargetVehicle() is
+     * the one place that decides whether a vehicle stands in front. Nothing happens here while the entity is caught up
+     * in a fight — attacking, reeling, aiming or guarding all belong to CombatManager. findTargetItem() is the one
+     * place that decides which world item an entity is aiming at, and where on it, a thing laid on a station being its
+     * station, and findTargetRemains() which of the dead, which nothing is placed on or picked up through.
+     * previewPlacement() resolves what the actions would do without doing it, through the very rules they run, for the
+     * green, red and black preview over the world.
      */
 
     // Internal
@@ -87,6 +89,7 @@ public class PlacementManager extends ManagerPackage {
     private CoverageBranch coverageBranch;
     private ItemBranch itemBranch;
     private ItemActionBranch itemActionBranch;
+    private ServingBranch servingBranch;
 
     // Settings
     private float placementInterval;
@@ -109,6 +112,7 @@ public class PlacementManager extends ManagerPackage {
         this.coverageBranch = create(CoverageBranch.class);
         this.itemBranch = create(ItemBranch.class);
         this.itemActionBranch = create(ItemActionBranch.class);
+        this.servingBranch = create(ServingBranch.class);
         create(PlacementPreviewRenderSystem.class);
 
         // Settings
@@ -168,6 +172,13 @@ public class PlacementManager extends ManagerPackage {
 
         WorldItemInstance worldItemInstance = findTargetItem(entityInstance, origin, direction);
 
+        if (activateAction && !isActedOn(entityInstance, origin, direction, worldItemInstance)
+                && servingBranch.use(entityInstance, origin, direction)) {
+            timeSinceLastPlacement = 0;
+            combatManager.gesture(entityInstance, EntityAction.PLACE);
+            return;
+        }
+
         if (castVehicleBefore(entityInstance, origin, direction, worldItemInstance)) {
             handleVehicleAction(entityInstance, direction, primaryAction, activateAction);
             return;
@@ -207,6 +218,9 @@ public class PlacementManager extends ManagerPackage {
             if (snowBranch.tryGather(entityInstance, blockCastStruct)) {
                 timeSinceLastPlacement = placementInterval - EntitySetting.SNOW_GATHER_INTERVAL;
                 combatManager.gesture(entityInstance, EntityAction.PICK_UP);
+            } else if (coverageBranch.tryGather(entityInstance, blockCastStruct)) {
+                timeSinceLastPlacement = placementInterval - EntitySetting.COVERAGE_GATHER_INTERVAL;
+                combatManager.gesture(entityInstance, EntityAction.PICK_UP);
             }
 
             return;
@@ -234,6 +248,21 @@ public class PlacementManager extends ManagerPackage {
 
         return itemInstance.getItemDefinitionHandle().isLandDeed()
                 && npcManager.claimLand(entityInstance, itemInstance);
+    }
+
+    private boolean isActedOn(
+            EntityInstance entityInstance,
+            Vector3 origin,
+            Vector3 direction,
+            WorldItemInstance worldItemInstance) {
+        return worldItemInstance != null && (worldItemInstance.getItemDefinitionHandle().hasActions()
+                        || worldItemPlacementSystem.opensInRuntime(worldItemInstance))
+                || castVehicleBefore(entityInstance, origin, direction, worldItemInstance)
+                        && vehicleCargoSystem.isCargoHit() && vehicleCargoSystem.castCargoOpensInRuntime()
+                || combatManager.findTarget(
+                        entityInstance, entityInstance.getWorldPositionStruct().getChunkCoordinate(), origin,
+                        direction, entityInstance.getStatisticsHandle().getReach() * PhysicsSetting.REACH_SCALE)
+                        != null;
     }
 
     // Station \\
@@ -338,7 +367,7 @@ public class PlacementManager extends ManagerPackage {
 
         ItemInstance itemInstance = entityInstance.getInventoryHandle().getMainHand();
 
-        if (itemInstance == null || combatManager.isEngaged(entityInstance))
+        if (itemInstance == null || combatManager.isEngaged(entityInstance) || servingBranch.isServed(entityInstance))
             return;
 
         ItemDefinitionHandle itemDefinitionHandle = itemInstance.getItemDefinitionHandle();

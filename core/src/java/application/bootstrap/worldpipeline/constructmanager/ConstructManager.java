@@ -6,10 +6,13 @@ import java.util.Comparator;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.construct.ConstructData;
+import application.bootstrap.worldpipeline.construct.ConstructDamageStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.construct.ConstructPoolStruct;
 import application.bootstrap.worldpipeline.construct.ConstructTagStruct;
 import application.bootstrap.worldpipeline.construct.ConstructType;
+import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
+import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutRoadKind;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
@@ -52,6 +55,7 @@ public class ConstructManager extends ManagerPackage {
     private WorldManager worldManager;
     private ConstructPlacementBranch constructPlacementBranch;
     private ConstructStampBranch constructStampBranch;
+    private ConstructWeatheringBranch constructWeatheringBranch;
     private ConstructStormWatchBranch constructStormWatchBranch;
 
     // Palette
@@ -81,9 +85,10 @@ public class ConstructManager extends ManagerPackage {
         this.type2TagPools = buildTagPools(constructHandles);
 
         create(ConstructDrawingBranch.class);
+        create(ConstructBuildManager.class);
         create(ConstructLoader.class);
         this.constructStampBranch = create(ConstructStampBranch.class);
-        create(ConstructWeatheringBranch.class);
+        this.constructWeatheringBranch = create(ConstructWeatheringBranch.class);
         this.constructStormWatchBranch = create(ConstructStormWatchBranch.class);
         this.constructPlacementBranch = create(ConstructPlacementBranch.class);
     }
@@ -234,21 +239,28 @@ public class ConstructManager extends ManagerPackage {
                 worldManager.getPlacements(worldHandle), worldManager.getStructurePlacements(worldHandle));
     }
 
-    public void stampConstruct(
+    public void stampLot(
             WorldHandle worldHandle,
             long chunkCoordinate,
             SubChunkInstance[] subChunks,
-            ConstructHandle constructHandle,
-            ArchitectureHandle architectureHandle,
+            LayoutPlanStruct layoutPlanStruct,
+            LayoutLotStruct layoutLotStruct,
             long anchorX,
             long anchorZ,
-            int anchorY,
-            int quarterTurns,
-            long siteX,
-            long siteZ) {
+            int quarterTurns) {
         constructStampBranch.stamp(
-                worldHandle, chunkCoordinate, subChunks, constructHandle, architectureHandle,
-                anchorX, anchorZ, anchorY, quarterTurns, siteX, siteZ);
+                worldHandle, chunkCoordinate, subChunks, layoutLotStruct.getConstructHandle(),
+                layoutPlanStruct.getArchitectureHandle(), anchorX, anchorZ, layoutLotStruct.getAnchorY(),
+                quarterTurns, resolveDamage(worldHandle, layoutPlanStruct, layoutLotStruct), null, 0);
+    }
+
+    // Weather \\
+
+    public ConstructDamageStruct resolveDamage(
+            WorldHandle worldHandle,
+            LayoutPlanStruct layoutPlanStruct,
+            LayoutLotStruct layoutLotStruct) {
+        return constructWeatheringBranch.resolveDamage(worldHandle, layoutPlanStruct, layoutLotStruct);
     }
 
     // Draw \\

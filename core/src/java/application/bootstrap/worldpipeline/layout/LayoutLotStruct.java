@@ -6,13 +6,12 @@ import engine.root.StructPackage;
 public class LayoutLotStruct extends StructPackage {
 
     /*
-     * One construct a layout stands up: the construct and its clockwise
-     * quarter turns, its anchor as a wrapped world block column and height
-     * for stamping, its anchor in the layout's own unwrapped blocks, and the
-     * box its turned footprint covers there, minimum inclusive and maximum
-     * exclusive, for fitting, sampling and claims, and whether it lies buried
-     * under the ground, as a dungeon's deeper pieces do, so distant terrain
-     * draws the ground over it rather than its roof.
+     * One construct a layout stands up: the construct and its clockwise quarter turns, its anchor as a wrapped world
+     * block column and height for stamping, its anchor in the layout's own unwrapped blocks, and the box its turned
+     * footprint covers there, minimum inclusive and maximum exclusive, for fitting, sampling and claims, and whether
+     * it lies buried under the ground, as a dungeon's deeper pieces do, so distant terrain draws the ground over it
+     * rather than its roof. Its ground is the block its floor is level with, and one that clears its terrain above
+     * ground has a yard levelled to it.
      */
 
     // Construct
@@ -120,6 +119,22 @@ public class LayoutLotStruct extends StructPackage {
 
     public boolean isBuried() {
         return buried;
+    }
+
+    public int getGroundY() {
+        return anchorY - 1 - constructHandle.getYOffsetBlocks();
+    }
+
+    public boolean hasYard() {
+        return constructHandle.isClearTerrain() && !buried;
+    }
+
+    public double distanceSquared(double x, double z) {
+
+        double deltaX = Math.max(Math.max(minX - x, x - maxX), 0.0);
+        double deltaZ = Math.max(Math.max(minZ - z, z - maxZ), 0.0);
+
+        return deltaX * deltaX + deltaZ * deltaZ;
     }
 
     public boolean covers(double x, double z, double margin) {

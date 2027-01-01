@@ -51,7 +51,8 @@ The editor tabs that author them are in `EditorWorld.md`; the shared drafting co
     `spokes` run out from the heart, fanned by `spread_degrees`; `axis` is one main street through; `grid` lays
     crossing streets; `lanes` branch off; `approach` winds from the streets up to a centre set apart; `wall` raises a
     curtain wall with gates and towers; `overpasses` bridge buildings over spokes; `lots` line every street, stepped up
-    slopes when `terrace`; `trails` run out to outposts.
+    slopes when `terrace`, the ground round each graded to its floor so every door is walked to from the street;
+    `trails` run out to outposts.
   - `dungeon_start`, `dungeon_grow`, `dungeon_end`, `dungeon_cap` stand a start partial, join fill pieces exit to
     entrance up to a count, opening further exits at a chance, lay the end piece at the deepest exit and cap the rest.
     A piece below ground is buried and never drawn from afar.
@@ -87,22 +88,22 @@ The editor tabs that author them are in `EditorWorld.md`; the shared drafting co
 
 ## The drafting table and the builder's bench
 
-- **The structure drafting table** (`ConstructDraftManager`, `worldpipeline.constructdraftmanager`, on the drafting
-  core of `Crafting.md`) is the engine side of the game's table and the editor's Structure Table alike. Storey by
-  storey its tools (`ConstructDraftTool`) paint floors, walls, half walls, railings, windows, doorways, roofs (kind,
-  pitch, turn) and wear, and set stairs and furniture; a click lays one cell, a drag every cell between. Only the
-  shared unlocks (`structure/<tool>`, `structure/furniture/<furnishing>`) are checked. The sheet keeps
-  `CONSTRUCT_DRAFT_BORDER_CELLS` clear round the drawing, growing as it is drawn into, and zooms toward the cursor.
-  Structures save as drawn constructs to `assets/constructs/drawn/` in the editor (`InfoManager.writeDocument`,
-  `DraftAssetWriter`) and to `Saves/Structures/` in the game. The runtime only shows the sheet and forwards input
-  (`worldpipeline/constructdraftmanager/StructureTable*System`, `menus/StructureTable.arpg`), opened by an item whose `station` is
-  `architect`.
+- **The structure drafting table** (`ConstructDraftManager`, `worldpipeline.constructdraftmanager`, on the drafting core
+  of `Crafting.md`) is the engine side of the game's table and the editor's Structure Table alike. Storey by storey its
+  tools (`ConstructDraftTool`) paint floors, walls, half walls, railings, windows, doorways, roofs (kind, pitch, turn)
+  and wear, and set stairs and furniture; a click lays one cell, a drag every cell between. Only the shared unlocks
+  (`structure/<tool>`, `structure/furniture/<furnishing>`) are checked. The sheet keeps `CONSTRUCT_DRAFT_BORDER_CELLS`
+  clear round the drawing, growing as it is drawn into, and zooms toward the cursor. Structures save as drawn constructs
+  to `assets/constructs/drawn/` in the editor (`InfoManager.writeDocument`, `DraftAssetWriter`) and to
+  `Saves/Structures/` in the game. The runtime only shows the sheet and forwards input
+  (`worldpipeline/constructdraftmanager/StructureTable*System`, `menus/StructureTable.arpg`), opened by an item whose
+  `station` is `architect`.
 - **The player is in charge in the game:** nothing the game's table lays is random. Authoring tools
   (`ConstructDraftTool.isAuthoring`, Wear so far) are the editor's alone, in its `Authoring` menu; the game's table
   refuses them; furniture always stands. Randomness belongs only to generation (ruins, castles).
 - **The builder's bench** (`ConstructSiteBranch`, through `ConstructDraftManager`'s Site methods and a
-  `ConstructSiteInstance`; `worldpipeline/constructdraftmanager/StructureBench*System`, `menus/StructureBench.arpg`), opened by an item whose
-  `station` is `builder`, is where the player places structures.
+  `ConstructSiteInstance`; `worldpipeline/constructdraftmanager/StructureBench*System`, `menus/StructureBench.arpg`),
+  opened by an item whose `station` is `builder`, is where the player places structures.
   - It surveys the `CONSTRUCT_SITE_BLOCKS` square about the player on the map thread, a texel a block, homed on the
     player's chunk (a globe answers as a torus): ground shaded as the World Map's, water, and every block a settlement,
     road or placed construct takes.
@@ -113,8 +114,10 @@ The editor tabs that author them are in `EditorWorld.md`; the shared drafting co
     rule or `CONSTRUCT_SITE_MAX_SLOPE_BLOCKS`), red elsewhere.
   - Placing adds a player placement (`WorldManager.addStructurePlacement`, apart from the world's own, saved through
     `SaveManager` to `Saves/Planets/<Planet>/Placements.arpg`), stood up by generation as hand placements are, and
-    restreams round it. The player's structures show blue: Pick Up takes one down to place again (how a structure
-    moves), Take Down only removes it (`removeStructurePlacement`). Settlements and the world's own are never the
+    restreams round it. It is only laid out: it carries a `BuildStoreStruct` and goes up piece by piece from real
+    materials (`Crafting.md`, Building houses), and the bench shows what the chosen structure takes. The player's
+    structures show blue: Pick Up takes one down to place again (how a structure moves), Take Down only removes it
+    (`removeStructurePlacement`); both hand back what it was built of. Settlements and the world's own are never the
     player's to take.
   - A structure may stand inside one of the player's own, kept within its footprint on a storey it holds (Storey
     buttons, `CONSTRUCT_SITE_STOREY_BLOCKS` a storey), its anchor kept in the placement (`y`,
@@ -126,15 +129,22 @@ The editor tabs that author them are in `EditorWorld.md`; the shared drafting co
 
 ## The world while no player watches
 
-- **Storms break settlements' buildings, derived from the weather's own history.** Where the storms of any day stood is
-  closed form (`Weather.md`), so the weather over a column on any day is worked out as the sky showed it
-  (`WeatherPatternManager.sampleWeatherAt`, its season's pool from `WeatherManager.resolveWeatherInSeason`). In a
-  gusting hour each sky-open block of a settlement lot is struck at `STORM_STRIKE_CHANCE` by a gust of a drawn share of
-  the weather's `gustMomentum`, breaking when its work reaches the block's durability, as a blow does
-  (`ConstructWeatheringBranch`, through `ConstructStampBranch`), its piece left as rubble at its foot; the settlement
-  mends it `STORM_MEND_MIN_DAYS` to `STORM_MEND_MAX_DAYS` later. Nothing of it is saved. Once a game hour every lot near
-  a player is looked over and only the blocks broken or mended since are laid into it (`ConstructStormWatchBranch`), so
-  whoever lives there stays.
+- **Storms and age break settlements' buildings, derived from the weather's own history.** Where the storms of any day
+  stood is closed form (`Weather.md`), so the weather over a town on any day is worked out as the sky showed it
+  (`WeatherPatternManager.sampleWeatherAt`, its season's pool from `WeatherManager.resolveWeatherInSeason`), once an
+  hour for the whole town. Only the topmost block of a column above the ground is worn. In a gusting hour each is
+  struck at `STORM_STRIKE_CHANCE` by a drawn share of the weather's `gustMomentum`, breaking when its work reaches the
+  block's durability, as a blow does; on any day age takes one at `AGE_STRIKE_CHANCE`, the more durable the more
+  seldom. Its piece lies at the foot of the wall. Nothing of it is saved.
+- **The same record says when people mend it (owner's rule: the math that says when something breaks says when
+  somebody gathers materials or hires a hand).** What falls on a day is seen to on the first day after it, and after a
+  drawn wait of up to `STORM_MEND_DELAY_DAYS`, whose working hours are calm, no later than `STORM_MEND_MAX_DAYS`. That
+  morning the pieces are picked up, then the material is gathered, and from `STORM_MEND_FROM_HOUR` on the blocks go
+  back one after another, by as many hands as the work needs. Who they are is `Population.md`, Mending. Buried
+  buildings, placed layouts (dungeons) and worlds without weather lose nothing.
+- **Seen or not, it is the same.** A chunk is stamped with the building as the record has it at that moment, and a
+  town somebody stays in is brought along block by block as each falls and is mended (`ConstructStormWatchBranch`), so
+  whoever lives there stays and one who comes late finds what one who stayed all day has seen happen.
 - **Time away is lived, not skipped.** A character's save keeps the day it was last seen and the life it made away
   (`AwayLifeRecordInstance`). Loaded in the main window, `AwayLifeManager.resume` lives out the days since. The land's
   away life (`assets/awaylives/`, AwayLives schema; a biome's `away_life`, or its world's) gives a daily chance of not

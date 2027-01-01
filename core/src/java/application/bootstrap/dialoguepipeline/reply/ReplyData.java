@@ -4,6 +4,7 @@ import application.bootstrap.dialoguepipeline.dialogue.DialogueAction;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueConditionStruct;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueLeanStruct;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueLineStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueVoice;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.DataPackage;
 
@@ -23,6 +24,7 @@ public class ReplyData extends DataPackage {
 
     // Display
     private final String description;
+    private final DialogueVoice voice;
 
     // Choice
     private final DialogueConditionStruct conditionDialogueConditionStruct;
@@ -43,6 +45,7 @@ public class ReplyData extends DataPackage {
             short replyID,
             int seed,
             String description,
+            DialogueVoice voice,
             DialogueConditionStruct dialogueConditionStruct,
             DialogueLeanStruct dialogueLeanStruct,
             DialogueLineStruct[] lines,
@@ -57,6 +60,7 @@ public class ReplyData extends DataPackage {
 
         // Display
         this.description = description;
+        this.voice = voice;
 
         // Choice
         this.conditionDialogueConditionStruct = dialogueConditionStruct;
@@ -87,6 +91,10 @@ public class ReplyData extends DataPackage {
 
     public String getDescription() {
         return description;
+    }
+
+    public DialogueVoice getVoice() {
+        return voice;
     }
 
     public DialogueConditionStruct getCondition() {

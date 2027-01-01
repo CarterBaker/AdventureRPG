@@ -351,7 +351,7 @@ class ShopDisplayBranch extends BranchPackage {
     private void collectItems(ShopInstance shopInstance) {
 
         WorldSpawnStruct worldSpawnStruct = shopInstance.getSite();
-        ConstructHandle constructHandle = worldSpawnStruct.getHome();
+        ConstructHandle constructHandle = worldSpawnStruct.getConstruct();
         int turns = worldSpawnStruct.getQuarterTurns();
         int size = EngineSetting.CHUNK_SIZE;
         int minX = worldSpawnStruct.getOriginX() + ConstructPlacementUtility.resolveTurnedMinX(constructHandle, turns);

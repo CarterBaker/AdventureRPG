@@ -8,6 +8,7 @@ import application.bootstrap.menupipeline.menueventsmanager.menus.MainMenuBranch
 import application.bootstrap.menupipeline.menueventsmanager.menus.PauseMenuBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.PhotoModeBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.ProgressionDisplayBranch;
+import application.bootstrap.menupipeline.menueventsmanager.menus.buildyard.BuildYardBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.character.CharacterAttributeBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.character.CharacterBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.character.CharacterProfessionBranch;
@@ -31,7 +32,6 @@ import application.bootstrap.menupipeline.menueventsmanager.menus.settings.Setti
 import application.bootstrap.menupipeline.menueventsmanager.menus.settings.SettingsQuickReplyBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.shipdesign.ShipDesignBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.shipwright.ShipwrightBranch;
-import application.bootstrap.menupipeline.menueventsmanager.menus.shipyard.ShipyardBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.shop.ShopBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.structurebench.StructureBenchBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.structuretable.StructureTableBranch;
@@ -75,7 +75,7 @@ public class MenuEventsManager extends ManagerPackage {
         create(WorkshopListBranch.class);
         create(WorkshopDetailBranch.class);
         create(ShipwrightBranch.class);
-        create(ShipyardBranch.class);
+        create(BuildYardBranch.class);
         create(StructureTableBranch.class);
         create(StructureBenchBranch.class);
         create(ShipDesignBranch.class);

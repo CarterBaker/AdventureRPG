@@ -10,6 +10,7 @@ import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemcategorymanager.ItemCategoryManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.itempipeline.itemdefinition.ItemServingStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.tooltypemanager.ToolTypeManager;
 import application.bootstrap.menupipeline.MenuSetting;
@@ -43,23 +44,17 @@ import engine.util.mathematics.vectors.Vector3Int;
 public class InventoryEquipmentBranch extends BranchPackage {
 
     /*
-     * Fills and keeps the equipment board from the body's equipment boxes,
-     * each where its board says, in the body's order: a column down each side
-     * of the preview window set into it, the pack spot under the first, the
-     * small boxes in rows under the preview, and the statistics box beside
-     * them; a box of no board is never shown. The character faces out of its
-     * preview, so a body names the boxes for its right side to the screen's
-     * left column. Every hideable box carries an eye that shows or hides its
-     * piece on the character, and an empty box shows its label. Boxes are
-     * redrawn only when the inventory or the pack's contents change, and the
-     * statistics — level, experience and profession, every attribute, every
-     * stat the character page shows, and the load carried — only when the
-     * character or its progress through its level does; the details under the
-     * statistics follow whatever item the cursor points at, its name tinted
-     * by its tier, its category and fit, with its level, condition, skill,
-     * every stat it lends at its own level, the substances it is made of and
-     * the atoms those come to. A container opened where it lies shows no
-     * board.
+     * Fills and keeps the equipment board from the body's equipment boxes, each where its board says, in the body's
+     * order: a column down each side of the preview window set into it, the pack spot under the first, the small boxes
+     * in rows under the preview, and the statistics box beside them; a box of no board is never shown. The character
+     * faces out of its preview, so a body names the boxes for its right side to the screen's left column. Every
+     * hideable box carries an eye that shows or hides its piece on the character, and an empty box shows its label.
+     * Boxes are redrawn only when the inventory or the pack's contents change, and the statistics — level, experience
+     * and profession, every attribute, every stat the character page shows, and the load carried — only when the
+     * character or its progress through its level does; the details under the statistics follow whatever item the
+     * cursor points at, its name tinted by its tier, its category and fit, with its level, condition, skill, every stat
+     * it lends at its own level, the substances it is made of and the atoms those come to. A container opened where it
+     * lies shows no board.
      */
 
     // Internal
@@ -427,6 +422,9 @@ public class InventoryEquipmentBranch extends BranchPackage {
                     menuInstance, itemInstance, itemInstance.getBonusStatID(i),
                     MenuSetting.INVENTORY_FORMAT_ITEM_BONUS);
 
+        if (itemDefinitionHandle.isServing())
+            injectServingDetails(menuInstance, itemDefinitionHandle.getServing());
+
         injectMakeupDetails(menuInstance, itemDefinitionHandle.getMakeup());
 
         if (!itemDefinitionHandle.getDescription().isEmpty())
@@ -470,6 +468,25 @@ public class InventoryEquipmentBranch extends BranchPackage {
             injectDetail(menuInstance, MenuSetting.MENU_INVENTORY_DETAIL_LINE, String.format(
                     MenuSetting.INVENTORY_FORMAT_ITEM_SKILL,
                     skillManager.getSkillHandleFromSkillID(itemDefinitionHandle.getSkillID()).getDisplayName()));
+    }
+
+    private void injectServingDetails(MenuInstance menuInstance, ItemServingStruct itemServingStruct) {
+
+        ValueMapStruct statsValueMapStruct = itemServingStruct.getStats();
+
+        if (itemServingStruct.getHealthShare() > 0f)
+            injectDetail(menuInstance, MenuSetting.MENU_INVENTORY_DETAIL_LINE, String.format(
+                    MenuSetting.INVENTORY_FORMAT_ITEM_HEALTH,
+                    itemServingStruct.getHealthShare() * EngineSetting.PERCENT_MAX,
+                    itemServingStruct.getHealthSeconds()));
+
+        for (int i = 0; i < statsValueMapStruct.size(); i++)
+            injectDetail(menuInstance, MenuSetting.MENU_INVENTORY_DETAIL_LINE, String.format(
+                    MenuSetting.INVENTORY_FORMAT_ITEM_LENDS,
+                    statManager.getStatHandleFromStatID(statsValueMapStruct.getID(i)).getDisplayName(),
+                    progressionDisplayBranch.formatStatValue(
+                            statsValueMapStruct.getID(i), statsValueMapStruct.getValue(i), 1),
+                    itemServingStruct.getLastingSeconds() / EngineSetting.SECONDS_PER_MINUTE));
     }
 
     private void injectMakeupDetails(MenuInstance menuInstance, ValueMapStruct makeupValueMapStruct) {

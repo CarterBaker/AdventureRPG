@@ -128,7 +128,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Clouds, climate, storms, weather, seasons, wind, temperature, precipitation, sky colour | `docs/Weather.md` (design), `docs/WeatherPipeline.md` (code) |
 | Snow, prints, melting, shade, warmth of clothes, cold and heat screens | `docs/Snow.md` (design), `docs/WeatherPipeline.md` (code) |
 | Vehicles, ships, Shipwright, riders | `docs/VehiclePipeline.md`, `docs/Vehicle.md` |
-| Recipes, crafting, stations, kinds of work, repair, station locks, drafting tables | `docs/Crafting.md` (design), `docs/CraftingPipeline.md` (code) |
+| Recipes, crafting, stations, kinds of work, repair, building ships and houses in stages, station locks, drafting tables | `docs/Crafting.md` (design), `docs/CraftingPipeline.md` (code) |
 | Furnishing tables and furnished places | `docs/FurnishingPipeline.md` |
 | Loot tables and draws | `docs/LootPipeline.md` |
 | Shops, prices, money, haggling, blueprint papers | `docs/Shop.md` (design), `docs/ShopPipeline.md` (code) |
@@ -139,6 +139,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Menus, fonts, elements, hit testing, hierarchy panels | `docs/MenuPipeline.md` |
 | Instruments, songs, MIDI, the sampler | `docs/MusicPipeline.md`, `docs/Music.md` |
 | Talk with NPCs, dialogue models, NPC lives and households | `docs/DialoguePipeline.md`, `docs/Dialogue.md` |
+| The language model people talk with: its files, running it, training it | `docs/LanguagePipeline.md` |
 | Starting a conversation: status, next work, open findings | `Handoff.md` (first) |
 
 Each pipeline gets a code guide `docs/<Name>Pipeline.md` (where things live, who owns each operation, traps) and,

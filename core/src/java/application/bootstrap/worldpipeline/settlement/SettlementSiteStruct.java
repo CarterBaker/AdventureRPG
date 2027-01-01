@@ -1,16 +1,20 @@
 package application.bootstrap.worldpipeline.settlement;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.layout.LayoutHandle;
 import engine.root.StructPackage;
+import engine.util.mathematics.extras.Coordinate2Long;
 
 public class SettlementSiteStruct extends StructPackage {
 
     /*
      * Where one settlement stands and what it is, settled before it is
      * planned: its layout and the architecture building it, the settlement
-     * cell it belongs to, its centre column in wrapped world blocks, the
-     * seed its layout is planned from, and whether it was placed by hand.
+     * cell it belongs to, its centre column in wrapped world blocks and the
+     * seed its layout is planned from. resolvePlanKey() tells apart every plan
+     * the cell can hold, its settlement's own and the road out of each of its
+     * sides, by the cell alone.
      */
 
     // Identity
@@ -27,7 +31,6 @@ public class SettlementSiteStruct extends StructPackage {
 
     // Plan
     private final long seed;
-    private final boolean handPlaced;
 
     // Constructor \\
 
@@ -38,8 +41,7 @@ public class SettlementSiteStruct extends StructPackage {
             int cellZ,
             long centerX,
             long centerZ,
-            long seed,
-            boolean handPlaced) {
+            long seed) {
 
         // Identity
         this.layoutHandle = layoutHandle;
@@ -55,7 +57,6 @@ public class SettlementSiteStruct extends StructPackage {
 
         // Plan
         this.seed = seed;
-        this.handPlaced = handPlaced;
     }
 
     // Accessible \\
@@ -78,5 +79,9 @@ public class SettlementSiteStruct extends StructPackage {
 
     public long getSeed() {
         return seed;
+    }
+
+    public long resolvePlanKey(int plan) {
+        return Coordinate2Long.pack(cellX * WorldSetting.SETTLEMENT_PLAN_COUNT + plan, cellZ);
     }
 }

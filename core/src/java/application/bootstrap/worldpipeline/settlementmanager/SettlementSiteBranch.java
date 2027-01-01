@@ -129,7 +129,7 @@ class SettlementSiteBranch extends BranchPackage {
                 : resolveSeed(worldHandle, cellX, cellZ);
 
         return new SettlementSiteStruct(
-                layoutHandle, architectureHandle, cellX, cellZ, centerX, centerZ, seed, true);
+                layoutHandle, architectureHandle, cellX, cellZ, centerX, centerZ, seed);
     }
 
     private ArchitectureHandle resolvePlacedArchitecture(
@@ -191,7 +191,7 @@ class SettlementSiteBranch extends BranchPackage {
 
         return new SettlementSiteStruct(
                 layoutHandle, architectureHandle, cellX, cellZ, centerX, centerZ,
-                resolveSeed(worldHandle, cellX, cellZ), false);
+                resolveSeed(worldHandle, cellX, cellZ));
     }
 
     private boolean standsOnGround(

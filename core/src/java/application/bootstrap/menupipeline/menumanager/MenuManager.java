@@ -175,6 +175,11 @@ public class MenuManager extends ManagerPackage {
 
         ElementHandle masterElementHandle = elementSystem.getMaster(masterKey);
 
+        if (masterElementHandle == null && internalLoader != null) {
+            request(masterKey);
+            masterElementHandle = elementSystem.getMaster(masterKey);
+        }
+
         if (masterElementHandle == null)
             throwException("inject failed — master not found: '" + masterKey + "'");
 

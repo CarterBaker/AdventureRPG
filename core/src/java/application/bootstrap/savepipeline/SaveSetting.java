@@ -16,8 +16,10 @@ public class SaveSetting {
     // Universe Save Branch
     public static final long EPOCH_NONE = Long.MIN_VALUE;
     public static final String UNIVERSE_SAVE_KEY_EPOCH = "epoch";
-    public static final String UNIVERSE_SAVE_KEY_SEED = "seed";
-    public static final String UNIVERSE_SAVE_KEY_HISTORY_SEED = "history_seed";
+    public static final String UNIVERSE_SAVE_KEY_UNIVERSE = "universe";
+    public static final String UNIVERSE_SAVE_KEY_WORLD_SEED = "world_seed";
+    public static final String UNIVERSE_SAVE_KEY_PERSONALITY_SEED = "personality_seed";
+    public static final String UNIVERSE_SAVE_KEY_BLOODLINE_SEED = "bloodline_seed";
 
     // World Memory Instance
     public static final double WORLD_MEMORY_NEVER_FALLEN = Double.POSITIVE_INFINITY;
@@ -118,6 +120,9 @@ public class SaveSetting {
     public static final String PLAYER_SAVE_KEY_Z = "z";
     public static final String PLAYER_SAVE_KEY_POSITION = "position";
     public static final String PLAYER_SAVE_KEY_DISCOVERIES = "discoveries";
+    public static final String PLAYER_SAVE_KEY_SERVINGS = "servings";
+    public static final String PLAYER_SAVE_KEY_SERVED = "served";
+    public static final String PLAYER_SAVE_KEY_AGE = "age";
     public static final String PLAYER_SAVE_KEY_NOTEBOOK = "notebook";
     public static final String PLAYER_SAVE_KEY_AWAY = "away";
     public static final String PLAYER_SAVE_KEY_SEEN_DAY = "seen_day";
@@ -207,6 +212,17 @@ public class SaveSetting {
     public static final String REMAINS_KEY_TURN_Y = "turn_y";
     public static final String REMAINS_KEY_TURN_Z = "turn_z";
 
+    // Placement Save Branch
+    public static final String PLACEMENT_KEY_BUILD = "build";
+
+    // Build Arpg Branch
+    public static final String BUILD_KEY_FITTED = "fitted";
+    public static final String BUILD_KEY_STORED = "stored";
+    public static final String BUILD_KEY_ORDERED = "ordered";
+    public static final String BUILD_KEY_DELIVERY_DAY = "delivery_day";
+    public static final String BUILD_KEY_ITEM = "item";
+    public static final String BUILD_KEY_COUNT = "count";
+
     // Vehicle Arpg Branch
     public static final String VEHICLE_KEY_NAME = "name";
     public static final String VEHICLE_KEY_DRAWING = "drawing";
@@ -224,12 +240,8 @@ public class SaveSetting {
     public static final String VEHICLE_KEY_ORIENTATION = "orientation";
     public static final String VEHICLE_KEY_OPEN = "open";
     public static final String VEHICLE_KEY_YARD = "yard";
-    public static final String VEHICLE_KEY_FITTED = "fitted";
     public static final String VEHICLE_KEY_POSTS = "posts";
-    public static final String VEHICLE_KEY_STORED = "stored";
-    public static final String VEHICLE_KEY_ORDERED = "ordered";
-    public static final String VEHICLE_KEY_DELIVERY_DAY = "delivery_day";
-    public static final String VEHICLE_KEY_COUNT = "count";
+    public static final String VEHICLE_KEY_STORE = "store";
     public static final String VEHICLE_KEY_ANCHORED = "anchored";
     public static final String VEHICLE_KEY_SAILS = "sails";
     public static final String VEHICLE_KEY_DOORS = "doors";

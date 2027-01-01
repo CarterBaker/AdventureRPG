@@ -3,6 +3,8 @@ package application.bootstrap.entitypipeline.schedulemanager;
 import java.io.File;
 
 import application.bootstrap.entitypipeline.EntitySetting;
+import application.bootstrap.entitypipeline.activity.ActivityHandle;
+import application.bootstrap.entitypipeline.activity.ActivityRepair;
 import application.bootstrap.entitypipeline.activitymanager.ActivityManager;
 import application.bootstrap.entitypipeline.npc.NpcHouseholdRole;
 import application.bootstrap.entitypipeline.schedule.ScheduleBlockStruct;
@@ -28,7 +30,8 @@ class ScheduleBuilder extends BuilderPackage {
      * through a life's last "days", and the optional "night_fear" the
      * "activity" a child up to "age_max" keeps in place of the one it
      * "replaces" on a night it is afraid, at its "chance". Every activity is
-     * resolved here, so a schedule naming an unknown one fails at boot.
+     * resolved here, so a schedule naming an unknown one, or one kept only
+     * while a building is mended, fails at boot.
      */
 
     // Internal
@@ -120,6 +123,14 @@ class ScheduleBuilder extends BuilderPackage {
     }
 
     private short resolveActivity(ArpgObjectStruct arpg, String key) {
-        return activityManager.getActivityIDFromActivityName(ArpgUtility.validateString(arpg, key));
+
+        ActivityHandle activityHandle = activityManager.getActivityHandleFromActivityName(
+                ArpgUtility.validateString(arpg, key));
+
+        if (activityHandle.getRepair() != ActivityRepair.NONE)
+            throwException("A schedule names activity \"" + activityHandle.getActivityName()
+                    + "\", a \"repair\" stage: only the mending of a building gives those.");
+
+        return activityHandle.getActivityID();
     }
 }

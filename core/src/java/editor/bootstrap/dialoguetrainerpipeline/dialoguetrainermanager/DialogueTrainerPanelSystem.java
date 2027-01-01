@@ -21,15 +21,12 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class DialogueTrainerPanelSystem extends SystemPackage {
 
     /*
-     * Binds this window to a UI render target and shows the Dialogue
-     * Trainer: Play, Stop and the Detect Tags switch along its header beside
-     * the status line, Play lit while a talk is held and the switch while
-     * tags are detected. When the revision moves it refills its rows: while a
-     * line waits, every word of it the dictionary tags with a button for
-     * each of its tags, the one chosen lit, then Send and Edit; while an
-     * answer waits, a button for every verdict, those that accept first and
-     * those that turn it down after, each with its icon, name and what it
-     * means; otherwise a hint saying what to do next.
+     * Binds this window to a UI render target and shows the Dialogue Trainer: Play, Stop and the Detect Tags switch
+     * along its header beside the status line, Play lit while a talk is held and the switch while tags are detected.
+     * When the revision moves it refills its rows: while a line waits, every word of it the dictionary tags with a
+     * button for each of its tags, the one chosen lit, then Send and Edit; while an answer waits, how to have it said
+     * better if the language model worded it, then a button for every verdict, those that accept first and those that
+     * turn it down after, each with its icon, name and what it means; otherwise a hint saying what to do next.
      */
 
     // Internal
@@ -126,6 +123,10 @@ public class DialogueTrainerPanelSystem extends SystemPackage {
         }
 
         if (dialogueTrainerManager.isAwaiting()) {
+
+            if (dialogueTrainerManager.isRewordable())
+                injectLine(DialogueTrainerSetting.TEXT_HINT_REWORDING);
+
             injectVerdicts(DialogueTrainerSetting.TEXT_SECTION_ACCEPT, false);
             injectVerdicts(DialogueTrainerSetting.TEXT_SECTION_REJECT, true);
             return;

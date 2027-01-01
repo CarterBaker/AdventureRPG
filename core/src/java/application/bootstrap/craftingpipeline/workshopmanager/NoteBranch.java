@@ -188,8 +188,10 @@ class NoteBranch extends BranchPackage {
             StationStruct stationStruct,
             WorkTypeHandle workTypeHandle) {
         stringBuilder.append(CraftingSetting.NOTE_SENTENCE)
-                .append(workTypeHandle.isBurning() && !stationBranch.canBurn(entityInstance)
-                        ? CraftingSetting.NOTE_NO_AIR
-                        : workTypeHandle.getHint());
+                .append(stationBranch.hasAirFor(entityInstance, workTypeHandle)
+                        ? workTypeHandle.getHint()
+                        : workTypeHandle.isDrawing()
+                                ? CraftingSetting.NOTE_NONE_DRAWN
+                                : CraftingSetting.NOTE_NO_FIRE);
     }
 }

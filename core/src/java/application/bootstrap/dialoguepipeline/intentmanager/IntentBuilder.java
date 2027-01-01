@@ -27,7 +27,8 @@ class IntentBuilder extends BuilderPackage {
      * first learns it from, the "affinity" being told it moves the listener's regard for the speaker by, the "moods" it
      * shifts in the listener, the "deed" saying it to a living being is, and the "replies" it can be answered with. An
      * "event" intent is never heard from words, so it takes no examples, and a "naming" one is said giving a name, so
-     * it is never an event. Every intent needs a reply, and every one but an event and the intent the engine falls back
+     * it is never an event. The "signs" are words that settle a grave intent wherever they are said, small letters
+     * without apostrophes. Every intent needs a reply, and every one but an event and the intent the engine falls back
      * on when it cannot tell what was meant needs an example. Bootstrap-only.
      */
 
@@ -102,6 +103,7 @@ class IntentBuilder extends BuilderPackage {
                 event,
                 naming,
                 examples,
+                DialogueArpgUtility.parseStrings(intentArpg, DialogueSetting.INTENT_KEY_SIGNS),
                 affinity,
                 ProgressionArpgUtility
                 .parseValueMap(intentArpg, DialogueSetting.INTENT_KEY_MOODS, moodManager::getMoodIDFromMoodName, owner),

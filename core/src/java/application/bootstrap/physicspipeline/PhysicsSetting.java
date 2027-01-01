@@ -5,7 +5,8 @@ import application.bootstrap.geometrypipeline.GeometrySetting;
 public class PhysicsSetting {
 
     /*
-     * Every constant the physics pipeline owns: movement, ledges, swimming, hazards, facing and free flight.
+     * Every constant the physics pipeline owns: movement, ledges, swimming, hazards, facing, free flight, rays and
+     * ragdolls.
      */
 
     // Physics & Movement
@@ -51,6 +52,7 @@ public class PhysicsSetting {
     public static final float EXPOSURE_STRESS_SECONDS = 40f;
     public static final float EXPOSURE_RELIEF_SECONDS = 12f;
     public static final float EXPOSURE_STRESS_LIMIT = 1.5f;
+    public static final float EXPOSURE_SEALED = 1f;
     public static final float WATER_FREEZING_CELSIUS = 0f;
     public static final float WATER_BOILING_CELSIUS = 100f;
     public static final float EXPOSURE_WORST_DEGREES = 200f;
@@ -103,6 +105,10 @@ public class PhysicsSetting {
     public static final float SOUND_STEP_FIRST_SHARE = 0.6f;
     public static final float SOUND_STEP_SPEED_LOUD = 7f;
     public static final float SOUND_STEP_VOLUME_MIN = 0.45f;
+
+    // Block Probe Branch
+    public static final float PROBE_STEP_METERS = 0.25f;
+    public static final int PROBE_HALVINGS = 5;
 
     // Ragdoll Cast Branch
     public static final int RAGDOLL_TURN_X = 1;

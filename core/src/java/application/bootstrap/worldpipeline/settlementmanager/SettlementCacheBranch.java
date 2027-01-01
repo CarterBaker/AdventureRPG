@@ -107,7 +107,10 @@ class SettlementCacheBranch extends BranchPackage {
                 return settlementCellStruct.getLink(direction);
         }
 
-        LayoutPlanStruct layoutPlanStruct = planLink(worldHandle, settlementCellStruct, cellX, cellZ, direction);
+        LayoutPlanStruct layoutPlanStruct = planLink(
+                worldHandle, cellX, cellZ, direction,
+                wrapCellX(worldHandle, cellX + (direction == WorldSetting.SETTLEMENT_LINK_EAST ? 1 : 0)),
+                wrapCellZ(worldHandle, cellZ + (direction == WorldSetting.SETTLEMENT_LINK_SOUTH ? 1 : 0)));
 
         synchronized (cellKey2Cell) {
 
@@ -127,18 +130,7 @@ class SettlementCacheBranch extends BranchPackage {
                 return settlementCellStruct.getLink(side);
         }
 
-        long seed = BiomeFieldUtility.hashCell(
-                worldHandle.getSeed() ^ WorldSetting.SETTLEMENT_LINK_SALT,
-                ownerX * WorldSetting.SETTLEMENT_LINK_SIDES + side, ownerZ);
-        LayoutPlanStruct layoutPlanStruct = settlementCellStruct.getSite() == null
-                || getSite(worldHandle, otherX, otherZ) == null
-                || BiomeFieldUtility.hash01(seed) >= WorldSetting.SETTLEMENT_LINK_CHANCE
-                ? null
-                : settlementLinkBranch.plan(
-                        worldHandle,
-                        getPlan(worldHandle, ownerX, ownerZ),
-                        getPlan(worldHandle, otherX, otherZ),
-                        seed);
+        LayoutPlanStruct layoutPlanStruct = planLink(worldHandle, ownerX, ownerZ, side, otherX, otherZ);
 
         synchronized (cellKey2Cell) {
 
@@ -151,27 +143,31 @@ class SettlementCacheBranch extends BranchPackage {
 
     private LayoutPlanStruct planLink(
             WorldHandle worldHandle,
-            SettlementCellStruct settlementCellStruct,
-            int cellX,
-            int cellZ,
-            int direction) {
+            int ownerX,
+            int ownerZ,
+            int side,
+            int otherX,
+            int otherZ) {
+        return isLinked(worldHandle, ownerX, ownerZ, side, otherX, otherZ)
+                ? settlementLinkBranch.plan(
+                        worldHandle, getPlan(worldHandle, ownerX, ownerZ), getPlan(worldHandle, otherX, otherZ), side,
+                        resolveLinkSeed(worldHandle, ownerX, ownerZ, side))
+                : null;
+    }
 
-        int neighbourX = wrapCellX(worldHandle, cellX + (direction == WorldSetting.SETTLEMENT_LINK_EAST ? 1 : 0));
-        int neighbourZ = wrapCellZ(worldHandle, cellZ + (direction == WorldSetting.SETTLEMENT_LINK_SOUTH ? 1 : 0));
-        long seed = BiomeFieldUtility.hashCell(
+    boolean isLinked(WorldHandle worldHandle, int ownerX, int ownerZ, int side, int otherX, int otherZ) {
+        return getSite(worldHandle, ownerX, ownerZ) != null
+                && getSite(worldHandle, otherX, otherZ) != null
+                && BiomeFieldUtility.hash01(resolveLinkSeed(worldHandle, ownerX, ownerZ, side))
+                        < WorldSetting.SETTLEMENT_LINK_CHANCE;
+    }
+
+    private static long resolveLinkSeed(WorldHandle worldHandle, int ownerX, int ownerZ, int side) {
+        return BiomeFieldUtility.hashCell(
                 worldHandle.getSeed() ^ WorldSetting.SETTLEMENT_LINK_SALT,
-                cellX * WorldSetting.SETTLEMENT_LINK_DIRECTIONS + direction, cellZ);
-
-        if (settlementCellStruct.getSite() == null
-                || getSite(worldHandle, neighbourX, neighbourZ) == null
-                || BiomeFieldUtility.hash01(seed) >= WorldSetting.SETTLEMENT_LINK_CHANCE)
-            return null;
-
-        return settlementLinkBranch.plan(
-                worldHandle,
-                getPlan(worldHandle, cellX, cellZ),
-                getPlan(worldHandle, neighbourX, neighbourZ),
-                seed);
+                ownerX * (worldHandle.isGlobe() ? WorldSetting.SETTLEMENT_LINK_SIDES
+                        : WorldSetting.SETTLEMENT_LINK_DIRECTIONS) + side,
+                ownerZ);
     }
 
     // Cells \\

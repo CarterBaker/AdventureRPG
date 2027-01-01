@@ -1,5 +1,7 @@
 package application.bootstrap.menupipeline.menueventsmanager.menus;
 
+import application.bootstrap.craftingpipeline.build.BuildInstance;
+import application.bootstrap.craftingpipeline.buildmanager.BuildManager;
 import application.bootstrap.craftingpipeline.craftingmanager.CraftingManager;
 import application.bootstrap.craftingpipeline.workshop.StationStruct;
 import application.bootstrap.craftingpipeline.workshopmanager.WorkshopManager;
@@ -11,15 +13,13 @@ import application.bootstrap.entitypipeline.remainsmanager.RemainsManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.menu.MenuInstance;
+import application.bootstrap.menupipeline.menueventsmanager.menus.buildyard.BuildYardBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.dialogue.DialogueBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.InventoryBranch;
-import application.bootstrap.menupipeline.menueventsmanager.menus.shipyard.ShipyardBranch;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.questpipeline.questmanager.QuestManager;
 import application.bootstrap.rankpipeline.holding.LandVerdict;
 import application.bootstrap.rankpipeline.holdingmanager.HoldingManager;
-import application.bootstrap.shipwrightpipeline.shipyard.YardInstance;
-import application.bootstrap.shipwrightpipeline.shipyardmanager.ShipyardManager;
 import application.bootstrap.shoppipeline.shop.ShopInstance;
 import application.bootstrap.shoppipeline.shopmanager.ShopManager;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
@@ -38,12 +38,12 @@ public class HUDBranch extends BranchPackage {
      * decides, or a vehicle's helm, sails or anchor, or while it holds a helm it can let go. The key cap carries the
      * binding's current name, so a rebound key shows at once. While the player faces a shop's good, on its shelf or
      * wherever it was left, what it is and what the shop asks for it stand under the cursor, and while it holds a
-     * blueprint, whether its design is on the drafting table yet, a recipe's paper, whether it is known, or a deed to
-     * land, whether the ground it stands on may be claimed, each written once as it changes. While it faces a workshop
-     * station, what is being made there and what to do next, looked at anew a few times a second. For a while after
-     * something new was written in the notebook it says which key opens it, and after land was claimed that it is the
-     * player's. Facing one of the dead it says which keys search and drag it, and while dragging one, which lets it go.
-     * None of the menus ever takes input.
+     * blueprint, whether its design is on the drafting table yet, food or drink, how to have it, a recipe's paper,
+     * whether it is known, or a deed to land, whether the ground it stands on may be claimed, each written once as it
+     * changes. While it faces a workshop station, what is being made there and what to do next, looked at anew a few
+     * times a second. For a while after something new was written in the notebook it says which key opens it, and after
+     * land was claimed that it is the player's. Facing one of the dead it says which keys search and drag it, and while
+     * dragging one, which lets it go. None of the menus ever takes input.
      */
 
     // Internal
@@ -59,8 +59,8 @@ public class HUDBranch extends BranchPackage {
     private NpcManager npcManager;
     private RemainsManager remainsManager;
     private WorkshopManager workshopManager;
-    private ShipyardManager shipyardManager;
-    private ShipyardBranch shipyardBranch;
+    private BuildManager buildManager;
+    private BuildYardBranch buildYardBranch;
 
     // State
     private MenuInstance crosshairMenuInstance;
@@ -111,8 +111,8 @@ public class HUDBranch extends BranchPackage {
         this.npcManager = get(NpcManager.class);
         this.remainsManager = get(RemainsManager.class);
         this.workshopManager = get(WorkshopManager.class);
-        this.shipyardManager = get(ShipyardManager.class);
-        this.shipyardBranch = get(ShipyardBranch.class);
+        this.buildManager = get(BuildManager.class);
+        this.buildYardBranch = get(BuildYardBranch.class);
     }
 
     @Override
@@ -180,7 +180,7 @@ public class HUDBranch extends BranchPackage {
                 : null;
         ItemInstance itemInstance = shopInstance != null
                 ? worldItemInstance.getItemInstance()
-                : findHeldPaper(playerEntityInstance);
+                : findHeldNoted(playerEntityInstance);
         LandVerdict landVerdict = shopInstance == null && itemInstance != null
                 && itemInstance.getItemDefinitionHandle().isLandDeed()
                 ? npcManager.surveyLand(playerEntityInstance, itemInstance.getItemDefinitionHandle().getClaimBlocks())
@@ -241,6 +241,15 @@ public class HUDBranch extends BranchPackage {
         if (itemInstance.getItemDefinitionHandle().isRecipePaper())
             return describeRecipePaper(itemInstance, playerEntityInstance);
 
+        if (itemInstance.getItemDefinitionHandle().isServing())
+            return String.format(
+                    MenuSetting.HUD_SERVING_FORMAT, InputNameUtility.getName(KeyBindings.ACTIVATE),
+                    itemInstance.getItemDefinitionHandle().getServing().getVerb(),
+                    InputNameUtility.getName(KeyBindings.WALK), InputNameUtility.getName(KeyBindings.ACTIVATE));
+
+        if (itemInstance.getItemDefinitionHandle().isScoop())
+            return String.format(MenuSetting.HUD_SCOOP_FORMAT, InputNameUtility.getName(KeyBindings.ACTIVATE));
+
         return landVerdict != null
                 ? String.format(landVerdict.getText(), InputNameUtility.getName(KeyBindings.ACTIVATE))
                 : describeBlueprint(itemInstance);
@@ -296,9 +305,9 @@ public class HUDBranch extends BranchPackage {
 
         boolean station = inventoryBranch.fillOpenableStation(stationStruct)
                 && workshopManager.place(playerEntityInstance, stationStruct);
-        YardInstance yardInstance = station ? null : shipyardBranch.findYard(context.getWindow());
+        BuildInstance buildInstance = station ? null : buildYardBranch.findBuild(context.getWindow());
 
-        if (!station && yardInstance == null) {
+        if (!station && buildInstance == null) {
             this.stationNote = null;
             return null;
         }
@@ -309,7 +318,7 @@ public class HUDBranch extends BranchPackage {
 
             String text = station
                     ? workshopManager.describe(playerEntityInstance, stationStruct, false)
-                    : shipyardManager.describe(playerEntityInstance, yardInstance);
+                    : buildManager.describe(playerEntityInstance, buildInstance);
 
             this.stationNote = text.equals(stationNote) ? stationNote : text;
             this.stationNoteSeconds = 0f;
@@ -324,13 +333,15 @@ public class HUDBranch extends BranchPackage {
         this.newsSeconds = MenuSetting.HUD_NEWS_SECONDS;
     }
 
-    private ItemInstance findHeldPaper(EntityInstance playerEntityInstance) {
+    private ItemInstance findHeldNoted(EntityInstance playerEntityInstance) {
 
         ItemInstance itemInstance =
                 playerEntityInstance != null ? playerEntityInstance.getInventoryHandle().getMainHand() : null;
 
         return itemInstance != null && !itemInstance.isUnpaid() && (itemInstance.getItemDefinitionHandle().isBlueprint()
                 || itemInstance.getItemDefinitionHandle().isRecipePaper()
+                || itemInstance.getItemDefinitionHandle().isServing()
+                || itemInstance.getItemDefinitionHandle().isScoop()
                 || itemInstance.getItemDefinitionHandle().isLandDeed()) ? itemInstance : null;
     }
 

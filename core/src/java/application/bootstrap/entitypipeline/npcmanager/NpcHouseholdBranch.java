@@ -29,32 +29,33 @@ class NpcHouseholdBranch extends BranchPackage {
 
     /*
      * Who lives at each place on any day, for NpcManager, worked out from the
-     * place's identity, the world's seed and that day alone through
-     * NpcLifeBranch's draws and never saved or walked from the world's start,
-     * so a place holds the same people on every visit and a day centuries on
-     * costs what tomorrow does. A home's history is cut into tenures, one
-     * keeper to each, of age by a drawn span as it takes the home: the last
-     * keeping couple's child when a draw says so and they had it in time and
-     * while both lived, a newcomer from elsewhere otherwise, or no one by a
-     * draw, the home then holding only those still living there from before.
-     * Each keeper takes a mate by a draw, born near its own age and joining
-     * it a drawn while after both are of age and the home is theirs; the two
-     * have as many children as their draw gives, each some years after the
-     * last while both live and neither is past bearing, and the heir among
-     * them when the next tenure is an heir's. A child leaves home on a drawn
-     * day once grown, save the heir, who keeps the home from its tenure on;
-     * keepers and mates live out their days there, elders once the home has
-     * passed on, and children not yet gone stay on as kin. A newcomer and
-     * every mate come from elsewhere: their backstory, read only when asked,
-     * is a home within reach drawn by their identity whose keeping couple was
-     * alive, wed and bearing on their birthday, the two of them their
-     * parents. One who left the home it was born in lives where its stay that
-     * day takes it (NpcStayBranch), and gatherPlace() finds everyone at a
+     * identity of the place's line and that day alone through NpcLifeBranch's
+     * draws and never saved or walked from the world's start, so a place holds
+     * the same people on every visit and a day centuries on costs what
+     * tomorrow does. A home's history is cut into tenures, one keeper to each,
+     * of age by a drawn span as it takes the home: the last keeping couple's
+     * child when a draw says so and they had it in time and while both lived,
+     * a newcomer from elsewhere otherwise, or no one by a draw, the home then
+     * holding only those still living there from before. Each keeper takes a
+     * mate by a draw, born near its own age and joining it a drawn while after
+     * both are of age and the home is theirs; the two have as many children as
+     * their draw gives, each some years after the last while both live and
+     * neither is past bearing, and the heir among them when the next tenure is
+     * an heir's. A child leaves home on a drawn day once grown, save the heir,
+     * who keeps the home from its tenure on; keepers and mates live out their
+     * days there, elders once the home has passed on, and children not yet
+     * gone stay on as kin. A newcomer and every mate come from elsewhere:
+     * their backstory, read only when asked, is the first home within reach,
+     * in an order drawn by their identity and each home's line, whose keeping
+     * couple was alive, wed and bearing on their birthday, the two of them
+     * their parents. One who left the home it was born in lives where its stay
+     * that day takes it (NpcStayBranch), and gatherPlace() finds everyone at a
      * place on a day: its own tenures' people at home, and every one who left
      * a home within reach whose stay that day is there — lodging in a home, a
      * guest of an inn's rooms, sleeping rough at a commons, squatting in a
-     * home standing empty — no more than the place takes. Every tenure worked
-     * out is kept in a bounded cache, its dates at once and its people's
+     * home standing empty — no more than the place takes, less whoever is away
+     * on a trip and with whoever is visiting (NpcTripBranch). Every tenure
+     * worked out is kept in a bounded cache, its dates at once and its people's
      * lineages once asked for, so nothing grows with the world's age.
      */
 
@@ -67,6 +68,8 @@ class NpcHouseholdBranch extends BranchPackage {
     private NpcStayBranch npcStayBranch;
     private NpcPossessionBranch npcPossessionBranch;
     private NpcSpotBranch npcSpotBranch;
+    private NpcTripBranch npcTripBranch;
+    private NpcMendBranch npcMendBranch;
 
     // Tenures
     private Long2ObjectLinkedOpenHashMap<NpcTenureStruct> key2Tenure;
@@ -117,6 +120,8 @@ class NpcHouseholdBranch extends BranchPackage {
         this.npcStayBranch = get(NpcStayBranch.class);
         this.npcPossessionBranch = get(NpcPossessionBranch.class);
         this.npcSpotBranch = get(NpcSpotBranch.class);
+        this.npcTripBranch = get(NpcTripBranch.class);
+        this.npcMendBranch = get(NpcMendBranch.class);
     }
 
     // Tenures \\
@@ -128,6 +133,8 @@ class NpcHouseholdBranch extends BranchPackage {
 
         if (npcPlaceBranch.prepare(worldHandle)) {
             forget();
+            npcTripBranch.begin(worldHandle);
+            npcMendBranch.begin(worldHandle);
             npcSpotBranch.forget();
         }
     }
@@ -145,7 +152,7 @@ class NpcHouseholdBranch extends BranchPackage {
 
     int resolveTenureIndex(int place, double day) {
         return npcLifeBranch.resolveTenure(
-                resolveHomeIdentity(place),
+                resolveLineIdentity(place),
                 day,
                 npcLifeBranch.resolveTenureDays(resolveRace(place), resolveDaysPerYear()));
     }
@@ -156,11 +163,11 @@ class NpcHouseholdBranch extends BranchPackage {
 
     NpcTenureStruct resolveTenure(int place, int index) {
 
-        long homeIdentity = resolveHomeIdentity(place);
-        long key = IdentityUtility.fromMember(homeIdentity, index, EntitySetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT);
+        long lineIdentity = resolveLineIdentity(place);
+        long key = IdentityUtility.fromMember(lineIdentity, index, EntitySetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT);
         NpcTenureStruct npcTenureStruct = key2Tenure.getAndMoveToLast(key);
 
-        if (npcTenureStruct != null && npcTenureStruct.holds(homeIdentity, index))
+        if (npcTenureStruct != null && npcTenureStruct.holds(lineIdentity, index))
             return npcTenureStruct;
 
         if (npcTenureStruct == null) {
@@ -235,31 +242,31 @@ class NpcHouseholdBranch extends BranchPackage {
 
     private void sketch(int place, int index, NpcTenureStruct npcTenureStruct) {
 
-        long homeIdentity = resolveHomeIdentity(place);
+        long lineIdentity = resolveLineIdentity(place);
         RaceData raceData = resolveRace(place);
         int daysPerYear = resolveDaysPerYear();
         double spanDays = npcLifeBranch.resolveTenureDays(raceData, daysPerYear);
-        double start = npcLifeBranch.resolveTenureStart(homeIdentity, index, spanDays);
-        double end = npcLifeBranch.resolveTenureStart(homeIdentity, index + 1, spanDays);
+        double start = npcLifeBranch.resolveTenureStart(lineIdentity, index, spanDays);
+        double end = npcLifeBranch.resolveTenureStart(lineIdentity, index + 1, spanDays);
 
-        sketchCouple(homeIdentity, index - 1, raceData, daysPerYear, spanDays, coupleScratchNpcTenureStruct);
+        sketchCouple(lineIdentity, index - 1, raceData, daysPerYear, spanDays, coupleScratchNpcTenureStruct);
 
-        boolean heirHeld = isHeirHeld(homeIdentity, index, coupleScratchNpcTenureStruct, raceData, daysPerYear,
+        boolean heirHeld = isHeirHeld(lineIdentity, index, coupleScratchNpcTenureStruct, raceData, daysPerYear,
                 spanDays);
-        boolean vacant = isVacantTenure(homeIdentity, index);
+        boolean vacant = isVacantTenure(lineIdentity, index);
 
-        npcTenureStruct.begin(homeIdentity, index, start, end, heirHeld, vacant);
+        npcTenureStruct.begin(lineIdentity, index, start, end, heirHeld, vacant);
 
         if (vacant)
             return;
 
-        keepCouple(homeIdentity, index, raceData, daysPerYear, start, npcTenureStruct);
-        bear(homeIdentity, index, raceData, daysPerYear, npcTenureStruct);
+        keepCouple(lineIdentity, index, raceData, daysPerYear, start, npcTenureStruct);
+        bear(lineIdentity, index, raceData, daysPerYear, npcTenureStruct);
 
-        if (!isHeirHeld(homeIdentity, index + 1, npcTenureStruct, raceData, daysPerYear, spanDays))
+        if (!isHeirHeld(lineIdentity, index + 1, npcTenureStruct, raceData, daysPerYear, spanDays))
             return;
 
-        long heirIdentity = resolveKeeperIdentity(homeIdentity, index + 1);
+        long heirIdentity = resolveKeeperIdentity(lineIdentity, index + 1);
         double heirBirthDay = npcLifeBranch.drawKeeperBirthDay(heirIdentity, end, raceData, daysPerYear);
 
         npcTenureStruct.setHeir(npcTenureStruct.addChild(
@@ -270,50 +277,50 @@ class NpcHouseholdBranch extends BranchPackage {
     }
 
     private void sketchCouple(
-            long homeIdentity,
+            long lineIdentity,
             int index,
             RaceData raceData,
             int daysPerYear,
             double spanDays,
             NpcTenureStruct npcTenureStruct) {
 
-        double start = npcLifeBranch.resolveTenureStart(homeIdentity, index, spanDays);
-        boolean vacant = isVacantTenure(homeIdentity, index);
+        double start = npcLifeBranch.resolveTenureStart(lineIdentity, index, spanDays);
+        boolean vacant = isVacantTenure(lineIdentity, index);
 
-        npcTenureStruct.begin(homeIdentity, index, start,
-                npcLifeBranch.resolveTenureStart(homeIdentity, index + 1, spanDays),
+        npcTenureStruct.begin(lineIdentity, index, start,
+                npcLifeBranch.resolveTenureStart(lineIdentity, index + 1, spanDays),
                 false, vacant);
 
         if (!vacant)
-            keepCouple(homeIdentity, index, raceData, daysPerYear, start, npcTenureStruct);
+            keepCouple(lineIdentity, index, raceData, daysPerYear, start, npcTenureStruct);
     }
 
     private void keepCouple(
-            long homeIdentity,
+            long lineIdentity,
             int index,
             RaceData raceData,
             int daysPerYear,
             double start,
             NpcTenureStruct npcTenureStruct) {
 
-        long keeperIdentity = resolveKeeperIdentity(homeIdentity, index);
+        long keeperIdentity = resolveKeeperIdentity(lineIdentity, index);
         double keeperBirthDay = npcLifeBranch.drawKeeperBirthDay(keeperIdentity, start, raceData, daysPerYear);
         double keeperDeathDay = npcLifeBranch.resolveLifeEnd(
                 keeperIdentity, keeperBirthDay, start, raceData, daysPerYear);
 
         npcTenureStruct.keep(keeperIdentity, keeperBirthDay, keeperDeathDay);
 
-        if (npcLifeBranch.draw(keeperIdentity, EntitySetting.NPC_HOUSEHOLD_MATE_SALT)
+        if (npcLifeBranch.drawBeing(keeperIdentity, EntitySetting.NPC_HOUSEHOLD_MATE_SALT)
                 >= EntitySetting.NPC_HOUSEHOLD_MATE_CHANCE)
             return;
 
         long mateIdentity = IdentityUtility.fromMember(
-                homeIdentity, index, EntitySetting.NPC_HOUSEHOLD_FAMILY_MATE_SLOT);
-        float gap = npcLifeBranch.draw(keeperIdentity, EntitySetting.NPC_HOUSEHOLD_AGE_GAP_SALT)
+                lineIdentity, index, EntitySetting.NPC_HOUSEHOLD_FAMILY_MATE_SLOT);
+        float gap = npcLifeBranch.drawBeing(keeperIdentity, EntitySetting.NPC_HOUSEHOLD_AGE_GAP_SALT)
                 * EngineSetting.SIGNED_UNIT_SPAN - 1f;
         double mateBirthDay = keeperBirthDay + gap * EntitySetting.NPC_HOUSEHOLD_AGE_GAP_YEARS * daysPerYear;
         double ofAge = Math.max(keeperBirthDay, mateBirthDay) + raceData.getAdultYears() * daysPerYear;
-        double unionDay = Math.max(start, ofAge) + npcLifeBranch.draw(
+        double unionDay = Math.max(start, ofAge) + npcLifeBranch.drawBeing(
                 keeperIdentity, EntitySetting.NPC_HOUSEHOLD_UNION_SALT)
                 * EntitySetting.NPC_HOUSEHOLD_UNION_SPAN_YEARS * daysPerYear;
         double mateDeathDay = npcLifeBranch.resolveLifeEnd(
@@ -324,7 +331,7 @@ class NpcHouseholdBranch extends BranchPackage {
     }
 
     private void bear(
-            long homeIdentity,
+            long lineIdentity,
             int index,
             RaceData raceData,
             int daysPerYear,
@@ -341,9 +348,9 @@ class NpcHouseholdBranch extends BranchPackage {
         for (int i = 0; i < wanted; i++) {
 
             long identity = IdentityUtility.fromMember(
-                    homeIdentity, index, EntitySetting.NPC_HOUSEHOLD_FAMILY_CHILD_SLOT + i);
+                    lineIdentity, index, EntitySetting.NPC_HOUSEHOLD_FAMILY_CHILD_SLOT + i);
 
-            birthDay += npcLifeBranch.draw(identity, EntitySetting.NPC_HOUSEHOLD_BIRTH_SALT)
+            birthDay += npcLifeBranch.drawBeing(identity, EntitySetting.NPC_HOUSEHOLD_BIRTH_SALT)
                     * EntitySetting.NPC_HOUSEHOLD_CHILD_SPACING_YEARS * daysPerYear;
 
             if (birthDay >= lastDay)
@@ -353,34 +360,34 @@ class NpcHouseholdBranch extends BranchPackage {
                     identity,
                     birthDay,
                     npcLifeBranch.resolveLifeEnd(identity, birthDay, birthDay, raceData, daysPerYear),
-                    birthDay + (adultYears + npcLifeBranch.draw(identity, EntitySetting.NPC_HOUSEHOLD_LEAVE_SALT)
+                    birthDay + (adultYears + npcLifeBranch.drawBeing(identity, EntitySetting.NPC_HOUSEHOLD_LEAVE_SALT)
                             * EntitySetting.NPC_HOUSEHOLD_LEAVE_SPAN_YEARS) * daysPerYear);
 
             birthDay += EntitySetting.NPC_HOUSEHOLD_CHILD_SPACING_YEARS * daysPerYear;
         }
     }
 
-    private boolean isVacantTenure(long homeIdentity, int index) {
-        return npcLifeBranch.draw(resolveKeeperIdentity(homeIdentity, index), EntitySetting.NPC_HOME_VACANCY_SALT)
+    private boolean isVacantTenure(long lineIdentity, int index) {
+        return npcLifeBranch.drawBeing(resolveKeeperIdentity(lineIdentity, index), EntitySetting.NPC_HOME_VACANCY_SALT)
                 < EntitySetting.NPC_HOME_VACANCY_CHANCE;
     }
 
     private boolean isHeirHeld(
-            long homeIdentity,
+            long lineIdentity,
             int index,
             NpcTenureStruct npcTenureStruct,
             RaceData raceData,
             int daysPerYear,
             double spanDays) {
 
-        long identity = resolveKeeperIdentity(homeIdentity, index);
+        long identity = resolveKeeperIdentity(lineIdentity, index);
 
-        if (npcTenureStruct.isVacant() || !npcTenureStruct.isWed() || isVacantTenure(homeIdentity, index)
-                || npcLifeBranch.draw(identity, EntitySetting.NPC_HOUSEHOLD_HEIR_SALT)
+        if (npcTenureStruct.isVacant() || !npcTenureStruct.isWed() || isVacantTenure(lineIdentity, index)
+                || npcLifeBranch.drawBeing(identity, EntitySetting.NPC_HOUSEHOLD_HEIR_SALT)
                         >= EntitySetting.NPC_HOUSEHOLD_HEIR_CHANCE)
             return false;
 
-        double start = npcLifeBranch.resolveTenureStart(homeIdentity, index, spanDays);
+        double start = npcLifeBranch.resolveTenureStart(lineIdentity, index, spanDays);
         double birthDay = npcLifeBranch.drawKeeperBirthDay(identity, start, raceData, daysPerYear);
 
         return birthDay >= npcTenureStruct.getUnionDay() + EntitySetting.NPC_HOUSEHOLD_FIRST_CHILD_YEARS * daysPerYear
@@ -479,25 +486,50 @@ class NpcHouseholdBranch extends BranchPackage {
         if (npcLineageStruct.isBackstoryRead())
             return;
 
-        IntArrayList near = resolveNear(place);
-        NpcPlaceTableStruct npcPlaceTableStruct = npcPlaceBranch.getPlaces();
-        int count = near.size();
-        int first = count == 0 ? 0 : Math.min(count - 1, (int) (npcLifeBranch.draw(
-                npcLineageStruct.getIdentity(), EntitySetting.NPC_BACKSTORY_SALT) * count));
+        long identity = npcLineageStruct.getIdentity();
+        int origin = findOrigin(place, identity, EntitySetting.NPC_BACKSTORY_FIRST_DRAW);
 
-        for (int i = 0; i < Math.min(count, EntitySetting.NPC_BACKSTORY_TRIES); i++) {
-
-            int origin = near.getInt((first + i) % count);
-
-            if (origin == place || npcPlaceTableStruct.getKind(origin) != NpcPlaceKind.HOME)
-                continue;
+        for (int i = 0; i < EntitySetting.NPC_BACKSTORY_TRIES
+                && origin != EntitySetting.NPC_PLACE_TABLE_INDEX_NONE; i++) {
 
             if (readParents(origin, npcLineageStruct))
                 return;
+
+            origin = findOrigin(place, identity, drawOrigin(identity, origin));
         }
 
         npcLineageStruct.readBackstory(ProgressionSetting.IDENTITY_NONE, ProgressionSetting.IDENTITY_NONE,
                 ProgressionSetting.IDENTITY_NONE);
+    }
+
+    private int findOrigin(int place, long identity, float past) {
+
+        NpcPlaceTableStruct npcPlaceTableStruct = npcPlaceBranch.getPlaces();
+        IntArrayList near = resolveNear(place);
+        int found = EntitySetting.NPC_PLACE_TABLE_INDEX_NONE;
+        float least = 1f;
+
+        for (int i = 0; i < near.size(); i++) {
+
+            int origin = near.getInt(i);
+
+            if (origin == place || npcPlaceTableStruct.getKind(origin) != NpcPlaceKind.HOME)
+                continue;
+
+            float drawn = drawOrigin(identity, origin);
+
+            if (drawn <= past || drawn >= least)
+                continue;
+
+            found = origin;
+            least = drawn;
+        }
+
+        return found;
+    }
+
+    private float drawOrigin(long identity, int origin) {
+        return npcLifeBranch.drawBeing(identity ^ resolveLineIdentity(origin), EntitySetting.NPC_BACKSTORY_SALT);
     }
 
     private boolean readParents(int origin, NpcLineageStruct npcLineageStruct) {
@@ -516,7 +548,8 @@ class NpcHouseholdBranch extends BranchPackage {
                     || birthDay >= resolveBearingEnd(npcTenureStruct, raceData, daysPerYear))
                 continue;
 
-            npcLineageStruct.readBackstory(resolveHomeIdentity(origin), npcTenureStruct.getMateIdentity(),
+            npcLineageStruct.readBackstory(
+                    npcPlaceBranch.getPlaces().getIdentity(origin), npcTenureStruct.getMateIdentity(),
                     npcTenureStruct.getKeeperIdentity());
             return true;
         }
@@ -547,6 +580,8 @@ class NpcHouseholdBranch extends BranchPackage {
                 gatherStaying(origin, place, day, capacity);
         }
 
+        npcTripBranch.visit(place, day, npcHouseholdStruct);
+
         return npcHouseholdStruct;
     }
 
@@ -554,6 +589,10 @@ class NpcHouseholdBranch extends BranchPackage {
 
         npcHouseholdStruct.clear();
         gatherHome(place, day, npcHouseholdStruct, false);
+    }
+
+    boolean isHeld(int place, double day) {
+        return npcPlaceBranch.getPlaces().getKind(place) == NpcPlaceKind.HOME && !isVacant(place, day);
     }
 
     boolean isVacant(int place, double day) {
@@ -683,12 +722,12 @@ class NpcHouseholdBranch extends BranchPackage {
         return clockManager.getDaysPerYear();
     }
 
-    private long resolveHomeIdentity(int place) {
-        return npcPlaceBranch.getPlaces().getIdentity(place);
+    private long resolveLineIdentity(int place) {
+        return npcPlaceBranch.getPlaces().getLineIdentity(place);
     }
 
-    private static long resolveKeeperIdentity(long homeIdentity, int index) {
-        return IdentityUtility.fromMember(homeIdentity, index, EntitySetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT);
+    private static long resolveKeeperIdentity(long lineIdentity, int index) {
+        return IdentityUtility.fromMember(lineIdentity, index, EntitySetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT);
     }
 
     private static double resolveBearingEnd(NpcTenureStruct npcTenureStruct, RaceData raceData, int daysPerYear) {
@@ -706,7 +745,7 @@ class NpcHouseholdBranch extends BranchPackage {
         for (int i = 0; i < weights.length; i++)
             total += weights[i];
 
-        float roll = npcLifeBranch.draw(keeperIdentity, EntitySetting.NPC_HOUSEHOLD_CHILDREN_SALT) * total;
+        float roll = npcLifeBranch.drawBeing(keeperIdentity, EntitySetting.NPC_HOUSEHOLD_CHILDREN_SALT) * total;
 
         for (int i = 0; i < weights.length; i++) {
 

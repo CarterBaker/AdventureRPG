@@ -10,6 +10,7 @@ import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.entitypipeline.npc.NpcHouseholdRole;
 import application.bootstrap.entitypipeline.npc.NpcHouseholdStruct;
 import application.bootstrap.entitypipeline.npc.NpcLackStruct;
 import application.bootstrap.entitypipeline.npc.NpcLineageStruct;
@@ -37,7 +38,6 @@ import application.bootstrap.questpipeline.questmanager.QuestManager;
 import application.bootstrap.shoppipeline.shopmanager.ShopManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
-import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -69,6 +69,7 @@ class NpcNeedBranch extends BranchPackage {
     private ItemDefinitionManager itemDefinitionManager;
     private ItemManager itemManager;
     private NpcLifeBranch npcLifeBranch;
+    private NpcFrameBranch npcFrameBranch;
     private NpcPlaceBranch npcPlaceBranch;
     private NpcHouseholdBranch npcHouseholdBranch;
     private NpcPossessionBranch npcPossessionBranch;
@@ -109,6 +110,7 @@ class NpcNeedBranch extends BranchPackage {
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
         this.itemManager = get(ItemManager.class);
         this.npcLifeBranch = get(NpcLifeBranch.class);
+        this.npcFrameBranch = get(NpcFrameBranch.class);
         this.npcPlaceBranch = get(NpcPlaceBranch.class);
         this.npcHouseholdBranch = get(NpcHouseholdBranch.class);
         this.npcPossessionBranch = get(NpcPossessionBranch.class);
@@ -211,18 +213,9 @@ class NpcNeedBranch extends BranchPackage {
         shopManager.appendMoney(questRecordStruct.getPay(), dialogueMatterStruct.beginWords(DialogueValue.REWARD));
 
         if (resolveNeed(questRecordStruct).getReachBlocks() > 0.0)
-            describeWay(
-                    resident, questRecordStruct.getSubjectX(), questRecordStruct.getSubjectZ(),
-                    dialogueMatterStruct.beginWords(DialogueValue.WAY));
-    }
-
-    private void describeWay(int resident, double x, double z, StringBuilder out) {
-
-        EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
-
-        npcWayBranch.describe(
-                entityInstance.getWorldHandle(), NpcWayBranch.resolveX(entityInstance),
-                NpcWayBranch.resolveZ(entityInstance), x, z, out);
+            npcWayBranch.describe(
+                    npcTableStruct.getEntityInstance(resident), questRecordStruct.getSubjectX(),
+                    questRecordStruct.getSubjectZ(), dialogueMatterStruct.beginWords(DialogueValue.WAY));
     }
 
     void settle(int resident, EntityInstance entityInstance, DialogueExchangeInstance dialogueExchangeInstance) {
@@ -314,7 +307,9 @@ class NpcNeedBranch extends BranchPackage {
             DialogueMatterStruct dialogueMatterStruct) {
         dialogueMatterStruct.add(DialogueMatter.KNOWN_WAY);
         dialogueMatterStruct.beginWords(DialogueValue.PLACE).append(called);
-        describeWay(resident, x, z, dialogueMatterStruct.beginWords(DialogueValue.ROUTE));
+        npcWayBranch.describe(
+                npcTableStruct.getEntityInstance(resident), x, z,
+                dialogueMatterStruct.beginWords(DialogueValue.ROUTE));
     }
 
     private static boolean names(CharSequence heard, String name) {
@@ -380,7 +375,8 @@ class NpcNeedBranch extends BranchPackage {
 
     private QuestRecordStruct findNeed(int resident, EntityInstance entityInstance) {
 
-        if (npcTableStruct.getHomeIdentity(resident) == ProgressionSetting.IDENTITY_NONE)
+        if (npcTableStruct.getHomeIdentity(resident) == ProgressionSetting.IDENTITY_NONE
+                || npcTableStruct.getRole(resident) == NpcHouseholdRole.VISITOR)
             return null;
 
         EntityInstance residentEntityInstance = npcTableStruct.getEntityInstance(resident);
@@ -473,11 +469,9 @@ class NpcNeedBranch extends BranchPackage {
 
         for (int found = 0; found < npcRoamStruct.getCount(); found++) {
 
-            double distance = Math.hypot(
-                    WorldWrapUtility.wrappedBlockDeltaX(
-                            worldHandle, npcRoamStruct.getPositionX(found), questRecordStruct.getAskerX()),
-                    WorldWrapUtility.wrappedBlockDeltaZ(
-                            worldHandle, npcRoamStruct.getPositionZ(found), questRecordStruct.getAskerZ()));
+            double distance = npcFrameBranch.measureBlocks(
+                    worldHandle, questRecordStruct.getAskerX(), questRecordStruct.getAskerZ(),
+                    npcRoamStruct.getPositionX(found), npcRoamStruct.getPositionZ(found));
 
             if (distance >= nearest
                     || !npcRoamBranch.resolveNpc(npcRoamStruct.getLivingID(found)).getTemperament().isLawless())
@@ -538,10 +532,9 @@ class NpcNeedBranch extends BranchPackage {
             double z = npcPlaceTableStruct.getAnchorZ(place) + WorldSetting.BLOCK_CENTER_OFFSET;
 
             if (place == home || npcPlaceTableStruct.getKind(place) != NpcPlaceKind.HOME
-                    || Math.hypot(
-                            WorldWrapUtility.wrappedBlockDeltaX(worldHandle, x, questRecordStruct.getAskerX()),
-                            WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, z, questRecordStruct.getAskerZ()))
-                            < EntitySetting.NPC_NEED_MESSAGE_BLOCKS_MIN)
+                    || npcFrameBranch.measureBlocks(
+                            worldHandle, questRecordStruct.getAskerX(), questRecordStruct.getAskerZ(), x, z)
+                                    < EntitySetting.NPC_NEED_MESSAGE_BLOCKS_MIN)
                 continue;
 
             npcHouseholdBranch.gatherFamily(place, day, npcHouseholdStruct);

@@ -10,7 +10,7 @@
  */
 
 // ABI
-#define KERNEL_ABI_VERSION 1
+#define KERNEL_ABI_VERSION 2
 
 // Status
 #define KERNEL_STATUS_SUCCESS 0

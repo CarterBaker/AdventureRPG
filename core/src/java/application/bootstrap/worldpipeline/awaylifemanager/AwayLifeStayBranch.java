@@ -160,7 +160,7 @@ class AwayLifeStayBranch extends BranchPackage {
 
             WorldPlacementStruct worldPlacementStruct = placements[i];
 
-            if (isAwayStructure(awayLifeRecordInstance, worldPlacementStruct)
+            if (worldPlacementStruct.isBuilding() || isAwayStructure(awayLifeRecordInstance, worldPlacementStruct)
                     || constructManager.getConstructHandleFromConstructName(
                     worldPlacementStruct.getName()).getFloorCellCount() == 0)
                 continue;

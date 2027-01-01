@@ -14,6 +14,7 @@ import application.bootstrap.furnishingpipeline.FurnishingSetting;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.itempipeline.ItemSetting;
+import application.bootstrap.languagepipeline.LanguageSetting;
 import application.bootstrap.lightingpipeline.LightingSetting;
 import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.mappipeline.MapSetting;
@@ -68,6 +69,7 @@ public class ShaderSetting {
             ShipwrightSetting.class,
             SoundSetting.class,
             MusicSetting.class,
+            LanguageSetting.class,
             DialogueSetting.class,
             SaveSetting.class,
             MenuSetting.class

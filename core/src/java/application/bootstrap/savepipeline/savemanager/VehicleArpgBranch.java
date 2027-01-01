@@ -1,8 +1,6 @@
 package application.bootstrap.savepipeline.savemanager;
 
 import application.bootstrap.itempipeline.item.ItemInstance;
-import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
-import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.savepipeline.SaveSetting;
 import application.bootstrap.savepipeline.util.SaveAxisUtility;
 import application.bootstrap.savepipeline.worldmemory.VehicleRecordStruct;
@@ -26,8 +24,6 @@ import engine.util.mathematics.quaternions.Quaternion;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.Reference2IntMap;
-import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 
 class VehicleArpgBranch extends BranchPackage {
 
@@ -44,8 +40,8 @@ class VehicleArpgBranch extends BranchPackage {
     private VehicleCargoSystem vehicleCargoSystem;
     private ShipwrightManager shipwrightManager;
     private ShipyardManager shipyardManager;
-    private ItemDefinitionManager itemDefinitionManager;
     private ItemArpgBranch itemArpgBranch;
+    private BuildArpgBranch buildArpgBranch;
 
     // Scratch
     private Quaternion turnScratch;
@@ -67,8 +63,8 @@ class VehicleArpgBranch extends BranchPackage {
         this.vehicleCargoSystem = get(VehicleCargoSystem.class);
         this.shipwrightManager = get(ShipwrightManager.class);
         this.shipyardManager = get(ShipyardManager.class);
-        this.itemDefinitionManager = get(ItemDefinitionManager.class);
         this.itemArpgBranch = get(ItemArpgBranch.class);
+        this.buildArpgBranch = get(BuildArpgBranch.class);
     }
 
     // Build \\
@@ -78,7 +74,7 @@ class VehicleArpgBranch extends BranchPackage {
         ArpgObjectStruct vehicleArpg = new ArpgObjectStruct();
         YardInstance yardInstance = shipyardManager.findYard(vehicleInstance);
         VehicleHandle vehicleHandle = yardInstance != null
-                ? yardInstance.getPlan().getFinishedVehicle()
+                ? yardInstance.getFinishedVehicle()
                 : vehicleInstance.getVehicleHandle();
         long chunkCoordinate =
                 SaveAxisUtility.resolveChunk(vehicleInstance.getWorldHandle(), globeFrameStruct);
@@ -140,7 +136,7 @@ class VehicleArpgBranch extends BranchPackage {
         return cargoArpg;
     }
 
-    private static ArpgObjectStruct buildYard(YardInstance yardInstance) {
+    private ArpgObjectStruct buildYard(YardInstance yardInstance) {
 
         ArpgObjectStruct yardArpg = new ArpgObjectStruct();
         ArpgArrayStruct postsArpg = new ArpgArrayStruct();
@@ -148,29 +144,10 @@ class VehicleArpgBranch extends BranchPackage {
         for (int i = 0; i < yardInstance.getPosts().size(); i++)
             postsArpg.add(yardInstance.getPosts().getInt(i));
 
-        yardArpg.addProperty(SaveSetting.VEHICLE_KEY_FITTED, yardInstance.getFittedCount());
         yardArpg.add(SaveSetting.VEHICLE_KEY_POSTS, postsArpg);
-        yardArpg.add(SaveSetting.VEHICLE_KEY_STORED, buildCounts(yardInstance.getStoredItems()));
-        yardArpg.add(SaveSetting.VEHICLE_KEY_ORDERED, buildCounts(yardInstance.getOrderedItems()));
-        yardArpg.addProperty(SaveSetting.VEHICLE_KEY_DELIVERY_DAY, yardInstance.getDeliveryDay());
+        yardArpg.add(SaveSetting.VEHICLE_KEY_STORE, buildArpgBranch.buildStore(yardInstance.getStore()));
 
         return yardArpg;
-    }
-
-    private static ArpgArrayStruct buildCounts(Reference2IntOpenHashMap<ItemDefinitionHandle> itemCounts) {
-
-        ArpgArrayStruct countsArpg = new ArpgArrayStruct();
-
-        for (Reference2IntMap.Entry<ItemDefinitionHandle> entry : itemCounts.reference2IntEntrySet()) {
-
-            ArpgObjectStruct entryArpg = new ArpgObjectStruct();
-
-            entryArpg.addProperty(SaveSetting.VEHICLE_KEY_ITEM, entry.getKey().getItemName());
-            entryArpg.addProperty(SaveSetting.VEHICLE_KEY_COUNT, entry.getIntValue());
-            countsArpg.add(entryArpg);
-        }
-
-        return countsArpg;
     }
 
     private static void writeState(ArpgObjectStruct vehicleArpg, VehicleInstance vehicleInstance) {
@@ -261,28 +238,9 @@ class VehicleArpgBranch extends BranchPackage {
         for (int i = 0; i < postsArpg.size(); i++)
             posts.add(postsArpg.get(i).getAsInt());
 
-        YardInstance yardInstance = shipyardManager.addYard(vehicleHandle, chunkInstance.getWorldHandle(),
-                chunkInstance.getCoordinate(), position, turnScratch, posts);
-
-        yardInstance.getVehicle().setFittedPartCount(Math.min(
-                yardArpg.get(SaveSetting.VEHICLE_KEY_FITTED).getAsInt(), yardInstance.getPlan().getCourseCount()));
-        restoreCounts(yardArpg.getAsArray(SaveSetting.VEHICLE_KEY_STORED), yardInstance.getStoredItems());
-        restoreCounts(yardArpg.getAsArray(SaveSetting.VEHICLE_KEY_ORDERED), yardInstance.getOrderedItems());
-        yardInstance.setDeliveryDay(yardArpg.get(SaveSetting.VEHICLE_KEY_DELIVERY_DAY).getAsDouble());
-
-        return yardInstance.getVehicle();
-    }
-
-    private void restoreCounts(ArpgArrayStruct countsArpg, Reference2IntOpenHashMap<ItemDefinitionHandle> out) {
-        for (int i = 0; i < countsArpg.size(); i++) {
-
-            ArpgObjectStruct entryArpg = countsArpg.get(i).getAsObject();
-            String itemName = entryArpg.get(SaveSetting.VEHICLE_KEY_ITEM).getAsString();
-
-            if (itemDefinitionManager.hasItem(itemName))
-                out.put(itemDefinitionManager.getItemHandleFromItemName(itemName),
-                        entryArpg.get(SaveSetting.VEHICLE_KEY_COUNT).getAsInt());
-        }
+        return shipyardManager.addYard(vehicleHandle, chunkInstance.getWorldHandle(), chunkInstance.getCoordinate(),
+                position, turnScratch, posts, buildArpgBranch.restoreStore(
+                        yardArpg.getAsObject(SaveSetting.VEHICLE_KEY_STORE))).getVehicle();
     }
 
     private VehicleInstance restoreFinished(

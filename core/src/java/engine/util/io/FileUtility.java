@@ -9,6 +9,7 @@ import java.util.stream.Stream;
 
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
+import it.unimi.dsi.fastutil.objects.Object2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 
@@ -18,7 +19,9 @@ public class FileUtility extends EngineUtility {
      * Filesystem helpers shared across all bootstrap loading paths. Covers
      * directory validation, filtered file collection at varying depths,
      * extension inspection, path-relative name resolution, name validation,
-     * and name format conversion.
+     * and name format conversion. Every collection comes in the order Windows
+     * lists folders, by name with case ignored and a folder's content in its
+     * place among its neighbours, so every machine loads assets in one order.
      */
 
     // Directory Validation \\
@@ -53,23 +56,23 @@ public class FileUtility extends EngineUtility {
     public static ObjectArrayList<File> collectAllSubdirectories(File root) {
 
         Path rootPath = root.toPath();
-        ObjectArrayList<File> directories = new ObjectArrayList<>();
+        Object2ObjectRBTreeMap<String, File> orderKey2Directory = new Object2ObjectRBTreeMap<>();
 
         try (Stream<Path> stream = Files.walk(rootPath)) {
             stream.forEach(path -> {
                 if (Files.isDirectory(path) && !path.equals(rootPath))
-                    directories.add(path.toFile());
+                    orderKey2Directory.put(toOrderKey(path.toFile()), path.toFile());
             });
         } catch (IOException e) {
             throwException("Failed to walk subdirectories: " + root.getAbsolutePath(), e);
         }
 
-        return directories;
+        return new ObjectArrayList<>(orderKey2Directory.values());
     }
 
     private static ObjectArrayList<File> collectRegularFiles(Stream<Path> stream, ObjectArraySet<String> extensions) {
 
-        ObjectArrayList<File> files = new ObjectArrayList<>();
+        Object2ObjectRBTreeMap<String, File> orderKey2File = new Object2ObjectRBTreeMap<>();
 
         stream.forEach(path -> {
 
@@ -79,10 +82,18 @@ public class FileUtility extends EngineUtility {
             File file = path.toFile();
 
             if (extensions == null || hasExtension(file, extensions))
-                files.add(file);
+                orderKey2File.put(toOrderKey(file), file);
         });
 
-        return files;
+        return new ObjectArrayList<>(orderKey2File.values());
+    }
+
+    private static String toOrderKey(File file) {
+
+        String path = file.getPath();
+
+        return path.toUpperCase(Locale.ROOT).replace(File.separatorChar, EngineSetting.PATH_ORDER_SEPARATOR)
+                + EngineSetting.PATH_ORDER_SEPARATOR + path;
     }
 
     // File Name \\

@@ -38,7 +38,8 @@ public class SettlementManager extends ManagerPackage {
      * settled again. The editor may plan any hand placement afresh, uncached, to preview it before or after it stands.
      * On a globe the cells are every cube face's own, a chunk asks for what reaches the place it truly stands, and each
      * layout is laid into it through the transform from the chunk's chart into the layout's frame. The game asks which
-     * lot a being stands in, so walking into a construct discovers it.
+     * lot a being stands in, so walking into a construct discovers it, and which town each road out of a town leads to,
+     * so people are found on the roads between.
      */
 
     // Internal
@@ -49,6 +50,7 @@ public class SettlementManager extends ManagerPackage {
     private SettlementCollectBranch settlementCollectBranch;
     private SettlementVisitBranch settlementVisitBranch;
     private SettlementWorksBranch settlementWorksBranch;
+    private SettlementTravelBranch settlementTravelBranch;
     private SettlementStampAsyncContainer stampContainer;
 
     // Draw
@@ -93,6 +95,7 @@ public class SettlementManager extends ManagerPackage {
         this.settlementCollectBranch = create(SettlementCollectBranch.class);
         this.settlementVisitBranch = create(SettlementVisitBranch.class);
         this.settlementWorksBranch = create(SettlementWorksBranch.class);
+        this.settlementTravelBranch = create(SettlementTravelBranch.class);
     }
 
     @Override
@@ -191,6 +194,8 @@ public class SettlementManager extends ManagerPackage {
         ObjectArrayList<LayoutPlanStruct> layouts = settlementCollectBranch.collectAround(
                 worldHandle, surfacePointStruct.getCanonicalX(), surfacePointStruct.getCanonicalZ(), half);
 
+        layoutManager.levelYards(chunkCoordinate, subChunks, layouts, surfacePointStruct);
+
         for (int i = 0; i < layouts.size(); i++) {
 
             LayoutPlanStruct layoutPlanStruct = layouts.get(i);
@@ -253,6 +258,26 @@ public class SettlementManager extends ManagerPackage {
 
     public void findVisit(EntityInstance entityInstance, LayoutVisitStruct layoutVisitStruct) {
         settlementVisitBranch.findVisit(entityInstance, layoutVisitStruct);
+    }
+
+    // Travel \\
+
+    public long findTownCell(LayoutPlanStruct layoutPlanStruct) {
+        return Coordinate2Long.pack(
+                settlementSiteBranch.resolveCell((long) layoutPlanStruct.getReferenceX()),
+                settlementSiteBranch.resolveCell((long) layoutPlanStruct.getReferenceZ()));
+    }
+
+    public LayoutPlanStruct getTown(WorldHandle worldHandle, long cell) {
+        return settlementTravelBranch.getTown(worldHandle, cell);
+    }
+
+    public long findNextTown(WorldHandle worldHandle, long cell, int side) {
+        return settlementTravelBranch.findNextTown(worldHandle, cell, side);
+    }
+
+    public LayoutPlanStruct getRoad(WorldHandle worldHandle, long cell, int side) {
+        return settlementTravelBranch.getRoad(worldHandle, cell, side);
     }
 
     // Editor \\

@@ -8,18 +8,20 @@ import engine.root.StructPackage;
 public class LayoutPlanStruct extends StructPackage {
 
     /*
-     * A planned layout, immutable once sealed: the layout it follows, null
-     * for the roads between settlements, the roads it lays, the passages it
-     * cuts, the walls it raises and the constructs it stands on its lots, built in its
-     * architecture or, where it has none, as authored: a settlement, the
-     * roads between settlements, or any other pathed arrangement. Every
-     * position is in the layout's own unwrapped blocks, measured around its
-     * reference column, so the whole plan stays continuous across the
-     * world's wrap; a world position is brought into it by its wrapped
-     * distance from the reference. The bounds take in everything it lays.
+     * A planned layout, immutable once sealed: the key no other plan of its
+     * world has, the layout it follows, null for the roads between
+     * settlements, the roads it lays, the passages it cuts, the walls it
+     * raises and the constructs it stands on its lots, built in its
+     * architecture or, where it has none, as authored: a settlement, the roads
+     * between settlements, or any other pathed arrangement. Every position is
+     * in the layout's own unwrapped blocks, measured around its reference
+     * column, so the whole plan stays continuous across the world's wrap; a
+     * world position is brought into it by its wrapped distance from the
+     * reference. The bounds take in everything it lays.
      */
 
     // Reference
+    private final long planKey;
     private final double referenceX;
     private final double referenceZ;
 
@@ -42,6 +44,7 @@ public class LayoutPlanStruct extends StructPackage {
     // Constructor \\
 
     public LayoutPlanStruct(
+            long planKey,
             double referenceX,
             double referenceZ,
             LayoutHandle layoutHandle,
@@ -56,6 +59,7 @@ public class LayoutPlanStruct extends StructPackage {
             double maxZ) {
 
         // Reference
+        this.planKey = planKey;
         this.referenceX = referenceX;
         this.referenceZ = referenceZ;
 
@@ -77,6 +81,10 @@ public class LayoutPlanStruct extends StructPackage {
     }
 
     // Accessible \\
+
+    public long getPlanKey() {
+        return planKey;
+    }
 
     public double getReferenceX() {
         return referenceX;

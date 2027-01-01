@@ -21,6 +21,7 @@ public class LayoutDraftStruct extends StructPackage {
      */
 
     // World
+    private final long planKey;
     private final WorldHandle worldHandle;
     private final double referenceX;
     private final double referenceZ;
@@ -42,6 +43,7 @@ public class LayoutDraftStruct extends StructPackage {
     // Constructor \\
 
     public LayoutDraftStruct(
+            long planKey,
             WorldHandle worldHandle,
             double referenceX,
             double referenceZ,
@@ -49,6 +51,7 @@ public class LayoutDraftStruct extends StructPackage {
             ArchitectureHandle architectureHandle) {
 
         // World
+        this.planKey = planKey;
         this.worldHandle = worldHandle;
         this.referenceX = referenceX;
         this.referenceZ = referenceZ;
@@ -93,6 +96,10 @@ public class LayoutDraftStruct extends StructPackage {
     }
 
     // Accessible \\
+
+    public long getPlanKey() {
+        return planKey;
+    }
 
     public WorldHandle getWorldHandle() {
         return worldHandle;

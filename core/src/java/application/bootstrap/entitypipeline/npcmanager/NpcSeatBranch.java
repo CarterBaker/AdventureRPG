@@ -16,12 +16,9 @@ import application.bootstrap.progressionpipeline.util.IdentityUtility;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.construct.ConstructSpawnStruct;
-import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
-import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
-import engine.util.mathematics.extras.Coordinate2Long;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -42,6 +39,7 @@ class NpcSeatBranch extends BranchPackage {
     private DialogueManager dialogueManager;
     private ProfessionManager professionManager;
     private NpcLifeBranch npcLifeBranch;
+    private NpcFrameBranch npcFrameBranch;
     private NpcPlaceBranch npcPlaceBranch;
 
     // Seat
@@ -76,6 +74,7 @@ class NpcSeatBranch extends BranchPackage {
         this.dialogueManager = get(DialogueManager.class);
         this.professionManager = get(ProfessionManager.class);
         this.npcLifeBranch = get(NpcLifeBranch.class);
+        this.npcFrameBranch = get(NpcFrameBranch.class);
         this.npcPlaceBranch = get(NpcPlaceBranch.class);
     }
 
@@ -94,9 +93,9 @@ class NpcSeatBranch extends BranchPackage {
         this.askedChunkCoordinate = chunkCoordinate;
         this.askedDay = day;
 
-        double x = NpcWayBranch.resolveX(entityInstance);
-        double z = NpcWayBranch.resolveZ(entityInstance);
-        int seat = findStrongest(worldHandle, x, z);
+        npcFrameBranch.locate(entityInstance);
+
+        int seat = findStrongest(worldHandle, npcFrameBranch.getLocatedX(), npcFrameBranch.getLocatedZ());
 
         this.found = seat != EntitySetting.NPC_PLACE_TABLE_INDEX_NONE;
 
@@ -121,13 +120,15 @@ class NpcSeatBranch extends BranchPackage {
         for (int i = 0; i < placeScratch.size(); i++) {
 
             int place = placeScratch.getInt(i);
-            ConstructSpawnStruct constructSpawnStruct = findThrone(npcPlaceBranch.getPlaces().getConstruct(place));
+            ConstructHandle constructHandle = npcPlaceBranch.getPlaces().getConstruct(place);
+            int throne = findThrone(constructHandle);
 
-            if (constructSpawnStruct == null)
+            if (throne == EngineSetting.INDEX_NOT_FOUND)
                 continue;
 
-            int ruling = npcManager.getNpcHandleFromNpcID(constructSpawnStruct.getNpcID()).getRuling();
-            double distance = resolveDistanceSquared(worldHandle, place, x, z);
+            int ruling = npcManager.getNpcHandleFromNpcID(constructHandle.getSpawns().get(throne).getNpcID())
+                    .getRuling();
+            double distance = npcPlaceBranch.measureBlocks(worldHandle, place, x, z);
 
             if (ruling < strength || ruling == strength && distance >= nearest)
                 continue;
@@ -140,7 +141,7 @@ class NpcSeatBranch extends BranchPackage {
         return strongest;
     }
 
-    private ConstructSpawnStruct findThrone(ConstructHandle constructHandle) {
+    private int findThrone(ConstructHandle constructHandle) {
 
         ObjectArrayList<ConstructSpawnStruct> spawns = constructHandle.getSpawns();
         int certainEnd = constructHandle.getParts().length > 0
@@ -149,20 +150,9 @@ class NpcSeatBranch extends BranchPackage {
         for (int i = 0; i < certainEnd; i++)
             if (spawns.get(i).getChance() >= 1f
                     && npcManager.getNpcHandleFromNpcID(spawns.get(i).getNpcID()).isRuler())
-                return spawns.get(i);
+                return i;
 
-        return null;
-    }
-
-    private double resolveDistanceSquared(WorldHandle worldHandle, int place, double x, double z) {
-
-        NpcPlaceTableStruct npcPlaceTableStruct = npcPlaceBranch.getPlaces();
-        double deltaX = WorldWrapUtility.wrappedBlockDeltaX(
-                worldHandle, (double) npcPlaceTableStruct.getAnchorX(place), x);
-        double deltaZ = WorldWrapUtility.wrappedBlockDeltaZ(
-                worldHandle, (double) npcPlaceTableStruct.getAnchorZ(place), z);
-
-        return deltaX * deltaX + deltaZ * deltaZ;
+        return EngineSetting.INDEX_NOT_FOUND;
     }
 
     // Describe \\
@@ -170,11 +160,13 @@ class NpcSeatBranch extends BranchPackage {
     private void describe(WorldHandle worldHandle, int seat) {
 
         NpcPlaceTableStruct npcPlaceTableStruct = npcPlaceBranch.getPlaces();
-        ConstructSpawnStruct constructSpawnStruct = findThrone(npcPlaceTableStruct.getConstruct(seat));
-        NpcHandle npcHandle = npcManager.getNpcHandleFromNpcID(constructSpawnStruct.getNpcID());
+        ConstructHandle constructHandle = npcPlaceTableStruct.getConstruct(seat);
+        int throne = findThrone(constructHandle);
+        NpcHandle npcHandle = npcManager.getNpcHandleFromNpcID(constructHandle.getSpawns().get(throne).getNpcID());
         RaceData raceData = npcManager.resolveRaceData(npcHandle);
         NpcLineageStruct npcLineageStruct = npcLifeBranch.trace(
-                resolveThroneIdentity(worldHandle, seat, constructSpawnStruct), worldHandle, npcHandle, raceData);
+                IdentityUtility.fromSpawn(npcPlaceTableStruct.getLineIdentity(seat), throne), worldHandle, npcHandle,
+                raceData);
         short genderID = raceData.getGenderID(npcLineageStruct.getGenderIndex());
 
         this.seatIdentity = npcPlaceTableStruct.getIdentity(seat);
@@ -185,36 +177,17 @@ class NpcSeatBranch extends BranchPackage {
                 + DialogueTextUtility.toName(dialogueManager.drawName(genderID, npcLineageStruct.getIdentity()));
     }
 
-    private long resolveThroneIdentity(
-            WorldHandle worldHandle,
-            int seat,
-            ConstructSpawnStruct constructSpawnStruct) {
-
-        NpcPlaceTableStruct npcPlaceTableStruct = npcPlaceBranch.getPlaces();
-        int turns = npcPlaceTableStruct.getTurns(seat);
-        long blockX = npcPlaceTableStruct.getAnchorX(seat) + ConstructPlacementUtility.rotateX(
-                constructSpawnStruct.getOffsetX(), constructSpawnStruct.getOffsetZ(), turns);
-        long blockZ = npcPlaceTableStruct.getAnchorZ(seat) + ConstructPlacementUtility.rotateZ(
-                constructSpawnStruct.getOffsetX(), constructSpawnStruct.getOffsetZ(), turns);
-        long chunkCoordinate = WorldWrapUtility.wrapAroundWorld(worldHandle, Coordinate2Long.pack(
-                (int) Math.floorDiv(blockX, (long) EngineSetting.CHUNK_SIZE),
-                (int) Math.floorDiv(blockZ, (long) EngineSetting.CHUNK_SIZE)));
-
-        return IdentityUtility.fromSpawn(
-                chunkCoordinate,
-                (int) Math.floorMod(blockX, (long) EngineSetting.CHUNK_SIZE),
-                npcPlaceTableStruct.getAnchorY(seat) + constructSpawnStruct.getOffsetY(),
-                (int) Math.floorMod(blockZ, (long) EngineSetting.CHUNK_SIZE));
-    }
-
     // Own \\
 
     long findOwn(int resident) {
 
         EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
         short npcID = npcTableStruct.getNpcHandle(resident).getNpcID();
-        double x = NpcWayBranch.resolveX(entityInstance);
-        double z = NpcWayBranch.resolveZ(entityInstance);
+
+        npcFrameBranch.locate(entityInstance);
+
+        double x = npcFrameBranch.getLocatedX();
+        double z = npcFrameBranch.getLocatedZ();
         double nearest = Double.POSITIVE_INFINITY;
         long ownIdentity = ProgressionSetting.IDENTITY_NONE;
 
@@ -224,10 +197,12 @@ class NpcSeatBranch extends BranchPackage {
         for (int i = 0; i < placeScratch.size(); i++) {
 
             int place = placeScratch.getInt(i);
-            ConstructSpawnStruct constructSpawnStruct = findThrone(npcPlaceBranch.getPlaces().getConstruct(place));
-            double distance = resolveDistanceSquared(entityInstance.getWorldHandle(), place, x, z);
+            ConstructHandle constructHandle = npcPlaceBranch.getPlaces().getConstruct(place);
+            int throne = findThrone(constructHandle);
+            double distance = npcPlaceBranch.measureBlocks(entityInstance.getWorldHandle(), place, x, z);
 
-            if (constructSpawnStruct == null || constructSpawnStruct.getNpcID() != npcID || distance >= nearest)
+            if (throne == EngineSetting.INDEX_NOT_FOUND || distance >= nearest
+                    || constructHandle.getSpawns().get(throne).getNpcID() != npcID)
                 continue;
 
             nearest = distance;

@@ -9,18 +9,14 @@ import engine.util.registry.RegistryUtility;
 public class CoveringData extends DataPackage {
 
     /*
-     * Immutable covering definition: the grass, moss or litter that grows
-     * over the faces of the blocks it names as hosts, never a block itself.
-     * Its top tiles cover a host's upper face and its optional side tiles
-     * its upright faces, each revealed by its growth map as the cell's level
-     * rises. It grows a level by its growth chance each tick, spreads to a
-     * bare host beside it by its spread chance once it reaches its spread
-     * level, recedes under a solid block when it needs an open top, and
-     * grows or spreads only near liquid when it names a moisture radius. Its
-     * tint strength is how far the biome's tint colors it, its reveals how
-     * its top and side tiles show at every level, which distant faces and
-     * maps stand in for it with, and a fully grown cell broken whole hands
-     * out its drop item, if it names one.
+     * Immutable covering definition: the grass, moss or litter that grows over the faces of the blocks it names as
+     * hosts, never a block itself. Its top tiles cover a host's upper face and its optional side tiles its upright
+     * faces, each revealed by its growth map as the cell's level rises. It grows a level by its growth chance each
+     * tick, spreads to a bare host beside it by its spread chance once it reaches its spread level, recedes under a
+     * solid block when it needs an open top, and grows or spreads only near liquid when it names a moisture radius. Its
+     * tint strength is how far the biome's tint colors it, its reveals how its top and side tiles show at every level,
+     * which distant faces and maps stand in for it with, and a fully grown cell broken whole hands out its drop item,
+     * if it names one. It may name the loot table of what is gathered from it by hand, which cuts it short.
      */
 
     // Identity
@@ -47,6 +43,7 @@ public class CoveringData extends DataPackage {
 
     // Drop
     private final String dropItemName;
+    private final String gathersLootTableName;
 
     // Sound
     private final SoundSurfaceStruct soundSurfaceStruct;
@@ -69,6 +66,7 @@ public class CoveringData extends DataPackage {
             boolean requiresOpenTop,
             int moistureRadius,
             String dropItemName,
+            String gathersLootTableName,
             SoundSurfaceStruct soundSurfaceStruct) {
 
         // Identity
@@ -95,6 +93,7 @@ public class CoveringData extends DataPackage {
 
         // Drop
         this.dropItemName = dropItemName;
+        this.gathersLootTableName = gathersLootTableName;
 
         // Sound
         this.soundSurfaceStruct = soundSurfaceStruct;
@@ -172,6 +171,14 @@ public class CoveringData extends DataPackage {
 
     public boolean hasDrop() {
         return !dropItemName.equals(WorldSetting.COVERING_DROP_NONE);
+    }
+
+    public String getGathersLootTableName() {
+        return gathersLootTableName;
+    }
+
+    public boolean isGathered() {
+        return !gathersLootTableName.equals(WorldSetting.COVERING_GATHERS_NONE);
     }
 
     public boolean hasSoundSurface() {

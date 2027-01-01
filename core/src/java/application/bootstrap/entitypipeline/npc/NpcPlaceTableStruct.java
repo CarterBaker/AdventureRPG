@@ -11,21 +11,19 @@ public class NpcPlaceTableStruct extends StructPackage {
 
     /*
      * Every place people live at that NpcManager has come to know of, as
-     * packed component arrays, an index to each: its identity, what kind it
-     * is, the construct it stands as, its anchor as a wrapped world block and
-     * its clockwise quarter turns,
-     * the NPC whose household lives there (the reserved ID for none), the
-     * rooms it lets, and whether a settlement's plan stands it, which every
-     * place another looks about it for must, so the places found about any
-     * place are the same whatever came into the world first. Places are only
-     * added, and all are let go together when the world they stand in is.
+     * packed component arrays, an index to each: its identity, the identity
+     * of the line of people who hold it, what kind it is, the construct it
+     * stands as, its anchor as a wrapped world block and its clockwise quarter
+     * turns, the NPC whose household lives there (the reserved ID for none),
+     * the rooms it lets, and the cell of the town whose plan stands it, if
+     * one does. Places are only added, and all are let go together when the
+     * world they stand in is.
      */
-
-    // Sentinel
 
     // Places
     private int count;
     private long[] identities;
+    private long[] lineIdentities;
     private byte[] kinds;
     private ConstructHandle[] constructs;
     private long[] anchorX;
@@ -34,7 +32,7 @@ public class NpcPlaceTableStruct extends StructPackage {
     private int[] turns;
     private short[] npcIDs;
     private int[] rooms;
-    private boolean[] planned;
+    private long[] townCells;
     private Long2IntOpenHashMap identity2Index;
 
     // Constructor \\
@@ -51,6 +49,9 @@ public class NpcPlaceTableStruct extends StructPackage {
     private void allocate(int capacity) {
 
         this.identities = identities == null ? new long[capacity] : Arrays.copyOf(identities, capacity);
+        this.lineIdentities = lineIdentities == null
+                ? new long[capacity]
+                : Arrays.copyOf(lineIdentities, capacity);
         this.kinds = kinds == null ? new byte[capacity] : Arrays.copyOf(kinds, capacity);
         this.constructs = constructs == null
                 ? new ConstructHandle[capacity]
@@ -61,20 +62,21 @@ public class NpcPlaceTableStruct extends StructPackage {
         this.turns = turns == null ? new int[capacity] : Arrays.copyOf(turns, capacity);
         this.npcIDs = npcIDs == null ? new short[capacity] : Arrays.copyOf(npcIDs, capacity);
         this.rooms = rooms == null ? new int[capacity] : Arrays.copyOf(rooms, capacity);
-        this.planned = planned == null ? new boolean[capacity] : Arrays.copyOf(planned, capacity);
+        this.townCells = townCells == null ? new long[capacity] : Arrays.copyOf(townCells, capacity);
     }
 
     // Management \\
 
     public int add(
             long identity,
+            long lineIdentity,
             NpcPlaceKind kind,
             ConstructHandle constructHandle,
             long x,
             int y,
             long z,
             int quarterTurns,
-            boolean isPlanned) {
+            long townCell) {
 
         int known = identity2Index.get(identity);
 
@@ -87,6 +89,7 @@ public class NpcPlaceTableStruct extends StructPackage {
         int index = count++;
 
         identities[index] = identity;
+        lineIdentities[index] = lineIdentity;
         kinds[index] = (byte) kind.ordinal();
         constructs[index] = constructHandle;
         anchorX[index] = x;
@@ -95,13 +98,12 @@ public class NpcPlaceTableStruct extends StructPackage {
         turns[index] = quarterTurns;
         npcIDs[index] = constructHandle.getHouseholdNpcID();
         rooms[index] = constructHandle.getLodgingRooms();
-        planned[index] = isPlanned;
+        townCells[index] = townCell;
         identity2Index.put(identity, index);
 
         return index;
     }
 
-    // Every place let go
     public void clear() {
 
         Arrays.fill(constructs, 0, count, null);
@@ -121,6 +123,10 @@ public class NpcPlaceTableStruct extends StructPackage {
 
     public long getIdentity(int index) {
         return identities[index];
+    }
+
+    public long getLineIdentity(int index) {
+        return lineIdentities[index];
     }
 
     public NpcPlaceKind getKind(int index) {
@@ -155,7 +161,7 @@ public class NpcPlaceTableStruct extends StructPackage {
         return rooms[index];
     }
 
-    public boolean isPlanned(int index) {
-        return planned[index];
+    public long getTownCell(int index) {
+        return townCells[index];
     }
 }

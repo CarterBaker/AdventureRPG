@@ -271,6 +271,7 @@ public class EngineSetting {
     public static final int UNSIGNED_SHORT_MASK = 0xFFFF;
     public static final float DIVISION_EPSILON = 0.001f;
     public static final float PERCENT_MAX = 100f;
+    public static final float SECONDS_PER_MINUTE = 60f;
     public static final double METERS_PER_KILOMETER = 1000.0;
     public static final double DECIMAL_BASE = 10.0;
     public static final float QUARTER_TURN_DEGREES = 90f;
@@ -441,6 +442,7 @@ public class EngineSetting {
     public static final String GENDER_PATH = "genders";
     public static final String INTENT_PATH = "intents";
     public static final String LIVING_PATH = "livings";
+    public static final String TRIP_PATH = "trips";
     public static final String ITEM_PATH = "items";
     public static final String ITEM_PATTERN_PATH = "itempatterns";
     public static final String ITEM_CATEGORY_PATH = "itemcategories";
@@ -798,14 +800,15 @@ public class EngineSetting {
 
     // Kernels
     public static final String KERNEL_CAVE_DENSITY = "CaveDensity";
-    public static final String[] KERNEL_NAMES = { KERNEL_CAVE_DENSITY };
+    public static final String KERNEL_LANGUAGE_FORWARD = "LanguageForward";
+    public static final String[] KERNEL_NAMES = { KERNEL_CAVE_DENSITY, KERNEL_LANGUAGE_FORWARD };
     public static final int KERNEL_ID_COUNT = 256;
     public static final String KERNEL_LIBRARY_MODULE = "adventurerpg";
     public static final String KERNEL_LIBRARY_NAME = "AdventureRPG";
     public static final String KERNEL_SYMBOL_PREFIX = "ARPG_";
     public static final String KERNEL_ABI_SYMBOL = "ARPG_KernelABI";
     public static final String KERNEL_CPU_LEVEL_SYMBOL = "ARPG_KernelCpuLevel";
-    public static final int KERNEL_ABI_VERSION = 1;
+    public static final int KERNEL_ABI_VERSION = 2;
     public static final int KERNEL_STATUS_SUCCESS = 0;
     public static final int KERNEL_CPU_LEVEL_V2 = 2;
     public static final int KERNEL_CPU_LEVEL_V3 = 3;
@@ -843,6 +846,7 @@ public class EngineSetting {
     public static final int OPENGL_VERSION_MINOR = 1;
     public static final String USER_HOME_PROPERTY = "user.home";
     public static final String PATH_SEPARATOR = "/";
+    public static final char PATH_ORDER_SEPARATOR = '\0';
     public static final String[][] AWT_RASTERIZATION_PROPERTIES = {
             { "java.awt.headless", "true" },
             { "sun.java2d.noddraw", "true" },

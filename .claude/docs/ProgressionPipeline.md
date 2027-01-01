@@ -29,7 +29,7 @@ says where things live, which method owns each operation, and the traps. `.claud
   - `ProficiencyStruct` and `ProficiencyUtility` (learn, decay, step: the one rule set for trades, skills and
     morality);
   - `PowerUtility` (`toFactor` for level gaps, `formatAbsolute` for display);
-  - `IdentityUtility` (stable 64-bit identities from a name or a spawn).
+  - `IdentityUtility` (stable 64-bit identities from a name, a line of people, a place or a thing).
 - **`progressionmanager/`** holds `ProgressionManager`, the only public entry point, and its package-private
   branches:
 
@@ -42,7 +42,8 @@ says where things live, which method owns each operation, and the traps. `.claud
 | `ConductBranch` | Deeds, morality, affinity, opinion, kill morality |
 | `CareerBranch` | Choose, switch, grant, unlock checks, requirement values, NPC attribute weights |
 | `DiscoveryBranch` | Discoveries by path, counts under each path, site names, discovery wording |
-| `VitalityBranch` | Wounds, bleeding, regeneration, restore |
+| `VitalityBranch` | Wounds, bleeding, regeneration, healing by a share, restore |
+| `NourishmentBranch` | What was eaten and drunk: one of a kind at a time, the health it gives back, the stats it lends |
 | `GearBranch` | Forging (level, tier, bonuses, the look of an item built from a pattern), item stats, condition, wield check, wear |
 
 Per-being state lives in `entitypipeline/progression/`:
@@ -55,6 +56,7 @@ Per-being state lives in `entitypipeline/progression/`:
 | `CareerHandle` | Unlocked and granted professions, the honors it was given (`RankPipeline.md`), the active profession, revision |
 | `DispositionHandle` | Name, traits, moods and relations; only `DialogueManager` changes it (`.claude/docs/DialoguePipeline.md`) |
 | `DiscoveryHandle` | Every name found in order, how many lie at or under every path, revision |
+| `NourishmentHandle` | The servings at work and how long ago each was had, revision |
 
 `StatisticsHandle` holds the cached stat totals and the revisions they were built at, plus health, bleed, the
 regeneration delay and the defeated flag.
@@ -80,6 +82,7 @@ handle's fields from outside.
 | Profession | `chooseProfession` (creation), `switchProfession`, `grantProfession` (only from `RankManager.raise`) |
 | Something found | `discover(entity, path)`; a lot walked into `discoverSite`; a save restored `clearDiscoveries` |
 | Damage to health | `wound(entity, share, bleeding)`, only from `DamageBranch`; full heal `restore` |
+| Something eaten or drunk | `consume(entity, item)`, only from `ServingBranch`; a save restored `restoreServing` |
 | New gear | `forgeGear` (loot draws, NPC dress); stack splits copy gear through `ItemInstance.copyGear` |
 | Gear wear | `wearGear` (weapons, tools), `wearArmor` (wounds) |
 | Game time | `getTime()`, the world clock in game seconds |
@@ -105,7 +108,8 @@ stats, experience, professions, steps and tier colors, and its `getDisplayRevisi
     - `InventoryHandle.markChanged` for gear;
     - `ProgressionHandle` for level and attributes;
     - `ProficiencyHandle` for whole steps only, never every fractional gain;
-    - `CareerHandle` for profession changes.
+    - `CareerHandle` for profession changes;
+    - `NourishmentHandle` when a serving starts or stops lending.
   - A missed bump leaves stale stats; a bump per frame defeats the cache.
 - **Steps, not values, invalidate.** Trade and skill bonuses apply per whole step, so practice that does not cross a
   step must not bump the revision.
@@ -125,6 +129,8 @@ stats, experience, professions, steps and tier colors, and its `getDisplayRevisi
 - **Cold and heat screens** (`progressionmanager/ThermalSystem`, pass `Thermal`, `LAYER_THERMAL`, below vitality) read
   `StatisticsHandle.getThermalStress()`, which only `ExposureBranch` changes. Clothes count through the stats `warmth`
   and `cooling` (degrees), given by items as any stat is (`Snow.md`).
+- **Sealing is worn away.** `sealing` is multiplied by tier and condition as every stat of gear is, so the parts of a
+  suit add up to more than 1 when new and leak once worn.
 - **Zero steady-state garbage.** Totals, previews and gear reads use scratch arrays on their owner. No boxing, no
   lambdas in the per-frame paths (`update`, `settle`, regeneration).
 
@@ -145,14 +151,14 @@ stats, experience, professions, steps and tier colors, and its `getDisplayRevisi
      `targetName`);
   3. answer and word it in `CareerBranch.resolveRequirementValue` and `describeRequirement`;
   4. add it to the `Professions` and `Recipes` schemas' enum values.
-- **New way to discover something.** Call `progressionManager.discover(entity, path)` from the single method that
-  owns the act (a room entered, a talk with an architect, a map read). A path names what was found from general to
-  particular (`construct/Tower`, `layout/Castle/Hall`, `layout/Castle/plans`), and each new one counts toward every
-  path above it, so a `discovered` requirement (`name` a path, `count` how many under it, default 1) asks for one
-  thing or for several of a place. The player's walk-in check is `PlayerDiscoverySystem` (`entitypipeline/playermanager`), which asks
-  `SettlementManager.findVisit` for the lot the player stands in and records it through `discoverSite`: the
-  construct, and the construct within the layout that laid it. Lone constructs scattered by frequency stand in no
-  layout and are not found by walking in yet. Discoveries are saved by name with the player.
+- **New way to discover something.** Call `progressionManager.discover(entity, path)` from the single method that owns
+  the act (a room entered, a talk with an architect, a map read). A path names what was found from general to particular
+  (`construct/Tower`, `layout/Castle/Hall`, `layout/Castle/plans`), and each new one counts toward every path above it,
+  so a `discovered` requirement (`name` a path, `count` how many under it, default 1) asks for one thing or for several
+  of a place. The player's walk-in check is `PlayerDiscoverySystem` (`entitypipeline/playermanager`), which asks
+  `SettlementManager.findVisit` for the lot the player stands in and records it through `discoverSite`: the construct,
+  and the construct within the layout that laid it. Lone constructs scattered by frequency stand in no layout and are
+  not found by walking in yet. Discoveries are saved by name with the player.
 - **New progression registry.** Mirror `trade/` and `trademanager/` exactly. Create it in `ProgressionPipeline`
   ahead of anything that reads it, and give it a schema under `assets/schemas/` with the next free order.
 - **New damage source.** Call `CombatManager.damage(source, target, amount, damageTypeID, direction)` with the type

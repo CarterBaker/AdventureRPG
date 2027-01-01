@@ -1,5 +1,7 @@
 package application.bootstrap.dialoguepipeline;
 
+import application.bootstrap.dialoguepipeline.dialogue.DialogueMatter;
+
 public class DialogueSetting {
 
     /*
@@ -36,6 +38,7 @@ public class DialogueSetting {
     public static final String TRAIT_KEY_DISPLAY_NAME = "display_name";
     public static final String TRAIT_KEY_DESCRIPTION = "description";
     public static final String TRAIT_KEY_WORDLESS = "wordless";
+    public static final String TRAIT_KEY_MATURE = "mature";
 
     // Relation Builder
     public static final String DIALOGUE_RELATION_STRANGER = "stranger";
@@ -157,6 +160,10 @@ public class DialogueSetting {
 
     // Dialogue Understand Branch
     public static final float DIALOGUE_CONFIDENCE_MIN = 0.3f;
+    public static final float DIALOGUE_OVERRULE_SHARE = 0.9f;
+    public static final float DIALOGUE_OVERRULED_SHARE_MAX = 0.6f;
+    public static final float DIALOGUE_UNPLACED_SHARE = 0.7f;
+    public static final float DIALOGUE_GRAVE_SHARE_MIN = 0.35f;
     public static final String DIALOGUE_TAG_NAME = "name";
     public static final String DIALOGUE_TAG_NOUN = "noun";
     public static final String DIALOGUE_TAG_FUNCTION = "function";
@@ -219,6 +226,39 @@ public class DialogueSetting {
     public static final String DIALOGUE_SPEAKER_NAME_DEFAULT = "traveller";
     public static final String DIALOGUE_TITLE_SEPARATOR = " ";
     public static final long DIALOGUE_NICKNAME_SALT = 0x243185BE4EE4B28CL;
+    public static final float DIALOGUE_MET_AFFINITY = 2.5f;
+
+    // Dialogue Voice Branch
+    public static final String DIALOGUE_LANGUAGE = "Village";
+    public static final String DIALOGUE_CARD_OPENING = "You are ";
+    public static final String DIALOGUE_CARD_SEPARATOR = ", ";
+    public static final String DIALOGUE_CARD_TRADE = ", a ";
+    public static final String DIALOGUE_CARD_CHILD = "child";
+    public static final String DIALOGUE_CARD_TRADELESS = "villager";
+    public static final String DIALOGUE_BRIEF_OPENING = "[";
+    public static final String DIALOGUE_BRIEF_CLOSING = "]";
+    public static final String DIALOGUE_BRIEF_TOLD = "\nSay: ";
+    public static final DialogueMatter[] DIALOGUE_MOMENT_MATTERS = {
+            DialogueMatter.HURT, DialogueMatter.ARMED, DialogueMatter.BLEEDING, DialogueMatter.DEATH,
+            DialogueMatter.RAINING, DialogueMatter.SNOWING, DialogueMatter.FOGGY, DialogueMatter.WINDY,
+            DialogueMatter.COLD, DialogueMatter.HOT
+    };
+    public static final String[] DIALOGUE_MOMENT_NAMES = {
+            "you are hurt", "they are armed", "they are bleeding", "somebody lies dead here",
+            "raining", "snowing", "foggy", "windy",
+            "cold", "hot"
+    };
+    public static final String DIALOGUE_REGARD_MATE = "mate";
+    public static final String DIALOGUE_REGARD_ENEMY = "enemy";
+    public static final String DIALOGUE_REGARD_FRIEND = "friend";
+    public static final String DIALOGUE_REGARD_KNOWN = "known";
+    public static final String DIALOGUE_REGARD_STRANGER = "stranger";
+    public static final float DIALOGUE_REGARD_ENEMY_MAX = -25f;
+    public static final float DIALOGUE_REGARD_FRIEND_MIN = 30f;
+    public static final String[] DIALOGUE_DIRECTION_WORDS = {
+            "north", "south", "east", "west", "north-east", "north-west", "south-east", "south-west"
+    };
+    public static final float DIALOGUE_SPEECH_SHARE_MIN = 0.7f;
 
     // Dialogue Offer Branch
     public static final int QUICK_REPLY_SALT = 0x6C44198C;
@@ -301,6 +341,7 @@ public class DialogueSetting {
     public static final String INTENT_KEY_AFFINITY = "affinity";
     public static final String INTENT_KEY_EVENT = "event";
     public static final String INTENT_KEY_NAMING = "naming";
+    public static final String INTENT_KEY_SIGNS = "signs";
     public static final String INTENT_KEY_DESCRIPTION = "description";
     public static final String INTENT_KEY_MOODS = "moods";
     public static final String INTENT_KEY_DEED = "deed";
@@ -325,6 +366,7 @@ public class DialogueSetting {
     public static final String REPLY_KEY_AFFINITY = "affinity";
     public static final String REPLY_KEY_DESCRIPTION = "description";
     public static final String REPLY_KEY_MOODS = "moods";
+    public static final String REPLY_KEY_VOICE = "voice";
     public static final String REPLY_KEY_ACTION = "action";
     public static final String REPLY_KEY_LEANS = "leans";
     public static final String REPLY_KEY_WEIGHT = "weight";
@@ -358,6 +400,9 @@ public class DialogueSetting {
     public static final String LESSON_KEY_SAID = "said";
     public static final String LESSON_KEY_LINES = "lines";
     public static final String LESSON_KEY_WORDS = "words";
+    public static final String LESSON_KEY_CARD = "card";
+    public static final String LESSON_KEY_BRIEF = "brief";
+    public static final String LESSON_KEY_SPOKEN = "spoken";
     public static final String LESSON_KEY_VERDICT = "verdict";
     public static final String LESSON_KEY_UNDERSTANDING = "understanding";
     public static final String LESSON_KEY_RESPONSE = "response";

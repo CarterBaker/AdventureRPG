@@ -64,14 +64,13 @@ class DialogueOfferBranch extends BranchPackage {
                     || !quickReplyLineStruct.getCondition().permits(dialogueProfileStruct, topicState))
                 continue;
 
-            float fit =
-                    resolveFit(quickReplyLineStruct, dialogueExchangeInstance.getIntentID(),
+            float fit = resolveFit(
+                    quickReplyLineStruct, dialogueExchangeInstance.getIntentID(),
                     dialogueExchangeInstance.getTopicID());
 
             if (fit >= 0f)
-                dialogueOfferStruct
-                        .consider(i,
-                        fit + quickReplyLineStruct.getWeight()
+                dialogueOfferStruct.consider(
+                        i, fit + quickReplyLineStruct.getWeight()
                         + resolveShuffle(shuffle, quickReplyLineStruct.getSeed()));
         }
 
@@ -133,9 +132,8 @@ class DialogueOfferBranch extends BranchPackage {
                 continue;
             }
 
-            dialogueWordingBranch
-                    .appendValue(dialogueExchangeInstance, dialogueExchangeInstance.getProfile(), value,
-                    filledStringBuilder);
+            dialogueWordingBranch.appendValue(
+                    dialogueExchangeInstance, dialogueExchangeInstance.getProfile(), value, filledStringBuilder);
             i = text.indexOf(DialogueSetting.DIALOGUE_LINE_VALUE_CLOSE, i);
         }
     }

@@ -12,6 +12,7 @@ import application.bootstrap.furnishingpipeline.FurnishingPipeline;
 import application.bootstrap.geometrypipeline.GeometryPipeline;
 import application.bootstrap.imagepipeline.ImagePipeline;
 import application.bootstrap.itempipeline.ItemPipeline;
+import application.bootstrap.languagepipeline.LanguagePipeline;
 import application.bootstrap.lawpipeline.LawPipeline;
 import application.bootstrap.lightingpipeline.LightingPipeline;
 import application.bootstrap.lootpipeline.LootPipeline;
@@ -57,6 +58,7 @@ public class ApplicationBootstrapAssembly extends AssemblyPackage {
         create(SoundPipeline.class);
         create(MusicPipeline.class);
         create(ProgressionPipeline.class);
+        create(LanguagePipeline.class);
         create(DialoguePipeline.class);
         create(ItemPipeline.class);
         create(FurnishingPipeline.class);

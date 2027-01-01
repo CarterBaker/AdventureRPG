@@ -21,13 +21,14 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class UniverseBuilder extends BuilderPackage {
 
     /*
-     * Parses a universe ARPG file into a UniverseHandle: the calendar all its
-     * planets keep time by, the scale all of its distances are shrunk to, the
-     * seeds of its stars and ground and of its people's history, and its star
-     * systems, each a named star with its place, size and temperature, the
-     * planets that circle it and its comets. A planet circles exactly one
-     * star, so one listed twice is rejected, and so are a star system with no
-     * planet, two in the same place and a comet whose path is no ellipse.
+     * Parses a universe ARPG file into a UniverseHandle: the name it goes by,
+     * the calendar all its planets keep time by, the scale all of its
+     * distances are shrunk to, the seed of its stars and ground, the seed of
+     * its people's natures and doings, and its star systems, each a named star
+     * with its place, size and temperature, the planets that circle it and its
+     * comets. A planet circles exactly one star, so one listed twice is
+     * rejected, and so are a star system with no planet, two in the same place
+     * and a comet whose path is no ellipse.
      */
 
     // Build \\
@@ -35,6 +36,7 @@ class UniverseBuilder extends BuilderPackage {
     UniverseHandle build(File file, String universeName) {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
+        String displayName = ArpgUtility.validateString(arpg, UniverseSetting.UNIVERSE_KEY_NAME);
         String calendarName = ArpgUtility.validateString(arpg, UniverseSetting.UNIVERSE_KEY_CALENDAR);
         float scale = ArpgUtility.validateFloat(arpg, UniverseSetting.UNIVERSE_KEY_SCALE);
 
@@ -54,10 +56,11 @@ class UniverseBuilder extends BuilderPackage {
 
         universeHandle.constructor(new UniverseData(
                 universeName,
+                displayName,
                 calendarName,
                 scale,
-                ArpgUtility.validateLong(arpg, UniverseSetting.UNIVERSE_KEY_SEED),
-                ArpgUtility.validateLong(arpg, UniverseSetting.UNIVERSE_KEY_HISTORY_SEED),
+                ArpgUtility.validateLong(arpg, UniverseSetting.UNIVERSE_KEY_WORLD_SEED),
+                ArpgUtility.validateLong(arpg, UniverseSetting.UNIVERSE_KEY_PERSONALITY_SEED),
                 starSystemStructs,
                 planetNames,
                 planetName2StarSystem));

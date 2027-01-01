@@ -52,24 +52,26 @@ class NpcPossessionBranch extends BranchPackage {
 
     /*
      * What every home's household keeps, for NpcManager: a ledger of needs and the things that met them, derived from
-     * the home's tenures, the world's seed and the calendar and never saved, so a home holds the same things on every
-     * visit and a home left for years is found as its household would have left it. Its NPC names the possessions its
-     * households keep. The ledger of a tenure is walked over the days of only the tenures whose people may still live
-     * there, from the first of them, things kept then got a drawn share of their years before, so it costs the same
-     * whatever the day. Walking those days, each possession is needed by as many of it as the members it serves call
-     * for, one serving so many; each time one more is needed than is kept, the household gets it a drawn while later,
-     * or by a draw stays short of it until the household changes, keeps it for as long as it lasts and needs it again
-     * once it is worn out, and loses everything when the home passes to a newcomer or stands empty, a newcomer
+     * the home's tenures, the personality seed and the calendar and never saved, so a home holds the same things on
+     * every visit and a home left for years is found as its household would have left it. Its NPC names the possessions
+     * its households keep. The ledger of a tenure is walked over the days of only the tenures whose people may still
+     * live there, from the first of them, things kept then got a drawn share of their years before, so it costs the
+     * same whatever the day. Walking those days, each possession is needed by as many of it as the members it serves
+     * call for, one serving so many; each time one more is needed than is kept, the household gets it a drawn while
+     * later, or by a draw stays short of it until the household changes, keeps it for as long as it lasts and needs it
+     * again once it is worn out, and loses everything when the home passes to a newcomer or stands empty, a newcomer
      * starting afresh. The only thing kept is what a player did: a thing taken stays gone until its household has
      * another a drawn while later, and the taking is forgotten once it has, and a thing the household lacked that a
      * player brought it is there from that day on. findLack() names a thing the household wants and does not have.
      * While a home is in the world every thing kept stands as real furniture, drawn in the home's architecture, in the
-     * construct's own places for it first and on free floor cells after, in the order they came, so they stand alike
-     * every visit; what comes or goes while the home is watched waits until no player is near. Each thing serves its
-     * members in family order, as many as one serves, and an activity that asks for a thing by a tag finds here the
-     * one serving the being or one serving no one in particular, where to rest on it or stand by it, or takes it up
-     * into the resident's hand and sets it back where it stood once done. Those who rest on one thing together are
-     * laid side by side across it (takeSeat()).
+     * construct's own places for it first and on free floor cells after, laid out in the order they came, so they
+     * stand alike every visit; a thing back from somebody's hand stands where it stood, and what comes or goes waits
+     * until nobody watches and no hand holds anything, when the whole home is laid out again as a visitor would find
+     * it. Each thing serves its
+     * members in family order, as many as one serves, and an activity that asks for a thing by a tag finds here the one
+     * serving the being or one serving no one in particular, where to rest on it or stand by it, or takes it up into
+     * the resident's hand and sets it back where it stood once done. Those who rest on one thing together are laid side
+     * by side across it (takeSeat()).
      */
 
     // Internal
@@ -476,31 +478,35 @@ class NpcPossessionBranch extends BranchPackage {
 
         double day = clockManager.getCalendarDay();
         NpcLedgerStruct npcLedgerStruct = resolveLedger(place, day);
-        boolean unseen = !npcLedgerStruct.isStood() || !npcPerceptionBranch.isWatchedAt(
-                worldHandle, frameChunk, worldSpawnStruct.getBlockX(), worldSpawnStruct.getBlockY()
-                + EntitySetting.NPC_SEEN_EYE_BLOCKS,
-                worldSpawnStruct.getBlockZ());
+        boolean changed = false;
 
         place2Spawn.put(place, worldSpawnStruct);
 
         for (int entry = 0; entry < npcLedgerStruct.getCount(); entry++) {
 
             WorldItemInstance worldItemInstance = npcLedgerStruct.getItem(entry);
-            boolean lost = worldItemInstance != null && !worldItemPlacementSystem.isPlaced(worldItemInstance);
             boolean kept = isKept(worldHandle, npcLedgerStruct, entry, day);
 
-            if (lost) {
-                item2Place.removeInt(worldItemInstance);
-                npcLedgerStruct.setItem(entry, null);
-            }
+            changed |= kept != npcLedgerStruct.isLaid(entry);
 
-            if (kept && npcLedgerStruct.getItem(entry) == null
-                    && npcLedgerStruct.getHolder(entry) == EntitySetting.NPC_LEDGER_HOLDER_NONE
-                    && (unseen || lost))
-                standEntry(place, npcLedgerStruct, entry, worldHandle, frameChunk, worldSpawnStruct);
+            if (worldItemInstance == null || worldItemPlacementSystem.isPlaced(worldItemInstance))
+                continue;
 
-            if (!kept && npcLedgerStruct.getItem(entry) != null && unseen)
-                takeDown(npcLedgerStruct, entry);
+            item2Place.removeInt(worldItemInstance);
+            npcLedgerStruct.setItem(entry, null);
+
+            if (kept)
+                standAgain(place, npcLedgerStruct, entry);
+        }
+
+        if (!npcLedgerStruct.isStood())
+            layOut(place, npcLedgerStruct, worldHandle, frameChunk, worldSpawnStruct, day);
+        else if (changed && !npcLedgerStruct.isAnyHeld() && !npcPerceptionBranch.isWatchedAt(
+                worldHandle, frameChunk, worldSpawnStruct.getBlockX(), worldSpawnStruct.getBlockY()
+                + EntitySetting.NPC_SEEN_EYE_BLOCKS,
+                worldSpawnStruct.getBlockZ())) {
+            layOut(place, npcLedgerStruct, worldHandle, frameChunk, worldSpawnStruct, day);
+            unsettle(place);
         }
 
         npcLedgerStruct.setStood(true);
@@ -529,7 +535,7 @@ class NpcPossessionBranch extends BranchPackage {
 
     boolean isHomeLoaded(WorldHandle worldHandle, long frameChunk, WorldSpawnStruct worldSpawnStruct) {
 
-        ConstructHandle constructHandle = worldSpawnStruct.getHome();
+        ConstructHandle constructHandle = worldSpawnStruct.getConstruct();
         int turns = worldSpawnStruct.getQuarterTurns();
 
         return worldItemSpaceSystem.isRegionLoaded(
@@ -542,6 +548,27 @@ class NpcPossessionBranch extends BranchPackage {
                 worldSpawnStruct.getAnchorY() + 1,
                 worldSpawnStruct.getOriginZ() + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, turns)
                 + 1);
+    }
+
+    private void layOut(
+            int place,
+            NpcLedgerStruct npcLedgerStruct,
+            WorldHandle worldHandle,
+            long frameChunk,
+            WorldSpawnStruct worldSpawnStruct,
+            double day) {
+
+        for (int entry = 0; entry < npcLedgerStruct.getCount(); entry++) {
+
+            npcLedgerStruct.setLaid(entry, isKept(worldHandle, npcLedgerStruct, entry, day));
+
+            if (npcLedgerStruct.getItem(entry) != null)
+                takeDown(npcLedgerStruct, entry);
+        }
+
+        for (int entry = 0; entry < npcLedgerStruct.getCount(); entry++)
+            if (npcLedgerStruct.isLaid(entry))
+                standEntry(place, npcLedgerStruct, entry, worldHandle, frameChunk, worldSpawnStruct);
     }
 
     private void standEntry(
@@ -564,8 +591,27 @@ class NpcPossessionBranch extends BranchPackage {
                 && !findFloor(identity, serial, itemDefinitionHandle, worldHandle, frameChunk, worldSpawnStruct))
             return;
 
+        place(place, npcLedgerStruct, entry, itemDefinitionHandle);
+    }
+
+    private void standAgain(int place, NpcLedgerStruct npcLedgerStruct, int entry) {
+
+        WorldItemInstance worldItemInstance = npcLedgerStruct.getStood(entry);
+
+        worldItemPlacementStruct.set(worldItemInstance.getChunkCoordinate(), worldItemInstance.getPackedPosition());
+        place(place, npcLedgerStruct, entry, worldItemInstance.getItemDefinitionHandle());
+    }
+
+    private void place(
+            int place,
+            NpcLedgerStruct npcLedgerStruct,
+            int entry,
+            ItemDefinitionHandle itemDefinitionHandle) {
+
         WorldItemInstance worldItemInstance = worldItemPlacementSystem.placeFurniture(
-                worldItemPlacementStruct, itemDefinitionHandle, possessionHandle.getLootTableID());
+                worldItemPlacementStruct, itemDefinitionHandle,
+                possessionManager.getPossessionHandleFromPossessionID(npcLedgerStruct.getPossessionID(entry))
+                        .getLootTableID());
 
         npcLedgerStruct.setItem(entry, worldItemInstance);
         item2Place.put(worldItemInstance, place);
@@ -596,7 +642,7 @@ class NpcPossessionBranch extends BranchPackage {
             long frameChunk,
             WorldSpawnStruct worldSpawnStruct) {
 
-        ObjectArrayList<FurnishingSlotStruct> slots = worldSpawnStruct.getHome().getFurnishings();
+        ObjectArrayList<FurnishingSlotStruct> slots = worldSpawnStruct.getConstruct().getFurnishings();
         int count = 0;
 
         for (int i = 0; i < slots.size(); i++)
@@ -655,7 +701,7 @@ class NpcPossessionBranch extends BranchPackage {
             long frameChunk,
             WorldSpawnStruct worldSpawnStruct) {
 
-        ConstructHandle constructHandle = worldSpawnStruct.getHome();
+        ConstructHandle constructHandle = worldSpawnStruct.getConstruct();
         int count = constructHandle.getFloorCellCount();
 
         if (count == 0)
@@ -944,14 +990,11 @@ class NpcPossessionBranch extends BranchPackage {
 
         release(resident, npcLedgerStruct, entry);
 
-        WorldSpawnStruct worldSpawnStruct = place2Spawn.get(place);
-        ChunkInstance chunkInstance =
-                worldStreamManager.getChunkInstance(npcTableStruct.getHomeChunkCoordinate(resident));
+        WorldHandle worldHandle = npcTableStruct.getEntityInstance(resident).getWorldHandle();
 
-        if (worldSpawnStruct != null && chunkInstance != null
-                && isKept(chunkInstance.getWorldHandle(), npcLedgerStruct, entry, clockManager.getCalendarDay()))
-            standEntry(place, npcLedgerStruct, entry, chunkInstance.getWorldHandle(), chunkInstance.getCoordinate(),
-            worldSpawnStruct);
+        if (worldStreamManager.getChunkInstance(npcLedgerStruct.getStood(entry).getChunkCoordinate()) != null
+                && isKept(worldHandle, npcLedgerStruct, entry, clockManager.getCalendarDay()))
+            standAgain(place, npcLedgerStruct, entry);
     }
 
     private void release(int resident, NpcLedgerStruct npcLedgerStruct, int entry) {

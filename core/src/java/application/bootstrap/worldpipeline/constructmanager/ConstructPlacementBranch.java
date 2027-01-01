@@ -4,6 +4,7 @@ import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
+import application.bootstrap.worldpipeline.construct.ConstructBuildPlanStruct;
 import application.bootstrap.worldpipeline.construct.ConstructFixedPlacementStruct;
 import application.bootstrap.worldpipeline.construct.ConstructFrequencyStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
@@ -22,6 +23,7 @@ import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.settings.Settings;
 import engine.util.mathematics.extras.Coordinate2Long;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -47,6 +49,7 @@ class ConstructPlacementBranch extends BranchPackage {
 
     // Internal
     private ConstructManager constructManager;
+    private ConstructBuildManager constructBuildManager;
     private BiomeManager biomeManager;
     private WorldGenerationManager worldGenerationManager;
     private SettlementManager settlementManager;
@@ -73,6 +76,7 @@ class ConstructPlacementBranch extends BranchPackage {
     protected void get() {
 
         this.constructManager = get(ConstructManager.class);
+        this.constructBuildManager = get(ConstructBuildManager.class);
         this.biomeManager = get(BiomeManager.class);
         this.worldGenerationManager = get(WorldGenerationManager.class);
         this.settlementManager = get(SettlementManager.class);
@@ -192,7 +196,7 @@ class ConstructPlacementBranch extends BranchPackage {
 
         stampConstruct(
                 scratch, constructHandle, null, anchorX, anchorZ,
-                resolveAnchorY(scratch, constructHandle, anchorX, anchorZ), quarterTurns);
+                resolveAnchorY(scratch, constructHandle, anchorX, anchorZ), quarterTurns, null, 0);
     }
 
     // Fixed Placement \\
@@ -229,7 +233,7 @@ class ConstructPlacementBranch extends BranchPackage {
                 ? constructFixedPlacementStruct.getWorldY()
                 : resolveAnchorY(scratch, constructHandle, anchorX, anchorZ);
 
-        stampConstruct(scratch, constructHandle, null, anchorX, anchorZ, anchorY, quarterTurns);
+        stampConstruct(scratch, constructHandle, null, anchorX, anchorZ, anchorY, quarterTurns, null, 0);
     }
 
     // World Placement \\
@@ -269,7 +273,11 @@ class ConstructPlacementBranch extends BranchPackage {
                     worldPlacementStruct.hasAnchorY()
                             ? worldPlacementStruct.getAnchorY()
                             : resolveAnchorY(scratch, constructHandle, anchorX, anchorZ),
-                    quarterTurns);
+                    quarterTurns,
+                    worldPlacementStruct.isBuilding()
+                            ? constructBuildManager.resolvePlan(scratch.worldHandle, worldPlacementStruct)
+                            : null,
+                    worldPlacementStruct.isBuilding() ? worldPlacementStruct.getBuildStore().getFittedCount() : 0);
         }
     }
 
@@ -521,7 +529,9 @@ class ConstructPlacementBranch extends BranchPackage {
             long anchorX,
             long anchorZ,
             int anchorY,
-            int quarterTurns) {
+            int quarterTurns,
+            ConstructBuildPlanStruct constructBuildPlanStruct,
+            int fittedCount) {
 
         if (anchorY == WorldSetting.CAVE_FLOOR_NONE)
             return;
@@ -529,6 +539,6 @@ class ConstructPlacementBranch extends BranchPackage {
         constructStampBranch.stamp(
                 scratch.worldHandle, scratch.chunkCoordinate, scratch.subChunks,
                 constructHandle, architectureHandle, anchorX, anchorZ, anchorY, quarterTurns,
-                WorldSetting.CONSTRUCT_SITE_UNWEATHERED, WorldSetting.CONSTRUCT_SITE_UNWEATHERED);
+                null, constructBuildPlanStruct, fittedCount);
     }
 }

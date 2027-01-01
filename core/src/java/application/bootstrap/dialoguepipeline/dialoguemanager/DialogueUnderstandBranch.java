@@ -23,11 +23,14 @@ class DialogueUnderstandBranch extends BranchPackage {
      * feature each such word raises, so a lesson written with it teaches every word of the class at once. weigh()
      * scores those features against every intent with the understanding model and turns the scores into shares. hear()
      * does both and settles on the intent with the largest share, or on the confused intent when no word was known or
-     * no intent is sure enough. When the intent settled on is a naming one, the name the speaker gave is taken from
-     * what it said: the last word the dictionary does not know or knows as a name, else the last word it knows as a
-     * thing said after a word that only joins others ("call me sir"), written as a name; one that gives none was not
-     * understood. Event intents are never heard from words: sense() hands a turn one directly, with the topic it bears
-     * on.
+     * no intent is sure enough. What a language model took the line to mean goes before that, unless the model was in
+     * doubt and the learned one is all but certain, as it is of what a lesson taught it, or finds a grave intent the
+     * likeliest, which either one alone is enough for. A line holding one of the signs of a grave intent is that
+     * intent, whatever either makes of it. When the intent settled on is a naming one, the name the speaker gave is
+     * taken from what it said: the last word the dictionary does not know or knows as a name, else the last word it
+     * knows as a thing said after a word that only joins others ("call me sir"), written as a name; one that gives none
+     * was not understood. Event intents are never heard from words: sense() hands a turn one directly, with the topic
+     * it bears on.
      */
 
     // Internal
@@ -37,6 +40,7 @@ class DialogueUnderstandBranch extends BranchPackage {
     private IntentManager intentManager;
 
     // Scratch
+    private StringBuilder spacedScratchStringBuilder;
     private StringBuilder tokenScratchStringBuilder;
     private float[] shareScratch;
     private int tagEnd;
@@ -47,6 +51,7 @@ class DialogueUnderstandBranch extends BranchPackage {
     protected void create() {
 
         // Scratch
+        this.spacedScratchStringBuilder = new StringBuilder();
         this.tokenScratchStringBuilder = new StringBuilder();
     }
 
@@ -79,13 +84,80 @@ class DialogueUnderstandBranch extends BranchPackage {
         boolean sure = dialogueExchangeInstance.getKnownWordCount() > 0
                 && shares[likeliest] >= DialogueSetting.DIALOGUE_CONFIDENCE_MIN;
 
-        dialogueExchangeInstance.setUnderstanding(
-                sure ? (short) likeliest : intentManager.getConfusedIntentID(),
-                shares[likeliest]);
+        short graveIntentID = findGraveIntentID(dialogueExchangeInstance.getHeard());
+
+        if (graveIntentID != EngineSetting.REGISTRY_RESERVED_ID)
+            dialogueExchangeInstance.setUnderstanding(graveIntentID, 1f);
+        else if (isSensed(dialogueExchangeInstance, likeliest, shares[likeliest]))
+            dialogueExchangeInstance.setUnderstanding(
+                    dialogueExchangeInstance.getSensedIntentID(), dialogueExchangeInstance.getSensedShare());
+        else
+            dialogueExchangeInstance.setUnderstanding(
+                    sure ? (short) likeliest : intentManager.getConfusedIntentID(),
+                    shares[likeliest]);
 
         if (intentManager.getIntentHandleFromIntentID(dialogueExchangeInstance.getIntentID()).isNaming()
                 && !readGiven(dialogueExchangeInstance))
             dialogueExchangeInstance.setUnderstanding(intentManager.getConfusedIntentID(), shares[likeliest]);
+    }
+
+    private short findGraveIntentID(CharSequence heard) {
+
+        short[] graveIntentIDs = intentManager.getGraveIntentIDs();
+
+        spacedScratchStringBuilder.setLength(0);
+        spacedScratchStringBuilder.append(' ');
+
+        for (int start = DialogueTextUtility.findWordStart(heard, 0); start < heard.length();) {
+
+            int end = DialogueTextUtility.findWordEnd(heard, start);
+
+            for (int i = start; i < end; i++)
+                if (Character.isLetterOrDigit(heard.charAt(i)))
+                    spacedScratchStringBuilder.append(Character.toLowerCase(heard.charAt(i)));
+
+            spacedScratchStringBuilder.append(' ');
+            start = DialogueTextUtility.findWordStart(heard, end);
+        }
+
+        for (int i = 0; i < graveIntentIDs.length; i++)
+            if (holdsSign(intentManager.getIntentHandleFromIntentID(graveIntentIDs[i]).getSigns()))
+                return graveIntentIDs[i];
+
+        return EngineSetting.REGISTRY_RESERVED_ID;
+    }
+
+    private boolean holdsSign(String[] signs) {
+
+        for (int i = 0; i < signs.length; i++) {
+
+            int found = spacedScratchStringBuilder.indexOf(signs[i]);
+
+            while (found > 0) {
+
+                if (spacedScratchStringBuilder.charAt(found - 1) == ' '
+                        && spacedScratchStringBuilder.charAt(found + signs[i].length()) == ' ')
+                    return true;
+
+                found = spacedScratchStringBuilder.indexOf(signs[i], found + 1);
+            }
+        }
+
+        return false;
+    }
+
+    private boolean isSensed(DialogueExchangeInstance dialogueExchangeInstance, int likeliest, float likeliestShare) {
+        return dialogueExchangeInstance.getSensedIntentID() != EngineSetting.REGISTRY_RESERVED_ID
+                && !isGrave(likeliest, likeliestShare)
+                && (likeliestShare < DialogueSetting.DIALOGUE_UNPLACED_SHARE
+                        || dialogueExchangeInstance.getSensedIntentID() != intentManager.getConfusedIntentID())
+                && (likeliestShare < DialogueSetting.DIALOGUE_OVERRULE_SHARE
+                        || dialogueExchangeInstance.getSensedShare() > DialogueSetting.DIALOGUE_OVERRULED_SHARE_MAX);
+    }
+
+    private boolean isGrave(int likeliest, float likeliestShare) {
+        return likeliestShare >= DialogueSetting.DIALOGUE_GRAVE_SHARE_MIN
+                && intentManager.getIntentHandleFromIntentID((short) likeliest).isGrave();
     }
 
     private boolean readGiven(DialogueExchangeInstance dialogueExchangeInstance) {

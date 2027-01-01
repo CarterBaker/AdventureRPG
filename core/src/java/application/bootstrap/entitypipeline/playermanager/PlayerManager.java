@@ -59,7 +59,8 @@ public class PlayerManager extends ManagerPackage {
     /*
      * Owns and drives each window's player entity and camera. The camera
      * trails the eye at a smoothed third-person distance that scroll and the
-     * first-person toggle adjust; gameplay always aims from the eye. Closing
+     * first-person toggle adjust, FollowCameraBranch holding it in front of any
+     * ground or wall in the way; gameplay always aims from the eye. Closing
      * in, FirstPersonBranch seats the camera at the posed head's eyes and
      * bends and twists the chest after the look, the feet staying planted
      * while a still player looks around, and CameraShakeBranch shakes the view
@@ -106,6 +107,7 @@ public class PlayerManager extends ManagerPackage {
     private PlayerInputSystem playerInputSystem;
     private PlayerBufferSystem playerBufferSystem;
     private FirstPersonBranch firstPersonBranch;
+    private FollowCameraBranch followCameraBranch;
     private CameraShakeBranch cameraShakeBranch;
     private MenuViewBranch menuViewBranch;
     private PhotoCameraBranch photoCameraBranch;
@@ -178,6 +180,7 @@ public class PlayerManager extends ManagerPackage {
         create(PlayerGestureSystem.class);
         this.playerBufferSystem = create(PlayerBufferSystem.class);
         this.firstPersonBranch = create(FirstPersonBranch.class);
+        this.followCameraBranch = create(FollowCameraBranch.class);
         this.cameraShakeBranch = create(CameraShakeBranch.class);
         this.menuViewBranch = create(MenuViewBranch.class);
         this.photoCameraBranch = create(PhotoCameraBranch.class);
@@ -677,24 +680,17 @@ public class PlayerManager extends ManagerPackage {
                 combatManager.isAttacking(entityInstance));
         movementManager.move(entityInstance);
 
-        float distance = updateZoom(windowID, rawInputHandle);
-        float eyeBlend = firstPersonBranch.resolveEyeBlend(distance);
+        float zoomDistance = updateZoom(windowID, rawInputHandle);
+        float eyeBlend = firstPersonBranch.resolveEyeBlend(
+                followCameraBranch.resolveShownDistance(playerCameraInstance, zoomDistance));
 
         firstPersonBranch.pose(entityInstance, eyeBlend);
         entityInstance.updateAnimation(internal.getDeltaTime());
 
         resolveEyePosition(entityInstance);
 
-        // Visual camera
-        Vector3 direction = cameraInstance.getDirection();
-
         firstPersonBranch.resolveCameraOrigin(entityInstance, eyeBlend, eyePosition, cameraPosition);
-        cameraPosition.subtract(
-                direction.x * distance,
-                direction.y * distance,
-                direction.z * distance);
-
-        cameraInstance.setPosition(cameraPosition);
+        followCameraBranch.trail(entityInstance, cameraInstance, playerCameraInstance, cameraPosition, zoomDistance);
         cameraShakeBranch.update(entityInstance, cameraInstance, playerCameraInstance);
 
         boolean activated = entityInputHandle.isActivateAction()
@@ -1130,6 +1126,13 @@ public class PlayerManager extends ManagerPackage {
     public boolean isFirstPerson(int windowID) {
         return !windowID2CharacterPreview.get(windowID)
                 && windowID2ZoomDistance.get(windowID) <= EntitySetting.CAMERA_FIRST_PERSON_THRESHOLD;
+    }
+
+    public boolean isHeadHiddenForWindow(int windowID) {
+        return !windowID2CharacterPreview.get(windowID)
+                && !windowID2Photo.containsKey(windowID)
+                && followCameraBranch.isInsideHead(
+                        windowID2CameraState.get(windowID), windowID2ZoomDistance.get(windowID));
     }
 
     // Spawn Verification \\

@@ -249,6 +249,10 @@ public class NpcLineageStruct extends StructPackage {
         return !fromElsewhere || backstoryRead;
     }
 
+    public long getOriginIdentity() {
+        return originIdentity;
+    }
+
     public int getGenderIndex() {
         return genderIndex;
     }

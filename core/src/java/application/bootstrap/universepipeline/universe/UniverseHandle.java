@@ -27,6 +27,10 @@ public class UniverseHandle extends HandlePackage {
         return universeData.getUniverseName();
     }
 
+    public String getDisplayName() {
+        return universeData.getDisplayName();
+    }
+
     public String getCalendarName() {
         return universeData.getCalendarName();
     }
@@ -35,12 +39,12 @@ public class UniverseHandle extends HandlePackage {
         return universeData.getScale();
     }
 
-    public long getSeed() {
-        return universeData.getSeed();
+    public long getWorldSeed() {
+        return universeData.getWorldSeed();
     }
 
-    public long getHistorySeed() {
-        return universeData.getHistorySeed();
+    public long getPersonalitySeed() {
+        return universeData.getPersonalitySeed();
     }
 
     public ObjectArrayList<StarSystemStruct> getStarSystems() {

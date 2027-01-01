@@ -1,8 +1,10 @@
 package application.bootstrap.worldpipeline.constructdraftmanager;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 import application.bootstrap.craftingpipeline.CraftingSetting;
+import application.bootstrap.craftingpipeline.build.BuildStoreStruct;
 import application.bootstrap.craftingpipeline.craftingmanager.CraftingManager;
 import application.bootstrap.craftingpipeline.util.DraftNameUtility;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
@@ -17,6 +19,7 @@ import application.bootstrap.worldpipeline.construct.ConstructRulesStruct;
 import application.bootstrap.worldpipeline.construct.ConstructSurfaceType;
 import application.bootstrap.worldpipeline.construct.ConstructType;
 import application.bootstrap.worldpipeline.constructdraft.ConstructSiteInstance;
+import application.bootstrap.worldpipeline.constructmanager.ConstructBuildManager;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
@@ -78,6 +81,7 @@ class ConstructSiteBranch extends BranchPackage {
     private WorldStreamManager worldStreamManager;
     private WorldGenerationManager worldGenerationManager;
     private ConstructManager constructManager;
+    private ConstructBuildManager constructBuildManager;
     private SettlementManager settlementManager;
     private LayoutManager layoutManager;
     private CraftingManager craftingManager;
@@ -129,6 +133,7 @@ class ConstructSiteBranch extends BranchPackage {
         this.worldStreamManager = get(WorldStreamManager.class);
         this.worldGenerationManager = get(WorldGenerationManager.class);
         this.constructManager = get(ConstructManager.class);
+        this.constructBuildManager = get(ConstructBuildManager.class);
         this.settlementManager = get(SettlementManager.class);
         this.layoutManager = get(LayoutManager.class);
         this.craftingManager = get(CraftingManager.class);
@@ -518,6 +523,19 @@ class ConstructSiteBranch extends BranchPackage {
 
     // Fit \\
 
+    private void price(ConstructSiteInstance constructSiteInstance) {
+
+        String constructName = constructSiteInstance.hasChosen() ? constructSiteInstance.getChosenName() : null;
+
+        if (Objects.equals(constructName, constructSiteInstance.getPricedName()))
+            return;
+
+        constructSiteInstance.setPrice(constructName, constructName == null
+                ? CraftingSetting.DRAFTING_STATUS_NONE
+                : constructBuildManager.describeCost(
+                        constructManager.getConstructHandleFromConstructName(constructName)));
+    }
+
     void update(ConstructSiteInstance constructSiteInstance) {
 
         if (!constructSiteInstance.isSurveyed() || !constructSiteInstance.isFitStale())
@@ -528,6 +546,7 @@ class ConstructSiteBranch extends BranchPackage {
                     ? CraftingSetting.DRAFTING_STATUS_NONE
                     : WorldSetting.CONSTRUCT_SITE_STATUS_NOTHING);
 
+        price(constructSiteInstance);
         resolveFits(constructSiteInstance);
         draw(constructSiteInstance);
         constructSiteInstance.clearFitStale();
@@ -798,7 +817,8 @@ class ConstructSiteBranch extends BranchPackage {
                 anchorY,
                 0f,
                 0f,
-                0f);
+                0f,
+                new BuildStoreStruct());
         boolean kept = worldManager.addStructurePlacement(worldHandle, worldPlacementStruct);
 
         constructSiteInstance.addPlacement(worldPlacementStruct, anchorU, anchorV, quarterTurns);
@@ -895,6 +915,7 @@ class ConstructSiteBranch extends BranchPackage {
         WorldPlacementStruct worldPlacementStruct = constructSiteInstance.getPlacement(owner);
 
         this.takenTurns = constructSiteInstance.getPlacedTurns(owner);
+        constructBuildManager.takeApart(constructSiteInstance.getCrafter(), worldHandle, worldPlacementStruct);
         this.takenKept = worldManager.removeStructurePlacement(worldHandle, worldPlacementStruct);
         constructSiteInstance.removePlacement(owner);
         refreshOwners(constructSiteInstance);

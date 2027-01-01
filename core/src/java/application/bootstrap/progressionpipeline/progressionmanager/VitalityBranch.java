@@ -9,13 +9,11 @@ import engine.root.BranchPackage;
 class VitalityBranch extends BranchPackage {
 
     /*
-     * Health for ProgressionManager, kept as the share of a being's health it
-     * has left. wound() is the one path health is lost: a wound that bleeds
-     * also freshens the bleeding, and any wound holds regeneration off for a
-     * while. Once that while has passed, regenerate() restores health at the
-     * being's regeneration stat each second, and bleeding fades with time and
-     * faster with every share of health regained. restore() heals in full. A
-     * defeated being neither heals nor bleeds.
+     * Health for ProgressionManager, kept as the share of a being's health it has left. wound() is the one path health
+     * is lost: a wound that bleeds also freshens the bleeding, and any wound holds regeneration off for a while. Once
+     * that while has passed, regenerate() restores health at the being's regeneration stat each second, and bleeding
+     * fades with time and faster with every share of health regained. heal() gives back a share whatever holds
+     * regeneration off, as food does, and restore() heals in full. A defeated being neither heals nor bleeds.
      */
 
     // Internal
@@ -47,13 +45,23 @@ class VitalityBranch extends BranchPackage {
             return;
         }
 
-        float health = statisticsHandle.getHealth();
-        float regained = Math.min(
-                ProgressionSetting.VITALITY_FULL - health,
+        fadeBleed(statisticsHandle, 0f, deltaTime);
+        heal(entityInstance,
                 Math.max(0f, entityInstance.getStat(statManager.getHealthRegenStatID())) * deltaTime);
+    }
+
+    void heal(EntityInstance entityInstance, float share) {
+
+        StatisticsHandle statisticsHandle = entityInstance.getStatisticsHandle();
+
+        if (statisticsHandle.isDefeated())
+            return;
+
+        float health = statisticsHandle.getHealth();
+        float regained = Math.min(ProgressionSetting.VITALITY_FULL - health, share);
 
         statisticsHandle.setHealth(health + regained);
-        fadeBleed(statisticsHandle, regained, deltaTime);
+        fadeBleed(statisticsHandle, regained, 0f);
     }
 
     private void fadeBleed(StatisticsHandle statisticsHandle, float regained, float deltaTime) {

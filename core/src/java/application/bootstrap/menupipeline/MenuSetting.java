@@ -2,6 +2,9 @@ package application.bootstrap.menupipeline;
 
 import application.bootstrap.menupipeline.menueventsmanager.menus.charactercreator.CreatorSlider;
 import engine.graphics.color.Color;
+import engine.input.Binding;
+import engine.settings.Settings;
+import engine.util.mathematics.vectors.Vector2;
 
 public class MenuSetting {
 
@@ -279,6 +282,8 @@ public class MenuSetting {
     public static final String HUD_LAND_CLAIMED = "This ground is yours. Whoever rules here keeps your rent.";
     public static final String HUD_RECIPE_LEARNED = "You know how to make this.";
     public static final String HUD_RECIPE_FORMAT = "%s: learn how to make this.";
+    public static final String HUD_SERVING_FORMAT = "%s: %s it. %s + %s: set it down.";
+    public static final String HUD_SCOOP_FORMAT = "%s: fill it, facing water.";
     public static final String HUD_BLUEPRINT_COPIED = "This design is on your drafting table.";
     public static final String HUD_BLUEPRINT_FORMAT = "%s: copy this design for your drafting table.";
 
@@ -293,6 +298,7 @@ public class MenuSetting {
     public static final String DIALOGUE_PLAYER_SAID = "You said";
     public static final float DIALOGUE_REACH_BLOCKS = 3.5f;
     public static final int DIALOGUE_TYPED_MAX_LENGTH = 160;
+    public static final String DIALOGUE_THINKING = "...";
     public static final String DIALOGUE_PROMPT = "Type what you want to say, then press Enter.";
     public static final Color DIALOGUE_PROMPT_COLOR = new Color(0.55f, 0.45f, 0.33f, 1f);
 
@@ -723,6 +729,8 @@ public class MenuSetting {
     public static final String INVENTORY_FORMAT_ITEM_WEIGHT = "Weight %.2f kg  -  size %d x %d x %d";
     public static final String INVENTORY_FORMAT_ITEM_STACK = "Stack %d / %d";
     public static final String INVENTORY_FORMAT_ITEM_TOOL = "%s  -  tier %d";
+    public static final String INVENTORY_FORMAT_ITEM_HEALTH = "Gives back %.0f%% health over %.0f seconds";
+    public static final String INVENTORY_FORMAT_ITEM_LENDS = "%s  %s  for %.0f minutes";
     public static final String INVENTORY_FORMAT_ITEM_MAKEUP = "Made of %s";
     public static final String INVENTORY_FORMAT_ITEM_ATOMS = "Atoms: %s";
     public static final String INVENTORY_FORMAT_ITEM_PURE = "%s (%s)";
@@ -821,27 +829,27 @@ public class MenuSetting {
     public static final String WORKSHOP_FORMAT_STEP = "%d. %s at the %s";
 
     // Shipyard Branch
-    public static final String MENU_SHIPYARD = "Shipyard/Shipyard";
-    public static final int ENTRY_SHIPYARD_TITLE = 0;
-    public static final int ENTRY_SHIPYARD_LIST = 1;
-    public static final String MENU_SHIPYARD_STAGE_ROW = "Shipyard/stage_row";
-    public static final String SHIPYARD_FORMAT_STAGE = "%d of %d";
-    public static final String SHIPYARD_TEXT_NEEDED = "Still Needed";
-    public static final String SHIPYARD_TEXT_AT_HAND = "At Hand";
-    public static final String MENU_SHIPYARD_MATERIAL_ROW = "Shipyard/material_row";
-    public static final int ENTRY_SHIPYARD_MAIN_LABEL = 2;
-    public static final String SHIPYARD_ACTION_LAUNCH = "Launch";
-    public static final String SHIPYARD_ACTION_ADD = "Add Materials";
-    public static final int ENTRY_SHIPYARD_NOTE = 3;
-    public static final int ENTRY_SHIPYARD_ORDER_LABEL = 4;
-    public static final int ENTRY_SHIPYARD_DOWN_LABEL = 5;
-    public static final String SHIPYARD_ACTION_CLEAR = "Clear the Yard";
-    public static final String SHIPYARD_ACTION_DOWN = "Take Down";
-    public static final String SHIPYARD_TEXT_ORDERED = "On Its Way";
-    public static final String SHIPYARD_TEXT_SUPPLIED = "Nothing to Order";
-    public static final String SHIPYARD_ACTION_ORDER = "Order for ";
-    public static final String SHIPYARD_TEXT_POOR = "Not Enough Coin";
-    public static final float SHIPYARD_POOR_SECONDS = 1.5f;
+    public static final String MENU_BUILD_YARD = "BuildYard/BuildYard";
+    public static final int ENTRY_BUILD_YARD_TITLE = 0;
+    public static final int ENTRY_BUILD_YARD_LIST = 1;
+    public static final String MENU_BUILD_YARD_STAGE_ROW = "BuildYard/stage_row";
+    public static final String BUILD_YARD_FORMAT_STAGE = "%d of %d";
+    public static final String BUILD_YARD_TEXT_NEEDED = "Still Needed";
+    public static final String BUILD_YARD_TEXT_AT_HAND = "At Hand";
+    public static final String MENU_BUILD_YARD_MATERIAL_ROW = "BuildYard/material_row";
+    public static final int ENTRY_BUILD_YARD_MAIN_LABEL = 2;
+    public static final String BUILD_YARD_ACTION_LAUNCH = "Launch";
+    public static final String BUILD_YARD_ACTION_ADD = "Add Materials";
+    public static final int ENTRY_BUILD_YARD_NOTE = 3;
+    public static final int ENTRY_BUILD_YARD_ORDER_LABEL = 4;
+    public static final int ENTRY_BUILD_YARD_DOWN_LABEL = 5;
+    public static final String BUILD_YARD_ACTION_CLEAR = "Clear the Ground";
+    public static final String BUILD_YARD_ACTION_DOWN = "Take Down";
+    public static final String BUILD_YARD_TEXT_ORDERED = "On Its Way";
+    public static final String BUILD_YARD_TEXT_SUPPLIED = "Nothing to Order";
+    public static final String BUILD_YARD_ACTION_ORDER = "Order for ";
+    public static final String BUILD_YARD_TEXT_POOR = "Not Enough Coin";
+    public static final float BUILD_YARD_POOR_SECONDS = 1.5f;
 
     // Character Sheet Menus
     public static final String MENU_CHARACTER = "Character/Sheet";

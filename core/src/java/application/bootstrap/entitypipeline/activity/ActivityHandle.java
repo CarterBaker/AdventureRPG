@@ -30,6 +30,10 @@ public class ActivityHandle extends HandlePackage {
         return activityData.getActivityID();
     }
 
+    public String getSaying() {
+        return activityData.getSaying();
+    }
+
     public ActivityPlace getPlace() {
         return activityData.getPlace();
     }
@@ -60,5 +64,13 @@ public class ActivityHandle extends HandlePackage {
 
     public boolean isAsleep() {
         return activityData.isAsleep();
+    }
+
+    public ActivityRepair getRepair() {
+        return activityData.getRepair();
+    }
+
+    public short[] getMaterialIDs() {
+        return activityData.getMaterialIDs();
     }
 }

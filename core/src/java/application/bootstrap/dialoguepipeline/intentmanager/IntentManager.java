@@ -1,5 +1,7 @@
 package application.bootstrap.dialoguepipeline.intentmanager;
 
+import java.util.function.Predicate;
+
 import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.intent.IntentHandle;
 import engine.root.EngineSetting;
@@ -7,6 +9,7 @@ import engine.root.ManagerPackage;
 import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.shorts.ShortArrayList;
 
 public class IntentManager extends ManagerPackage {
 
@@ -15,7 +18,8 @@ public class IntentManager extends ManagerPackage {
      * declared twice is rejected. Every intent is resolved in awake(), so the understanding model holds one weight per
      * intent ID, and the intents the engine names itself are cached by ID there: the one it falls back on when it
      * cannot tell what was meant, and the events it hands a turn when a being is seen, struck, opens a chat or is
-     * listened in on. Every event intent's ID is also kept, so understanding never settles on one from words.
+     * listened in on. Every event intent's ID is also kept, so understanding never settles on one from words, and every
+     * grave one's, so understanding looks for the signs of no other.
      */
 
     // Palette
@@ -40,6 +44,9 @@ public class IntentManager extends ManagerPackage {
 
     // Events
     private short[] eventIntentIDs;
+
+    // Grave Intents
+    private short[] graveIntentIDs;
 
     // Internal \\
 
@@ -74,25 +81,21 @@ public class IntentManager extends ManagerPackage {
         this.examinedIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_EXAMINED);
 
         // Events
-        this.eventIntentIDs = collectEventIntentIDs();
+        this.eventIntentIDs = collectIntentIDs(IntentHandle::isEvent);
+
+        // Grave Intents
+        this.graveIntentIDs = collectIntentIDs(IntentHandle::isGrave);
     }
 
-    private short[] collectEventIntentIDs() {
+    private short[] collectIntentIDs(Predicate<IntentHandle> kind) {
 
-        int count = 0;
-
-        for (int intentID = 1; intentID < intentID2IntentHandle.size(); intentID++)
-            if (intentID2IntentHandle.get(intentID).isEvent())
-                count++;
-
-        short[] intentIDs = new short[count];
-        int index = 0;
+        ShortArrayList intentIDs = new ShortArrayList();
 
         for (int intentID = 1; intentID < intentID2IntentHandle.size(); intentID++)
-            if (intentID2IntentHandle.get(intentID).isEvent())
-                intentIDs[index++] = (short) intentID;
+            if (kind.test(intentID2IntentHandle.get(intentID)))
+                intentIDs.add((short) intentID);
 
-        return intentIDs;
+        return intentIDs.toShortArray();
     }
 
     // Management \\
@@ -170,6 +173,10 @@ public class IntentManager extends ManagerPackage {
 
     public short[] getEventIntentIDs() {
         return eventIntentIDs;
+    }
+
+    public short[] getGraveIntentIDs() {
+        return graveIntentIDs;
     }
 
     // Accessible \\

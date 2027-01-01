@@ -37,9 +37,9 @@ class StationBranch extends BranchPackage {
     /*
      * Finds the workshop stations around a being for WorkshopManager, nearest first, in the chunk it stands in and
      * those beside it and aboard every vehicle near, each with where it stands. A station's own item is made real only
-     * when something is done at it, so looking around leaves nothing to save. castLaid() has a being that looks
-     * at what lies on a station look at the station. Also answers which of them a kind of work can be done at and
-     * whether there is air enough at a being's height for a fire.
+     * when something is done at it, so looking around leaves nothing to save. castLaid() has a being that looks at what
+     * lies on a station look at the station. Also answers which of them a kind of work can be done at and whether the
+     * air at a being's height is what it needs: enough to feed a fire, or holding what it draws out.
      */
 
     // Internal
@@ -351,15 +351,32 @@ class StationBranch extends BranchPackage {
         return false;
     }
 
-    // Fire \\
+    // Air \\
 
-    boolean canBurn(EntityInstance entityInstance) {
+    boolean hasAirFor(EntityInstance entityInstance, WorkTypeHandle workTypeHandle) {
+        return (!workTypeHandle.isBurning() || canBurn(entityInstance))
+                && (!workTypeHandle.isDrawing() || canDraw(entityInstance, workTypeHandle));
+    }
+
+    private boolean canBurn(EntityInstance entityInstance) {
         return vehicleRiderSystem.isSheltered(entityInstance)
-                || entityInstance.getWorldHandle().getAtmosphere().resolvePartialPressure(
-                        oxygenParticleID,
-                        entityInstance.getWorldPositionStruct().getPosition().y
-                                - WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS)
-                        >= CraftingSetting.FIRE_OXYGEN_PASCALS;
+                || resolvePressure(entityInstance, oxygenParticleID) >= CraftingSetting.FIRE_OXYGEN_PASCALS;
+    }
+
+    private boolean canDraw(EntityInstance entityInstance, WorkTypeHandle workTypeHandle) {
+
+        float pressure = 0f;
+
+        for (short particleID : workTypeHandle.getDrawnParticleIDs())
+            pressure += resolvePressure(entityInstance, particleID);
+
+        return pressure >= CraftingSetting.DRAWN_AIR_PASCALS;
+    }
+
+    private float resolvePressure(EntityInstance entityInstance, short particleID) {
+        return entityInstance.getWorldHandle().getAtmosphere().resolvePartialPressure(
+                particleID,
+                entityInstance.getWorldPositionStruct().getPosition().y - WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS);
     }
 
     // Accessible \\

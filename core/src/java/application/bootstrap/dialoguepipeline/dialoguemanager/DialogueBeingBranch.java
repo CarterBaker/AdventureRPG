@@ -2,7 +2,10 @@ package application.bootstrap.dialoguepipeline.dialoguemanager;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueMatter;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueMatterStruct;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueProfileStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueValue;
 import application.bootstrap.dialoguepipeline.mood.MoodHandle;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.relation.RelationHandle;
@@ -28,14 +31,15 @@ class DialogueBeingBranch extends BranchPackage {
      * Joins a living being to the talks held with it, for DialogueManager. drawTraits() draws a being's nature by its
      * identity: the traits its definition always has, then each of its parent's that its pool holds kept by a draw of
      * its own, then as many more drawn from its pool as it draws — never one it has or one opposed to one it has.
-     * dispose() gives a being those traits as it enters the world, a name drawn from the dictionary's names for its
-     * gender by its identity, and every mood resting where its traits lean it. relate() binds two beings, each holding
-     * what the other is to it. read() copies a being into an exchange's profile as it stands toward a speaker, its
-     * moods first faded toward rest for the game time since they were last settled, in one step however long that was,
-     * and the speaker named as the being calls it: by the name it asked to be called, else by a nickname the being's
-     * regard and bond draw, else by its own name, after its title when its profession gives it one. keep() has the
-     * exchange remember how the being stands toward the speaker before a turn, and restore() puts it back there, so a
-     * turn turned down is answered again from the same place. write() takes back what a turn changed: the regard it
+     * dispose() gives a being those traits as it enters the world, a mature one only once it is of age, a name drawn
+     * from the dictionary's names for its gender by its identity, and every mood resting where its traits lean it.
+     * relate() binds two beings, each holding what the other is to it. read() copies a being into an exchange's profile
+     * as it stands toward a speaker, its moods first faded toward rest for the game time since they were last settled,
+     * in one step however long that was, and the speaker named as the being calls it: by the name it asked to be
+     * called, else by a nickname the being's regard and bond draw, else by its own name, after its title when its
+     * profession gives it one, with whether it knows the speaker and what it said last among the matters. keep() has
+     * the exchange remember how the being stands toward the speaker before a turn, and restore() puts it back there, so
+     * a turn turned down is answered again from the same place. write() takes back what a turn changed: the regard it
      * moved, through ProgressionManager, and the moods it left. call() has a being call another by the name it gave
      * from then on.
      */
@@ -148,12 +152,13 @@ class DialogueBeingBranch extends BranchPackage {
 
     // Dispose \\
 
-    void dispose(EntityInstance entityInstance, short[] traitIDs, int traitCount, long identity) {
+    void dispose(EntityInstance entityInstance, short[] traitIDs, int traitCount, boolean young, long identity) {
 
         DispositionHandle dispositionHandle = entityInstance.getDispositionHandle();
 
         for (int i = 0; i < traitCount; i++)
-            dispositionHandle.addTrait(traitIDs[i]);
+            if (!young || !traitManager.getTraitHandleFromTraitID(traitIDs[i]).isMature())
+                dispositionHandle.addTrait(traitIDs[i]);
 
         dispositionHandle.setName(drawName(entityInstance.getGenderID(), identity));
         dispositionHandle.setMoodTime(progressionManager.getTime());
@@ -214,15 +219,17 @@ class DialogueBeingBranch extends BranchPackage {
         DialogueProfileStruct dialogueProfileStruct = dialogueExchangeInstance.getProfile();
         DispositionHandle dispositionHandle = listenerEntityInstance.getDispositionHandle();
         short professionID = listenerEntityInstance.getCareerHandle().getActiveProfessionID();
+        float opinion = progressionManager.getOpinion(listenerEntityInstance, speakerEntityInstance);
         String speakerName = resolveAddress(speakerEntityInstance);
 
         settle(dispositionHandle);
+        brief(dialogueExchangeInstance, opinion);
         dialogueProfileStruct.clear();
         dialogueProfileStruct.setName(dispositionHandle.getName());
         dialogueProfileStruct
                 .setSpeakerName(speakerName.isEmpty() ? DialogueSetting.DIALOGUE_SPEAKER_NAME_DEFAULT : speakerName);
         dialogueProfileStruct.setProfessionID(professionID);
-        dialogueProfileStruct.setAffinity(progressionManager.getOpinion(listenerEntityInstance, speakerEntityInstance));
+        dialogueProfileStruct.setAffinity(opinion);
         dialogueProfileStruct.setMorality(progressionManager.getMoralityShade(listenerEntityInstance));
         dialogueProfileStruct.setMatters(dialogueExchangeInstance.getMatters().getMask());
         dialogueProfileStruct
@@ -246,6 +253,20 @@ class DialogueBeingBranch extends BranchPackage {
         dialogueProfileStruct
                 .setSpeakerName(resolveCalledName(listenerEntityInstance, speakerEntityInstance,
                 dialogueProfileStruct));
+    }
+
+    private void brief(DialogueExchangeInstance dialogueExchangeInstance, float opinion) {
+
+        DialogueMatterStruct dialogueMatterStruct = dialogueExchangeInstance.getMatters();
+
+        if (Math.abs(opinion) >= DialogueSetting.DIALOGUE_MET_AFFINITY)
+            dialogueMatterStruct.add(DialogueMatter.MET);
+
+        if (dialogueExchangeInstance.getSaid().isEmpty())
+            return;
+
+        dialogueMatterStruct.add(DialogueMatter.ANSWERED);
+        dialogueMatterStruct.beginWords(DialogueValue.SAID).append(dialogueExchangeInstance.getSaid());
     }
 
     private String resolveAddress(EntityInstance entityInstance) {

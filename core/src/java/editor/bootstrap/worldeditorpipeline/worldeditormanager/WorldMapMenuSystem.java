@@ -8,6 +8,7 @@ import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.universepipeline.space.SpaceBodyStruct;
 import application.bootstrap.universepipeline.space.SpaceFrameStruct;
 import application.bootstrap.universepipeline.spacemanager.SpaceManager;
+import application.bootstrap.universepipeline.universemanager.UniverseManager;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -29,8 +30,9 @@ public class WorldMapMenuSystem extends SystemPackage {
      * biome there. The biome is sampled only when the named block changes, and
      * the label rewrites only on change. Over the star system it names the
      * planet under the pointer, else the one nearest the player in space or
-     * the one in the middle, with how far it lies from its star and from a
-     * player out in space, rounded so it reads steadily.
+     * the one in the middle, with how far it lies from its star, the universe
+     * they are in and how far it lies from a player out in space, rounded so
+     * it reads steadily.
      */
 
     // Internal
@@ -42,6 +44,7 @@ public class WorldMapMenuSystem extends SystemPackage {
     private WorldMapViewSystem worldMapViewSystem;
     private WorldEditorManager worldEditorManager;
     private SpaceManager spaceManager;
+    private UniverseManager universeManager;
     private StarMapSystem starMapSystem;
 
     // Menus
@@ -82,6 +85,7 @@ public class WorldMapMenuSystem extends SystemPackage {
         this.worldMapViewSystem = get(WorldMapViewSystem.class);
         this.worldEditorManager = get(WorldEditorManager.class);
         this.spaceManager = get(SpaceManager.class);
+        this.universeManager = get(UniverseManager.class);
         this.starMapSystem = get(StarMapSystem.class);
     }
 
@@ -139,7 +143,8 @@ public class WorldMapMenuSystem extends SystemPackage {
         this.starMapStatus = spaceBodyStruct.getWorldHandle().getWorldName()
                 + WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR
                 + String.format(WorldEditorSetting.STAR_MAP_STATUS_KILOMETERS_FORMAT, starKilometers)
-                + WorldEditorSetting.STAR_MAP_STATUS_FROM + spaceManager.getStarSystem().getSystemName();
+                + WorldEditorSetting.STAR_MAP_STATUS_FROM + spaceManager.getStarSystem().getSystemName()
+                + WorldEditorSetting.STAR_MAP_STATUS_IN + universeManager.getDisplayName();
 
         if (spaceFrameStruct != null)
             this.starMapStatus += WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR

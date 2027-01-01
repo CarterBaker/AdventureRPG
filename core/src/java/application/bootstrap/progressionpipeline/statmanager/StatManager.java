@@ -11,13 +11,10 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class StatManager extends ManagerPackage {
 
     /*
-     * Owns the stat palette: every number a being is measured by, from health
-     * and damage to learning and luck. IDs are assigned in registration order,
-     * which is also the order stats are listed in, and a name declared twice
-     * is rejected. Every stat is resolved in awake(), before any item
-     * definition or being needs one, so a being's totals can be held in one
-     * array indexed by ID. The stats the engine itself reads are resolved by
-     * name once and cached.
+     * Owns the stat palette: every number a being is measured by, from health and damage to learning and luck. IDs are
+     * assigned in registration order, which is also the order stats are listed in, and a name declared twice is
+     * rejected. Every stat is resolved in awake(), before any item definition or being needs one, so a being's totals
+     * can be held in one array indexed by ID. The stats the engine itself reads are resolved by name once and cached.
      */
 
     // Palette
@@ -30,6 +27,8 @@ public class StatManager extends ManagerPackage {
     private short armorStatID;
     private short warmthStatID;
     private short coolingStatID;
+    private short airSupplyStatID;
+    private short sealingStatID;
     private short healthRegenStatID;
     private short attackSpeedStatID;
     private short moveSpeedStatID;
@@ -65,6 +64,8 @@ public class StatManager extends ManagerPackage {
         this.armorStatID = getStatIDFromStatName(ProgressionSetting.STAT_ARMOR);
         this.warmthStatID = getStatIDFromStatName(ProgressionSetting.STAT_WARMTH);
         this.coolingStatID = getStatIDFromStatName(ProgressionSetting.STAT_COOLING);
+        this.airSupplyStatID = getStatIDFromStatName(ProgressionSetting.STAT_AIR_SUPPLY);
+        this.sealingStatID = getStatIDFromStatName(ProgressionSetting.STAT_SEALING);
         this.healthRegenStatID = getStatIDFromStatName(ProgressionSetting.STAT_HEALTH_REGEN);
         this.attackSpeedStatID = getStatIDFromStatName(ProgressionSetting.STAT_ATTACK_SPEED);
         this.moveSpeedStatID = getStatIDFromStatName(ProgressionSetting.STAT_MOVE_SPEED);
@@ -118,6 +119,14 @@ public class StatManager extends ManagerPackage {
 
     public short getCoolingStatID() {
         return coolingStatID;
+    }
+
+    public short getAirSupplyStatID() {
+        return airSupplyStatID;
+    }
+
+    public short getSealingStatID() {
+        return sealingStatID;
     }
 
     public short getHealthRegenStatID() {

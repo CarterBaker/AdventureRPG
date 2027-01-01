@@ -8,10 +8,10 @@ public class TraitData extends DataPackage {
     /*
      * Immutable personality trait loaded from ARPG: a lasting part of a being's nature or of how it speaks. It names
      * the trait it can never be held beside, whether it leaves its holder wordless — a beast, answering only in the
-     * lines written for it — the level each mood rests at in its holder, which also quickens that mood, and how it
-     * scales what its holder's regard for a speaker gains and loses, and how readily its holder speaks up unasked — a
-     * greeting, a chat. The seed is the stable number of its name the dialogue models weigh it by. Owned by TraitHandle
-     * for the engine lifetime.
+     * lines written for it — whether only somebody of age shows it, the level each mood rests at in its holder, which
+     * also quickens that mood, and how it scales what its holder's regard for a speaker gains and loses, and how
+     * readily its holder speaks up unasked — a greeting, a chat. The seed is the stable number of its name the dialogue
+     * models weigh it by. Owned by TraitHandle for the engine lifetime.
      */
 
     // Identity
@@ -26,6 +26,7 @@ public class TraitData extends DataPackage {
     // Nature
     private final short oppositeID;
     private final boolean wordless;
+    private final boolean mature;
 
     // Sway
     private final ValueMapStruct moodLeanValueMapStruct;
@@ -43,6 +44,7 @@ public class TraitData extends DataPackage {
             String description,
             short oppositeID,
             boolean wordless,
+            boolean mature,
             ValueMapStruct moodLeansValueMapStruct,
             float affinityGain,
             float affinityLoss,
@@ -60,6 +62,7 @@ public class TraitData extends DataPackage {
         // Nature
         this.oppositeID = oppositeID;
         this.wordless = wordless;
+        this.mature = mature;
 
         // Sway
         this.moodLeanValueMapStruct = moodLeansValueMapStruct;
@@ -96,6 +99,10 @@ public class TraitData extends DataPackage {
 
     public boolean isWordless() {
         return wordless;
+    }
+
+    public boolean isMature() {
+        return mature;
     }
 
     public ValueMapStruct getMoodLeans() {

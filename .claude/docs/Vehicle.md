@@ -34,8 +34,7 @@ How vehicles are made, stored, sailed, ridden and broken, and what is still open
   `waists`, `roofs`, `walls`, `half_walls`, `railings`, `lips`, `doors`, `windows`, `hatches`, `grates`, `glass_floors`,
   `gun_platforms`, `stairs`, `ladders`, `boarding_ladders`, `ramps`, the machines `inboard_motors`, `outboard_motors`,
   `fans`, `envelopes`, `thrusters`, `gravity_drives`, `life_supports`, `shields`, `landing_gear`, `navigation_tables`
-  and `lasers`, `furniture`), `helm`, `console`, `capstan`, `masts` (each only its `x`; older files' `height`,
-  `crows_nest` and `rigging` are ignored).
+  and `lasers`, `furniture`), `helm`, `console`, `capstan`, `masts` (each only its `x`).
 - `assets/vehicles/` is optional; the game boots with no vehicle of its own. A saved vehicle that cannot be read or
   built is logged and skipped; one in the assets stops the game.
 - Saving a design registers it again at once, and the status line says the file it was written to. A save that
@@ -66,8 +65,7 @@ grouping names in a list.
 - **It flies when it can.** A ship with an envelope or thrusters that bear its own weight is laid out as a flying one.
   An open-decked ship too heavy for what lifts it is laid out as a boat and floats; a spaceship too heavy for its
   thrusters cannot be saved.
-- **Ships saved before this** need nothing done to them: their parts say what they are. One holding both masts and an
-  envelope keeps both.
+- A ship holding both masts and an envelope keeps both.
 - **Lofted hulls.** Between two decks of a spaceship, each drawn in one piece and no more than `SHIP_LOFT_MAX_OCTANTS`
   apart in length or breadth, the side follows a quarter of an ellipse from the lower outline to the upper, all the way
   round. Round decks therefore make a saucer, and a long hull rounds its nose and stern up into its roof. A wing or a

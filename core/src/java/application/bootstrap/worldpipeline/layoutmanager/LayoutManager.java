@@ -11,6 +11,7 @@ import application.bootstrap.worldpipeline.layout.LayoutSurfaceStruct;
 import application.bootstrap.worldpipeline.layout.LayoutVisitStruct;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.world.FrameTransformStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -32,13 +33,14 @@ public class LayoutManager extends ManagerPackage {
      * the new data. A planner grows a LayoutDraftStruct, fitting each lot
      * through here so lots always face and keep clear of their roads alike,
      * and seals it into an immutable LayoutPlanStruct. From then on the
-     * layout is laid into chunks, sampled for distant terrain and the map,
+     * layout has its yards levelled, is laid into chunks, sampled for distant terrain and the map,
      * and asked what ground it claims only through here, whatever planned
      * it. Layout IDs are assigned in registration order.
      */
 
     // Internal
     private LayoutLotBranch layoutLotBranch;
+    private LayoutYardBranch layoutYardBranch;
     private LayoutStampBranch layoutStampBranch;
     private LayoutSurfaceBranch layoutSurfaceBranch;
 
@@ -59,6 +61,7 @@ public class LayoutManager extends ManagerPackage {
 
         create(LayoutLoader.class);
         this.layoutLotBranch = create(LayoutLotBranch.class);
+        this.layoutYardBranch = create(LayoutYardBranch.class);
         this.layoutStampBranch = create(LayoutStampBranch.class);
         this.layoutSurfaceBranch = create(LayoutSurfaceBranch.class);
     }
@@ -177,6 +180,14 @@ public class LayoutManager extends ManagerPackage {
     }
 
     // Stamp \\
+
+    public void levelYards(
+            long chunkCoordinate,
+            SubChunkInstance[] subChunks,
+            ObjectArrayList<LayoutPlanStruct> layouts,
+            SurfacePointStruct surfacePointStruct) {
+        layoutYardBranch.level(chunkCoordinate, subChunks, layouts, surfacePointStruct);
+    }
 
     public void stampLayout(
             WorldHandle worldHandle,

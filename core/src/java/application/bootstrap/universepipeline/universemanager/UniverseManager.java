@@ -55,22 +55,28 @@ public class UniverseManager extends ManagerPackage {
 
     // Active \\
 
+    public String getUniverseName() {
+        return activeUniverseHandle.getUniverseName();
+    }
+
+    public String getDisplayName() {
+        return activeUniverseHandle.getDisplayName();
+    }
+
     public String getCalendarName() {
         return activeUniverseHandle.getCalendarName();
     }
-
-    // Universe \\
 
     public float getScale() {
         return activeUniverseHandle.getScale();
     }
 
-    public long getSeed() {
-        return activeUniverseHandle.getSeed();
+    public long getWorldSeed() {
+        return activeUniverseHandle.getWorldSeed();
     }
 
-    public long getHistorySeed() {
-        return activeUniverseHandle.getHistorySeed();
+    public long getPersonalitySeed() {
+        return activeUniverseHandle.getPersonalitySeed();
     }
 
     public ObjectArrayList<StarSystemStruct> getStarSystems() {

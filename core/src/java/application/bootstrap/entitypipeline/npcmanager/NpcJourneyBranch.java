@@ -37,12 +37,14 @@ class NpcJourneyBranch extends BranchPackage {
      * those left to it there, setting out a drawn while into the window; one it stands at is a single leg; one that
      * carries a thing goes by where the thing stands, and sets back what it had from the station before on its way.
      * Where at a place it stands or wanders is NpcSpotBranch's to say, so no two are sent to the same spot, and one
-     * stood there before everybody was in the world to share it out is stood again once nobody can see it. A roamer's
-     * legs join the points its way passes at each window. keep() is the one way a resident is moved while calm. Only
-     * what a player does takes one off its way: whatever else moves it lets it go through NpcRoutineBranch.release(),
-     * and once it is calm again it walks a leg of its own from wherever it was left to where its day has it now, or is
-     * stood there by resync() once nobody can see it. The clock moved by hand stands everybody afresh. Ground not all
-     * in the world yet, with everything that stands on it, keeps a resident out of it until it is.
+     * stood there before everybody was in the world to share it out is stood again once nobody can see it. The legs of
+     * a roamer, or of one on the road, join the points its way passes at each window. keep() is the one way a resident
+     * is moved while calm. Only what a player does takes one off its way: whatever else moves it lets it go through
+     * NpcRoutineBranch.release(), and once it is calm again it walks a leg of its own from wherever it was left to
+     * where its day has it now, or is stood there by resync() once nobody can see it. One whose day changed hands, set
+     * out from home or come to a town, and who stands where its next leg starts, simply walks that leg. The clock moved
+     * by hand stands everybody afresh. Ground not all in the world yet, with everything that stands on it, keeps a
+     * resident out of it until it is.
      */
 
     // Internal
@@ -57,6 +59,7 @@ class NpcJourneyBranch extends BranchPackage {
     private NpcRoutineBranch npcRoutineBranch;
     private NpcSpotBranch npcSpotBranch;
     private NpcRoamBranch npcRoamBranch;
+    private NpcTripBranch npcTripBranch;
     private NpcKeeperBranch npcKeeperBranch;
     private NpcChatBranch npcChatBranch;
     private NpcSteerBranch npcSteerBranch;
@@ -107,6 +110,7 @@ class NpcJourneyBranch extends BranchPackage {
         this.npcRoutineBranch = get(NpcRoutineBranch.class);
         this.npcSpotBranch = get(NpcSpotBranch.class);
         this.npcRoamBranch = get(NpcRoamBranch.class);
+        this.npcTripBranch = get(NpcTripBranch.class);
         this.npcKeeperBranch = get(NpcKeeperBranch.class);
         this.npcChatBranch = get(NpcChatBranch.class);
         this.npcSteerBranch = get(NpcSteerBranch.class);
@@ -277,7 +281,8 @@ class NpcJourneyBranch extends BranchPackage {
         boolean leading = !npcStationStruct.isWandering() || window < npcJourneyStruct.getLeadEndWindow();
         long start = leading ? npcStationStruct.getStartWindow() : window;
         long end = leading ? npcJourneyStruct.getLeadEndWindow() : window + 1;
-        boolean strayed = stale || isAstray(npcJourneyStruct, start) || !npcStationStruct.isGrounded();
+        boolean strayed = npcJourneyStruct.isPlaced() && (!npcStationStruct.isGrounded()
+                || (stale || isAstray(npcJourneyStruct, start)) && !(leading && isAtLast(resident, npcJourneyStruct)));
 
         npcJourneyStruct.setGoal(npcStationStruct.isWandering()
                 ? pickColumn(resident, npcStationStruct, end - 1, goalScratch)
@@ -287,7 +292,7 @@ class NpcJourneyBranch extends BranchPackage {
                 resolveIdentity(resident), EntitySetting.NPC_JOURNEY_FACING_SALT, end)
                 * EngineSetting.FULL_TURN_RADIANS);
 
-        if (npcJourneyStruct.isPlaced() && strayed)
+        if (strayed)
             walkOn(resident, npcJourneyStruct);
         else if (npcStationStruct.isGrounded() && !isAwaited(resident, npcJourneyStruct)
                 && !layFormula(resident, npcJourneyStruct, seconds))
@@ -296,20 +301,20 @@ class NpcJourneyBranch extends BranchPackage {
 
     private void beginRoam(int resident, NpcJourneyStruct npcJourneyStruct, double seconds, long window) {
 
-        double daysPerWindow = windowSeconds / secondsPerDay;
-
-        if (!npcRoamBranch.resolvePost(resident, (window + 1) * daysPerWindow, goalScratch)
-                || !npcRoamBranch.resolvePost(resident, window * daysPerWindow, fromScratch)) {
+        if (!resolvePost(resident, window + 1, goalScratch) || !resolvePost(resident, window, fromScratch)) {
             defer(resident, npcJourneyStruct, seconds);
             return;
         }
 
-        boolean strayed = npcJourneyStruct.isStale() || isAstray(npcJourneyStruct, window);
+        boolean strayed = npcJourneyStruct.isPlaced()
+                && (npcJourneyStruct.isStale() || isAstray(npcJourneyStruct, window))
+                && !isStandingAt(resident, fromScratch);
 
+        npcRoutineBranch.aimRoam(resident, window, npcJourneyStruct.getStation());
         npcJourneyStruct.setGoal(goalScratch);
         npcJourneyStruct.span(window, window + 1, false);
 
-        if (npcJourneyStruct.isPlaced() && strayed) {
+        if (strayed) {
             walkOn(resident, npcJourneyStruct);
             return;
         }
@@ -323,10 +328,35 @@ class NpcJourneyBranch extends BranchPackage {
         npcJourneyStruct.lay(NpcJourneyStage.GOAL);
     }
 
+    private boolean resolvePost(int resident, long window, Vector3 out) {
+        return npcTableStruct.isTravelling(resident)
+                ? npcTripBranch.resolvePost(resident, window, out)
+                : npcRoamBranch.resolvePost(resident, window * windowSeconds / secondsPerDay, out);
+    }
+
     private static boolean isAstray(NpcJourneyStruct npcJourneyStruct, long start) {
         return npcJourneyStruct.isStrayed() || !npcJourneyStruct.isLaid() || start != npcJourneyStruct.getEndWindow()
                 || npcJourneyStruct.getBlocks() - npcJourneyStruct.getWalked()
                         > EntitySetting.NPC_JOURNEY_STRAY_BLOCKS;
+    }
+
+    private boolean isAtLast(int resident, NpcJourneyStruct npcJourneyStruct) {
+
+        NpcStationStruct previousNpcStationStruct = npcJourneyStruct.getPreviousStation();
+
+        return !previousNpcStationStruct.isWandering()
+                && (previousNpcStationStruct.isSettled() || settle(resident, previousNpcStationStruct))
+                && isStandingAt(resident, previousNpcStationStruct.getPost());
+    }
+
+    private boolean isStandingAt(int resident, Vector3 point) {
+
+        Vector3 offset = npcSteerBranch.resolveOffset(
+                npcTableStruct.getEntityInstance(resident), npcTableStruct.getHomeChunkCoordinate(resident),
+                point.x, point.y, point.z, offsetScratch);
+
+        return offset.x * offset.x + offset.y * offset.y + offset.z * offset.z
+                <= EntitySetting.NPC_JOURNEY_STRAY_BLOCKS * EntitySetting.NPC_JOURNEY_STRAY_BLOCKS;
     }
 
     private boolean isAway(int resident, NpcJourneyStruct npcJourneyStruct) {
@@ -804,10 +834,10 @@ class NpcJourneyBranch extends BranchPackage {
         float facingX = (float) Math.sin(npcJourneyStruct.getFacing());
         float facingZ = (float) Math.cos(npcJourneyStruct.getFacing());
 
-        if (npcStationStruct.usesThing(ActivityUse.BESIDE)) {
+        if (npcStationStruct.isFacing()) {
 
-            float x = npcStationStruct.getThing().x - npcStationStruct.getPost().x;
-            float z = npcStationStruct.getThing().z - npcStationStruct.getPost().z;
+            float x = npcStationStruct.getFaced().x - npcStationStruct.getPost().x;
+            float z = npcStationStruct.getFaced().z - npcStationStruct.getPost().z;
             float blocks = (float) Math.sqrt(x * x + z * z);
 
             if (blocks > EngineSetting.DIVISION_EPSILON) {

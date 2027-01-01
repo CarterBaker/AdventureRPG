@@ -9,26 +9,26 @@ still applies in full.
 
 ## 1. Principles
 
-- **Free text in, generated text out, offline.** The player types anything; the being answers in words assembled for
-  that being at that moment. Nothing is scripted line for line, nothing calls out of the game, and nothing but the
-  content files ships.
-- **A stated departure from the industry standard.** The standard for free-text generative characters today is a
-  pretrained large language model. One cannot be met here: it is hundreds of megabytes to gigabytes, cannot be taught
-  by a designer's verdicts, cannot be held to a dictionary, and cannot be bound to a being's profession and nature.
-  The engine instead uses the classical statistical dialogue system, itself the standard wherever a system must be
-  small, controllable and trainable in place: an intent classifier, a learned response policy and a statistical
-  generator over a lexicon and a grammar, each a linear model over hashed features.
+- **Free text in, generated text out, offline.** The player types anything, the way they talk; the being answers in
+  words made for that being at that moment. Nothing is scripted line for line and nothing calls out of the game.
+- **Two layers, each doing what it is good at** (owner, 237: a real language model, small, fast and offline). A small
+  pretrained language model (§10) hears what the player means and words the answer. The rules under it decide what the
+  answer *is*: which replies this being may give, what it does, what it costs, where the shop is. So people talk
+  freely and never promise what the game will not do. This is the standard shape for language models in games: the
+  model speaks for a simulation, and never is one.
+- **The layer under it stands alone.** The rules, the lexicon and three small linear models hold a whole talk by
+  themselves. Beasts, chats between residents and barks run on it.
 - **Everything is data.** Words, intents, replies, phrases, topics, traits, moods, relations, verdicts and scenarios
   are `.arpg` content with schemas, edited in the Hierarchy and the Properties tab like all content.
-- **Models are built, never stored.** The three models are trained at every boot from the content and the lessons
-  (§7), so they always match the dictionary and replies as they stand. This departs from shipping a trained model
-  file: training takes tens of milliseconds, and a stored model would go stale with every content edit.
-- **No history.** A talk keeps only the last line heard and the last line said (§9).
+- **The linear models are built, never stored.** All three are trained at every boot from the content and the lessons
+  (§7), so they always match the dictionary and replies as they stand. The language model is the one trained file.
+- **No history on screen or in saves.** The board shows only the last line heard and the last line said (§9). The
+  language model remembers the talk so far while it lasts, and nothing after.
 - **Branchless.** Residents talk to each other, greet passers-by and cry out through the very same turns as the
   player's talk; nothing in a turn cares whether a player or a resident speaks (§9).
-- **No kernel.** A turn is one short sentence against a few thousand weights: about 6 microseconds in Java. It is not
-  a large batch and does not meet `.claude/docs/Kernel.md` §2, so it stays in Java. The weight tables are flat float
-  arrays read row by row, so a kernel could take the scoring loop if a later, heavier model is ever measured to need it.
+- **A turn under the model is plain Java:** one short sentence against a few thousand weights, microseconds. The
+  language model is the heavy part and runs in a kernel on a thread of its own (`LanguagePipeline.md`), so a talk never
+  costs a frame.
 
 ---
 
@@ -53,6 +53,8 @@ still applies in full.
    of the reply's lines the being may say, expands the phrases it calls for, fills its dictionary draws and values,
    and is polished (spaces, `a`/`an`, capitals, closing stop). The wording model scores each on its lines, its drawn
    words and its neighbouring word pairs; one that repeats the last thing said is marked down; one is drawn.
+
+In the player's own talk the language model goes before step 1 and after step 3 (§10).
 
 **Events.** `DialogueManager.react(exchange, listener, speaker, intentID, topicID)` holds a turn on an *event
 intent* instead of words: step 1 is replaced by taking the intent as surely meant (on the topic given, its subject the
@@ -136,7 +138,7 @@ between two replies is strong.
   either way and the `adult` age, in calendar years of the game's calendar (Human: 70, 10, 16). Ages, birthdays and
   deaths are measured on one count of calendar days (`ClockManager.getCalendarDay`). Nothing of a life is saved, and
   nothing is walked from the world's start (owner, 216: a long-lasting world never gets slower; everything is worked out
-  from the day asked about, the seed and the players' doings alone, as a chunk is). **Tenures:** every line of holders,
+  from the day asked about, the seeds and the players' doings alone, as a chunk is). **Tenures:** every line of holders,
   a spot's or a home's, is cut into tenures on a grid of its own (`resolveTenure`, `resolveTenureStart`), each lasting
   its race's `adult` years plus `NPC_TENURE_PAST_ADULT_YEARS`, its start strayed later by a drawn share up to
   `NPC_TENURE_JITTER_SHARE`, the grid's phase drawn by the line's identity; the tenure a day falls in is found at once,
@@ -145,7 +147,7 @@ between two replies is strong.
   (`IdentityUtility.fromLineage(spot, tenure)`) is the last holder's child at `NPC_LINEAGE_CHILD_CHANCE` when it was
   born once that one came of age, within its bearing years and before it died, else a newcomer; when the holder dies
   before its tenure ends, a newcomer of age stands in from that day (at most `NPC_STAND_IN_MAX`). Ages, lifespans and
-  handings on are drawn by identity salted with the world's seed; gender, looks and traits by identity alone. A child
+  handings on, gender and looks are drawn by identity alone; traits by identity salted with the personality seed. A child
   keeps each of its parents' palette colors at `NPC_COLOR_INHERIT_CHANCE` and leans its shapes `NPC_SHAPE_INHERIT_SHARE`
   toward theirs; looks and nature pass down a line for at most `NPC_INHERIT_ERA_TENURES` tenures (a line draws afresh at
   every tenure index divisible by it), so describing anyone looks back a bounded way. Every `NPC_LIFE_CHECK_SECONDS` a
@@ -157,13 +159,15 @@ between two replies is strong.
   counts from a moment of real time kept in the world's saves, so time passes while no one plays and a world left alone
   is found aged; the console's `time` command moves it to test ageing.
 - **Households and places** (`NpcHouseholdBranch`, `NpcStayBranch`, `NpcPlaceBranch`). Nothing about who lives
-  where is simulated or saved: like a chunk, any place at any day is derived from the seed, the time and formulas
+  where is simulated or saved: like a chunk, any place at any day is derived from the seeds, the time and formulas
   when the player comes near, and is the same however it is asked. A construct people live at is a place: a home (its
   `household` names the NPC whose family lives there), an inn (`lodging`, the rooms it lets) or a commons (`commons`,
   where those without a roof gather; a place with no floor cell, its people standing on the ground about it). Every
   place a settlement's or road's plan stands is known from the plan without any chunk generating, by its anchor
-  (`IdentityUtility.fromHome`), and the places within `NPC_PLACE_REACH_BLOCKS` of one are found in a fixed order.
-  - **A home's tenures** (`NpcTenureStruct`), each worked out from the home's identity and the tenure's index alone:
+  (`IdentityUtility.fromHome`), and the places within `NPC_PLACE_REACH_BLOCKS` of one are found in a fixed order. The
+  line of people who hold it is known by the plan's cell, the kind of household and its number among its like there
+  (`IdentityUtility.fromGround`), so the same families live there whatever the ground.
+  - **A home's tenures** (`NpcTenureStruct`), each worked out from the home's line and the tenure's index alone:
     the tenure stands empty at `NPC_HOME_VACANCY_CHANCE`; otherwise its keeper is the child of the couple keeping the
     tenure before (an heir) at `NPC_HOUSEHOLD_HEIR_CHANCE` when neither tenure stands empty and the child, its birthday
     drawn from the tenure's start, was born once they were wed, before either died or was past bearing, and lives to
@@ -178,9 +182,9 @@ between two replies is strong.
     dates are worked out first; its people's lineages are described once asked for, and tenures are kept in a cache of
     `NPC_TENURE_CACHE_MAX`, the least recently asked for let go.
   - **Backstories.** A newcomer and every mate come from elsewhere. Read only when they are first needed, their
-    backstory is a real home within reach, the first, counting round from one their identity draws
-    (`NPC_BACKSTORY_TRIES`), whose keeping couple was alive, wed and bearing on their birthday: that home is where they
-    were born and that couple their parents (or a land further off when none fits). The link is one look into another
+    backstory is a real home within reach, the first, in an order drawn by their identity and each home's line
+    (`NPC_BACKSTORY_TRIES` of them), whose keeping couple was alive, wed and bearing on their birthday: that home is
+    where they were born and that couple their parents (or a land further off when none fits). The link is one look into another
     home's tenures on that day, never a chain, so nothing cascades.
   - **Those who leave home** (`NpcStayBranch`) live in stays of `NPC_STAY_YEARS` from the day they leave, each but the
     first starting a drawn share up to `NPC_STAY_JITTER_SHARE` later than its place on that grid, so the stay a day
@@ -195,26 +199,35 @@ between two replies is strong.
   - **Roaming the world** (`NpcRoamBranch`; the design is `.claude/docs/Population.md`). Beings who
     keep to no place are answered from a place and a moment as a chunk's ground is: nothing is stored, walked or
     simulated, and they may go anywhere in the world over the years. A living with a `roam` object (`npc` the NPC its
-    beings are made as, `spacing_blocks` between neighbours, `drift_blocks` a day, `sway_blocks` and `sway_days`) is
-    spread over the whole world in `NPC_ROAM_STREAMS` streams, each an even spread of points (fitted to the world's
-    wrap), one being to a point for each span of `NPC_ROAM_TENURE_YEARS` (`IdentityUtility.fromRoam`, then
+    beings are made as, `spacing_blocks` between neighbours, `drift_blocks` a day, `sway_blocks` and `sway_days`, the
+    hours `walks_from` and `walks_to` of the local day it walks between, and the `schedule` it rests by) is spread
+    over the whole world in `NPC_ROAM_STREAMS` streams, each an even spread of points (fitted to the world's wrap), one
+    being to a point for each span of `NPC_ROAM_TENURE_YEARS` (`IdentityUtility.fromRoam`, then
     `fromLineage` by the span). Time carries every point of a stream along one smooth way: the stream drifts at the
     living's pace along a heading turning full circle every `NPC_ROAM_TURN_YEARS` (summed in closed form), and sways
     across then along in two waves each, leaning no more than `NPC_ROAM_SLOPE`, so the way can be run backwards
     exactly: a place is run back to where its points started, the few points there carried forward, and whichever
-    stands at the place now is there, the same being wherever its way goes. No roamer moves faster than
-    `NPC_ROAM_PACE_SHARE` of a walker (a living's sway and drift are slowed to fit), so one in the world can always
-    keep to its way. A being stands where its way puts it only while the biomes there (their blended `habitability`, 0
-    to 1, an ocean's 0) are at least as habitable as it is hardy (a draw of its own), so deserts are thinly peopled
-    and the sea empty, and only while it lives (its age drawn within its living's as its span starts). Every
-    `NPC_LIFE_CHECK_SECONDS` everyone whose way comes within `NPC_ROAM_SPAWN_BLOCKS` of a player comes in where no
+    stands at the place now is there, the same being wherever its way goes. A day's way is no longer than
+    `NPC_ROAM_PACE_SHARE` of a walker's (a living's sway and drift are slowed to fit) and is all walked in the walking
+    hours, so on its longest days one goes at an easy jog; in the other hours it rests where the day left it, asleep at
+    night (`resolveRest`). A being stands where its way puts it only while the biomes there (their blended
+    `habitability`, 0 to 1, an ocean's 0) are at least as habitable as it is hardy (a draw of its own), so deserts are
+    thinly peopled and the sea empty, and only while it lives (its age drawn within its living's as its span starts).
+    Every `NPC_LIFE_CHECK_SECONDS` everyone whose way comes within `NPC_ROAM_SPAWN_BLOCKS` of a player comes in where no
     player sees it, on dry ground of a chunk that has generated, as a roamer (`NpcHouseholdRole.ROAMER`), and walks
     along its way, from the spot of open ground nearest it at each window to the next (`resolvePost`); it leaves unseen
-    once its span or life is over or no player is within `NPC_ROAM_LEAVE_BLOCKS`. Where it stood on any earlier day, and so where it came from, is the same way read then;
-    nothing is worked out about its past until something asks. Starter content: the Wanderer (villagers), Peddler,
-    Adventurer and Outlaw (bandits, hostile to strangers) livings, the Adventurer, Bandit and Peddler NPCs.
-  - **Who is at a place on a day** (`NpcHouseholdBranch.gatherPlace`): its own tenures' people at home, and everyone who
-    left a home within reach whose stay that day is there, no more than the place takes (a home's
+    once its span or life is over or no player is within `NPC_ROAM_LEAVE_BLOCKS`. Where it stood on any earlier day, and
+    so where it came from, is the same way read then; nothing is worked out about its past until something asks. Starter
+    content: the Wanderer (villagers), Peddler, Adventurer and Outlaw (bandits, hostile to strangers) livings, the
+    Adventurer, Bandit and Peddler NPCs.
+  - **Away for some days** (`NpcTripBranch`; the design is `.claude/docs/Population.md`, Trips). A trip (`trips/`, the
+    Trips schema) names where it leads (`to`, town or family), its `weight`, the `roles`, `professions`, `traits`,
+    `not_traits` and ages it asks for, `towns_max`, `nights_min` and `nights_max`, the `lodgings` (kinds of place) in
+    the order tried, the `schedule` kept there and the `shop` carried in a pack. Starter content: Trade, SeeTown and
+    VisitFamily.
+  - **Who is at a place on a day** (`NpcHouseholdBranch.gatherPlace`): its own tenures' people at home, less whoever is
+    away on a trip, whoever is visiting on one (`NpcHouseholdRole.VISITOR`), and everyone who left a home within reach
+    whose stay that day is there, no more than the place takes (a home's
     `NPC_HOUSEHOLD_MAX`, an inn's rooms, a commons' `NPC_COMMONS_MAX`). A member's place (`NpcHouseholdRole`: head,
     mate, elder, child, kin, lodger, guest, vagrant, squatter; a spot set by hand is a holder) is on the resident table,
     with the two who bore it and its mate, so mates, parents and children, and brothers and sisters are related through
@@ -224,27 +237,28 @@ between two replies is strong.
   - A spot set by hand in a construct (`spawns`) still holds one being traced by `NpcLifeBranch.trace`; it is for the
     owner's own placements (a boss, a beast, a guard post), not for homes.
 - **Days** (`NpcRoutineBranch`, `activities/`, `schedules/`). What a calm resident does and where, at any moment, is a
-  function of its identity, the world's seed and the clock alone (owner's rule: what happens while the player watches
-  is exactly what the formulas give while the player is away; only combat rolls are random). Its NPC's `schedule`
-  names a schedule: its `blocks`, tried in order, each `from` an hour `to` another of the calendar's day (past
-  midnight when it ends first), kept by the household `roles` and ages (`age_min`, `age_max`) it names, list weighted
-  `activities`, one drawn for every `NPC_ACTIVITY_SLOT_HOURS` by the identity and the hours gone, weighed only among
-  those the resident can keep now (a thing its household lacks or another holds turns its day to the rest). Its
-  `deathbed`
-  activity is kept through a life's last `days`; its `night_fear` activity takes the place of the one it `replaces` for
-  a child up to `age_max` on the nights its draw falls under `chance`. An activity (`activities/`, the Activities
-  schema) is kept at a `place` (`home`, `bed` and `parents_bed`: spots of where it lives drawn by the sleeper's
-  identity; `about`: about where it lives; `work`: the construct among those within reach whose tags its NPC's
-  `workplaces` name, drawn by its identity; `inn`, `commons`), with a `clip` held in the full-body `perform` stance
-  (`EntityAction.PERFORM`, the humanoid tree's activity layer) or idle, or walking about the place (`wander`). An
-  activity may ask for a possession by a tag (`uses`) and say how it is used (`use`): `on` rests the being on the thing
-  at the possession's `rest_blocks` (its top when none), turned along it, and without one keeps the activity bare at its
-  place; `beside` walks up to it and turns to it; `hand` takes it up into the being's hand, carries it to the place and
-  sets it back where it stood once done, a held thing's own clip (an instrument's playing on the being's rig) kept with
-  when the activity names none. The thing used is the one of the tag that serves the being (for `parents_bed`, one of
-  the two who bore it), else one serving no one in particular; `beside` and `hand` are not kept without one. The
-  day is never run (owner's rule, `Population.md`): `NpcRoutineBranch.resolveStation` answers for any window of it, past
-  or to come, and `NpcJourneyBranch` works out one leg at a time from that.
+  function of its identity, the personality seed and the clock alone (owner's rule: what happens while the player
+  watches is exactly what the formulas give while the player is away; only combat rolls are random). Its NPC's
+  `schedule` names a schedule: its `blocks`, tried in order, each `from` an hour `to` another of the calendar's day
+  (past midnight when it ends first), kept by the household `roles` and ages (`age_min`, `age_max`) it names, list
+  weighted `activities`, one drawn for every `NPC_ACTIVITY_SLOT_HOURS` by the identity and the hours gone, weighed
+  only among those the resident can keep now (a thing its household lacks or another holds turns its day to the rest).
+  Its `deathbed` activity is kept through a life's last `days`; its `night_fear` activity takes the place of the one
+  it `replaces` for a child up to `age_max` on the nights its draw falls under `chance`. An activity (`activities/`,
+  the Activities schema) is kept at a `place` (`home`, `bed` and `parents_bed`: spots of where it lives drawn by the
+  sleeper's identity; `about`: about where it lives; `work`: the construct among those within reach whose tags its
+  NPC's `workplaces` name, drawn by its identity; `inn`, `commons`; `repair`: wherever its part in mending a building
+  has it, only for one with a `repair` stage, kept out of schedules and given by `NpcMendBranch`), with a `clip` held
+  in the full-body `perform` stance (`EntityAction.PERFORM`, the humanoid tree's activity layer) or idle, or walking
+  about the place (`wander`). An activity may ask for a possession by a tag (`uses`) and say how it is used (`use`):
+  `on` rests the being on the thing at the possession's `rest_blocks` (its top when none), turned along it, and
+  without one keeps the activity bare at its place; `beside` walks up to it and turns to it; `hand` takes it up into
+  the being's hand, carries it to the place and sets it back where it stood once done, a held thing's own clip (an
+  instrument's playing on the being's rig) kept with when the activity names none. The thing used is the one of the
+  tag that serves the being (for `parents_bed`, one of the two who bore it), else one serving no one in particular;
+  `beside` and `hand` are not kept without one. The day is never run (owner's rule, `Population.md`):
+  `NpcRoutineBranch.resolveStation` answers for any window of it, past or to come, and `NpcJourneyBranch` works out
+  one leg at a time from that.
   - A day is cut into windows, `NPC_WINDOWS_PER_HOUR` to a calendar hour. A **station** is a stretch of windows kept at
     one activity. A **leg** is the walk from where the station before left the being to its next post, along the way
     `PathfindingManager.findWay` finds, which is the same for the same ground whoever looks. It sets out when the
@@ -272,7 +286,7 @@ between two replies is strong.
   - Residents chat with each other as their days bring them together and walk on when their days say so.
   - An NPC with no schedule wanders about its spot. The Preview read-out names what the resident faced is doing.
 - **Possessions** (`NpcPossessionBranch`, `possessions/`, the Possessions schema). What every home's household keeps is
-  a ledger of needs and the things that met them, derived from the home's tenures, the world's seed and the calendar
+  a ledger of needs and the things that met them, derived from the home's tenures, the personality seed and the calendar
   like everything else and never saved; nothing about any one kind of thing is code. A home's NPC names the
   `possessions` its households keep. A possession names the `furnishing` table its things are drawn from (the home's
   architecture's own piece where it fills the table), its `tags` activities ask for it by, the members it serves (the
@@ -290,17 +304,18 @@ between two replies is strong.
   (`ConstructStampBranch.furnish`). While a home is in the world everything kept stands as real furniture
   (`WorldItemPlacementSystem.placeFurniture`), in the order things came: in the construct's own places for its table
   first, counting round from one drawn by the thing's identity, else on the first free floor cell from a drawn one at a
-  drawn turn, so it stands alike every visit; all at once the first time the home stands, and afterwards what comes or
-  goes waits until no player sees where it stands. Each standing thing serves its members in family order,
-  as many as it serves, which is how an activity finds the bed, chair or broom that is the being's. Starter content:
-  beds of every kind, a cradle, chests, chairs, benches, tables, lights, rugs, bookshelves, books, desks, sideboards, a
-  broom, a bucket, a cooking pot, an axe, a shovel, a pickaxe, an instrument, toys, arms and a purse, with activities
-  that use them (sleeping, sitting, cooking, chopping, digging, fetching water, playing music, reading, writing,
-  playing, tidying). A thing a player takes up (`NpcManager.takePossession`, from `ItemBranch.pickUp`) is gone from its
-  household from that day until it has another a drawn while later: the one thing kept, in the world's memory, and
-  forgotten once the replacement has come. What a player leaves in a household's chest it opened is kept with the
-  world's items and laid back over it as it stands again. The Preview read-out counts what the faced resident's
-  household keeps and is short of; what it lacks is there for talk and quests to bring up.
+  drawn turn, so it stands alike every visit. A home is laid out all at once; a thing back from somebody's hand stands
+  where it stood, and what comes or goes waits until no player sees and no hand holds anything, when the home is laid
+  out again. Each standing thing serves its members in family order, as many as it serves, which is how an activity
+  finds the bed, chair or broom that is the being's. Starter content: beds of every kind, a cradle, chests, chairs,
+  benches, tables, lights, rugs, bookshelves, books, desks, sideboards, a broom, a bucket, a cooking pot, an axe, a
+  shovel, a pickaxe, an instrument, toys, arms and a purse, with activities that use them (sleeping, sitting, cooking,
+  chopping, digging, fetching water, playing music, reading, writing, playing, tidying). A thing a player takes up
+  (`NpcManager.takePossession`, from `ItemBranch.pickUp`) is gone from its household from that day until it has another
+  a drawn while later: the one thing kept, in the world's memory, and forgotten once the replacement has come. What a
+  player leaves in a household's chest it opened is kept with the world's items and laid back over it as it stands
+  again. The Preview read-out counts what the faced resident's household keeps and is short of; what it lacks is there
+  for talk and quests to bring up.
 - **Growing up.** A being's size and build are drawn by its identity across its template's range. A child stands the
   race's `life.child_scale` of its grown height at birth and grows to it as it comes of age, and weighs the race's
   `life.age_shape` slider (when named) fully at birth and not at all once grown (the standard age morph; none is
@@ -317,7 +332,7 @@ between two replies is strong.
   by its half life, settled in closed form whenever the being is next talked to. The strongest mood past
   `DIALOGUE_MOOD_THRESHOLD` is the dominant mood; none is calm.
 - **Relations.** An NPC definition's `bonds` bind its residents to those of another NPC whose home stands within
-  `blocks` of theirs, each pair at the bond's `chance` (a draw by both identities, the relation and the world's seed),
+  `blocks` of theirs, each pair at the bond's `chance` (a draw by both identities, the relation and the personality seed),
   never by where either wandered or which loaded first, so the same two are bound alike every visit and each new
   generation draws bonds of its own: each holds what the other is to it. A relation's `bond` is added to the holder's opinion of the
   other (`ConductBranch.resolveOpinion`), so an NPC that `defends` takes the side of its young, mate or fellow.
@@ -376,12 +391,14 @@ player's `bribe` and `hush` are intents like any other, and `<hush>` is the pric
 - **Lessons.** A verdict on a turn is kept as a lesson: the talk it was judged in (`talk`, the exchange's seed), which
   `turn` of it, the `topic` raised and the `being`'s name, what was heard and meant, the being as it stood when it
   chose, the reply and its wording, the verdict and its three worths, and a better reply when named. Everything is by
-  name or by a line's stable key, so lessons outlive content edits; a name no longer held is passed over.
+  name or by a line's stable key, so lessons outlive content edits; a name no longer held is passed over. An answer the
+  language model worded also keeps the `card` and `brief` it was given and what was `spoken`: those that stood are
+  talks the model can be trained on again (`LanguagePipeline.md`), while the small models learn from the line built.
 - **Answering again.** A verdict that `rejects` has the being answer the same line again
   (`DialogueManager.answerAgain`): the being is put back as it stood before the turn (its own regard and moods, kept by
-  the exchange as a turn with a living being begins) and the line is heard and answered afresh. A rejecting verdict
-  worth less than nothing to the response bars the reply it judged; barred replies are never drawn again on that turn
-  until every open one has been.
+  the exchange as a turn with a living being begins) and the line is answered afresh, as meaning what the verdict said
+  it did, the language model made to forget the answer turned down. A rejecting verdict worth less than nothing to the
+  response bars the reply it judged; barred replies are never drawn again on that turn until every open one has been.
 - **Understanding** is multinomial logistic regression: every intent's examples and every lesson that says what a
   sentence meant, passed over `DIALOGUE_UNDERSTANDING_PASSES` times in a fixed shuffle.
 - **Response** is a softmax policy: a verdict moves the given reply's share up or down among those that were open; a
@@ -409,11 +426,12 @@ player's `bribe` and `hush` are intents like any other, and `<hush>` is the pric
   `function`, `DIALOGUE_TRAINER_UNOFFERED_TAGS`) is listed with a button for each of its tags, and Send says the line
   with the words swapped as chosen (Edit hands it back). Each answer waits for a verdict, one button to each verdict
   with its icon, those that accept above those that reject: accepted, the answer is acted on and overheard as any;
-  rejected, the being answers again. Every verdict is a lesson (written when the talk ends and by File, Save). The
-  Palette tab lists the tags, clicked or dragged into the Preview to type them, then every talk under its topic; the
-  Layers tab the talk picked, each turn holding every answer given to it (stood, turned down with the verdict, or
-  waiting); the Properties tab the answer picked, and for the one waiting what the line truly `Meant` and the `Better
-  Reply`, which the next verdict teaches (a meaning corrected teaches understanding in full).
+  rejected, the being answers again. While an answer the language model worded waits, a line typed on the board is how
+  it should have been said: the being says that instead, and that is judged. Every verdict is a lesson (written when the
+  talk ends and by File, Save). The Palette tab lists the tags, clicked or dragged into the Preview to type them, then
+  every talk under its topic; the Layers tab the talk picked, each turn holding every answer given to it (stood, turned
+  down with the verdict, or waiting); the Properties tab the answer picked, and for the one waiting what the line truly
+  `Meant` and the `Better Reply`, which the next verdict teaches (a meaning corrected teaches understanding in full).
 
 ---
 
@@ -471,20 +489,80 @@ player's `bribe` and `hush` are intents like any other, and `<hush>` is the pric
   speaker's eye that meets a solid block first hides the bubble, so none shows through a wall, floor or hill. The player's own talk shows on the board,
   never in bubbles.
 
-## 10. Numbers
+---
 
-Measured on the direct build, 564 words, 32 intents with 467 examples, 80 replies:
+## 10. The language model
 
-| Measure | Value |
-|---|---|
-| Training at boot | 34 ms (no lessons), 37 ms with 16 |
-| One turn | 5.9 microseconds, 264 bytes (the sentence's word strings) |
-| Understanding | 464/467 on its examples, 109/111 on held-out paraphrases |
-| Model memory | about 2.9 MB (understanding 16384 buckets x 33 intents, response 2048 x 81, wording 32768) |
+`DialogueVoiceBranch` lends the player's talk the model of `LanguagePipeline.md`. It opens with the talk and closes with
+it, a talk trained in the editor included. The console trainer runs without it, on the rules alone.
+
+- **Who it speaks as.** As the talk opens the model is told the being's name, age, trade and nature: `You are Edith, 40,
+  a merchant. Proud.`
+- **Hearing.** What the player said is given to it whole, and it names the intent. It can only name one that exists.
+  The linear model hears the line too, for the words, tone and topic, and its own opinion of the intent takes the
+  model's place only when it is at least `DIALOGUE_OVERRULE_SHARE` sure and the model at most
+  `DIALOGUE_OVERRULED_SHARE_MAX`: that is how a lesson the owner taught wins. It also takes over a line the model could
+  not place at all (`confused`) when it is `DIALOGUE_UNPLACED_SHARE` sure.
+- **Speaking.** The rules choose the reply as ever and build its line. The model is then given the being's mood, its
+  regard for the speaker, the part of the day, what it is busy with, the moment, the reply's `description` and the line
+  built, and says it its own way, fitted to what was said to it. A small model left to make up an answer from nothing
+  wanders; given a sensible line it stays sensible. A reply's `voice` says how far it may stray:
+
+| `voice` | What the model may do | For |
+|---|---|---|
+| `told` (the default) | Says the line built in its own words, every fact in it kept | Anything with a fact in it: prices, places, wants, laws |
+| `free` | Says something in the way of the line built, turned to what it heard | Small talk, feelings, jokes, stories |
+| `line` | Nothing: the line built is said as it is | Cries, wordless beings, and answers whose words matter exactly |
+
+- **The moment** (`NpcMomentBranch`). What is true just then reaches both the rules, as matters a reply, phrase, topic
+  or quick reply may ask for, and the model, as names in its brief: `busy`, `hurt` (the being), `armed` and `bleeding`
+  (the speaker), `death` (somebody lies dead near), and `raining`, `snowing`, `foggy`, `windy`, `cold`, `hot`. The
+  values `<doing>`, `<date>`, `<season>` and `<land>` carry its facts. A new one is a matter, its name in
+  `DialogueSetting`, its value in the schemas, and training, since the model only knows the names it was taught.
+- **What it cannot know.** Things not of this world (games, machines, orders to forget who it is) are `ask_meta` and
+  only puzzle it; hatred of a people is `hate` and always gets the written `reject_hate`; another tongue is `foreign`; a
+  line that means nothing is `confused`. Each is answered in character, and none may lead it to make a thing up.
+- **Unsure means the line built.** An answer is shown only once it is whole. It is dropped for the line built when the
+  model was not sure of it (`DIALOGUE_SPEECH_SHARE_MIN`), or when it holds a number, name or direction that neither the
+  line built nor the speaker gave; a told one must also keep every one the line has. So what the lines say matters as
+  much as ever: people fall back on them more often than not.
+- **Children.** A being not yet of age (`young`) is offered no reply about courting: every advance to one is answered
+  by `young_refuse` alone. The model hears what is said to a child but never speaks for one: a child says the lines
+  built. Quick replies that court are never offered for one. Keep the condition on anything courting added.
+- **Somebody who says they want to die** (`despair`) is answered with care whatever the being thinks of them, never
+  with a joke or a threat. That reply stays `line`. Hearing it is never left to a guess: the intent carries `signs`,
+  words that settle it wherever they stand in a line ("cut myself", "tried to end it"), in small letters without
+  apostrophes, and the linear model alone is enough at `DIALOGUE_GRAVE_SHARE_MIN`. Add a sign whenever one is missed; a
+  false alarm costs a kind word, a miss costs far more.
+- **How people talk.** The model and the intents' examples are taught that slang, texting, a stiff old-fashioned way of
+  speaking, regional speech and Black American English are ordinary ways of saying ordinary things. A being
+  understands them and answers in its own voice: plain, a little old-fashioned, one or two short sentences. It never
+  imitates the speaker's way of talking back and never remarks on it.
+- **Writing for it.** A `description` is read by the model: a short phrase saying what the being is doing by saying
+  this ("Refusing to come along."). The more lines a reply has, the more ways the model has of saying it.
+  An example belongs under one intent alone: filed under two, it leaves the linear model sure of neither.
 
 ---
 
-## 11. Not yet built
+## 11. Numbers
+
+131 intents (118 heard from words) with 5,620 examples, 282 replies for people and 8 for beasts, 385 quick replies.
+Measured in the trainer on a four-core 2.6 GHz cloud machine:
+
+| Measure | Value |
+|---|---|
+| Understanding, 409 lines kept out of all training | 306 (74.8%); the linear model of delivery 235 had 143 (35.0%) |
+| Understanding, 219 lines written for the 25 newest situations, kept out too | 164 (74.9%) |
+| Understanding, 117 quick replies told apart from the moment they belong to, never trained on | 93 (79.5%) |
+| Understanding, all 818 test lines, half of them trained on since | 693 (84.7%) |
+| Working out what was meant | about 0.5 s; 2.3 s right after a long written line, which is read in first |
+| From the line sent to the whole answer shown | median 2.0 s, worst 2.9 s, nearly 4 s right after a long written line |
+| Answers said in the model's own words, the rest falling back to the line written | 26 of 61 |
+| One turn without the model | 5.9 microseconds, 264 bytes (measured before these intents were added) |
+
+---
+
+## 12. Not yet built
 
 See the owner's handoff file, kept outside the project: factions, territories,
 and last a full dictionary and its tags. Older items from delivery 77: saving

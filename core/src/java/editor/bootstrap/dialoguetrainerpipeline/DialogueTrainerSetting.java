@@ -46,6 +46,7 @@ public class DialogueTrainerSetting {
     public static final String DIALOGUE_TRAINER_HEADER_ANSWER = "Answer";
     public static final String DIALOGUE_TRAINER_ROW_HEARD = "Heard";
     public static final String DIALOGUE_TRAINER_ROW_SAID = "Said";
+    public static final String DIALOGUE_TRAINER_ROW_BUILT = "Written Line";
     public static final String DIALOGUE_TRAINER_ROW_UNDERSTOOD = "Understood";
     public static final String DIALOGUE_TRAINER_FORMAT_UNDERSTOOD = "%s, %.0f%% sure";
     public static final float DIALOGUE_TRAINER_PERCENT = 100f;
@@ -148,6 +149,7 @@ public class DialogueTrainerSetting {
     public static final String TEXT_HINT_IDLE = "Pick a talk in the Palette to see its turns in the Layers tab";
     public static final String TEXT_HINT_TAGS =
             "Click a tag in the Palette, or drag it into the Preview, to type it into the line";
+    public static final String TEXT_HINT_REWORDING = "To have it said better, type it in the Preview and press Enter";
     public static final String TEXT_HINT_TALKING = "Type in the Preview and press Enter; Stop ends the talk";
     public static final String TEXT_HINT_DETECTING =
             "Words the dictionary tags are asked about before each line is said";

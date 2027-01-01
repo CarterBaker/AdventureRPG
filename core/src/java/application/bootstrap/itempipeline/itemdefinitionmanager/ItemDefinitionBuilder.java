@@ -21,6 +21,7 @@ import application.bootstrap.itempipeline.itemdefinition.ItemActionTrigger;
 import application.bootstrap.itempipeline.itemdefinition.ItemBlueprintStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionData;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.itempipeline.itemdefinition.ItemServingStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemStation;
 import application.bootstrap.itempipeline.itemdefinition.ItemSurfaceStruct;
@@ -83,13 +84,15 @@ class ItemDefinitionBuilder extends BuilderPackage {
      * already covers the block. A container carries no actions, so its contents are never lost. "station" names the
      * work an item opens where it stands, as a drafting table opens the shipwright, which a container cannot also be; a
      * workshop station must be one, its container the open top things are worked on, lying over its model at an offset,
-     * of any size and with no lid.
-     * "value" is what one of an item is worth in silver, and "coin" names what one that is money is called when
-     * counted, as gold, worth a whole number of silver. "surfaces" are the boxes of empty room over the tops and boards
-     * of a piece of furniture that a shop sets its goods out in. A "blueprint" names the "library" a paper's design is
-     * copied into, the asset it is copied from as its "source" and the "name" it is kept under. "claim_blocks" makes a
-     * paper the deed to a square of land that many blocks across, and "teaches" one that sets down the recipe it
-     * names. Bootstrap-only.
+     * of any size and with no lid. "value" is what one of an item is worth in silver, and "coin" names what one that is
+     * money is called when counted, as gold, worth a whole number of silver. "surfaces" are the boxes of empty room
+     * over the tops and boards of a piece of furniture that a shop sets its goods out in. A "blueprint" names the
+     * "library" a paper's design is copied into, the asset it is copied from as its "source" and the "name" it is kept
+     * under. "claim_blocks" makes a paper the deed to a square of land that many blocks across, and "teaches" one that
+     * sets down the recipe it names. A "serving" says what eating or drinking the item does: its "kind", the "verb" for
+     * having it, the share of "health" it gives back over its "seconds", the "stats" it lends for as long as it
+     * "lasts", and its "cue". "leaves" names what is left once an item is used up, and "scoops" the block one takes up
+     * where it lies to become the item "scooped" names. Bootstrap-only.
      */
 
     // Internal
@@ -273,6 +276,13 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 plantsTreeName,
                 sowsCoveringName,
                 nurtureLevels,
+                parseServing(itemArpg, itemName),
+                ArpgUtility.getString(
+                        itemArpg, ItemSetting.ITEM_DEFINITION_KEY_LEAVES, ItemSetting.ITEM_LEAVES_NONE),
+                ArpgUtility.getString(
+                        itemArpg, ItemSetting.ITEM_DEFINITION_KEY_SCOOPS, ItemSetting.ITEM_SCOOPS_NONE),
+                ArpgUtility.getString(
+                        itemArpg, ItemSetting.ITEM_DEFINITION_KEY_SCOOPED, ItemSetting.ITEM_SCOOPED_NONE),
                 station,
                 parseValue(itemArpg, itemName),
                 ArpgUtility.getString(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_COIN, ItemSetting.ITEM_COIN_NONE),
@@ -337,6 +347,40 @@ class ItemDefinitionBuilder extends BuilderPackage {
                     + "levels one use lays.");
 
         return nurtureLevels;
+    }
+
+    // Serving \\
+
+    private ItemServingStruct parseServing(ArpgObjectStruct itemArpg, String itemName) {
+
+        if (!ArpgUtility.hasObject(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_SERVING))
+            return null;
+
+        ArpgObjectStruct servingArpg = itemArpg.getAsObject(ItemSetting.ITEM_DEFINITION_KEY_SERVING);
+        String owner = "Item '" + itemName + "' serving";
+        float healthShare = ArpgUtility.getFloat(servingArpg, ItemSetting.ITEM_SERVING_KEY_HEALTH, 0f);
+        float healthSeconds = ArpgUtility.getFloat(servingArpg, ItemSetting.ITEM_SERVING_KEY_SECONDS, 0f);
+        float lastingSeconds = ArpgUtility.getFloat(servingArpg, ItemSetting.ITEM_SERVING_KEY_LASTS, 0f);
+        ValueMapStruct statsValueMapStruct = ProgressionArpgUtility.parseValueMap(
+                servingArpg, ItemSetting.ITEM_DEFINITION_KEY_STATS, statManager::getStatIDFromStatName, owner);
+
+        if (healthShare < 0f || healthShare > 1f || healthShare > 0f != healthSeconds > 0f)
+            throwException(owner + " gives back " + healthShare + " of \"health\" over " + healthSeconds
+                    + " \"seconds\" — it takes a share from 0 to 1 and the time it comes back in, or neither.");
+
+        if (statsValueMapStruct.isEmpty() == lastingSeconds > 0f)
+            throwException(owner + " \"lasts\" " + lastingSeconds + " seconds with " + statsValueMapStruct.size()
+                    + " \"stats\" — name both or neither.");
+
+        return new ItemServingStruct(
+                ArpgUtility.validateString(servingArpg, ItemSetting.ITEM_SERVING_KEY_KIND),
+                ArpgUtility.validateString(servingArpg, ItemSetting.ITEM_SERVING_KEY_VERB),
+                healthShare,
+                healthSeconds,
+                lastingSeconds,
+                statsValueMapStruct,
+                soundCueManager.getCueIDFromCueName(
+                        ArpgUtility.validateString(servingArpg, ItemSetting.ITEM_DEFINITION_KEY_CUE)));
     }
 
     // Trade \\

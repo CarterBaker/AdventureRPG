@@ -8,17 +8,13 @@ import engine.root.HandlePackage;
 public class StatisticsHandle extends HandlePackage {
 
     /*
-     * Per-entity runtime statistics. Holds movement speeds, jump height and
-     * reach; every stat's resolved total, indexed by stat ID — a scaled stat
-     * relative to the entity's own level — with the revisions of everything it
-     * was resolved from, so it is rebuilt only once one of them moves; and the
-     * entity's vitality: the share of its health it has left, how freshly it
-     * bleeds, how long until it regenerates again, how far cold or heat has
-     * got into it, below zero for cold and hurting from one either way, and
-     * whether it has been defeated. Health is kept as a share so a change in its maximum neither
-     * heals nor wounds. Only ProgressionManager resolves the stats and
-     * CombatManager and ProgressionManager move the vitality. Lives on
-     * EntityInstance.
+     * Per-entity runtime statistics. Holds movement speeds, jump height and reach; every stat's resolved total, indexed
+     * by stat ID — a scaled stat relative to the entity's own level — with the revisions of everything it was resolved
+     * from, so it is rebuilt only once one of them moves; and the entity's vitality: the share of its health it has
+     * left, how freshly it bleeds, how long until it regenerates again, how far cold or heat has got into it, below
+     * zero for cold and hurting from one either way, and whether it has been defeated. Health is kept as a share so a
+     * change in its maximum neither heals nor wounds. Only ProgressionManager resolves the stats and CombatManager and
+     * ProgressionManager move the vitality. Lives on EntityInstance.
      */
 
     // Internal
@@ -43,6 +39,7 @@ public class StatisticsHandle extends HandlePackage {
     private int progressionRevision;
     private int proficiencyRevision;
     private int careerRevision;
+    private int nourishmentRevision;
 
     // Vitality
     private float health;
@@ -91,25 +88,29 @@ public class StatisticsHandle extends HandlePackage {
             int inventoryRevision,
             int progressionRevision,
             int proficiencyRevision,
-            int careerRevision) {
+            int careerRevision,
+            int nourishmentRevision) {
         return resolved
                 && this.inventoryRevision == inventoryRevision
                 && this.progressionRevision == progressionRevision
                 && this.proficiencyRevision == proficiencyRevision
-                && this.careerRevision == careerRevision;
+                && this.careerRevision == careerRevision
+                && this.nourishmentRevision == nourishmentRevision;
     }
 
     public void markResolved(
             int inventoryRevision,
             int progressionRevision,
             int proficiencyRevision,
-            int careerRevision) {
+            int careerRevision,
+            int nourishmentRevision) {
 
         this.resolved = true;
         this.inventoryRevision = inventoryRevision;
         this.progressionRevision = progressionRevision;
         this.proficiencyRevision = proficiencyRevision;
         this.careerRevision = careerRevision;
+        this.nourishmentRevision = nourishmentRevision;
     }
 
     public float[] getStats() {

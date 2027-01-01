@@ -6,14 +6,15 @@ import engine.root.ManagerPackage;
 import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.shorts.ShortArrayList;
 
 public class ParticleManager extends ManagerPackage {
 
     /*
-     * Owns the particle palette, what every atmosphere and every substance is
-     * mixed from: the gases bodies breathe or are poisoned by, the minerals of
-     * the ground, the stuff of wood and hide. IDs are assigned in registration
-     * order, and a name declared twice is rejected.
+     * Owns the particle palette, what every atmosphere and every substance is mixed from: the gases bodies breathe or
+     * are poisoned by, the minerals of the ground, the stuff of wood and hide. IDs are assigned in registration order,
+     * and a name declared twice is rejected. Also names every particle an atom is found in, which is what can be drawn
+     * out of an atmosphere for it.
      */
 
     // Palette
@@ -53,6 +54,22 @@ public class ParticleManager extends ManagerPackage {
                     + "' is declared more than once — every particle name must be unique");
 
         particleID2ParticleHandle.set(particleID, particleHandle);
+    }
+
+    // Atoms \\
+
+    public short[] collectParticleIDsHoldingAtom(short atomID) {
+
+        if (internalLoader != null)
+            internalLoader.requestAll();
+
+        ShortArrayList particleIDs = new ShortArrayList();
+
+        for (int i = 1; i < particleID2ParticleHandle.size(); i++)
+            if (particleID2ParticleHandle.get(i).getAtoms().find(atomID, 0f) > 0f)
+                particleIDs.add((short) i);
+
+        return particleIDs.toShortArray();
     }
 
     // Accessible \\

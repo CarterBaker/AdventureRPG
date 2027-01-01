@@ -6,6 +6,7 @@ import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueAction;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueLeanStruct;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueResolverStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueVoice;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.phrasemanager.PhraseManager;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
@@ -28,11 +29,11 @@ class ReplyBuilder extends BuilderPackage {
 
     /*
      * Parses reply ARPG files and builds ReplyHandle instances. Each file lists its replies under a "replies" array,
-     * each named by its "name" field: its "description", under "when" who may give it, under "leans" who it comes
-     * naturally to — a "weight" of its own, one for each trait under "traits", each mood under "moods" and each
-     * relation under "relations", and one each for "affinity", "morality" and "tone" — the "lines" it can be worded as,
-     * the "affinity" giving it moves the replier's regard for the speaker by, the "moods" it shifts in the replier, and
-     * the "action" it takes in the world. Bootstrap-only.
+     * each named by its "name" field: its "description", the "voice" it is said in, under "when" who may give it,
+     * under "leans" who it comes naturally to — a "weight" of its own, one for each trait under "traits", each mood
+     * under "moods" and each relation under "relations", and one each for "affinity", "morality" and "tone" — the
+     * "lines" it can be worded as, the "affinity" giving it moves the replier's regard for the speaker by, the "moods"
+     * it shifts in the replier, and the "action" it takes in the world. Bootstrap-only.
      */
 
     // Internal
@@ -88,6 +89,8 @@ class ReplyBuilder extends BuilderPackage {
                 seed,
                 ArpgUtility
                 .getString(replyArpg, DialogueSetting.REPLY_KEY_DESCRIPTION, DialogueSetting.DIALOGUE_TEXT_NONE),
+                ArpgUtility.getEnum(
+                        replyArpg, DialogueSetting.REPLY_KEY_VOICE, DialogueVoice.class, DialogueVoice.TOLD),
                 DialogueArpgUtility.parseCondition(replyArpg, dialogueResolverStruct, owner),
                 parseLean(replyArpg, owner),
                 DialogueArpgUtility.parseLines(

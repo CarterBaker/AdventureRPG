@@ -37,8 +37,8 @@ class WorldMemoryBranch extends BranchPackage {
      * it was taken and the day its household has another, every thing a household lacked that a player brought it, what
      * a shop's till was changed by, every wrong somebody knows of, every shop and piece of land a player owns, and
      * every settlement's tally of the material it used mending what players broke; every identity is kept whole. An
-     * entry that cannot be read is passed over, and a file that cannot be read is a world play has changed nothing in
-     * yet.
+     * entry that cannot be read is passed over, a file without one of its lists is refused, and one that cannot be read
+     * at all is a world play has changed nothing in yet.
      */
 
     // Internal
@@ -98,35 +98,17 @@ class WorldMemoryBranch extends BranchPackage {
         if (memoryArpg == null)
             return worldMemoryInstance;
 
-        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_BEINGS))
-            readBeings(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_BEINGS), worldMemoryInstance);
-
-        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_FALLEN))
-            readFallen(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_FALLEN), worldMemoryInstance);
-
-        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_TAKEN))
-            readTaken(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_TAKEN), worldMemoryInstance);
-
-        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_GIVEN))
-            readGiven(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_GIVEN), worldMemoryInstance);
-
-        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_TILLS))
-            readTills(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_TILLS), worldMemoryInstance);
-
-        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_REMAINS))
-            readRemains(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_REMAINS), worldMemoryInstance);
-
-        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_VEHICLES))
-            readVehicles(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_VEHICLES), worldMemoryInstance);
-
-        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_CRIMES))
-            readCrimes(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_CRIMES), worldMemoryInstance);
-
-        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_HOLDINGS))
-            readHoldings(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_HOLDINGS), worldMemoryInstance);
-
-        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_MATERIALS))
-            readMaterials(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_MATERIALS), worldMemoryInstance);
+        readBeings(ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_BEINGS), worldMemoryInstance);
+        readFallen(ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_FALLEN), worldMemoryInstance);
+        readTaken(ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_TAKEN), worldMemoryInstance);
+        readGiven(ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_GIVEN), worldMemoryInstance);
+        readTills(ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_TILLS), worldMemoryInstance);
+        readRemains(ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_REMAINS), worldMemoryInstance);
+        readVehicles(ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_VEHICLES), worldMemoryInstance);
+        readCrimes(ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_CRIMES), worldMemoryInstance);
+        readHoldings(ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_HOLDINGS), worldMemoryInstance);
+        readMaterials(
+                ArpgUtility.validateArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_MATERIALS), worldMemoryInstance);
 
         return worldMemoryInstance;
     }

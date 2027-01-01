@@ -285,6 +285,12 @@ public class EntitySetting {
     public static final int SNOW_GATHER_FLAKES = 8;
     public static final float SNOW_GATHER_FLAKE_SPEED = 1.4f;
 
+    // Coverage Branch
+    public static final int COVERAGE_GATHER_LEVEL = 8;
+    public static final int COVERAGE_GATHER_LEVELS_CUT = 6;
+    public static final float COVERAGE_GATHER_INTERVAL = 0.6f;
+    public static final long COVERAGE_GATHER_SALT = 0x2D94E7B13C5F0A68L;
+
     // Placement
     public static final float DEFAULT_ENTITY_SIZE = 1f;
     public static final float DEFAULT_ENTITY_WEIGHT = 1f;
@@ -325,6 +331,9 @@ public class EntitySetting {
     public static final float CAMERA_FIRST_PERSON_BEND_SHARE = 0.45f;
     public static final float CAMERA_FIRST_PERSON_THRESHOLD = 0.1f;
     public static final float CAMERA_FIRST_PERSON_TWIST_SHARE = 0.15f;
+    public static final float CAMERA_FOLLOW_HEAD_DISTANCE = 0.35f;
+    public static final float CAMERA_FOLLOW_MARGIN = 0.05f;
+    public static final float CAMERA_FOLLOW_RELEASE_RATE = 5f;
     public static final float CAMERA_ZOOM_DEFAULT = 4f;
     public static final float CAMERA_ZOOM_MAX = 6f;
     public static final float CAMERA_ZOOM_MIN = 0f;
@@ -422,6 +431,9 @@ public class EntitySetting {
     public static final String LIVING_KEY_DRIFT_BLOCKS = "drift_blocks";
     public static final String LIVING_KEY_SWAY_BLOCKS = "sway_blocks";
     public static final String LIVING_KEY_SWAY_DAYS = "sway_days";
+    public static final String LIVING_KEY_WALKS_FROM = "walks_from";
+    public static final String LIVING_KEY_WALKS_TO = "walks_to";
+    public static final String LIVING_KEY_SCHEDULE = "schedule";
     public static final String LIVING_KEY_TRAITS = "traits";
     public static final String LIVING_KEY_NOT_TRAITS = "not_traits";
 
@@ -431,7 +443,11 @@ public class EntitySetting {
     public static final float DEFAULT_ROAM_DRIFT_BLOCKS = 200f;
     public static final float DEFAULT_ROAM_SWAY_BLOCKS = 1500f;
     public static final float DEFAULT_ROAM_SWAY_DAYS = 3f;
+    public static final float DEFAULT_ROAM_WALKS_FROM_HOUR = 7f;
+    public static final float DEFAULT_ROAM_WALKS_TO_HOUR = 19f;
     public static final int NPC_ROAM_FOUND_CAPACITY = 16;
+    public static final int NPC_ROAM_CLOCK_PASSES = 3;
+    public static final float NPC_ROAM_CLOCK_SCALE = 1.25f;
     public static final int NPC_ROAM_STREAMS = 2;
     public static final float NPC_ROAM_TURN_YEARS = 40f;
     public static final float NPC_ROAM_TENURE_YEARS = 6f;
@@ -453,6 +469,65 @@ public class EntitySetting {
     public static final int NPC_ROAM_WAVE_SECOND = 1;
     public static final int NPC_ROAM_WAVE_THIRD = 2;
     public static final int NPC_ROAM_WAVE_FOURTH = 3;
+
+    // Trip Builder
+    public static final String TRIP_KEY_TO = "to";
+    public static final String TRIP_KEY_WEIGHT = "weight";
+    public static final String TRIP_KEY_TOWNS_MAX = "towns_max";
+    public static final String TRIP_KEY_NIGHTS_MIN = "nights_min";
+    public static final String TRIP_KEY_NIGHTS_MAX = "nights_max";
+    public static final String TRIP_KEY_AGE_MIN = "age_min";
+    public static final String TRIP_KEY_AGE_MAX = "age_max";
+    public static final String TRIP_KEY_SHOP = "shop";
+    public static final String TRIP_KEY_ROLES = "roles";
+    public static final String TRIP_KEY_PROFESSIONS = "professions";
+    public static final String TRIP_KEY_TRAITS = "traits";
+    public static final String TRIP_KEY_NOT_TRAITS = "not_traits";
+    public static final String TRIP_KEY_LODGINGS = "lodgings";
+    public static final String TRIP_KEY_SCHEDULE = "schedule";
+
+    // Trips
+    public static final int NPC_ROUTE_TOWNS_MAX = 2;
+    public static final int NPC_ROUTE_STREAMS = 2;
+    public static final long NPC_ROUTE_SALT = 0x3B7D1E94C86A52F1L;
+    public static final int NPC_CROSSING_CACHE_MAX = 64;
+    public static final int NPC_TRIP_PERIOD_DAYS = 14;
+    public static final int NPC_TRIP_MARGIN_DAYS = 1;
+    public static final int NPC_TRIP_LEGS_PER_TOWN = 2;
+    public static final int NPC_TRIP_HOMES_PER_FRAME = 8;
+    public static final float NPC_TRIP_CHANCE = 0.45f;
+    public static final float NPC_TRIP_KIN_BLOCKS = 256f;
+    public static final float NPC_TRIP_SET_OUT_DAY_SHARE = 0.25f;
+    public static final int NPC_TRIP_SET_OUT_SLOTS = 2;
+    public static final float NPC_TRIP_ROAD_DAY_SHARE = 0.5f;
+    public static final double NPC_TRIP_ASIDE_BLOCKS = 1.2;
+    public static final int NPC_TRIP_FEET_BLOCKS = 3;
+    public static final long NPC_TRIP_SALT = 0x51C8E0A37F2B946DL;
+    public static final long NPC_TRIP_KIND_SALT = 0x68F3A95B1D74C02EL;
+    public static final long NPC_TRIP_STREAM_SALT = 0x7A1946DCE3B58F03L;
+    public static final long NPC_TRIP_NIGHTS_SALT = 0x0C5E72F8946AD1B7L;
+    public static final long NPC_TRIP_START_SALT = 0x1F8B3D60A2E7C495L;
+    public static final long NPC_TRIP_WHO_SALT = 0x24D6917CB05FE83AL;
+    public static final long NPC_TRIP_LODGING_SALT = 0x397AC4E15D820B6FL;
+    public static final long NPC_TRIP_SET_OUT_SALT = 0x4E03B85F6C91D72AL;
+
+    // Mending
+    public static final int NPC_MEND_LEDGER_CACHE_MAX = 32;
+    public static final double NPC_MEND_HIRE_FROM_HOUR = 7.0;
+    public static final double NPC_MEND_HIRE_TO_HOUR = 7.5;
+    public static final double NPC_MEND_COLLECT_FROM_HOUR = 8.0;
+    public static final double NPC_MEND_GATHER_FROM_HOUR = 9.0;
+    public static final double NPC_MEND_FROM_HOUR = 10.0;
+    public static final double NPC_MEND_DONE_HOUR = 19.0;
+    public static final int NPC_MEND_LOTS_PER_FRAME = 4;
+    public static final int NPC_MEND_HIRE_TRIES = 6;
+    public static final float NPC_MEND_FIRST_DRAW = -1f;
+    public static final long NPC_MEND_HOME_SALT = 0x4C8D2F61A97B3E05L;
+    public static final long NPC_MEND_HAND_SALT = 0x5D9E3072BA8C4F16L;
+    public static final int NPC_MEND_SPELL_WINDOWS = 5;
+    public static final float NPC_MEND_REACH_BLOCKS = 2f;
+    public static final long NPC_MEND_SIDE_SALT = 0x6EAF4183CB9D5027L;
+    public static final double NPC_MEND_OUTSIDE_BLOCKS = 4.0;
 
     // Possession Builder
     public static final String POSSESSION_KEY_LOOT = "loot";
@@ -494,12 +569,15 @@ public class EntitySetting {
     public static final long NPC_POSSESSION_BEARER_SALT = 0xA3B4C5D6E7F8091AL;
 
     // Activity Builder
+    public static final String ACTIVITY_KEY_SAYING = "saying";
     public static final String ACTIVITY_KEY_CLIP = "clip";
     public static final String ACTIVITY_KEY_USES = "uses";
     public static final String ACTIVITY_KEY_PLACE = "place";
     public static final String ACTIVITY_KEY_WANDER = "wander";
     public static final String ACTIVITY_KEY_USE = "use";
     public static final String ACTIVITY_KEY_ASLEEP = "asleep";
+    public static final String ACTIVITY_KEY_REPAIR = "repair";
+    public static final String ACTIVITY_KEY_MATERIALS = "materials";
 
     // Schedule Builder
     public static final String SCHEDULE_KEY_BLOCKS = "blocks";
@@ -616,6 +694,7 @@ public class EntitySetting {
     public static final String NPC_KEY_RELATION = "relation";
     public static final String NPC_KEY_SCHEDULE = "schedule";
     public static final String NPC_KEY_WORKPLACES = "workplaces";
+    public static final String NPC_KEY_MENDS = "mends";
     public static final String NPC_KEY_GEAR = "gear";
 
     // Residents
@@ -641,6 +720,7 @@ public class EntitySetting {
     public static final int NPC_LEDGER_HOLDER_NONE = -1;
 
     // Resident Lives
+    public static final long NPC_BLOODLINE_SEED = 14L;
     public static final float DEFAULT_RACE_LIFESPAN_YEARS = 70f;
     public static final float DEFAULT_RACE_LIFESPAN_SPREAD_YEARS = 10f;
     public static final float DEFAULT_RACE_ADULT_YEARS = 16f;
@@ -674,7 +754,7 @@ public class EntitySetting {
     public static final int NPC_INHERIT_ERA_TENURES = 8;
     public static final int NPC_TENURE_CACHE_MAX = 4096;
     public static final long NPC_TENURE_PHASE_SALT = 0x1F83D9ABFB41BD6BL;
-    public static final long NPC_TENURE_JITTER_SALT = 0x5BE0CD19137E2179L;
+    public static final long NPC_TENURE_JITTER_SALT = 0x27B70A8546D22FFCL;
 
     // Households
     public static final int NPC_HOUSEHOLD_MAX = 16;
@@ -808,6 +888,7 @@ public class EntitySetting {
     public static final float NPC_STAY_JITTER_SHARE = 0.6f;
     public static final int NPC_STAY_PLACE_TRIES = 8;
     public static final long NPC_HOME_VACANCY_SALT = 0xD192E819D6EF5218L;
+    public static final float NPC_BACKSTORY_FIRST_DRAW = -1f;
     public static final long NPC_BACKSTORY_SALT = 0x2748774CDF8EEB99L;
     public static final long NPC_STAY_LIVING_SALT = 0x34B0BCB5E19B48A8L;
     public static final long NPC_STAY_PLACE_SALT = 0x391C0CB3C5C95A63L;
@@ -834,6 +915,21 @@ public class EntitySetting {
     public static final float NPC_CHAT_LINE_SECONDS = 3.5f;
     public static final int NPC_CHAT_TURNS_MAX = 6;
     public static final float NPC_CHAT_NOTICE_CHANCE = 0.35f;
+
+    // Resident Moment
+    public static final float NPC_MOMENT_HURT_SHARE = 0.5f;
+    public static final double[] NPC_HOUR_STARTS = { 0.0, 0.21, 0.29, 0.46, 0.55, 0.72, 0.87 };
+    public static final String[] NPC_HOUR_NAMES = {
+            "night", "dawn", "morning", "midday", "afternoon", "evening", "night"
+    };
+    public static final String NPC_MOMENT_DATE_DAY = ", day ";
+    public static final String NPC_MOMENT_DATE_MONTH = " of ";
+    public static final String NPC_MOMENT_DATE_YEAR = " in the year ";
+    public static final float NPC_MOMENT_RAIN_MIN = 0.15f;
+    public static final float NPC_MOMENT_FOG_VISIBILITY_MAX = 0.4f;
+    public static final float NPC_MOMENT_WIND_MIN = 1.5f;
+    public static final float NPC_MOMENT_COLD_CELSIUS = 4f;
+    public static final float NPC_MOMENT_HOT_CELSIUS = 28f;
 
     // Resident Repair
     public static final float NPC_REPAIR_SEEK_SECONDS = 6f;

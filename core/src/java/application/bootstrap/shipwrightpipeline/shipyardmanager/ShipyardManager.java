@@ -2,13 +2,17 @@ package application.bootstrap.shipwrightpipeline.shipyardmanager;
 
 import application.bootstrap.combatpipeline.projectilemanager.ProjectileManager;
 import application.bootstrap.craftingpipeline.CraftingSetting;
+import application.bootstrap.craftingpipeline.build.BuildInstance;
+import application.bootstrap.craftingpipeline.build.BuildKeeper;
+import application.bootstrap.craftingpipeline.build.BuildStoreStruct;
+import application.bootstrap.craftingpipeline.buildmanager.BuildManager;
+import application.bootstrap.craftingpipeline.workshop.StationStruct;
 import application.bootstrap.craftingpipeline.workshopmanager.WorkshopManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.placementmanager.PlacementManager;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
-import application.bootstrap.shipwrightpipeline.shipmaterial.ShipMaterialHandle;
 import application.bootstrap.shipwrightpipeline.shipyard.ShipyardHandle;
 import application.bootstrap.shipwrightpipeline.shipyard.YardInstance;
 import application.bootstrap.shipwrightpipeline.shipyard.YardPlanStruct;
@@ -18,6 +22,7 @@ import application.bootstrap.vehiclepipeline.vehicle.VehicleCargoInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
+import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleCargoSystem;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -28,16 +33,14 @@ import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
-public class ShipyardManager extends ManagerPackage {
+public class ShipyardManager extends ManagerPackage implements BuildKeeper {
 
     /*
      * Owns every building yard: the order each category of vehicle is built in, and the yards standing in the world,
-     * each a half-built vehicle on its cradle that grows piece by piece. layKeel() marks one out beside a being where
-     * ShipyardBerthBranch finds room, following the plan ShipyardPlanBranch cuts from the finished vehicle. strike() is
-     * one blow of a hammer on it and setWorking() has the menu's worker go on at a steady beat, both through
-     * ShipyardWorkBranch, while ShipyardOrderBranch has materials sent for. launch() swaps a finished yard for the
-     * vehicle itself, whatever was set down aboard it going along, and what was drawn aboard it taken from what lies
-     * about the yard. clear() hands back what a bare yard holds. describe() is the line a being reads by looking at it.
+     * each a half-built vehicle on its cradle that grows piece by piece as BuildManager has it worked on. layKeel()
+     * marks one out beside a being where ShipyardBerthBranch finds room, following the plan ShipyardPlanBranch cuts
+     * from the finished vehicle. finish() swaps a finished yard for the vehicle itself, whatever was set down aboard
+     * it going along, and what was drawn aboard it taken from what lies about the yard.
      */
 
     // Internal
@@ -48,12 +51,11 @@ public class ShipyardManager extends ManagerPackage {
     private FurnishingManager furnishingManager;
     private ProjectileManager projectileManager;
     private SoundCueManager soundCueManager;
+    private BuildManager buildManager;
 
     // Branches
     private ShipyardPlanBranch shipyardPlanBranch;
     private ShipyardBerthBranch shipyardBerthBranch;
-    private ShipyardWorkBranch shipyardWorkBranch;
-    private ShipyardOrderBranch shipyardOrderBranch;
 
     // Palette
     private ShipyardHandle[] category2Shipyard;
@@ -64,6 +66,10 @@ public class ShipyardManager extends ManagerPackage {
     // Cues
     private int launchCueID;
 
+    // Scratch
+    private Vector3 offsetScratch;
+    private Vector3 spotScratch;
+
     // Internal \\
 
     @Override
@@ -72,14 +78,16 @@ public class ShipyardManager extends ManagerPackage {
         // Branches
         this.shipyardPlanBranch = create(ShipyardPlanBranch.class);
         this.shipyardBerthBranch = create(ShipyardBerthBranch.class);
-        this.shipyardWorkBranch = create(ShipyardWorkBranch.class);
-        this.shipyardOrderBranch = create(ShipyardOrderBranch.class);
 
         // Palette
         this.category2Shipyard = new ShipyardHandle[VehicleCategory.VALUES.length];
 
         // Yards
         this.yards = new ObjectArrayList<>();
+
+        // Scratch
+        this.offsetScratch = new Vector3();
+        this.spotScratch = new Vector3();
 
         create(ShipyardLoader.class);
     }
@@ -95,11 +103,13 @@ public class ShipyardManager extends ManagerPackage {
         this.furnishingManager = get(FurnishingManager.class);
         this.projectileManager = get(ProjectileManager.class);
         this.soundCueManager = get(SoundCueManager.class);
+        this.buildManager = get(BuildManager.class);
     }
 
     @Override
     protected void awake() {
 
+        buildManager.addKeeper(this);
         internalLoader.requestAll();
 
         for (VehicleCategory category : VehicleCategory.VALUES)
@@ -108,14 +118,6 @@ public class ShipyardManager extends ManagerPackage {
 
         // Cues
         this.launchCueID = soundCueManager.getCueIDFromCueName(ShipwrightSetting.SOUND_CUE_SHIP_LAUNCH);
-    }
-
-    @Override
-    protected void update() {
-        for (int i = yards.size() - 1; i >= 0; i--) {
-            shipyardOrderBranch.deliver(yards.get(i));
-            work(yards.get(i));
-        }
     }
 
     // Management \\
@@ -146,7 +148,7 @@ public class ShipyardManager extends ManagerPackage {
         addYard(vehicleHandle, berthVehicleInstance.getWorldHandle(),
                 berthVehicleInstance.getWorldPositionStruct().getChunkCoordinate(),
                 berthVehicleInstance.getWorldPositionStruct().getPosition(), berthVehicleInstance.getOrientation(),
-                posts);
+                posts, new BuildStoreStruct());
 
         return ShipwrightSetting.SHIP_PROBLEM_NONE;
     }
@@ -157,7 +159,8 @@ public class ShipyardManager extends ManagerPackage {
             long chunkCoordinate,
             Vector3 position,
             Quaternion orientation,
-            IntArrayList posts) {
+            IntArrayList posts,
+            BuildStoreStruct buildStoreStruct) {
 
         YardPlanStruct yardPlanStruct = shipyardPlanBranch.plan(
                 category2Shipyard[vehicleHandle.getCategory().ordinal()], vehicleHandle, posts);
@@ -166,67 +169,93 @@ public class ShipyardManager extends ManagerPackage {
         YardInstance yardInstance = create(YardInstance.class);
 
         yardPlanStruct.getCourseVehicle().setFinishedVehicle(vehicleHandle);
-        vehicleInstance.setFittedPartCount(1);
+        buildStoreStruct.setFittedCount(Math.min(buildStoreStruct.getFittedCount(), yardPlanStruct.getCourseCount()));
+        vehicleInstance.setFittedPartCount(buildStoreStruct.getFittedCount());
         vehicleManager.enter(vehicleInstance);
-        yardInstance.constructor(yardPlanStruct, vehicleInstance, posts);
+        yardInstance.constructor(this, yardPlanStruct, buildStoreStruct, vehicleInstance, posts);
         yards.add(yardInstance);
 
         return yardInstance;
     }
 
-    // Work \\
+    // Keeper \\
 
-    public boolean strike(EntityInstance entityInstance, Vector3 origin, Vector3 direction, ItemInstance itemInstance) {
-
-        if (!shipyardWorkBranch.takesStroke(itemInstance))
-            return false;
-
-        YardInstance yardInstance = findTarget(entityInstance, origin, direction);
-
-        return yardInstance != null && shipyardWorkBranch.strike(entityInstance, yardInstance, itemInstance);
+    @Override
+    public ObjectArrayList<YardInstance> getBuilds() {
+        return yards;
     }
 
-    public void setWorking(YardInstance yardInstance, EntityInstance entityInstance, boolean takingDown) {
-        yardInstance.setWorker(yardInstance.getWorker() == null ? entityInstance : null, takingDown);
+    @Override
+    public YardInstance findTarget(EntityInstance entityInstance, Vector3 origin, Vector3 direction) {
+        return !yards.isEmpty() && placementManager.findTargetVehicle(entityInstance, origin, direction)
+                ? findYard(vehicleCargoSystem.getCastVehicle())
+                : null;
     }
 
-    private void work(YardInstance yardInstance) {
+    @Override
+    public boolean isBeside(EntityInstance entityInstance, BuildInstance buildInstance) {
 
-        EntityInstance workerEntityInstance = yardInstance.getWorker();
-
-        if (workerEntityInstance == null
-                || !yardInstance.beat(internal.getDeltaTime(), CraftingSetting.WORKSHOP_STROKE_SECONDS))
-            return;
-
-        if (!isBeside(workerEntityInstance, yardInstance)
-                || !(yardInstance.isTakingDown()
-                        ? shipyardWorkBranch.takeDown(workerEntityInstance, yardInstance)
-                        : shipyardWorkBranch.strike(workerEntityInstance, yardInstance, null)))
-            yardInstance.setWorker(null, false);
-    }
-
-    public boolean isBeside(EntityInstance entityInstance, YardInstance yardInstance) {
-
-        VehicleInstance vehicleInstance = yardInstance.getVehicle();
-        Vector3 position = entityInstance.getWorldPositionStruct().getPosition();
+        VehicleInstance vehicleInstance = ((YardInstance) buildInstance).getVehicle();
         float reach = vehicleInstance.getVehicleHandle().getBoundingRadius() + CraftingSetting.WORKSHOP_REACH_METERS;
 
         return entityInstance.getWorldHandle() == vehicleInstance.getWorldHandle()
-                && VehicleSpaceUtility.toOffset(vehicleInstance,
-                        entityInstance.getWorldPositionStruct().getChunkCoordinate(), position.x, position.y,
-                        position.z, new Vector3()).lengthSquared() <= reach * reach;
+                && toOffset(entityInstance, vehicleInstance).lengthSquared() <= reach * reach;
     }
 
-    // Clear \\
+    @Override
+    public void placeSpot(EntityInstance entityInstance, BuildInstance buildInstance, StationStruct stationStruct) {
 
-    public void clear(EntityInstance entityInstance, YardInstance yardInstance) {
+        VehicleInstance vehicleInstance = ((YardInstance) buildInstance).getVehicle();
+        Vector3 position = entityInstance.getWorldPositionStruct().getPosition();
 
+        toOffset(entityInstance, vehicleInstance);
+        spotScratch.set(position.x - offsetScratch.x, position.y - offsetScratch.y, position.z - offsetScratch.z);
+        stationStruct.setSpot(spotScratch, vehicleInstance.getVehicleHandle().getBoundingRadius()
+                + CraftingSetting.WORKSHOP_REACH_METERS);
+    }
+
+    @Override
+    public void placeCourse(EntityInstance entityInstance, BuildInstance buildInstance, int course, Vector3 out) {
+
+        VehicleInstance vehicleInstance = ((YardInstance) buildInstance).getVehicle();
+        VehiclePartStruct vehiclePartStruct = vehicleInstance.getVehicleHandle().getPart(course);
+        Vector3 position = entityInstance.getWorldPositionStruct().getPosition();
+        float scale = EngineSetting.HALF / EngineSetting.SUB_VOXEL_RESOLUTION;
+
+        toOffset(entityInstance, vehicleInstance);
+        spotScratch.set(position.x - offsetScratch.x, position.y - offsetScratch.y, position.z - offsetScratch.z);
+        VehicleSpaceUtility.modelToOffset(
+                vehicleInstance,
+                (vehiclePartStruct.getMinX() + vehiclePartStruct.getMaxX()) * scale,
+                (vehiclePartStruct.getMinY() + vehiclePartStruct.getMaxY()) * scale,
+                (vehiclePartStruct.getMinZ() + vehiclePartStruct.getMaxZ()) * scale,
+                offsetScratch);
+        out.set(spotScratch.x + offsetScratch.x, spotScratch.y + offsetScratch.y, spotScratch.z + offsetScratch.z);
+    }
+
+    private Vector3 toOffset(EntityInstance entityInstance, VehicleInstance vehicleInstance) {
+
+        Vector3 position = entityInstance.getWorldPositionStruct().getPosition();
+
+        return VehicleSpaceUtility.toOffset(vehicleInstance,
+                entityInstance.getWorldPositionStruct().getChunkCoordinate(), position.x, position.y, position.z,
+                offsetScratch);
+    }
+
+    @Override
+    public void showCourse(BuildInstance buildInstance, int course) {
+        ((YardInstance) buildInstance).getVehicle().setFittedPartCount(buildInstance.getFittedCount());
+    }
+
+    @Override
+    public void clear(EntityInstance entityInstance, BuildInstance buildInstance) {
+
+        YardInstance yardInstance = (YardInstance) buildInstance;
         ObjectArrayList<VehicleCargoInstance> cargo = yardInstance.getVehicle().getCargo();
 
         for (int i = 0; i < cargo.size(); i++)
             projectileManager.dropAround(entityInstance, cargo.get(i).getItemInstance(), i, cargo.size());
 
-        shipyardWorkBranch.handBack(entityInstance, yardInstance);
         remove(yardInstance);
     }
 
@@ -238,9 +267,16 @@ public class ShipyardManager extends ManagerPackage {
 
     // Launch \\
 
-    public boolean launch(EntityInstance entityInstance, YardInstance yardInstance) {
+    @Override
+    public boolean isFinishedAtOnce() {
+        return false;
+    }
 
-        VehicleHandle vehicleHandle = yardInstance.getPlan().getFinishedVehicle();
+    @Override
+    public boolean finish(EntityInstance entityInstance, BuildInstance buildInstance) {
+
+        YardInstance yardInstance = (YardInstance) buildInstance;
+        VehicleHandle vehicleHandle = yardInstance.getFinishedVehicle();
         VehicleInstance yardVehicleInstance = yardInstance.getVehicle();
         VehicleInstance berthVehicleInstance = vehicleManager.createVehicle(
                 vehicleHandle, yardVehicleInstance.getWorldHandle(),
@@ -251,11 +287,8 @@ public class ShipyardManager extends ManagerPackage {
         if (!vehicleHandle.isFlying())
             berthVehicleInstance = shipyardBerthBranch.findWater(berthVehicleInstance);
 
-        if (!yardInstance.isFinished() || berthVehicleInstance == null)
+        if (berthVehicleInstance == null)
             return false;
-
-        shipyardWorkBranch.survey(entityInstance, yardInstance);
-        shipyardWorkBranch.handBack(entityInstance, yardInstance);
 
         VehicleInstance vehicleInstance = vehicleManager.launch(
                 vehicleHandle, berthVehicleInstance.getWorldHandle(),
@@ -294,23 +327,7 @@ public class ShipyardManager extends ManagerPackage {
         }
     }
 
-    // Order \\
-
-    public int resolveOrderPrice(YardInstance yardInstance) {
-        return shipyardOrderBranch.resolvePrice(yardInstance);
-    }
-
-    public boolean order(EntityInstance entityInstance, YardInstance yardInstance) {
-        return shipyardOrderBranch.order(entityInstance, yardInstance);
-    }
-
-    // Look \\
-
-    public YardInstance findTarget(EntityInstance entityInstance, Vector3 origin, Vector3 direction) {
-        return !yards.isEmpty() && placementManager.findTargetVehicle(entityInstance, origin, direction)
-                ? findYard(vehicleCargoSystem.getCastVehicle())
-                : null;
-    }
+    // Accessible \\
 
     public YardInstance findYard(VehicleInstance vehicleInstance) {
 
@@ -319,39 +336,5 @@ public class ShipyardManager extends ManagerPackage {
                 return yards.get(i);
 
         return null;
-    }
-
-    public void survey(EntityInstance entityInstance, YardInstance yardInstance) {
-        shipyardWorkBranch.survey(entityInstance, yardInstance);
-    }
-
-    public float resolveAtHand(YardInstance yardInstance, ShipMaterialHandle shipMaterialHandle) {
-        return shipyardWorkBranch.resolveAtHand(yardInstance, shipMaterialHandle);
-    }
-
-    public String describe(EntityInstance entityInstance, YardInstance yardInstance) {
-
-        if (yardInstance.isFinished())
-            return ShipwrightSetting.SHIPYARD_FORMAT_FINISHED;
-
-        shipyardWorkBranch.survey(entityInstance, yardInstance);
-
-        String title = yardInstance.getPlan().getShipyard().getStage(
-                yardInstance.getPlan().getStageIndex(yardInstance.getFittedCount())).getTitle();
-        ShipMaterialHandle shipMaterialHandle = shipyardWorkBranch.findShortage(yardInstance);
-
-        if (shipMaterialHandle == null)
-            return String.format(ShipwrightSetting.SHIPYARD_FORMAT_READY, title);
-
-        return String.format(ShipwrightSetting.SHIPYARD_FORMAT_LACKING, title,
-                yardInstance.resolveNeed(shipMaterialHandle, yardInstance.getFittedCount()),
-                shipMaterialHandle.getRecipeMaterial().getLabel(),
-                shipyardWorkBranch.resolveAtHand(yardInstance, shipMaterialHandle));
-    }
-
-    // Accessible \\
-
-    public ObjectArrayList<YardInstance> getYards() {
-        return yards;
     }
 }

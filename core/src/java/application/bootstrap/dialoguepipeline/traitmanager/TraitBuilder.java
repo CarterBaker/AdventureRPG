@@ -21,10 +21,10 @@ class TraitBuilder extends BuilderPackage {
     /*
      * Parses trait ARPG files and builds TraitHandle instances. Each file lists its traits under a "traits" array, each
      * named by its "name" field: the "display_name" and "description" it is shown by, the "opposite" trait it is never
-     * held beside, whether it leaves its holder "wordless", the level each mood under "moods" rests at in its holder,
-     * the "affinity_gain" and "affinity_loss" its holder's regard is scaled by, and the "sociability" scaling how
-     * readily it speaks up unasked. An opposite is registered by name as it is read, so two traits may name each other.
-     * Bootstrap-only.
+     * held beside, whether it leaves its holder "wordless", whether it is "mature" and so never shown by a child, the
+     * level each mood under "moods" rests at in its holder, the "affinity_gain" and "affinity_loss" its holder's regard
+     * is scaled by, and the "sociability" scaling how readily it speaks up unasked. An opposite is registered by name
+     * as it is read, so two traits may name each other. Bootstrap-only.
      */
 
     // Internal
@@ -94,6 +94,7 @@ class TraitBuilder extends BuilderPackage {
                         ? EngineSetting.REGISTRY_RESERVED_ID
                         : traitManager.registerTraitName(oppositeName),
                 ArpgUtility.getBoolean(traitArpg, DialogueSetting.TRAIT_KEY_WORDLESS, false),
+                ArpgUtility.getBoolean(traitArpg, DialogueSetting.TRAIT_KEY_MATURE, false),
                 moodLeansValueMapStruct,
                 affinityGain,
                 affinityLoss,

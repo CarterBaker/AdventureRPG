@@ -21,16 +21,15 @@ public class NpcTableStruct extends StructPackage {
      * rather than held as one object apiece: what it is and the body it walks as, its home (the chunk, the world spawn
      * it came from and the point it keeps to, and for one of a household the home's identity and its place in the
      * family, and for one who roams the living it roams, the stream of it, the point it starts from and the day its
-     * span there ends), its journey through its day and which of its household's things it holds in its hand, the two
-     * who bore it and its mate, its mind, foe and provocation, who it talks with and the chat it shares, when it may
-     * next greet and cry out, the cell it mends, the way it walks and the fight it is in, and whether it has fallen and
-     * to what. A slot stays the resident's for as long as it lives, so a chat may name its two by slot; the live slots
-     * are kept packed for sweeping, a removed one swapped out by the last, and freed slots are taken again before the
-     * arrays grow, each slot's path and fight reused by whoever takes it next. Outside the pipeline a resident is known
-     * by its body, found again through find().
+     * span there ends, and for one on a trip the trip and whether it is on the road), its journey through its day and
+     * which of its household's things it holds in its hand, the two who bore it and its mate, its mind, foe and
+     * provocation, who it talks with and the chat it shares, when it may next greet and cry out, the cell it mends, the
+     * way it walks and the fight it is in, and whether it has fallen and to what. A slot stays the resident's for as
+     * long as it lives, so a chat may name its two by slot; the live slots are kept packed for sweeping, a removed one
+     * swapped out by the last, and freed slots are taken again before the arrays grow, each slot's path and fight
+     * reused by whoever takes it next. Outside the pipeline a resident is known by its body, found again through
+     * find().
      */
-
-    // Sentinel
 
     // Slots
     private int capacity;
@@ -57,6 +56,7 @@ public class NpcTableStruct extends StructPackage {
     private long[] homeIdentities;
     private byte[] roles;
     private boolean[] young;
+    private NpcTripStruct[] trips;
 
     // Roam
     private short[] roamLivingIDs;
@@ -153,6 +153,7 @@ public class NpcTableStruct extends StructPackage {
         this.homeIdentities = grow(homeIdentities, newCapacity);
         this.roles = grow(roles, newCapacity);
         this.young = grow(young, newCapacity);
+        this.trips = grow(trips, new NpcTripStruct[newCapacity]);
 
         // Roam
         this.roamLivingIDs = grow(roamLivingIDs, newCapacity);
@@ -298,6 +299,7 @@ public class NpcTableStruct extends StructPackage {
         homeIdentities[slot] = ProgressionSetting.IDENTITY_NONE;
         roles[slot] = (byte) NpcHouseholdRole.HOLDER.ordinal();
         young[slot] = false;
+        trips[slot] = null;
 
         // Roam
         roamLivingIDs[slot] = EngineSetting.REGISTRY_RESERVED_ID;
@@ -369,6 +371,7 @@ public class NpcTableStruct extends StructPackage {
         entities[slot] = null;
         spawnPalettes[slot] = null;
         spawns[slot] = null;
+        trips[slot] = null;
         foes[slot] = null;
         provokers[slot] = null;
         talkers[slot] = null;
@@ -412,6 +415,28 @@ public class NpcTableStruct extends StructPackage {
         roamEnds[slot] = end;
     }
 
+    public void travel(int slot, NpcTripStruct npcTripStruct) {
+
+        roam(slot, EngineSetting.REGISTRY_RESERVED_ID, 0, 0.0, 0.0, Double.POSITIVE_INFINITY);
+        trips[slot] = npcTripStruct;
+        spawnPalettes[slot] = null;
+        spawns[slot] = null;
+    }
+
+    public void settle(
+            int slot,
+            WorldSpawnPaletteHandle worldSpawnPaletteHandle,
+            WorldSpawnStruct worldSpawnStruct) {
+
+        spawnPalettes[slot] = worldSpawnPaletteHandle;
+        spawns[slot] = worldSpawnStruct;
+        roamLivingIDs[slot] = EngineSetting.REGISTRY_RESERVED_ID;
+    }
+
+    public void setTrip(int slot, NpcTripStruct npcTripStruct) {
+        trips[slot] = npcTripStruct;
+    }
+
     public void rehome(int slot, long chunkCoordinate, float x, float y, float z) {
 
         homeChunkCoordinates[slot] = chunkCoordinate;
@@ -422,10 +447,6 @@ public class NpcTableStruct extends StructPackage {
 
     public void setRole(int slot, NpcHouseholdRole role) {
         roles[slot] = (byte) role.ordinal();
-    }
-
-    public void setYoung(int slot, boolean isYoung) {
-        young[slot] = isYoung;
     }
 
     // Family \\
@@ -643,6 +664,18 @@ public class NpcTableStruct extends StructPackage {
 
     public boolean isRoaming(int slot) {
         return roles[slot] == (byte) NpcHouseholdRole.ROAMER.ordinal();
+    }
+
+    public NpcTripStruct getTrip(int slot) {
+        return trips[slot];
+    }
+
+    public boolean isTravelling(int slot) {
+        return isRoaming(slot) && trips[slot] != null;
+    }
+
+    public boolean isWalkingOut(int slot, long window) {
+        return trips[slot] != null && trips[slot].isWalking(window);
     }
 
     public short getRoamLivingID(int slot) {

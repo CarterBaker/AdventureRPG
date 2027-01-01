@@ -51,7 +51,7 @@ public class ShipViewerRenderSystem extends SystemPackage {
     private FBOInstance fboInstance;
 
     // Materials
-    private int shipMaterialID;
+    private int buildMaterialID;
 
     // Placement
     private Matrix4 restMatrix;
@@ -93,9 +93,9 @@ public class ShipViewerRenderSystem extends SystemPackage {
         this.fboInstance = fboManager.cloneFbo(EditorSetting.FBO_EDITOR_VIEWER, context.getWindow());
 
         // Materials
-        this.shipMaterialID = materialManager.getMaterialIDFromMaterialName(EditorSetting.ITEM_VIEWER_MATERIAL);
+        this.buildMaterialID = materialManager.getMaterialIDFromMaterialName(EditorSetting.ITEM_VIEWER_MATERIAL);
         itemModelManager.registerPaintedTwin(
-                shipMaterialID,
+                buildMaterialID,
                 materialManager.getMaterialIDFromMaterialName(EditorSetting.ITEM_VIEWER_PAINTED_MATERIAL));
     }
 
@@ -129,7 +129,7 @@ public class ShipViewerRenderSystem extends SystemPackage {
     private void pushMeshes(ObjectArrayList<MeshInstance> meshes, WindowInstance windowInstance) {
         for (int i = 0; i < meshes.size(); i++) {
 
-            ModelInstance modelInstance = itemModelManager.acquireModel(meshes.get(i).getMeshData(), shipMaterialID);
+            ModelInstance modelInstance = itemModelManager.acquireModel(meshes.get(i).getMeshData(), buildMaterialID);
 
             modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, restMatrix);
             modelInstance.getMaterial().setUniform(EditorSetting.ITEM_VIEWER_UNIFORM_CUTAWAY_HEIGHT, shownCutaway);
@@ -162,7 +162,7 @@ public class ShipViewerRenderSystem extends SystemPackage {
             for (int mesh = 0; mesh < itemModelManager.getMeshCount(itemDefinitionHandle); mesh++) {
 
                 ModelInstance modelInstance = itemModelManager.acquireModel(
-                        itemDefinitionHandle, ItemSetting.ITEM_LOOK_DEFAULT, mesh, shipMaterialID);
+                        itemDefinitionHandle, ItemSetting.ITEM_LOOK_DEFAULT, mesh, buildMaterialID);
 
                 modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, itemMatrix);
                 modelInstance.getMaterial().setUniform(EditorSetting.ITEM_VIEWER_UNIFORM_CUTAWAY_HEIGHT, itemCutaway);

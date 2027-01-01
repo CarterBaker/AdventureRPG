@@ -4,6 +4,7 @@ import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.combat.BlowOutcome;
 import application.bootstrap.combatpipeline.combat.BlowStruct;
 import application.bootstrap.combatpipeline.weapon.AttackStruct;
+import application.bootstrap.craftingpipeline.buildmanager.BuildManager;
 import application.bootstrap.craftingpipeline.workshop.StationStruct;
 import application.bootstrap.craftingpipeline.workshopmanager.WorkshopManager;
 import application.bootstrap.entitypipeline.entity.CombatDirection;
@@ -16,7 +17,6 @@ import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
-import application.bootstrap.shipwrightpipeline.shipyardmanager.ShipyardManager;
 import application.bootstrap.worldpipeline.tree.TreeCastStruct;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
 import engine.root.BranchPackage;
@@ -34,7 +34,7 @@ class StrikeBranch extends BranchPackage {
      * comes in — across for a blow from either side or straight ahead, up and down for one from above or below — so it
      * meets any entity within the arc, while one of the dead, a tree or a block is struck straight ahead, the last two
      * giving only to the right tool. A blow that meets none of these and lands on a workshop station is a stroke of the
-     * work there, which WorkshopManager does, and one of a hammer on a building yard a stroke of ShipyardManager's.
+     * work there, which WorkshopManager does, and one of a hammer on a building yard a stroke of BuildManager's.
      * Landing on an entity practices the skill of whatever was swung and wears it, and a stroke that tells on a tree or
      * a block does the same for the tool.
      */
@@ -47,7 +47,7 @@ class StrikeBranch extends BranchPackage {
     private ProgressionManager progressionManager;
     private StatManager statManager;
     private WorkshopManager workshopManager;
-    private ShipyardManager shipyardManager;
+    private BuildManager buildManager;
 
     // Scratch
     private BlowStruct blowStruct;
@@ -93,7 +93,7 @@ class StrikeBranch extends BranchPackage {
         this.progressionManager = get(ProgressionManager.class);
         this.statManager = get(StatManager.class);
         this.workshopManager = get(WorkshopManager.class);
-        this.shipyardManager = get(ShipyardManager.class);
+        this.buildManager = get(BuildManager.class);
     }
 
     // Strike \\
@@ -138,7 +138,7 @@ class StrikeBranch extends BranchPackage {
             return;
         }
 
-        if (shipyardManager.strike(
+        if (buildManager.strike(
                 entityInstance, eye, direction, entityInstance.getInventoryHandle().getMainHand()))
             return;
 

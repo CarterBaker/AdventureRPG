@@ -17,6 +17,8 @@ public class CraftingSetting {
     public static final String WORK_TYPE_KEY_HINT = "hint";
     public static final String WORK_TYPE_KEY_SKILL = "skill";
     public static final String WORK_TYPE_KEY_BURNS = "burns";
+    public static final String WORK_TYPE_KEY_DRAWS = "draws";
+    public static final String WORK_TYPE_DRAWS_NONE = "";
     public static final String WORK_TYPE_KEY_HEATS = "heats";
     public static final String WORK_TYPE_KEY_HOT = "hot";
     public static final String WORK_TYPE_KEY_CUE = "cue";
@@ -66,6 +68,7 @@ public class CraftingSetting {
     // Station Branch
     public static final String FIRE_PARTICLE = "Oxygen";
     public static final float FIRE_OXYGEN_PASCALS = 14000f;
+    public static final float DRAWN_AIR_PASCALS = 100f;
     public static final float WORKSHOP_REACH_METERS = 8f;
 
     // Material Branch
@@ -112,7 +115,51 @@ public class CraftingSetting {
     public static final String NOTE_OPEN = " (";
     public static final String NOTE_OF = " of ";
     public static final char NOTE_CLOSE = ')';
-    public static final String NOTE_NO_AIR = "There is no air here for a fire";
+    public static final String NOTE_NO_FIRE = "There is no air here for a fire";
+    public static final String NOTE_NONE_DRAWN = "The air here holds none of it";
+
+    // Build Instance
+    public static final int BUILD_STROKES_PER_COURSE = 3;
+
+    // Build Material Loader
+    public static final String BUILD_MATERIAL_PATH = "buildmaterials";
+
+    // Build Material Builder
+    public static final String BUILD_MATERIAL_KEY_SHOWN = "shown";
+    public static final String BUILD_MATERIAL_KEY_FASTENING = "fastening";
+    public static final String BUILD_MATERIAL_KEY_LABEL = "label";
+    public static final String BUILD_MATERIAL_KEY_ORDERED = "ordered";
+    public static final String BUILD_MATERIAL_KEY_MATERIAL = "material";
+    public static final String BUILD_MATERIAL_FASTENING_NONE = "";
+    public static final String BUILD_MATERIAL_KEY_SHARE = "share";
+    public static final String BUILD_MATERIAL_KEY_COMMON = "common";
+    public static final String BUILD_MATERIAL_KEY_BLOCK_KILOGRAMS = "kilograms_per_block";
+    public static final String BUILD_MATERIAL_KEY_COMMON_BLOCK = "common_block";
+    public static final String BUILD_MATERIAL_KEY_ITEMS = "items";
+    public static final String BUILD_MATERIAL_KEY_BLOCKS = "blocks";
+    public static final String BUILD_MATERIAL_TEXTURE_ANY = "";
+    public static final float BUILD_MATERIAL_DENSITY_DEFAULT = 0.15f;
+    public static final int BUILD_MATERIAL_COLOR_DEFAULT = 0x8A8A8AFF;
+    public static final String BUILD_MATERIAL_KEY_SURFACES = "surfaces";
+    public static final String BUILD_MATERIAL_KEY_TEXTURE = "texture";
+    public static final String BUILD_MATERIAL_KEY_TONNES = "tonnes";
+    public static final String BUILD_MATERIAL_KEY_COLOR = "color";
+
+    // Build Work Branch
+    public static final String BUILD_WORK_TYPE = "building";
+    public static final int BUILD_DROP_SPREAD = 12;
+
+    // Build Order Branch
+    public static final float BUILD_ORDER_LEAST_KILOGRAMS = 0.01f;
+    public static final float BUILD_ORDER_MARK_UP = 1.35f;
+    public static final float BUILD_ORDER_HAULAGE = 0.4f;
+    public static final double BUILD_ORDER_DAYS = 0.25;
+
+    // Build Manager
+    public static final String BUILD_TEXT_FINISHED = "Finished and ready to launch";
+    public static final String BUILD_FORMAT_READY = "%s: hammer the next piece on";
+    public static final String BUILD_FORMAT_LACKING = "%s: needs %.2f kg of %s, %.2f at hand";
+    public static final String BUILD_FORMAT_COST = "%.2f kg ";
 
     // Requirements
     public static final String REQUIREMENT_FORMAT_DEED = "%s  x%d";

@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.world;
 
+import application.bootstrap.craftingpipeline.build.BuildStoreStruct;
 import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.StructPackage;
 
@@ -16,8 +17,9 @@ public class WorldPlacementStruct extends StructPackage {
      * column it looks out from, and its yaw and pitch in degrees, yaw turning
      * from +z toward +x and pitch raising the view. A construct a player
      * placed also keeps the block its anchor stands at, so one stood inside
-     * another rests on the floor it was set on; every other construct stands
-     * on the ground of its column. A hand-placed settlement
+     * another rests on the floor it was set on, and one still going up what
+     * has been put into it so far; every other construct stands on the
+     * ground of its column. A hand-placed settlement
      * replaces whatever would have grown in its cell, and ignores every rule
      * a grown one keeps.
      */
@@ -38,6 +40,9 @@ public class WorldPlacementStruct extends StructPackage {
     private final float height;
     private final float yaw;
     private final float pitch;
+
+    // Build
+    private final BuildStoreStruct buildStoreStruct;
 
     // Constructor \\
 
@@ -64,7 +69,7 @@ public class WorldPlacementStruct extends StructPackage {
             float yaw,
             float pitch) {
         this(worldPlacementKind, name, architectureName, layout, worldX, worldZ, quarterTurns,
-                WorldSetting.WORLD_PLACEMENT_ANCHOR_Y_GROUND, height, yaw, pitch);
+                WorldSetting.WORLD_PLACEMENT_ANCHOR_Y_GROUND, height, yaw, pitch, null);
     }
 
     public WorldPlacementStruct(
@@ -78,7 +83,8 @@ public class WorldPlacementStruct extends StructPackage {
             int anchorY,
             float height,
             float yaw,
-            float pitch) {
+            float pitch,
+            BuildStoreStruct buildStoreStruct) {
 
         // Identity
         this.worldPlacementKind = worldPlacementKind;
@@ -96,6 +102,9 @@ public class WorldPlacementStruct extends StructPackage {
         this.height = height;
         this.yaw = yaw;
         this.pitch = pitch;
+
+        // Build
+        this.buildStoreStruct = buildStoreStruct;
     }
 
     // Copy \\
@@ -103,7 +112,13 @@ public class WorldPlacementStruct extends StructPackage {
     public WorldPlacementStruct moveTo(long movedX, long movedZ) {
         return new WorldPlacementStruct(
                 worldPlacementKind, name, architectureName, layout, movedX, movedZ, quarterTurns, anchorY, height, yaw,
-                pitch);
+                pitch, buildStoreStruct);
+    }
+
+    public WorldPlacementStruct withBuildStore(BuildStoreStruct buildStoreStruct) {
+        return new WorldPlacementStruct(
+                worldPlacementKind, name, architectureName, layout, worldX, worldZ, quarterTurns, anchorY, height, yaw,
+                pitch, buildStoreStruct);
     }
 
     // Accessible \\
@@ -162,5 +177,13 @@ public class WorldPlacementStruct extends StructPackage {
 
     public float getPitch() {
         return pitch;
+    }
+
+    public boolean isBuilding() {
+        return buildStoreStruct != null;
+    }
+
+    public BuildStoreStruct getBuildStore() {
+        return buildStoreStruct;
     }
 }

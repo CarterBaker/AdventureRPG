@@ -131,6 +131,13 @@ public class NpcJourneyStruct extends StructPackage {
         visitedPlaces[activityPlace.ordinal()] = place;
     }
 
+    public void moveHouse() {
+
+        this.clocked = false;
+        this.stale = true;
+        forgetVisited();
+    }
+
     public void setClock(double leadSeconds) {
 
         this.leadSeconds = leadSeconds;

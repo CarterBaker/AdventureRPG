@@ -1,4 +1,5 @@
-ARPG‰*0Ârepliesnamegreet_warmdescription A glad greeting.whenaffinity_minnot_matterschargedbanishedwanted
+ARPGÅy>)îrepliesnamegreet_warmdescription A glad greeting.
+voicefreewhenaffinity_minnot_matterschargedbanishedwanted
 owned
 leansaffinitytonetraitscheerfulkindtalkativegrumpytaciturn
 moods
@@ -11,8 +12,9 @@ cruel Words are cheap..Sorry does not mend it.Save it.retort6An insult answere
 crude
 bravecowardlyhumbleafraid {insult_phrase}!JLook who is talking, {insult_phrase}.DI have heard better from children.warn$A warning to stop.
 loyal$Watch your tongue.$Careful. {threat}.6Say that again. I dare you.ignore_insult&An insult let pass.lazy2I have been called worse.If you say so.Hm.
-cower6Shrinking from the speaker.6Please, I meant no offence.4I do not want any trouble.,Forgive me, I will go.laugh_off.An insult laughed away.amusedF{laugh}! Is that the best you have?B{laugh}. You have a mouth on you.ZI like you. You are an idiot, but I like you.attack_insult>An insult answered with a blow.not_traitsRThat is the last thing you will ever say!&Enough! Draw steel!I warned you!attackdefy*A threat stood up to..You do not frighten me.Try it.JBetter than you have tried. {threat}.flee_threat,Running from a threat.$Stay away from me!&Help! Someone help!Guards! Guards!fleeattack_threat<A threat answered with a blow.4Then let us settle it now!<You should not have said that.Come on, then!refuse_demand"A demand refused.greedy{refusal}.:You will get nothing from me.0{refusal}. And {threat}.yield_demand,Giving in to a demand.:Take it, just do not hurt me.PAll right, all right! I want no trouble.0Please. I have a family.thank_warm(Praise gladly taken.vainR{thanks}, {address}. That is kind of you."You are too kind.>Well now, that has made my day.thank_modest(Praise turned aside.*It is nothing, truly.You flatter me.*I only do what I can.(suspicious_of_praise2Praise taken for a trick.trusting&What are you after?BFine words. What do they cost me?${scoff}. Flattery.bask"Praise soaked up.*I know. But do go on.(You have a good eye.TIt is true, and I am glad someone noticed. dismiss_flattery(Flattery waved away.honest
-noblePSave your honey for someone it works on.:Flattery is a poor coin here.Enough of that.flirt_back"A flirt returned.flirtatiousprudishtenderbCareful, {address}. I might start to believe you.@And you are not so bad yourself.bKeep talking like that and see where it gets you.
+cower6Shrinking from the speaker.6Please, I meant no offence.4I do not want any trouble.,Forgive me, I will go.laugh_off.An insult laughed away.amusedF{laugh}! Is that the best you have?B{laugh}. You have a mouth on you.ZI like you. You are an idiot, but I like you.attack_insult>An insult answered with a blow.linenot_traitsRThat is the last thing you will ever say!&Enough! Draw steel!I warned you!attackdefy*A threat stood up to..You do not frighten me.Try it.JBetter than you have tried. {threat}.flee_threat,Running from a threat.$Stay away from me!&Help! Someone help!Guards! Guards!fleeattack_threat<A threat answered with a blow.4Then let us settle it now!<You should not have said that.Come on, then!refuse_demand"A demand refused.greedy{refusal}.:You will get nothing from me.0{refusal}. And {threat}.yield_demand,Giving in to a demand.:Take it, just do not hurt me.PAll right, all right! I want no trouble.0Please. I have a family.thank_warm(Praise gladly taken.vainR{thanks}, {address}. That is kind of you."You are too kind.>Well now, that has made my day.thank_modest(Praise turned aside.*It is nothing, truly.You flatter me.*I only do what I can.(suspicious_of_praise2Praise taken for a trick.trusting&What are you after?BFine words. What do they cost me?${scoff}. Flattery.bask"Praise soaked up.*I know. But do go on.(You have a good eye.TIt is true, and I am glad someone noticed. dismiss_flattery(Flattery waved away.honest
+noblePSave your honey for someone it works on.:Flattery is a poor coin here.Enough of that.flirt_back"A flirt returned.
+youngflirtatiousprudishtenderbCareful, {address}. I might start to believe you.@And you are not so bad yourself.bKeep talking like that and see where it gets you.
 blush0Flustered by sweet talk.,Oh! I, well. {thanks}.>You should not say such things.@Stop, you will have me blushing.rebuff_gentle<Sweet talk turned down kindly.,You are sweet, but no.<I am flattered. Truly. But no.`Save that for someone who will thank you for it.rebuff_harsh8Sweet talk turned down hard.ZNot if you were the last soul in the kingdom.6Keep your eyes to yourself.N{scoff}. Try that on someone desperate.accept_advance(An advance welcomed.relationsmate<I thought you would never ask. Come here, then.D{agreement}. A hundred times, yes.defer_advance:An advance put off for later.rNot yet. But ask me again when we know each other better.VYou move fast. Slow down, and we shall see.Earn it.tell_name Giving its name.I am <name>.(They call me <name>.6<name>, a <title> by trade.N<name>. And you are <player>, I gather.refuse_name6Keeping its name to itself.Who is asking?6My name is my own business.0Why do you want to know?rename_acceptbAgreeing to call the speaker by the name it gave.$Very well, <given><given> it is(As you wish, <given>:<given>. I will remember that"Well met, <given>2<given>, then. {greeting}renamerename_refusebRefusing to call the speaker by the name it gave.:I will call you what I pleaseIs that so Names are earnedBI care little what you are called<I will call you nothing at alltell_workBSaying what it does for a living.{work_line}.>{work_line}. It is honest work.0{work_line}. What of it?refuse_curt*A question shut down.8That is no concern of yours.Why do you ask?.I do not answer to you.tell_mood(Saying how it fares.{mood_report}.2{mood_report}, {address}..{mood_report}. And you?tell_topic:Speaking of the topic raised.
 topic
 known{topic}.Well, {topic}..The <subject>? {topic}.8{topic}. That is all I know.dont_knowHKnowing nothing of the topic raised.unknown0The <subject>? {unsure}.^{unsure}. Ask someone who deals in such things..I know nothing of that.ask_whatLAsking what the speaker wants to know.none(About what, exactly?LYou will have to be plainer than that.<Ask me something I can answer.refuse_tell<Refusing to speak of anything.:I have nothing to say to you.8Find someone else to pester.give_directions"Pointing the way.2<place>? That is <route>.&<place> is <route>.\You want <place>? <route>. You cannot miss it.RHm. <place>. <route>, if I have it right.mattersknown_waydont_know_where(Not knowing the way.D{unsure}. I do not get about much.:You are asking the wrong one.tell_rumor&Passing on a rumor.curiousWell, {rumor}.RYou did not hear it from me, but {rumor}.D{rumor}. Make of it what you will.no_rumor4Having no news to pass on.4Nothing worth the telling.FIt has been quiet. I like it quiet.2I keep my ears to myself.decline_trade0Having nothing to trade..I have nothing to sell.>Try the market. I do not trade.
@@ -29,530 +31,545 @@ guardcaptainknight.And leave all this? No.*Not today, {address}.tell_regardJS
 Good.<Then we understand each other.shrug_off(Disagreement let be.Suit yourself.,Believe what you like.
 argue*Disagreement pressed.&I know what I know.JYou are wrong, and time will show it.VThen you are a fool, and I cannot help you. small_talk_reply$Idle talk kept up.<{agreement}. {weather_remark}."{weather_remark}.
 grunt6Idle talk met with a grunt.impressed&Taken with a boast.bTruly? You must tell me the whole of it sometime.VI would not have guessed it to look at you.HThen we are lucky to have you about.unimpressed&Unmoved by a boast.$Of course you did.@And I am the queen's own sister."Deeds, not words.leave_talk"Leaving as asked.As you wish.2Then I will leave you be.offended_leave$Leaving in a huff.Gladly.0{scoff}. You came to me.>With pleasure, {insult_phrase}.refuse_order"An order refused.<I do not take orders from you.2Who do you think you are?obey_order An order obeyed.
-liegeAt once.As you say.Yes. Of course.calm_downSoothed.JAll right. All right. I am listening.*Fine. Say your piece.hVery well. But keep your hands where I can see them.stay_angryNot soothed.4Do not tell me to be calm!(Easy for you to say.BI will be calm when you are gone.confused_reply8Not following what was said.(I do not follow you.Come again?
-What?8You have lost me, {address}.notice_waryFA wary look at someone coming near.>I have my eye on you, <player>.Keep walking.chat_topic8Bringing up the topic known.0Have you heard? {topic}. Listen. {topic}.>About the <subject>... {topic}.chat_rumor(Passing on a rumour.,Did you hear? {rumor}.,{rumor}, or so I hear.chat_weather2Remarking on the weather.:{greeting}. {weather_remark}.*{weather_remark}, eh?chat_work&Talking about work.diligentD{work_line}, and it is hard going.@Long day. {work_line}, you know.overheard_shrug2Shrugging off a listener.<We are only talking, <player>.6Nothing worth hearing here.(Join us if you like."overheard_annoyed,Annoyed at a listener.Do you mind?FThis is not your concern, <player>."Ears to yourself."overheard_move_on4Taking the talk elsewhere.8Come, let us talk elsewhere.6Too many ears about. Later.private_hushRHushing when caught at something private.6Hush! Someone is listening.<Not here. Not with ears about.private_denyHPretending nothing private was said.deceitful`Talking? We were only talking about the weather.XYou heard nothing worth repeating, <player>.private_angryRAngry at a listener to something private.jWere you listening to that? Keep your nose out of it!BSpying on us, <player>? Get lost.6Clear off, {insult_phrase}.private_threatXThreatening a listener to something private.NYou heard nothing, understand? Nothing!2Should have kept walking.struck_cry.Crying out when struck.Help! Guards!,Ow! What was that for? Someone help me!struck_curse.Cursing whoever struck.,You will pay for that!<{scoff}! Is that all you have?,Big mistake, <player>.cry_murder0Crying out at a killing.Murder! Murder!BThey killed them! Somebody, help!&What have you done?Gods, no. No!:Stay back! Stay away from me!.You will hang for this!TThey were a good soul. What have you done?
+liegeAt once.As you say.Yes. Of course.calm_downSoothed.JAll right. All right. I am listening.*Fine. Say your piece.hVery well. But keep your hands where I can see them.stay_angryNot soothed.4Do not tell me to be calm!(Easy for you to say.BI will be calm when you are gone.confused_reply(I do not follow you.Come again?
+What?8You have lost me, {address}.notice_waryFA wary look at someone coming near.>I have my eye on you, <player>.Keep walking.chat_topic8Bringing up the topic known.0Have you heard? {topic}. Listen. {topic}.>About the <subject>... {topic}.chat_rumor(Passing on a rumour.,Did you hear? {rumor}.,{rumor}, or so I hear.chat_weather2Remarking on the weather.:{greeting}. {weather_remark}.*{weather_remark}, eh?chat_work&Talking about work.diligentD{work_line}, and it is hard going.@Long day. {work_line}, you know.overheard_shrug2Shrugging off a listener.<We are only talking, <player>.6Nothing worth hearing here.(Join us if you like."overheard_annoyed,Annoyed at a listener.Do you mind?FThis is not your concern, <player>."Ears to yourself."overheard_move_on4Taking the talk elsewhere.8Come, let us talk elsewhere.6Too many ears about. Later.private_hushRHushing when caught at something private.6Hush! Someone is listening.<Not here. Not with ears about.private_denyHPretending nothing private was said.deceitful`Talking? We were only talking about the weather.XYou heard nothing worth repeating, <player>.private_angryRAngry at a listener to something private.jWere you listening to that? Keep your nose out of it!BSpying on us, <player>? Get lost.6Clear off, {insult_phrase}.private_threatXThreatening a listener to something private.NYou heard nothing, understand? Nothing!2Should have kept walking.struck_cry.Crying out when struck.Help! Guards!,Ow! What was that for? Someone help me!struck_curse.Cursing whoever struck.,You will pay for that!<{scoff}! Is that all you have?,Big mistake, <player>.refuse_duel"Refusing a fight.8I have no wish to fight you.RPut it away. Nobody needs to bleed today.2Find someone else to hit.take_duel(Agreeing to a fight.(Name the hour, then.hWhen you are ready. No blades, and no whining after.RGladly. Bring somebody to carry you home.rebuff_lewd<Shutting down a crude advance.$Mind your manners.FThat is no way to speak to anybody.ZEnough of that. Speak decently or not at all.young_refuselA child refusing, frightened, and going to a grown-up.BNo! I am going to tell my mother.8I do not like that. Go away.<I am a child! I am going home.tell_age*Saying how old it is.I am <age>.T<age>. It feels like more in the mornings.0I am <age>, near enough.tell_origin0Saying where it is from.XI have lived here as long as I can remember.VFrom here. I never found a reason to leave.XI am from these parts, and so was my mother.tell_time<Saying what time of day it is.It is <hour>.><hour>, by the look of the sky.2It must be <hour> by now.tell_dangersNWarning of what is dangerous near here.RStay on the road, and be indoors by dark.€It is safe enough by day. The woods at night are another matter.ZWolves, mostly. And worse people than wolves.puzzled_realTPuzzled at being asked whether it is real.TI am as real as this ground. Are you well?xWhat sort of question is that? I am standing here, am I not?XPinch me, if you must. What else would I be?tell_likes*Saying what it likes.bA warm fire and a full bowl. I am easily pleased.jI like it best when the work is done and it is quiet.jFresh bread. I would walk a long way for fresh bread.tell_life2Speaking of its own life.dThere is not much to tell. I work, I eat, I sleep.\It has been a quiet life, and I am glad of it.bI have had good years and bad ones, like anybody.speak_self^Answering about itself, truly and in few words.FI have never given it much thought.HNow and then, when the work is done.,Once, a long time ago.@More than I would like to admit.:Not so often as I would like.VI could not say. Nobody ever asked me that.take_interestnTaking an interest in what the speaker tells of itself.Is that so?,Go on, I am listening.JWell, well. I would not have guessed.0Good for you, {address}.LThat is more than I knew this morning.shrug_interestXNot caring what the speaker tells of itself. And why tell me?I did not ask.:{scoff}. So did we all, once.comfort:Comforting someone in sorrow.VI am sorry to hear it. Sit with me a while.xThat is a heavy thing to carry. You need not carry it alone.jI am sorry, {address}. Tell me about it, if it helps.comfort_gruff<Comforting someone, awkwardly.JI am no good at this. But I am sorry.FThat is hard. It does pass, mostly.\Well. You can stand here a while, if you want.stay_with˜Staying with someone in despair, and getting them to someone who loves them.¦Stay here with me. Do not be alone with this. Who loves you? Let us go to them now.ÀI am glad you told me. Sit down. I will not leave you alone, and we will find someone you trust.¶You matter, and I mean it. Stay with me, and tell someone close to you today, tonight, now.share_gladness$Glad at good news.*That is good to hear!VWell done! You have made my day better too.FThen I am glad with you, {address}.shrug_gladness*Unmoved by good news.Good for you.NIs that so. Some of us have work to do.4I am sure it is very nice. welcome_newcomer*Welcoming a newcomer.LWelcome! You will find us a quiet lot.bNew here? Then welcome. Ask if you need anything.^Welcome, {address}. It is a good place to stop.eye_newcomer&Wary of a newcomer.XWe do not see many new faces. Mind yourself.2And what brings you here?PKeep out of trouble, and we will get on.laugh_alongLaughing along.P{laugh}. You have a merry way about you.I needed that.puzzled_laugh(Puzzled by laughter."What is so funny?0Have I missed something?.Are you laughing at me?ask_matter4Asking what is the matter.What is it?&What is the matter?<Is something wrong, {address}?"console_complaint8Kind to someone complaining.LIt is one of those days. It will pass.DYou poor thing. Sit down a moment.DI know. I have had days like that.snap_complaint>Short with someone complaining.2We all have our troubles.DComplaining never mended anything.NAnd what would you have me do about it?repeat_said6Saying again what was said.answeredI said: <said>"As I said: <said>wait_patiently Willing to wait.Take your time.0I am not going anywhere.0Go on, then. I can wait.give_adviceGiving advice.jSleep on it. Most things look smaller in the morning.FStart with what is in front of you.\Keep your purse close and your friends closer.advise_need>Saying where a need can be met.\Ask around the houses. Somebody will help you.^There may be somebody here who can see to that.^Then do not stand about. See to yourself first.return_wishBWishing the speaker well in turn.&And you, {address}. The same to you.({thanks}. Go safely.explain_whySaying why.4Because that is how it is.TI have my reasons, and they are dull ones.,It has always been so.take_word>Taking the speaker at its word.&Then I believe you.@Your word is good enough for me.BI will hold you to it, {address}.doubt_word&Doubting a promise.We shall see.:I have heard promises before.2Words are light. Show me.deny_accusation,Denying an accusation.(I did no such thing."You are mistaken.DThat is not true, and you know it.heed_warning$Heeding a warning.@Where? I will keep my eyes open.^Thank you for the warning. Be careful yourself.HThen let us both get out of the way.hear_report2Hearing a crime reported.lord
+baronkingXThat is a grave thing. Tell me what you saw.JYou did right to tell me. Who was it?bThen I will keep watch for it. Tell me all of it.send_to_guard>Sending the speaker to a guard.XThat is terrible. Tell a guard, and quickly.BYou must tell the guards, not me.PFind a guard. They will want to hear it.refuse_gift@Refusing to give something away.*No, that one is mine.XI cannot give it away. I have little enough.DYou will have to come by your own.permitGiving leave.Go ahead.I do not mind.&If you are careful.forbidRefusing leave.6I would rather you did not. No. Leave it be.RNot without asking whoever it belongs to.accept_friend&Glad to be friends.$I would like that.>Then we are friends, {address}.JGood. A body can never have too many.slow_friend*Slow to make friends.HAsk me again when I know you better.>I do not make friends in a day.lean_in&Eager to hear news.Go on, tell me.&Now I have to know.tell_jokeTelling a joke.vWhy did the miller wear a white hat? To keep his head warm.RWhat has a bed and never sleeps? A river.XWhat gets wetter the more it dries? A towel.tell_tale*Telling a short tale.ÄThey say a man once walked into those hills to find the end of the echo. He is still answering it.¤My grandmother swore she saw a lantern walk over the marsh with nobody holding it.°There was a fox that stole a bell, and nobody in that village has slept past dawn since.let_thinkBGiving the speaker time to think.Think it over.>No matter. It will come to you.let_drop0Letting the matter drop.As you like.$Forgotten already.Very well.explain_regardHSaying why it treats the speaker so.ZYou have done nothing wrong. I am only tired.RI have not forgotten how you spoke to me.@You know very well what you did.suggest_topicsBOffering something to talk about.~Ask me about this place, or my work, or what people are saying.tI can tell you the way, or the news, or what I do all day.PWhatever you like. I have a little time. remember_speaker0Remembering the speaker.met2I do. How could I forget?HOf course I remember you, {address}.6I remember you well enough.not_remember0Not knowing the speaker.6I do not think we have met.HForgive me, I do not know your face.Should I?tell_doing0Saying what it is doing.<I was <doing>, until you came.busy@What does it look like? <doing>.(<doing>, as you see.PWhat I always do at this hour. Not much.8Catching my breath. And you?2Talking to you, it seems.decline_teach>Teaching a little, and no more.|Watch, and do it badly a hundred times. That is how I learned.XI am no teacher. Start small and keep at it.ZIt takes years. The first lesson is patience.
+spareBSparing someone who has given up.0Then it is over. Get up.8Enough. I will not hurt you.ZKeep your hands where I can see them, and go.cry_murder0Crying out at a killing.Murder! Murder!BThey killed them! Somebody, help!&What have you done?Gods, no. No!:Stay back! Stay away from me!.You will hang for this!TThey were a good soul. What have you done?
 plead^A witness pleading with whoever they saw do it.witness>Please! I saw nothing. Nothing!LDo not hurt me. I will not say a word.:Let me go. Please, let me go.\Please, please, I have people at home. Please.6Keep away! Do not touch me!<I saw you. I saw what you did.VWhat is it worth to you, that I keep quiet?plead_young@A witness that would rather run..Help! Somebody help me!6Get away! Get away from me!tell_murder<Telling somebody of a killing.bThere has been a killing! I saw it, I saw it all!:Come quick! Somebody is dead!NThey killed them. I watched them do it.:Get the guard! It was murder!find_dead&Coming upon a body.4Gods above. They are dead!:A body! There is a body here!VHelp! Somebody come! There is someone dead!LNo. No, no, no. I have to get someone.HCold. Somebody will answer for this.POh, you poor thing. Who did this to you?judge_dead0Having looked at a body.PThis was no accident. Somebody did this.¤Those are blade marks, or I know nothing. Nobody leaves until I have asked around.ŠKilled, and left lying. Cover them up. I will find out who was about.pSee that they are carried home. I have questions to ask.take_bribe6Taking money to keep quiet.bribableh<hush>. Then I was never here, and neither were you.H<hush>. I was looking the other way.JI saw nothing. But stay away from me.b<hush>? For that much I would forget my own name.
 bribescorn_bribe:Refusing money to keep quiet.TYou think money mends that? They are dead!HKeep your silver. I know what I saw.PThere is not enough silver in the world.VHow could you? How could you offer me that?bribe_short>Being offered money nobody has.rWith what? It would take <hush>, and you have not got it.<hush>. Come back when you have it, and hope I have not talked by then.swear_silenceFSwearing out of fear to keep quiet.
-cowedVI will say nothing. I swear it. On my life.FNobody. I will tell nobody. Please.lI never saw you. I never saw anything. Just let me go.PYes. Yes, anything. Only do not hurt me.hushwill_not_hush.Refusing to keep quiet.FI will not. They will hear of this.pYou can kill me too, but you cannot make me lie for you.JNo. People have to know what you did.XThreaten me all you like. I know what I saw.accuse_killerhSaying to somebody's face what they were seen to do.|Do not talk to me as if nothing happened. I saw you kill them.:I saw it. I saw what you did..Leave me alone. Please.2What do you want from me?ask_hush6A witness naming its price.8<hush>, and I never saw you.VI could forget. For <hush>, I could forget.jIt is not right. But <hush> would feed us all winter.D<hush>. That is what my eyes cost.nothing_to_hide\Not knowing what there is to keep quiet about.,Keep quiet about what?8I do not know what you mean.BIs there something I should know?^I hear nothing, I see nothing. It is healthier.:Say nothing of what, exactly?refuse_money:Not taking money for nothing.@What would you be paying me for?DI will not take money for nothing.PCoin for my silence? What have you done?JWhatever it is, I want no part of it. ş
-
-
- "
-$
-&(	*,.0246484:
-*,
-
-<>@
-(
-24B4D4F
-
-HJ
-L(@	&NP *.024R4T4V4X
-LZ\
- "
-&*,.24^4`4bdfhj@
-24l4ndf
-pr
-L(@	& *.24t4v4x4z
-Ldf
-|~" &*,.24€4‚4„
-†ˆ@(&
-24Š4Œ
-"’ 
-P”	*.24–4˜4š*.
-œ@P&24 4¢4¤
-*.
-¦¨
-L ªP”"*.24¬4®4°	
-²´P”¶
-¸
-º¼	*.¾24À4Â4Ä ÆÈ@¸Êº*.¾24Ì4Î4Ğ
-¸	*.ÒÔ’¼Ö(
-”P*.24Ø4Ú4Ü
-Şàº¼
-¸P*¾24â4ä4æ*¾èê ’
-&”*ì,.24î4ğ4ò
-(
-*ìôö
-LO*.øº@”ª¸
-’*.24ú4ü4şd€‚„¸Pº*.¾24†4ˆ4Š
-Œ@	º¸*¾2244’4”d–˜š
-L1@
-¸”ªº1’*.¾24œ44 d€¢¤@
-¸P¦º*.
-24¨4ª4¬
-®°@	º¸*¾224²4´4¶*¾
-¸º
- "
-¼
-N&*,24¾4À4Â
-ÄÆ¼(
-¼P	24È4Ê4ÌÎĞN$&Ò¼*024Ô4Ö4Ø *0
-ÚÜ¼P¼*,
-24Ş4à4â
-äæ
-èê
-P’¼24ì4î4ğ	òô
-ö 
-øÊ	*ú,
-.24ü4ş4€*ú‚„@¼ºö	*ú24†4ˆ4Š
-*úŒ@
-"Ê’
-ø244’4”–˜
-L(ø&ªP
-*.0
-24š4œ4*. ¢
-x
-@	öø*ú¤¦24¨4ª4¬ *ú,®°
-2L–@
-"
-’
-24²4´4¶
-¸º@$
-Ò
-N*024¼4¾4À4Â
-
-ÄÆ
-L@	N(&
-*0.24È4Ê4ÌÎĞ
-'@
-" 
-Ò
-P	24Ò4Ô4Ö4Ø4Ú
-4Ü
-$ dŞ
-àâ
-L@	P&N
-"*.2
-4ä4æ4è4ê4ì
-L;îğ@24ò4ô
-è4ö
-*.0
-øú
-L @(&N*.024ü4ş4€‚„@24†4ˆ4Š
-ø(
-Œ
-’1@
-$(	24”4–4˜4š
-œ
- @24¢4¤4¦
-¨ª
-¬@24®4°4²
-´¶
-L@
-*.24¸4º
-¼¾@"
-$
-24À4Â4Ä4Æ
-ÈÊ
-ÌÎ@24Ğ4Ò
-ÊÔÖ@$Ø
-(24Ú4Ü4Şàâ@(è24ä4æ4è
-êì@24î4ğ
-òôö
-øú
-;Èòüö@ 
-(24ş4€4‚4„
- 4†
-&4ˆ
-(ŠŒ
-Èòüö@2
-4’4”4–4˜
-P4š
- dœ
- 
-Èôüö@24¢4¤4¦
-¨ª
-Èü@24¬4®4°
-²´
-Èü@24¶4¸4º¼¾
-ÈüÀ@24Â4Ä4Æ4È
-¦
-dÊ
-ÌÎ
-ÈüÀ@24Ğ4Ò4Ô
-ÖØ
-Èòü@24Ú4Ü4Şàâ
-Èüä@æ"
-¦2
-4è4ê4ì4î
-¦4ğ
- dò
-ôö
-Èüä@Z¦P&æ24ø4ú4ü
-P
-ş€
-Èüä@24‚4„4†
-ˆŠ
-ÈŒ@2444’4”
-è–˜
-Èä@æ¦24š4œ4dò
- ¢
-Èä@Z¦P&æ24¤4¦
-¨ª
-Èä@24¬4®°²
-È@24´4¶4¸
-dº¼¾
-È@24À4Â4ÄdÆÈÊ
-ÈüŒ@24Ì4Î4ĞdÆ
-ÒÔ
-Èü@24Ö4Ø4Ú
-ÜŞ
-Èòü@24à4âäæ
-ÈŒ@24è4ê4ìdÆ
-îğ
-Èò@24ô4ö4ø4ú
-”
-üş
-Èò@24€4‚4„
-†ˆ
-È@24Š4Œ4’
-È”@24–4˜4šdœ 
-È”@24¢4¤dœ
-¦¨
-È”@24ª4¬
-®°
-È”@24²4´¶¸
-Èòº@
-24¼4¾4ÀdÂ
-ÄÆ
-Èòº@24È4Ê
-ÌÎ
-Èò@24Ğ4ÒÔÖ
-È@24Ø4Úd‚
-ÜŞ
-È@24à4â
-äæ
-È@24è4ê4ì4î
-Ø
-ğò
-@
-24ô4ö4ø
-úü
-È@24ş4€‚„@2
-4†4ˆ4Š4Œ
-º4
-¸
-’@24”4–4˜
-L4š
-
-
-œ ¢¤
-¦¨
-Èö@2
-4ª4¬4®4°
-P4²
-<
-´¶
-È
-ö¸@24º4¼4¾
- 
-ÀÂ
-È¸ö@24Ä4ÆÈÊ
-ÈÌÎ@24Ğ4Ò4Ô
- 4Ö
-(dÈ
-ØÚ
-ÈÌÎ@24Ü4Ş4à
-âä
-Èæ@24è4ê
-ìî
-Ìæö@24ğ4ò4ô
-öø
-Èö
-Ìæ@24ú4ü
-ş€	
-È‚	ö@24„	4†	4ˆ	
-&4Š	
-Ê
-Œ		
-Èö@24	4’	4”	
-P
-–	˜	
-‚	ö@24š	4œ	4	
- 	¢	
-È¤	@24¦	4¨	4ª	
-Ö
-¬	®	
-È¤	°	@24²	4´	¶	¸	
-È¤	
-°	@24º	4¼	4¾	
-P
-d¶	
-À	Â	
-
-¤	@24Ä	4Æ	4È	
-Ê	Ì	
-Èö@24Î	4Ğ	Ò	Ô	
-È¸@24Ö	4Ø	4Ú	
- 
-dÒ	
-Ü	Ş	
-È¸@24à	4â	
-ä	æ	
-@24è	4ê	ì	î	
-Èöòü@24ğ	4ò	4ô	
- dœ
-ö	ø	
-Èöôü@24ú	4ü	
+cowedVI will say nothing. I swear it. On my life.FNobody. I will tell nobody. Please.lI never saw you. I never saw anything. Just let me go.PYes. Yes, anything. Only do not hurt me.hushwill_not_hush.Refusing to keep quiet.FI will not. They will hear of this.pYou can kill me too, but you cannot make me lie for you.JNo. People have to know what you did.XThreaten me all you like. I know what I saw.accuse_killerhSaying to somebody's face what they were seen to do.|Do not talk to me as if nothing happened. I saw you kill them.:I saw it. I saw what you did..Leave me alone. Please.2What do you want from me?ask_hush6A witness naming its price.8<hush>, and I never saw you.VI could forget. For <hush>, I could forget.jIt is not right. But <hush> would feed us all winter.D<hush>. That is what my eyes cost.nothing_to_hide\Not knowing what there is to keep quiet about.,Keep quiet about what?8I do not know what you mean.BIs there something I should know?^I hear nothing, I see nothing. It is healthier.:Say nothing of what, exactly?refuse_money:Not taking money for nothing.@What would you be paying me for?DI will not take money for nothing.PCoin for my silence? What have you done?JWhatever it is, I want no part of it.tell_weather4Saying how the weather is.{weather_now}.@{weather_now}. {weather_remark}.2{weather_now}, {address}.tell_date,Saying what day it is.It is <date>.@Today is <date>. It is <season>.<<season>, still. It is <date>.tell_place4Saying what place this is.4This is <land>, {address}.VYou are on <land>. Where else would you be?><land>. Have you hit your head?speak_belief:Speaking of what it believes.fI say my prayers, and I keep my door shut at night.I have never seen any of it myself. But I would not laugh at it, either.@That is a question for a priest.speak_skyRSpeaking of the sky and the worlds in it.XThey are a long way off. That is all I know.fPeople do go up there, in ships. I like the ground.dI look up at it some nights, and then I go to bed.advise_travel:Speaking of ships and travel.zYou will want a shipwright for that, or a good pair of boots.†I go where my feet take me. Anything faster, I would only fall off.xGo by daylight, and take more water than you think you need.advise_craft`Saying how a thing is made or who could make it.pYou will need the right bench for it, and good material.|Look for a smithy. The tools are there, if you have the hands.pStart with the wood and the metal. The rest is patience.tend_bleedingBAlarmed at the speakerâ€™s blood.bleedingtYou are bleeding! Press a cloth on it, hard, and sit down.nSit. Hold that tight, and do not let go until it stops.TGood gods, the blood. Tie it off, quickly.advise_woundVSaying what to do for a hurt or a sickness.RKeep it clean, keep it covered, and rest.rI am no healer. Wash it, bind it, and stay off your feet.fDrink something, and lie down before you fall down.point_lodging:Saying where one might sleep.XTry the inn. They keep a bed for travellers.\Ask at the inn before dark. The beds go early.rA dry barn is better than a wet road, if the inn is full.refuse_lodgingVRefusing the speaker a bed in its own home.FNot in my house. I do not know you.2There is no room at mine.Find an inn.put_off_invitefPleased to be asked, and having no time for it now.ZI would like that. Not now, but ask me again.ZAnother day, gladly. I have things to see to.ZYou are kind to ask. I cannot leave just now.refuse_invite&Not caring to come.>No. I have better things to do.With you? No."I keep to myself.sing_littleRGiving a line of a song or a poem, badly.°Hm hm, the miller had a daughter, and the daughter had a goat. That is all I know of it.ºVery well. Oh, the road is long and my boots are thin. There. Now you know why I do not sing.I know one line. The moon came down to drink the sea. The rest I forgot.decline_play,Not caring to perform.<You would not thank me for it.>No. I would frighten the birds.TI leave that to people with a gift for it.welcome_giftGlad of a gift.8For me? That is kind of you.NYou did not have to do that. Thank you.†Nobody has given me anything in a long while. Thank you, {address}.doubt_giftWary of a gift.0What do you want for it?FNobody gives something for nothing.PKeep it. I would rather owe you nothing.judge_look:Saying how the speaker looks.6You look well enough to me.DI have seen worse on better roads.XIt suits you. Mind you do not get mud on it.speak_persontSpeaking of somebody without saying what it does not know.†I could not tell you. I keep my nose out of other peopleâ€™s lives.LI do not know them well enough to say.VAsk them yourself. That is what I would do.puzzled_strangerNot knowing what the speaker means by such strange words.lI know all the words, and I do not know what you said.jIs that some foreign thing? I have never heard of it.DYou have been too long in the sun.ponderVPuzzling over a question that is beyond it.bThat is a question for a cleverer head than mine.BHm. Let me think. No, it is gone.lI count sheep and coins. The rest I leave to scholars.refuse_parrotRNot caring to say what it is told to say.NI am not a bird, to say what I am told.dSay it yourself. You seem to like the sound of it.*Why would I say that?scold_crudeDisgusted.8I did not need to know that.4Were you raised in a barn?.Do that somewhere else.giggle_crude2A child finding it funny.0Ha! You said a bad word!@That is disgusting. Do it again!reject_hateLHaving none of the speakerâ€™s hatred.XNo. I will not hear that. People are people.jYou will not talk like that to me. Not about anybody.€I judge a neighbour by what they do. Right now I am judging you.lTake that talk somewhere else. It is not welcome here.not_tongueTNot knowing the tongue the speaker speaks.lI do not know that tongue. Can you say it another way?`That is pretty, but I did not understand a word.LPoint at it. That works in any tongue.answer_hailListening.(Yes? I am listening..I hear you. What is it?"I am here. Go on.speak_deadtSpeaking of the dead, and saying nothing it does not know.lI did not see it happen. I wish I could tell you more.zWhoever it was, they were somebodyâ€™s child. Tell the guard.pI do not know. Do not touch anything, and fetch a guard.hear_confessionLUneasy at what the speaker owns up to.jWhy are you telling me this? You should tell a guard.XThen make it right, if it can be made right.@I wish you had not told me that.take_confessionVA keeper of the peace hearing a confession.^Then you will answer for it. Tell me all of it.fIt took something to say that. It does not undo it.tell_law8Saying what the law is here.ŠTake nothing that is not yours, and hurt nobody. The rest is manners.zSteal and you pay a fine. Kill, and you are not welcome back.dNobody has said your name to me. Keep it that way.speak_past2Speaking of the old days.„It was here before my grandmother, and she was old when I met her.tThey say there was a war. They always say there was a war.jI only know what I was told, and I was not listening.tell_hurt(Hurt, and saying so.hurt<I am hurt. It is bad, I think.hI have been better. I am bleeding, if you must know.NIt hurts to stand. Do not make me talk.greet_bleedingHSeeing that the speaker is bleeding.NYou are bleeding! What happened to you?`There is blood on you. Sit down before you fall.JGods, look at you. Are you all right?greet_armedZUneasy at the weapon in the speakerâ€™s hand.
+armed:Put that away before we talk.^You do not need that in your hand to say hello.RI would like you better with empty hands.greet_by_deadNShaken, with somebody lying dead there.
+deathPHow can you say hello? Somebody is dead!RNot now. Look. Look there. They are dead.>Did you see what happened here? ´
+ 
+"
+$&
+(
+*,	.02468:8<8>
+.0
+@B
+D
+",
+68F8H8JLN
+P(D	"*RT$.2468V8X8Z8\P^`
+"$&
+*.0268b8d8fhjln
+D
+68p8rhjtv
+P(D	"*$.268x8z8|8~Phj€‚
+"&$*.0268„8†8ˆ
+
+ŠŒ
+D",*
+688’”
+"
+&–$
+T˜	.268š8œ8.2 ¢
+D"T*68¤8¦8¨
+.2ª¬
+P "®T˜&.268°8²8´	¶¸
+"T˜º
+¼
+¾À	.2Â68Ä8Æ8È ÊÌ
+D"¼Î¾.2Â68Ğ8Ò8Ô"¼	.2
+ÖØ
+"–ÀÚ,
+˜T.268Ü8Ş8àâä
+"¾À
+¼T.Â68æ8è8ê.Âìî
+"$–
+*˜.ğ0268ò8ô8ö(
+.ğøú
+üPO.2ş¾D"˜®¼
+–.268€8‚8„h†
+ˆŠ
+"¼T¾.2Â68Œ88’”
+üD	"¾¼.Â268–8˜8šhœ 
+üP1D"
+¼˜®¾1–.2Â68¢8¤8¦h†
+¨ª
+D
+"¼T¬¾.2
+68®8°8²´¶
+D	"¾¼.Â268¸8º8¼.Â¾À
+"
+$&
+Â
+R*.068Ä8Æ8È
+
+ÊÌ
+"À,
+ÂT	68Î8Ğ8ÒÔÖ
+"R$*ØÂ.468Ú8Ü8Ş .4àâ
+"ÂTÀ.0
+68ä8æ8èêì
+"
+îğ
+T–Â68ò8ô8ö	øú
+ü"ş$
+€Î	.‚0
+268„8†8ˆ.‚ŠŒ
+D"À¾ş	.‚6888’
+.‚ü”–
+D
+"&Î–
+€68˜8š8œü 
+P(ü"€*®T
+.24
+68¢8¤8¦.2¨ª
+xü
+D	"ş€.‚¬®68°8²8´ .‚0¶¸
+2P–üD
+"&
+–
+68º8¼8¾
+ÀÂD"(
+Ø
+R.468Ä8Æ8È8ÊÌÎ
+PD	"R,*
+.4268Ğ8Ò8ÔÖØ'D
+"&$
+Ø
+T	68Ú8Ü8Ş8à8â8ä"( hæèê
+PD	"T*R
+&.26
+8ì8î8ğ8ò8ôP;öøD68ú8ü"î8ş.24€‚
+P D",*R.2468„8†8ˆŠŒD6888’ş,
+”–˜š1D
+"(,	68œ88 8¢¤¦
+˜¨D68ª8¬8®°²
+˜´D68¶8¸8º¼¾
+PD
+.268À8Â
+ÄÆD"&
+(
+68È8Ê8Ì8ÎĞÒÔÖ
+D68Ø8ÚÒÜŞD"(à
+,68â8ä8æ
+èê
+D",î68ì8î8ğ
+òôD68ö8øúüş€‚
+;Ğú„şD"$
+,68†8ˆ8Š8Œ"$8"*8(’”
+üĞú„–˜şD6
+8š8œ88 "T8¢"$h¤
+¦¨Ğü„şD68ª8¬8®
+°²Ğ„–˜D68´8¶8¸
+º¼Ğ„D68¾8À8ÂÄÆĞ„È–D68Ê8Ì8Î8Ğ"¬
+hÒ
+ÔÖĞ„È–D68Ø8Ú8Ü
+ŞàĞú„–D68â8ä8æèêĞ„ì–˜D"î&
+¬6
+8ğ8ò8ô8ö"¬8ø"$hú
+üşĞ„ì–˜DZ"¬T*î68€8‚8„"T
+†ˆĞ„ì–˜D68Š8Œ8
+’Ğ–”D68–8˜8š8œ"î Ğ–ìD"î¬68¢8¤8¦hú
+¨ªĞ–ìDZ"¬T*î68¬8®
+°²Ğ–ìD68´8¶¸ºĞ–D68¼8¾8À
+hÂÄÆĞ–D68È8Ê8ÌhÎĞÒĞ˜„”D68Ô8Ö8ØhÎ
+ÚÜĞ„–˜D68Ş8à8â
+äæĞú„–˜D68è8êìîĞ”D68ğ8ò8ôhÎ
+öøĞúD68ü8ş8€8‚"˜
+„†ĞúD68ˆ8Š8Œ
+ĞD68’8”8–˜šĞœD688 8¢h¤¦¨ĞœD68ª8¬h¤
+®°ĞœD68²8´
+¶¸ĞœD68º8¼¾ÀĞúÂD
+68Ä8Æ8ÈhÊ
+ÌÎĞúÂD68Ğ8Ò
+ÔÖĞúD68Ø8ÚÜŞĞD68à8âhˆ
+äæĞD68è8ê
+ìîĞD68ğ8ò8ô8ö"à
+øúD
+68ü8ş8€
+‚„ĞD68†8ˆŠŒD6
+888’8”"¾8–"¼
+˜šD68œ88 P8¢
+¤¦¨ª¬
+®°ĞşD6
+8²8´8¶8¸"T8º<
+¼¾Ğ
+şÀD68Â8Ä8Æ"$
+ÈÊĞÀşD68Ì8ÎĞÒĞÔÖD68Ø8Ú8Ü"$8Ş",hĞ
+àâĞÔÖD68ä8æ8è
+êìĞîD68ğ8ò
+ôöÔîşD68ø8ú8ü
+ş€	Ğş
+ÔîD68‚	8„	
+†	ˆ	ĞŠ	şD68Œ	8	8	"*8’	"Î
+”	–	ĞşD68˜	8š	8œ	"T
+	 	Š	şD68¢	8¤	8¦	
+¨	ª	Ğ¬	D68®	8°	8²	"Ú
+´	¶	Ğ¬	¸	D68º	8¼	¾	À	Ğ¬	
+¸	D68Â	8Ä	8Æ	"T
+h¾	
+È	Ê	
+¬	D68Ì	8Î	8Ğ	
+Ò	Ô	ĞşD68Ö	8Ø	Ú	Ü	ĞÀD68Ş	8à	8â	"$
+hÚ	
+ä	æ	ĞÀD68è	8ê	
+ì	î	D68ğ	8ò	ô	ö	
+üĞşú„–˜D68ø	8ú	8ü	"$h¤
 ş	€
-
-È‚	ö@24‚
-4„
+Ğşü„D68‚
+8„
 
 †
 ˆ
-
-
-‚	ö@24Š
-4Œ
-
-
-
-Èœ’
-”
-–
-˜
-Œ@24š
-4œ
-4
-
-”4 
-
-¼d¢
-¤
-¦
-
-È’
-”
-–
-˜
-Œ@24¨
-4ª
-4¬
-
-ºd¢
-®
-°
-
-È ’
-”
-–
-˜
-Œ@24²
-4´
-4¶
-d¢
-¸
-º
-
-È¢’
-”
-–
-˜
-Œ@24¼
-4¾
-4À
-
- d¢
-Â
-Ä
-
-È¤’
-”
-–
-˜
-Œ@24Æ
-4È
-4Ê
-
-Öd¢
+ĞŠ	şD68Š
+8Œ
 
-Ì
-Î
-
-Èœ’
-@24Ğ
-4Ò
+
+
+
+Š	şD68’
+8”
+–
+˜
+Ğ¤š
+œ
+
+ 
+”D68¢
+8¤
+8¦
+"˜8¨
+"Àhª
+¬
+®
+Ğ¦š
+œ
+
+ 
+”D68°
+8²
+8´
+"¾hª
+¶
+¸
+Ğ¨š
+œ
+
+ 
+”D68º
+8¼
+8¾
+hª
+À
+Â
+Ğªš
+œ
+
+ 
+”D68Ä
+8Æ
+8È
+"$hª
+Ê
+Ì
+Ğ¬š
+œ
+
+ 
+”D68Î
+8Ğ
+8Ò
+"Úhª
 
 Ô
 Ö
-
-È’
-@24Ø
-4Ú
+Ğ¤š
+D68Ø
+8Ú
 
 Ü
 Ş
-
-È ’
-@24à
-4â
+Ğ¦š
+D68à
+8â
 
 ä
 æ
-
-È¢’
-@24è
-4ê
+Ğ¨š
+D68è
+8ê
 
 ì
 î
-
-È¤’
-@24ğ
-4ò
-ô
+Ğªš
+D68ğ
+8ò
+
+ô
 ö
+Ğ¬š
+D68ø
+8ú
+ü
+ş
+Ğ¤œ
+D68€8‚h„†ˆĞ¤œ
+D68Š8Œh’Ğ¦œ
+D68”8–h„˜šĞ¦œ
+D68œ8h ¢Ğ¨œ
+D68¤8¦h„¨ªĞ¨œ
+D68¬8®h°²Ğªœ
+D68´8¶h„¸ºĞªœ
+D68¼8¾hÀÂĞ¬ 
+D68Ä8Æh„ÈÊĞ¬ 
+D68Ì8Îh
+ĞÒĞ¬ 
+D
+68Ô8ÖØÚĞ¤
+D68Ü8ŞhàâäĞ¦
+D68æ8èhàêìĞª
+D68î8ğhàòôĞ¨
+D68ö8øhàúüĞ¬
+D68ş8€hà‚„Ğ”
+úüD68†8ˆ
+ŠŒ¤¦¨ª¬D
+6888’”–
+D"
+&î
+ÎÚ*	68˜8š8œ
+ 
+"
+Ú*®
+R
+&68¢8¤8¦¨ª"&î¬®68¬8®
+°²
+D"¬®*&68´8¶8¸
+º¼	D"(68¾
+ÀÂ
+D68Ä8ÆÈÊÌÎ8Ğ.ğ8Ò<ÔÖD68Øx8Ú<Px8ÜP<8ŞP8àOP8âPOäæ
+"$(*.ğ0268è8ê8ì .0
+
+îğ
+D"–68ò8ô8ö
+øú
+"*,
+T$.2ü68|8ş8€‚„
+D688†8ˆŠŒ
+D"–ÚÀ
+688’”
+"T˜–.268–8˜8šP 
+œ
+D
+"($
+68 8¢¤¦
+",*Ú
+(68à88Ş¨ª
+"Øà$68¬8®8° ²´
+D"RT*î68¶8¸8º	¼¾
+D"–
+À
+68À8Â8phjÄÆ
+"T˜*
+.268È8Ê8Ì"º hj
+ÎĞ
+D"T¼
+.268Ò8Ô8®
+ÖØ
+D"¾ÀT.Â¬Ú68Ü8Ş8àâä
+D"
+–Ø&
+˜R68æ8è8ê.4Â.2Â
+ìî
+D"˜T
+R*
+.268ğ8ò8ôö
+D68ø8ú8ü8ş
+€‚P"R*Ø.4268V8„8†
+ˆŠ˜šD"(à
+,	68Œ88’”"(àî68–8˜šœD",
+$688 ¢¤"¦Ú	*68¨8ª¬®D
+"–&ØR68°8²8´
+¶¸"*TR–.2
+68º8¼8¾
+ÀÂ",RÀ68Ä8Æhj
+ÈÊD
+"¾R€68Ì8ÎhjĞÒ"Ô$î68Ö8ØÚÜ"˜Tº–.2.268Ş8à8â"ºäæ
+üPş¾D"®˜Ô
+&.268è8êh†ìî"¾¼.Â68ğ8ò8ôöø"¼˜¾.268ú8ü8ş
+€‚D"
+–¾&
+¼	˜.2
+68„8†8ˆŠŒüD "
+¼T˜¾–.2Â
+6888’”–üD
+68˜8š8œ .2 ĞüD
+ü68¢8¤8¦ .Â
+‚¨ªD68¬8®8°
+²´D
+68¶8¸8º¼¾D68À8Â8Ä
+ÆÈD
+68Ê8Ì8Î
+ĞÒD
+68Ô8Ö8Ø
+ÚÜD
+68Ş8à8â
+äæD
+68è8ê8ì
+îğD
+68ò8ô8ö8ø8ú8ü
+ş€D"à&*®
+6
+8‚8„8†8ˆ8Š
+ŒD "*®&
+688’8”–˜D
+"&–
+®*
+68š8œ8
+
+ ¢D"*,&
+68¤8¦8¨ª¬D
+ü68®8°8².ü´¶D
+"$&*®
+68¸8º8¼
+.0
+¾ÀD "*®$.2ü
+
+68Â8Ä8ÆÈÊD
+"
+&$(R*
+68Ì8Î8Ğ
+
+ÒÔD"R$*Ø.4
+68Ö8Ø8ÚÜŞD
+"$*.2ğ
+68è8à8â.ğ
+äæD
+"*R$	
+68è8ê8ì
+îğD
+68ò8ô8ö
+øúD"&–*®
+68ü8ş8€
+‚„D	"*®&.2
+68†8ˆ8Š
+ŒĞD68’8”
+–˜D
+68š8œ8
+ ¢D
+68¤8¦8¨
+ª¬D
+68®8°8²´¶D
+68¸8º8¼
+¾ÀD
+68Â8Ä8ÆÈÊD"ØR
+68Ì8Î8Ğ
+ÒÔD"RØ
+68Ö8Ø8ÚÜŞD
+68à8â8ä	æèD
+68ê8ì8î.4ğòÈÊÌÎôöøD
+68ú8ü8ş
+€‚D
+68„8†8ˆ
+ŠŒD
+6888’
+”–D"îØR*	
+68˜8š8œ
+ D"R*î	
+68¢8¤8¦¨ª	D
+"
+Ø$&
+R*
+68¬8®8°.0
+²´D"R,*Ø
+68¶8Ö8¸
+º¼D
+68¾8ò8ÀÂÄD
+68Æ8È8Ê.ğ
+ÌÎD
+68Ğ8Ò8Ô
+ÖØD
+68š8Ú8Ü
+ŞàD
+68â8ä8æ
+èêD
+68ì8îP8ğP1
+òôD
+68ö8ø8úüşĞ€D
+68‚8„8†ˆŠ€D
+68Œ88’”D68–Ğ˜8šĞ˜8œĞ˜8˜8 ˜8¢˜
+¤¦D
+68¨8ª8¬®°D
+68²8´8¶.2Â
+¸ºD68¼8¾8À8Â8Ä"¾8Æ"¼8È"&.Â
+ÊÌĞÎD68Ğ8Ò8Ô8Ö"&8Ø"¾8Ú"¼8Ü"¬.ÂŞàĞÎD
+"¾¼.Â68â8ä.Â
+æèD68ê8ì8î8ğ.Â
+òôD68ö8ø8ú8ü"¾8ş"¼8€"&.Âü
+‚„D68†8ˆ8Š8Œ.4ĞÎ’œD68”8–8˜8š"¬hœ ĞÎ’D68¢8¤8¦"¼8¨"&.2
+ª¬ĞÎ’œD68®8°²´ĞÎ¶D¾68¸8º8¼8¾"¾.ÂhÀÂÄĞÎ¶D¾68Æ8È8Ê8Ì"¼.2
+ÎĞĞÎD68Ò8Ô8Ö8Ø
+ÚÜĞÎ’D"¬î68Ş8à8â8ä"¬
+æèÎD6
+8ê8ì8î8ğ"¾8ò"à
+ôöÎD68ø8ú8ü"à8ş"¾€‚D68„8†8ˆŠŒD6888’”–D68˜8š8œ
+ D"(
+68¢8¤8¦
+¨ªD
+68¬8®8°
+²´D
+68¶8¸8º
+¼¾D
+68À8Â8ÄÆÈD
+ĞÊ68Ì8Î8Ğ.Â
+ÒÔD
+68Ö8Ø8Ú
+ÜŞD"&$
+(
+*
+68à8â8ä
+æèD"*,&$
+68ê8ì8î
+ğòD"&$
+(
+*
+68ô8ö8ø
+úüD"*,&$
+68ş8€8‚„†D"&$
+(
+*
+68ˆ8Š8Œ.ğ
+D
+68’8”8–
+˜šD"&$
+(
+*
+68œ88 
+¢¤D"R*Ø
+68¦8¨8ª
+¬®D
+68°8²8´
+¶¸D
+68º8¼8¾
+ÀÂD
+68Ä8Æ8È
+ÊÌD
+68Î8Ğ8Ò
+ÔÖD
+68Ø8Ú8Ü
+ŞàD
+68â8ä8æèêD
+Ğü68ì8î.ğ
+ğòD
+ü68ô8ö8ø8ú
+üşD
+68€8‚8„
+†ˆD
+68Š8Œ8
+’D
+68”8–8˜
+šœD
+688 8¢¤¦D
+ÈÊÌÎ68¨8ª
+¬®D
+68°8²8´
+¶¸D
+68º8¼8¾ÀÂD
+ĞÄ68Æ8È8ÊÌÎD
+ĞÊ68Ğ8Ò8Ô.Â
+ÖØD"¾R¼Ø
+ĞÚP<68Ü8Ş8àâäD
 
-Èœ”
-@24ø
-4ú
-dü
-ş
-€
-Èœ”
-@24‚4„d†ˆŠ
-È”
-@24Œ4dü
-’
-È”
-@24”4–d†˜š
-È ”
-@24œ4dü
- ¢
-È ”
-@24¤4¦d†¨ª
-È¢”
-@24¬4®dü
-°²
-È¢”
-@24´4¶d†¸º
-È¤˜
-@24¼4¾dü
-ÀÂ
-È¤˜
-@24Ä4Æd†
-ÈÊ
-È¤˜
-@
-24Ì4ÎĞÒ
-Èœ–
-@24Ô4ÖdØÚÜ
-È–
-@24Ş4àdØâä
-È¢–
-@24æ4èdØêì
-È –
-@24î4ğdØòô
-È¤–
-@24ö4ødØúü
-ÈŒ
-òô@24ş4€
-‚„
-œ ¢¤@
-24†4ˆ4Š
-Œ
-@
-"æ
-ÊÖ&	244’4”–˜
-Ö&ª
-N
-"24š4œ4 ¢"æ¦ª24¤4¦¨ª@¦ª&"24¬4®4°
-²´
-	@$24¶¸º@24¼4¾
-ÀÂÄÆ4È
-*ì4Ê
-<ÌÎ@24Ğ
-x4Ò
-<Lx4Ô
-L<4Ö
-L4Ø
-OL4Ú
-LOÜŞ $&*ì,.24à4â4ä *,
-æè@’24ê4ì4îğò&(
-P *.ô24x4ö4ø
-úü@24Œ4ş4€
-
-‚„@’Ö¼
-24†4ˆ
-
-ŠŒP”’*.2444’
-L 
-”–@
-$ 
-24˜4š
-œ(&Ö
-$24Ü4Œ4Ú
-
- ¢ÒØ 24¤4¦4¨ 
-ª¬@NP&è24®4°4²	
-´¶@’
-¼
-24¸4º4ldf¼¾P”&
-*.24À4Â4Ä
-¶ dfÆÈ@P¸
-*.24Ê4Ì4¨ÎĞ@º¼P*¾¤Ò24Ô4Ö4Ø
-ÚÜ@
-’Ò"
-”N24Ş4à4â
-*0¾*.¾äæ@”P
-N&
-*.24è4ê4ìîğ@24ò4ô4ö4ø
-úü
-LN&Ò*0.24R4ş4€
-‚„
-’@$Ø
-(	24†4ˆ4ŠŒ$Øè244’”–@(
- 24˜4šœ Ö	&24¢4¤¦¨@
-’"ÒN24ª4¬4®
-°²&PN’*.
-24´4¶4¸
-º¼(N¼24¾4Àdf
-ÂÄ@
-ºNø24Æ4ÈdfÊÌÎ$è24Ğ4ÒÔÖ”P¶’*.*.24Ø4Ú4Ü
-¶Şà
-Løº@ª”Î
-"*.24â4äd€æèº¸*¾24ê4ì4îğò¸”º*.24ô4ö4ø
-úü@24ş4€4‚4„4†
-º4ˆ
-¸4Š
-"*¾
-Œ
-È@24’4”4–4˜
-"4š
-º4œ
-¸4
-¦*¾ ¢
-È@
-º¸*¾24¤4¦*¾
-¨ª@24¬4®4°4²*¾
-´¶@24¸4º4¼4¾
-º4À
-¸4Â
-"*¾ô
-ÄÆ@24È4Ê4Ì4Î*0ĞÒ
-ÈÔ”@24Ö4Ø4Ú4Ü
-¦dŞàâ
-ÈÔ@24ä4æ4è
-¸4ê
-"*.
-ìî
-ÈÔ”@24ğ4òôö
-Èø@¾24ú4ü4ş4€
-º*¾d‚„†
-Èø@¾24ˆ4Š4Œ4
-¸*.
-’
-È@24”4–4˜4š
-œ
-ÈÔ@¦è24 4¢4¤4¦
-¦
-¨ª
-@2
-4¬4®4°4²
-º4´
-Ø
-¶¸
-@24º4¼4¾
-Ø4À
-º
+Ğæ68è8ê8ì.ü

@@ -7,9 +7,8 @@ import engine.root.HandlePackage;
 public class CoveringHandle extends HandlePackage {
 
     /*
-     * Persistent covering definition record. Wraps CoveringData and delegates
-     * all access through it. Registered in CoveringManager from bootstrap to
-     * shutdown.
+     * Persistent covering definition record. Wraps CoveringData and delegates all access through it. Registered in
+     * CoveringManager from bootstrap to shutdown.
      */
 
     // Internal
@@ -93,6 +92,14 @@ public class CoveringHandle extends HandlePackage {
 
     public boolean hasDrop() {
         return coveringData.hasDrop();
+    }
+
+    public String getGathersLootTableName() {
+        return coveringData.getGathersLootTableName();
+    }
+
+    public boolean isGathered() {
+        return coveringData.isGathered();
     }
 
     public boolean hasSoundSurface() {

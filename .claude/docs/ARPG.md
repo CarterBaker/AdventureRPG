@@ -73,10 +73,10 @@ shown as ignored.
 
 | Layout | Schemas |
 |---|---|
-| One entry per file; the path under the directory, without extension, is the name | Activities, AnimationTrees, Animations, Architectures, AwayLives, Behaviors, Biomes, BoneControls, Brushes, Calendars, Clouds, Constructs, Entities, Features, Furnishings, Instruments, ItemPatterns, Layouts, Livings, Materials, NoteSets, Passes, Planets, Possessions, Races, Recipes, Rigs, Schedules, Seasons, Shaders, ShipMaterials, ShipStyles, Shipyards, Shortcuts, Songs, SoundCues, Sounds, Sprites, Stamps, TextureAliases, UBOs, Universes, Vehicles, Weathers |
+| One entry per file; the path under the directory, without extension, is the name | Activities, AnimationTrees, Animations, Architectures, AwayLives, Behaviors, Biomes, BoneControls, Brushes, BuildMaterials, Calendars, Clouds, Constructs, Entities, Features, Furnishings, Instruments, ItemPatterns, Layouts, Livings, Materials, NoteSets, Passes, Planets, Possessions, Races, Recipes, Rigs, Schedules, Seasons, Shaders, ShipStyles, Shipyards, Shortcuts, Songs, SoundCues, Sounds, Sprites, Stamps, TextureAliases, Trips, UBOs, Universes, Vehicles, Weathers |
 | An array of entries named by `name` | Atoms, Particles, Substances, Species (lower-case directory and key); Blocks (`blocks`), FBOs (`application/fbos`, `fbos`), Items (`items`), PhotoFilters (`photo_filters`), Threads (`application/threads`), Tools (`tools`), Works (`works`); Words, Intents, Replies, Phrases, Topics, Traits, Moods, Relations, Verdicts, Scenarios (lower-case directory and key); QuickReplies (`quick_replies`) |
 | No schema: read the code | Menus (`MenuBuilder`), Meshes (`MeshBuilder`, `RiggedMeshArpgUtility`, `SubVoxelArpgUtility`), Commands (`CommandBuilder`) |
-| Written only by a tool | `bakedtextures` (bake tool), `lessons` (dialogue trainer), `bakedimpostors` (editor impostor bake) |
+| Written only by a tool | `bakedtextures` (bake tool), `lessons` (dialogue trainer), `bakedimpostors` (editor impostor bake), `languages` (the packing script of the training kit, `LanguagePipeline.md`) |
 
 ## Baked textures
 

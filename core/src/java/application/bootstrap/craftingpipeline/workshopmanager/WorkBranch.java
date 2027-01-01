@@ -16,6 +16,7 @@ import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.container.ContainerSlotStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.deedmanager.DeedManager;
@@ -34,15 +35,17 @@ class WorkBranch extends BranchPackage {
      * is, giving all it holds, and lays the first of it on the station to stand for the piece; every stroke after that
      * throws up its sparks or dust, trains its skill, wears its tool and changes the piece's shape; progress() catches
      * up a step that goes on by itself with the clock, sends a piece that went cold back to the fire and moves one its
-     * station can do no more for to the nearest that can. A finished thing is forged at its maker's level, a rarer
-     * tier likelier the better the maker's trade and the cleaner the strokes, and lies on the station, or goes to its
-     * maker when it has no room there. Giving work up hands back whatever was spent on it. Mending puts a thing's
-     * condition right and taking it apart gives a share of its materials back.
+     * station can do no more for to the nearest that can. A finished thing is forged at its maker's level, a rarer tier
+     * likelier the better the maker's trade and the cleaner the strokes, and lies on the station, or goes to its maker
+     * when it has no room there, and so does what a spent material leaves behind, as the flask water came in. Giving
+     * work up hands back whatever was spent on it. Mending puts a thing's condition right and taking it apart gives a
+     * share of its materials back.
      */
 
     // Internal
     private ClockManager clockManager;
     private ItemManager itemManager;
+    private ItemDefinitionManager itemDefinitionManager;
     private ProgressionManager progressionManager;
     private StatManager statManager;
     private DeedManager deedManager;
@@ -66,6 +69,7 @@ class WorkBranch extends BranchPackage {
         // Internal
         this.clockManager = get(ClockManager.class);
         this.itemManager = get(ItemManager.class);
+        this.itemDefinitionManager = get(ItemDefinitionManager.class);
         this.progressionManager = get(ProgressionManager.class);
         this.statManager = get(StatManager.class);
         this.deedManager = get(DeedManager.class);
@@ -168,7 +172,7 @@ class WorkBranch extends BranchPackage {
             StationStruct stationStruct,
             WorkInstance workInstance) {
         return workInstance.getWorkType().isDoneAt(stationStruct.getItemDefinitionHandle().getItemName())
-                && (!workInstance.getWorkType().isBurning() || stationBranch.canBurn(entityInstance));
+                && stationBranch.hasAirFor(entityInstance, workInstance.getWorkType());
     }
 
     private void lay(
@@ -194,9 +198,17 @@ class WorkBranch extends BranchPackage {
         }
 
         if (workInstance.isStruckOut())
-            workInstance.start(clockManager.getElapsedMillis());
+            leaveGoing(stationStruct, workInstance);
 
         stationBranch.record(stationStruct);
+    }
+
+    private void leaveGoing(StationStruct stationStruct, WorkInstance workInstance) {
+
+        if (workInstance.getStepWorkType().getStrokeCount() == 0)
+            shape(stationStruct, workInstance, 1f);
+
+        workInstance.start(clockManager.getElapsedMillis());
     }
 
     private void clearTop(EntityInstance entityInstance, ContainerInstance containerInstance) {
@@ -245,7 +257,7 @@ class WorkBranch extends BranchPackage {
 
         if (workInstance.isGoing() || workInstance.isStruckOut()
                 || !workTypeHandle.isDoneAt(stationStruct.getItemDefinitionHandle().getItemName())
-                || workTypeHandle.isBurning() && !stationBranch.canBurn(entityInstance))
+                || !stationBranch.hasAirFor(entityInstance, workTypeHandle))
             return false;
 
         workInstance.stroke(care);
@@ -381,7 +393,7 @@ class WorkBranch extends BranchPackage {
         nextItemInstance.setWork(workInstance);
 
         if (workInstance.isStruckOut())
-            workInstance.start(clockManager.getElapsedMillis());
+            leaveGoing(nextStationStruct, workInstance);
 
         stationBranch.record(stationStruct);
         stationBranch.record(nextStationStruct);
@@ -405,7 +417,7 @@ class WorkBranch extends BranchPackage {
 
         if (workInstance.isStruckOut()
                 && workInstance.getWorkType().isDoneAt(stationStruct.getItemDefinitionHandle().getItemName()))
-            workInstance.start(clockManager.getElapsedMillis());
+            leaveGoing(stationStruct, workInstance);
     }
 
     // Finish \\
@@ -450,6 +462,25 @@ class WorkBranch extends BranchPackage {
             left -= count;
             deliver(entityInstance, containerInstance, itemInstance);
         }
+
+        for (int i = 0; i < workInstance.getSpentItems().size(); i++)
+            leave(entityInstance, containerInstance, workInstance.getSpentItems().get(i));
+    }
+
+    private void leave(
+            EntityInstance entityInstance,
+            ContainerInstance containerInstance,
+            ItemInstance spentItemInstance) {
+
+        if (!spentItemInstance.getItemDefinitionHandle().hasLeavings())
+            return;
+
+        ItemDefinitionHandle itemDefinitionHandle = itemDefinitionManager.getItemHandleFromItemName(
+                spentItemInstance.getItemDefinitionHandle().getLeavingsItemName());
+
+        for (int left = spentItemInstance.getStackCount(); left > 0; left -= itemDefinitionHandle.getStackSize())
+            deliver(entityInstance, containerInstance, itemManager.createStack(
+                    itemDefinitionHandle, Math.min(left, itemDefinitionHandle.getStackSize())));
     }
 
     private void forge(EntityInstance entityInstance, WorkInstance workInstance, ItemInstance itemInstance) {

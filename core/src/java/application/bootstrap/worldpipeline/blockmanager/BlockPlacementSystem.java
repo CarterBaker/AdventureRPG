@@ -522,6 +522,9 @@ public class BlockPlacementSystem extends SystemPackage {
         subChunkInstance.setSubBlocks(packedXYZ, blockID, mask);
         subChunkInstance.getBlockRotationPaletteHandle().setBlock(packedXYZ, orientation);
 
+        if (mask == GeometrySetting.SUB_BLOCK_MASK_EMPTY)
+            return;
+
         if (blockManager.getBlockHandleFromBlockID(blockID).melts())
             subChunkInstance.beginMelting();
 

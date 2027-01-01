@@ -6,6 +6,7 @@ import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.ProgressionHandle;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
 import application.bootstrap.progressionpipeline.profession.RequirementGroupStruct;
@@ -23,12 +24,12 @@ public class ProgressionManager extends ManagerPackage {
      * Runs the progression of every being — player and NPC alike, by the same code — and is the one door to it. Beings
      * enter and leave with the world through addBeing() and removeBeing(); resetBeing() starts one over at the first
      * level with its creation points to spend, and raiseBeing() grows one straight to a level in a profession, its
-     * points spent by the profession's weights, as an NPC is made. Each frame every being regenerates, any whose
-     * profession requirements may have moved is checked once, and a few beings in turn have their trades and skills
-     * settled against the clock, so decay costs the same however many beings there are. Stats, experience, attributes,
-     * trades and skills, deeds and regard, professions, discoveries, vitality and gear each run in their own branch;
-     * this manager only routes to them. Time is game seconds from the world clock, which keeps running while a player
-     * is away; nothing regenerates or settles while the game is paused.
+     * points spent by the profession's weights, as an NPC is made. Each frame every being regenerates and digests, any
+     * whose profession requirements may have moved is checked once, and a few beings in turn have their trades and
+     * skills settled against the clock, so decay costs the same however many beings there are. Stats, experience,
+     * attributes, trades and skills, deeds and regard, professions, discoveries, vitality, nourishment and gear each
+     * run in their own branch; this manager only routes to them. Time is game seconds from the world clock, which keeps
+     * running while a player is away; nothing regenerates or settles while the game is paused.
      */
 
     // Internal
@@ -44,6 +45,7 @@ public class ProgressionManager extends ManagerPackage {
     private CareerBranch careerBranch;
     private DiscoveryBranch discoveryBranch;
     private VitalityBranch vitalityBranch;
+    private NourishmentBranch nourishmentBranch;
     private GearBranch gearBranch;
 
     // Beings
@@ -64,6 +66,7 @@ public class ProgressionManager extends ManagerPackage {
         this.careerBranch = create(CareerBranch.class);
         this.discoveryBranch = create(DiscoveryBranch.class);
         this.vitalityBranch = create(VitalityBranch.class);
+        this.nourishmentBranch = create(NourishmentBranch.class);
         this.gearBranch = create(GearBranch.class);
         create(ProgressionSoundBranch.class);
 
@@ -101,6 +104,7 @@ public class ProgressionManager extends ManagerPackage {
         entityInstance.getCareerHandle().reset();
         entityInstance.getDispositionHandle().reset(time);
         entityInstance.getLifeHandle().reset();
+        entityInstance.getNourishmentHandle().reset();
         discoveryBranch.clear(entityInstance);
         entityInstance.getStatisticsHandle().resetVitality();
 
@@ -189,6 +193,7 @@ public class ProgressionManager extends ManagerPackage {
             EntityInstance entityInstance = beings.get(i);
 
             vitalityBranch.regenerate(entityInstance, deltaTime);
+            nourishmentBranch.digest(entityInstance, deltaTime);
 
             if (entityInstance.getCareerHandle().isPending())
                 careerBranch.evaluate(entityInstance);
@@ -375,6 +380,16 @@ public class ProgressionManager extends ManagerPackage {
 
     public void restore(EntityInstance entityInstance) {
         vitalityBranch.restore(entityInstance);
+    }
+
+    // Nourishment \\
+
+    public boolean consume(EntityInstance entityInstance, ItemDefinitionHandle itemDefinitionHandle) {
+        return nourishmentBranch.consume(entityInstance, itemDefinitionHandle, 0f);
+    }
+
+    public void restoreServing(EntityInstance entityInstance, ItemDefinitionHandle itemDefinitionHandle, float age) {
+        nourishmentBranch.consume(entityInstance, itemDefinitionHandle, age);
     }
 
     // Gear \\

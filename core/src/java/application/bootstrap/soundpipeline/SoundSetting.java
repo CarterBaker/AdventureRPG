@@ -81,6 +81,9 @@ public class SoundSetting {
     // Block Branch
     public static final String SOUND_CUE_TURNED = "combat/Turned";
 
+    // Serving Branch
+    public static final String SOUND_CUE_SCOOPED = "items/Scooped";
+
     // Dev Recorder Sound System
     public static final float SOUND_SECONDS_PER_MILLI = 0.001f;
 

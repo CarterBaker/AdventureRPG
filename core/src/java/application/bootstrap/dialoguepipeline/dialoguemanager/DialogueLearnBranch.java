@@ -353,6 +353,7 @@ class DialogueLearnBranch extends BranchPackage {
         ObjectArrayList<String> moodNames = new ObjectArrayList<>();
         IntArrayList wordIDs = dialogueExchangeInstance.getWordIDs();
         String[] wordNames = new String[wordIDs.size()];
+        boolean worded = dialogueExchangeInstance.isWorded();
 
         for (int i = 0; i < traitNames.length; i++)
             traitNames[i] = traitManager.getTraitHandleFromTraitID(dialogueProfileStruct.getTraitID(i)).getTraitName();
@@ -396,9 +397,12 @@ class DialogueLearnBranch extends BranchPackage {
                 dialogueExchangeInstance.hasReply()
                         ? replyManager.getReplyHandleFromReplyID(dialogueExchangeInstance.getReplyID()).getReplyName()
                         : DialogueSetting.DIALOGUE_TEXT_NONE,
-                dialogueExchangeInstance.getSaid().toString(),
+                (worded ? dialogueExchangeInstance.getBuilt() : dialogueExchangeInstance.getSaid()).toString(),
                 dialogueExchangeInstance.getLineKeys().toIntArray(),
                 wordNames,
+                worded ? dialogueExchangeInstance.getCard() : DialogueSetting.DIALOGUE_TEXT_NONE,
+                dialogueExchangeInstance.getBrief(),
+                worded ? dialogueExchangeInstance.getSaid().toString() : DialogueSetting.DIALOGUE_TEXT_NONE,
                 verdictName,
                 understanding,
                 response,

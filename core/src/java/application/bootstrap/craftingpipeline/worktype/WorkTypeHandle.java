@@ -62,6 +62,14 @@ public class WorkTypeHandle extends HandlePackage {
         return workTypeData.isBurning();
     }
 
+    public boolean isDrawing() {
+        return workTypeData.isDrawing();
+    }
+
+    public short[] getDrawnParticleIDs() {
+        return workTypeData.getDrawnParticleIDs();
+    }
+
     public boolean isHeating() {
         return workTypeData.isHeating();
     }

@@ -1,5 +1,8 @@
 package application.bootstrap.shipwrightpipeline.shipyardmanager;
 
+import java.io.File;
+
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipyard.ShipyardData;
 import application.bootstrap.shipwrightpipeline.shipyard.ShipyardFrame;
@@ -12,7 +15,6 @@ import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
-import java.io.File;
 
 class ShipyardBuilder extends BuilderPackage {
 
@@ -58,7 +60,7 @@ class ShipyardBuilder extends BuilderPackage {
                         ShipwrightSetting.SHIPYARD_BONE_SPACING),
                 ArpgUtility.getString(
                         stageArpg, ShipwrightSetting.SHIPYARD_KEY_TEXTURE,
-                        ShipwrightSetting.SHIP_MATERIAL_TEXTURE_ANY));
+                        CraftingSetting.BUILD_MATERIAL_TEXTURE_ANY));
     }
 
     private static int toSubVoxels(ArpgObjectStruct stageArpg, String key, float defaultMeters) {

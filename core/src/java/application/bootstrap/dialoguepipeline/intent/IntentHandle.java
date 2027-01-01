@@ -47,8 +47,16 @@ public class IntentHandle extends HandlePackage {
         return intentData.isNaming();
     }
 
+    public boolean isGrave() {
+        return intentData.getSigns().length > 0;
+    }
+
     public String[] getExamples() {
         return intentData.getExamples();
+    }
+
+    public String[] getSigns() {
+        return intentData.getSigns();
     }
 
     public float getAffinity() {

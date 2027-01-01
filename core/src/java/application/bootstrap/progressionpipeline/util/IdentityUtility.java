@@ -8,19 +8,23 @@ public class IdentityUtility extends EngineUtility {
 
     /*
      * Builds the stable identities beings remember one another by. A player's
-     * comes from its character name, an NPC's from the world spawn it came
-     * from — its home chunk and spot — so a resident unloaded with its chunk
-     * and loaded again is the same being to everyone who knew it. A spot
-     * holds one being a generation: its first holder is known by the spot's
-     * identity, every later one by that identity and its generation. A home
-     * is known by its anchor, and each member of its household by the home,
-     * the generation keeping it and its place in that family, and each thing
-     * its household keeps by the home, the kind of thing and its place among
-     * those of its kind. A being who roams the world is known by the point of
-     * a roaming living's spread it starts from and the span of years it holds
-     * that point. Identities
-     * are 64-bit FNV-1a hashes, salted apart so a name and a spawn never
-     * collide by kind. IDENTITY_NONE marks a being nothing remembers.
+     * comes from its character name. Every other being belongs to a line, and
+     * a line to a place: a place's line is known by its planet's bloodline
+     * seed, the ground it was given, a settlement's cell or its own column
+     * outside one, what lives there and its number among its like on that
+     * ground, never by the block it stands on, so the same families live in a
+     * settlement whatever ground it is built over. A member of a household is
+     * known by the line of its home, the generation keeping it and its place
+     * in that family. A spot set by hand in a construct has a line of its own,
+     * known by the construct's and the spot's number in it, and holds one
+     * being a generation: its first holder is known by the spot's line, every
+     * later one by that and its generation. A home is known by its anchor, and
+     * each thing its household keeps by the home, the kind of thing and its
+     * place among those of its kind. A being who roams the world is known by
+     * the point of a roaming living's spread it starts from and the span of
+     * years it holds that point. Identities are 64-bit FNV-1a hashes, salted
+     * apart so a name and a line never collide by kind. IDENTITY_NONE marks a
+     * being nothing remembers.
      */
 
     // Identity \\
@@ -37,14 +41,24 @@ public class IdentityUtility extends EngineUtility {
         return finish(hash);
     }
 
-    public static long fromSpawn(long chunkCoordinate, int blockX, int blockY, int blockZ) {
+    public static long fromGround(long bloodlineSeed, long groundKey, int dwellerNameSeed, int number) {
+
+        long hash = EngineSetting.FNV64_OFFSET_BASIS ^ ProgressionSetting.IDENTITY_LINE_SALT;
+
+        hash = (hash ^ bloodlineSeed) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ groundKey) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ dwellerNameSeed) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ number) * EngineSetting.FNV64_PRIME;
+
+        return finish(hash);
+    }
+
+    public static long fromSpawn(long lineIdentity, int spawnIndex) {
 
         long hash = EngineSetting.FNV64_OFFSET_BASIS ^ ProgressionSetting.IDENTITY_SPAWN_SALT;
 
-        hash = (hash ^ chunkCoordinate) * EngineSetting.FNV64_PRIME;
-        hash = (hash ^ blockX) * EngineSetting.FNV64_PRIME;
-        hash = (hash ^ blockY) * EngineSetting.FNV64_PRIME;
-        hash = (hash ^ blockZ) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ lineIdentity) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ spawnIndex) * EngineSetting.FNV64_PRIME;
 
         return finish(hash);
     }
@@ -73,11 +87,11 @@ public class IdentityUtility extends EngineUtility {
         return finish(hash);
     }
 
-    public static long fromMember(long homeIdentity, int generation, int member) {
+    public static long fromMember(long lineIdentity, int generation, int member) {
 
         long hash = EngineSetting.FNV64_OFFSET_BASIS ^ ProgressionSetting.IDENTITY_MEMBER_SALT;
 
-        hash = (hash ^ homeIdentity) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ lineIdentity) * EngineSetting.FNV64_PRIME;
         hash = (hash ^ generation) * EngineSetting.FNV64_PRIME;
         hash = (hash ^ member) * EngineSetting.FNV64_PRIME;
 

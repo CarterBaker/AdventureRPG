@@ -34,9 +34,9 @@ saved. `.claude/CLAUDE.md` still applies in full.
 - **The universe has one clock.** `Saves/Universe.arpg` (`UniverseSaveBranch`) keeps the moment of real time it counts
   from, written when the first character is made; the time on every planet is worked out from it, so it passes while
   no one plays. Leaving a planet writes what it remembers (`SaveManager.leaveWorld`).
-- **Saves belong to one universe.** The same file keeps the universe's two seeds (`UniversePipeline.md`, Seeds). Opened
-  with other seeds the game stops and says so, since what players did would lie on other ground among other lives: put
-  the seeds back, or move the `Saves` folder away to begin the new universe.
+- **Saves belong to one universe.** The same file keeps the universe's name and the three seeds everything is
+  drawn from (`UniversePipeline.md`, Seeds). Opened with another universe or seed the game stops and says so, since what
+  players did would lie on other ground among other people: move the `Saves` folder away to begin anew.
 - **World items are kept by the world.** Every world item a player changes is kept in the world's
   `Saves/Planets/<Planet>/Items.arpg` (`WorldItemBranch`, canonical chunk axes, read on the main thread as the world's
   clock is wired and laid back over every chunk generated, `SaveManager.applyItems`): an item generation stands that a
@@ -49,7 +49,7 @@ saved. `.claude/CLAUDE.md` still applies in full.
   forgotten. Every world item knows its origin (`WorldItemOrigin`: generated, placed, or derived for a household), which
   decides what is kept.
 - **Save only what the players change; derive everything else (owner's rule).** Whatever code can work out from the
-  world's seed, the time and formulas (every being's life, family, looks, nature, bonds, where it is and what it does)
+  seeds, the time and formulas (every being's life, family, looks, nature, bonds, where it is and what it does)
   is never saved, however long the world was left. The world's memory (`Saves/Planets/<Planet>/Memory.arpg`,
   `WorldMemoryBranch`) keeps only the perturbations: each being's regard for the characters of the world and the names
   it calls them by with the day they were kept (what it still remembers worked out from the time passed as it comes

@@ -82,8 +82,9 @@ Shared editor rules are in `Editor.md`; animation data in `AnimationPipeline.md`
 ## Dialogue Trainer
 
 `DialogueTrainerContext` (under Training in the Dialogue menu) trains the dialogue models on talks held in the Preview
-on the game's talk board: Play, Stop and Detect Tags in the header with the status line; below, the words of a line
-that may become tags (a button per tag, then Send and Edit) or, while an answer waits, a button per verdict, accepting
-ones first. Palette: tags (clicked or dragged in to type them), then every talk by topic. Layers: the talk picked, a
-group per turn holding every answer. Properties: the answer picked, and for the waiting one `Meant` and `Better Reply`.
-File, Save writes the lessons (`DialogueTrainerManager`, `Dialogue.md` §8).
+on the game's talk board: Play, Stop and Detect Tags in the header with the status line; below, the words of a line that
+may become tags (a button per tag, then Send and Edit) or, while an answer waits, a button per verdict, accepting ones
+first. The language model words the answers; while one waits, a line typed in the Preview is how it should have been
+said, and is said instead. Palette: tags (clicked or dragged in to type them), then every talk by topic. Layers: the
+talk picked, a group per turn holding every answer. Properties: the answer picked, and for the waiting one `Meant` and
+`Better Reply`. File, Save writes the lessons (`DialogueTrainerManager`, `Dialogue.md` §8).

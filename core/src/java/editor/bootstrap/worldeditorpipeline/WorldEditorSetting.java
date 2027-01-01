@@ -206,6 +206,7 @@ public class WorldEditorSetting {
     public static final int WORLD_MAP_ENTRY_STATUS = 0;
     public static final String STAR_MAP_STATUS_KILOMETERS_FORMAT = "%,d km";
     public static final String STAR_MAP_STATUS_FROM = " from the ";
+    public static final String STAR_MAP_STATUS_IN = " in ";
     public static final String STAR_MAP_STATUS_FROM_PLAYER = " from you";
     public static final int STAR_MAP_STATUS_DIGITS = 3;
 

@@ -20,18 +20,14 @@ import engine.root.EngineSetting;
 class StatBranch extends BranchPackage {
 
     /*
-     * Resolves every stat of a being for ProgressionManager, the one place a
-     * total is built. A stat starts from its base plus everything the being's
-     * wielded gear lends it, read at the being's level; each attribute point
-     * above the starting value then adds its fraction of that, and every bonus
-     * — each whole step of every trade, the active profession, and each whole
-     * step of the effective skill of whatever either hand wields, bare hands
-     * counting as the unarmed skill — adds its fraction on top. The total is
-     * held between the stat's min and max. resolve() keeps the totals on the
-     * being and rebuilds them only once its inventory, level or attributes,
-     * trade or skill steps, or profession have moved since; preview() builds
-     * them as they would stand with the staged attribute points confirmed, for
-     * the character page to show before they are spent.
+     * Resolves every stat of a being for ProgressionManager, the one place a total is built. A stat starts from its
+     * base plus everything the being's wielded gear, read at the being's level, and what it ate and drank lend it; each
+     * attribute point above the starting value then adds its fraction of that, and every bonus — each whole step of
+     * every trade, the active profession, and each whole step of the effective skill of whatever either hand wields,
+     * bare hands counting as the unarmed skill — adds its fraction on top. The total is held between the stat's min and
+     * max. resolve() keeps the totals on the being and rebuilds them only once its inventory, level or attributes,
+     * trade or skill steps, profession or food have moved since; preview() builds them as they would stand with the
+     * staged attribute points confirmed, for the character page to show before they are spent.
      */
 
     // Internal
@@ -41,6 +37,7 @@ class StatBranch extends BranchPackage {
     private ProfessionManager professionManager;
     private GearBranch gearBranch;
     private ProficiencyBranch proficiencyBranch;
+    private NourishmentBranch nourishmentBranch;
 
     // Scratch
     private float[] gearScratch;
@@ -58,6 +55,7 @@ class StatBranch extends BranchPackage {
         this.professionManager = get(ProfessionManager.class);
         this.gearBranch = get(GearBranch.class);
         this.proficiencyBranch = get(ProficiencyBranch.class);
+        this.nourishmentBranch = get(NourishmentBranch.class);
     }
 
     @Override
@@ -77,11 +75,14 @@ class StatBranch extends BranchPackage {
         int progressionRevision = entityInstance.getProgressionHandle().getRevision();
         int proficiencyRevision = entityInstance.getProficiencyHandle().getRevision();
         int careerRevision = entityInstance.getCareerHandle().getRevision();
+        int nourishmentRevision = entityInstance.getNourishmentHandle().getRevision();
 
-        if (statisticsHandle.isResolved(inventoryRevision, progressionRevision, proficiencyRevision, careerRevision))
+        if (statisticsHandle.isResolved(inventoryRevision, progressionRevision, proficiencyRevision, careerRevision,
+                nourishmentRevision))
             return statisticsHandle.getStats();
 
-        statisticsHandle.markResolved(inventoryRevision, progressionRevision, proficiencyRevision, careerRevision);
+        statisticsHandle.markResolved(inventoryRevision, progressionRevision, proficiencyRevision, careerRevision,
+                nourishmentRevision);
         build(entityInstance, statisticsHandle.getStats(), false);
 
         return statisticsHandle.getStats();
@@ -101,6 +102,7 @@ class StatBranch extends BranchPackage {
         }
 
         gearBranch.accumulate(entityInstance, gearScratch);
+        nourishmentBranch.accumulate(entityInstance, gearScratch);
         accumulateTrades(entityInstance.getProficiencyHandle());
         accumulateProfession(entityInstance.getCareerHandle());
         accumulateHeldSkills(entityInstance);

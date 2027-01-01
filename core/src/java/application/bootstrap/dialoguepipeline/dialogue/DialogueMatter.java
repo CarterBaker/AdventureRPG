@@ -21,7 +21,11 @@ public enum DialogueMatter {
      * when the speaker has not the money for it, OWNED when the shop, or land under the ruler replying, is the
      * speaker's already, and TAKINGS when something of its takings is waiting to be handed over. WITNESS holds when the
      * one replying saw the speaker do something it means to tell, BRIBABLE when it would keep quiet for money and COWED
-     * when it would out of fear.
+     * when it would out of fear. YOUNG holds when the one replying is a child, ANSWERED when it has said something in
+     * this talk already, and MET when it has an opinion of the speaker to know it by. The rest are of the moment: BUSY
+     * when the one replying has something in hand, HURT when it is badly hurt, ARMED when the speaker has a weapon in
+     * hand and BLEEDING when the speaker bleeds, DEATH when somebody lies dead before them, and RAINING, SNOWING,
+     * FOGGY, WINDY, COLD and HOT as the weather is.
      */
 
     TRADE,
@@ -59,7 +63,21 @@ public enum DialogueMatter {
     TAKINGS,
     WITNESS,
     BRIBABLE,
-    COWED;
+    COWED,
+    YOUNG,
+    ANSWERED,
+    MET,
+    BUSY,
+    HURT,
+    ARMED,
+    BLEEDING,
+    DEATH,
+    RAINING,
+    SNOWING,
+    FOGGY,
+    WINDY,
+    COLD,
+    HOT;
 
     // Values
     public static final DialogueMatter[] VALUES = values();

@@ -20,10 +20,11 @@ import application.bootstrap.entitypipeline.npc.NpcJourneyStruct;
 import application.bootstrap.entitypipeline.npc.NpcLineageStruct;
 import application.bootstrap.entitypipeline.npc.NpcMind;
 import application.bootstrap.entitypipeline.npc.NpcPlaceKind;
+import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcRoamStruct;
 import application.bootstrap.entitypipeline.npc.NpcSpeechStruct;
-import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
+import application.bootstrap.entitypipeline.npc.NpcTripStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.remains.RemainsInstance;
 import application.bootstrap.entitypipeline.remainsmanager.RemainsManager;
@@ -52,7 +53,6 @@ import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
 import application.bootstrap.worldpipeline.worlditem.WorldItemOrigin;
-import application.bootstrap.worldpipeline.worlditemmanager.WorldItemSpaceSystem;
 import application.bootstrap.worldpipeline.worldspawn.WorldSpawnPaletteHandle;
 import application.bootstrap.worldpipeline.worldspawn.WorldSpawnStruct;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
@@ -62,6 +62,7 @@ import engine.root.ManagerPackage;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.registry.RegistryUtility;
+import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -92,17 +93,21 @@ public class NpcManager extends ManagerPackage {
      * in unseen, and those still there take up the place they now hold and grow, its things coming and going as its
      * ledger says. Beings who roam the world keep to no place: every check, everyone whose way NpcRoamBranch puts near
      * a player comes in where none sees it, on dry ground, leaving unseen once its span or life is over or no player is
-     * near. A resident is never simulated: NpcRoutineBranch answers what its day has it do at any moment, NpcSpotBranch
-     * where among the others there, and NpcJourneyBranch carries it along that day, so one just come into the world
-     * stands and does what it would had it been here all along, and goes on doing so on screen. Only what a player does
-     * takes one off its day. Each frame every resident whose chunk has generated takes stock of the beings about it
-     * through NpcPerceptionBranch, which settles its mind: a calm one keeps to its day, one whose village a player
-     * broke mends it through NpcRepairBranch, a fighting or fleeing one fights or runs through NpcCombatBranch, walking
-     * through NpcSteerBranch along the paths PathfindingManager finds, and one whose fight is over walks back to where
-     * its day has it now, or is stood there by a check once nobody can see it. One off its day writes what it wants
-     * into its input exactly as the player's keys and mouse would, and moves and fights exactly as the player does,
-     * through MovementManager and CombatManager.control(). alarm() hears every blow that lands from a source, provoking
-     * the struck resident and any near enough that defends the struck, and overhear() hears every word that moves a
+     * near. Nobody travels either: NpcTripBranch says who of a home is away from it on any day, so the home comes in
+     * without them, the place they stay at brings them in as its visitors, and whoever is on the road between comes in
+     * where the road has them near a player; one watched setting out or arriving passes from the one to the other where
+     * it stands. NpcMendBranch says whose day has them mend what storms and age brought down of their town. A resident
+     * is never simulated: NpcRoutineBranch answers what its day has it do at any moment, NpcSpotBranch where among the
+     * others there, and NpcJourneyBranch carries it along that day, so one just come into the world stands and does
+     * what it would had it been here all along, and goes on doing so on screen. Only what a player does takes one off
+     * its day. Each frame every resident whose chunk has generated takes stock of the beings about it through
+     * NpcPerceptionBranch, which settles its mind: a calm one keeps to its day, one whose village a player broke mends
+     * it through NpcRepairBranch, a fighting or fleeing one fights or runs through NpcCombatBranch, walking through
+     * NpcSteerBranch along the paths PathfindingManager finds, and one whose fight is over walks back to where its day
+     * has it now, or is stood there by a check once nobody can see it. One off its day writes what it wants into its
+     * input exactly as the player's keys and mouse would, and moves and fights exactly as the player does, through
+     * MovementManager and CombatManager.control(). alarm() hears every blow that lands from a source, provoking the
+     * struck resident and any near enough that defends the struck, and overhear() hears every word that moves a
      * resident's regard for whoever spoke it, moving the regard of those in earshot who think well of that resident. A
      * resident a being talks with, between beginTalk() and endTalk(), stands and attends to it while calm; confront()
      * turns it on that being and frighten() sets it running from it, as its own reply decides; act() is the one way any
@@ -111,20 +116,20 @@ public class NpcManager extends ManagerPackage {
      * NpcWardenBranch, settling what they are charged with, one in need, through NpcNeedBranch, asking and being
      * helped, one of standing, through NpcRankBranch, raising whoever spoke, and one who keeps a shop or rules a seat,
      * through NpcHoldingBranch, selling it and handing over its takings; brief() writes what stands between the two
-     * into a talk first. Residents also talk among themselves through NpcChatBranch, each line held as the player's
-     * talk is, and call out through NpcSpeechBranch — greeting a player they see, crying out when struck — every such
-     * line hung over the speaker's head for a while, read through getSpeeches(). A resident brought to no health falls
-     * through defeat(): at the end of the frame its body is left lying to RemainsManager, still wearing and carrying
-     * what it had and one draw of its loot table, by its identity, at its level and by the luck of whatever felled it,
-     * and it is a resident no more. Whoever saw a player do it runs to tell of it through NpcWitnessBranch, and whoever
-     * comes upon the body has it looked into through NpcInquestBranch. A fall no trace of its life holds can only come
-     * of what a player set going, so the day it fell is kept in the world's saves and every trace of its life ends it
-     * then: a member of a household is gone from its home for good, and a spot it held passes to its next holder, who
-     * comes in unseen. Every NPC is resolved in awake(), before any chunk generates. NPC IDs are assigned in
-     * registration order. While held — a recording plays back in their stead — residents still come and go with their
-     * chunks but neither think nor move, and are not drawn. While the game is paused they wait where they stand, drawn
-     * as they were. Outside the pipeline a resident is its slot in getResidents(), found from its body through
-     * findResident().
+     * and, through NpcMomentBranch, the moment itself into a talk first. Residents also talk among themselves through
+     * NpcChatBranch, each line held as the player's talk is, and call out through NpcSpeechBranch — greeting a player
+     * they see, crying out when struck — every such line hung over the speaker's head for a while, read through
+     * getSpeeches(). A resident brought to no health falls through defeat(): at the end of the frame its body is left
+     * lying to RemainsManager, still wearing and carrying what it had and one draw of its loot table, by its identity,
+     * at its level and by the luck of whatever felled it, and it is a resident no more. Whoever saw a player do it runs
+     * to tell of it through NpcWitnessBranch, and whoever comes upon the body has it looked into through
+     * NpcInquestBranch. A fall no trace of its life holds can only come of what a player set going, so the day it fell
+     * is kept in the world's saves and every trace of its life ends it then: a member of a household is gone from its
+     * home for good, and a spot it held passes to its next holder, who comes in unseen. Every NPC is resolved in
+     * awake(), before any chunk generates. NPC IDs are assigned in registration order. While held — a recording plays
+     * back in their stead — residents still come and go with their chunks but neither think nor move, and are not
+     * drawn. While the game is paused they wait where they stand, drawn as they were. Outside the pipeline a resident
+     * is its slot in getResidents(), found from its body through findResident().
      */
 
     // Internal
@@ -141,7 +146,6 @@ public class NpcManager extends ManagerPackage {
     private RelationManager relationManager;
     private SaveManager saveManager;
     private BlockManager blockManager;
-    private WorldItemSpaceSystem worldItemSpaceSystem;
 
     // Branches
     private NpcDoorBranch npcDoorBranch;
@@ -152,8 +156,11 @@ public class NpcManager extends ManagerPackage {
     private NpcSpeechBranch npcSpeechBranch;
     private NpcChatBranch npcChatBranch;
     private NpcLifeBranch npcLifeBranch;
-    private NpcHouseholdBranch npcHouseholdBranch;
+    private NpcFrameBranch npcFrameBranch;
     private NpcPlaceBranch npcPlaceBranch;
+    private NpcTripBranch npcTripBranch;
+    private NpcMendBranch npcMendBranch;
+    private NpcHouseholdBranch npcHouseholdBranch;
     private NpcRoutineBranch npcRoutineBranch;
     private NpcJourneyBranch npcJourneyBranch;
     private NpcPossessionBranch npcPossessionBranch;
@@ -165,6 +172,7 @@ public class NpcManager extends ManagerPackage {
     private NpcNeedBranch npcNeedBranch;
     private NpcSeatBranch npcSeatBranch;
     private NpcRankBranch npcRankBranch;
+    private NpcMomentBranch npcMomentBranch;
     private NpcHoldingBranch npcHoldingBranch;
 
     // Palette
@@ -180,6 +188,7 @@ public class NpcManager extends ManagerPackage {
     private ObjectArrayList<WorldSpawnPaletteHandle> placePalettes;
     private LongArrayList placeChunkCoordinates;
     private LongArrayList placeIdentities;
+    private BooleanArrayList placesPeopled;
 
     // Vacancies
     private ObjectArrayList<WorldSpawnStruct> vacancies;
@@ -194,6 +203,7 @@ public class NpcManager extends ManagerPackage {
     // Roamers
     private NpcRoamStruct npcRoamStruct;
     private NpcLineageStruct roamNpcLineageStruct;
+    private ObjectArrayList<NpcTripStruct> travellers;
     private ObjectArrayList<EntityInstance> playerScratch;
 
     // Scratch
@@ -223,8 +233,12 @@ public class NpcManager extends ManagerPackage {
         this.npcSpeechBranch = create(NpcSpeechBranch.class);
         this.npcChatBranch = create(NpcChatBranch.class);
         this.npcLifeBranch = create(NpcLifeBranch.class);
+        this.npcFrameBranch = create(NpcFrameBranch.class);
         this.npcPlaceBranch = create(NpcPlaceBranch.class);
         create(NpcStayBranch.class);
+        create(NpcRouteBranch.class);
+        this.npcTripBranch = create(NpcTripBranch.class);
+        this.npcMendBranch = create(NpcMendBranch.class);
         this.npcHouseholdBranch = create(NpcHouseholdBranch.class);
         this.npcPossessionBranch = create(NpcPossessionBranch.class);
         this.npcRoutineBranch = create(NpcRoutineBranch.class);
@@ -239,6 +253,7 @@ public class NpcManager extends ManagerPackage {
         this.npcNeedBranch = create(NpcNeedBranch.class);
         this.npcSeatBranch = create(NpcSeatBranch.class);
         this.npcRankBranch = create(NpcRankBranch.class);
+        this.npcMomentBranch = create(NpcMomentBranch.class);
         this.npcHoldingBranch = create(NpcHoldingBranch.class);
 
         // Systems
@@ -249,6 +264,7 @@ public class NpcManager extends ManagerPackage {
         this.placePalettes = new ObjectArrayList<>();
         this.placeChunkCoordinates = new LongArrayList();
         this.placeIdentities = new LongArrayList();
+        this.placesPeopled = new BooleanArrayList();
 
         // Vacancies
         this.vacancies = new ObjectArrayList<>();
@@ -258,6 +274,7 @@ public class NpcManager extends ManagerPackage {
         // Roamers
         this.npcRoamStruct = new NpcRoamStruct();
         this.roamNpcLineageStruct = new NpcLineageStruct();
+        this.travellers = new ObjectArrayList<>();
         this.playerScratch = new ObjectArrayList<>();
 
         // Scratch
@@ -283,7 +300,6 @@ public class NpcManager extends ManagerPackage {
         this.relationManager = get(RelationManager.class);
         this.saveManager = get(SaveManager.class);
         this.blockManager = get(BlockManager.class);
-        this.worldItemSpaceSystem = get(WorldItemSpaceSystem.class);
     }
 
     @Override
@@ -351,6 +367,11 @@ public class NpcManager extends ManagerPackage {
         npcSpeechBranch.advance(deltaTime);
         npcChatBranch.advance(deltaTime);
         npcInquestBranch.advance(deltaTime);
+
+        if (npcTripBranch.advance())
+            peoplePlaces();
+
+        npcMendBranch.advance();
         renew(deltaTime);
     }
 
@@ -498,7 +519,9 @@ public class NpcManager extends ManagerPackage {
             if (!npcTableStruct.isRoaming(resident) || npcTableStruct.isFallen(resident))
                 continue;
 
-            if (npcRoamBranch.isGone(resident, day) && npcLifeBranch.isUnseen(resident))
+            if ((npcRoamBranch.isGone(resident, day)
+                    || npcTableStruct.isTravelling(resident) && !npcTripBranch.isOnRoad(resident, day))
+                    && npcLifeBranch.isUnseen(resident))
                 remove(resident);
             else
                 rehome(resident);
@@ -507,21 +530,21 @@ public class NpcManager extends ManagerPackage {
         for (int i = 0; i < playerScratch.size(); i++) {
 
             EntityInstance entityInstance = playerScratch.get(i);
-            WorldHandle worldHandle = entityInstance.getWorldHandle();
-            long chunk = entityInstance.getWorldPositionStruct().getChunkCoordinate();
-            Vector3 position = entityInstance.getWorldPositionStruct().getPosition();
 
+            npcFrameBranch.locate(entityInstance);
             npcRoamBranch.collect(
-                    worldHandle,
-                    (double) Coordinate2Long.unpackX(chunk) * EngineSetting.CHUNK_SIZE + position.x,
-                    (double) Coordinate2Long.unpackY(chunk) * EngineSetting.CHUNK_SIZE + position.z,
-                    EntitySetting.NPC_ROAM_SPAWN_BLOCKS,
-                    day,
-                    npcRoamStruct);
+                    entityInstance.getWorldHandle(), npcFrameBranch.getLocatedX(), npcFrameBranch.getLocatedZ(),
+                    EntitySetting.NPC_ROAM_SPAWN_BLOCKS, day, npcRoamStruct);
 
             for (int found = 0; found < npcRoamStruct.getCount(); found++)
-                if (isAbsent(npcRoamStruct.getIdentity(found)))
-                    spawnRoamer(worldHandle, found);
+                if (findBeing(npcRoamStruct.getIdentity(found)) == EntitySetting.NPC_TABLE_SLOT_NONE)
+                    spawnRoamer(entityInstance, found);
+
+            npcTripBranch.collectTravellers(entityInstance, day, travellers);
+
+            for (int found = 0; found < travellers.size(); found++)
+                if (findBeing(travellers.get(found).getIdentity()) == EntitySetting.NPC_TABLE_SLOT_NONE)
+                    spawnTraveller(entityInstance, travellers.get(found), day);
         }
     }
 
@@ -535,18 +558,20 @@ public class NpcManager extends ManagerPackage {
                 position.x + size.x * EngineSetting.HALF, position.y, position.z + size.z * EngineSetting.HALF);
     }
 
-    private void spawnRoamer(WorldHandle worldHandle, int found) {
+    private void spawnRoamer(EntityInstance playerEntityInstance, int found) {
 
-        int worldX = (int) Math.floor(npcRoamStruct.getPositionX(found));
-        int worldZ = (int) Math.floor(npcRoamStruct.getPositionZ(found));
-        long chunkCoordinate = ColumnHeightUtility.resolveColumnChunk(worldHandle, worldX, worldZ);
-        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(chunkCoordinate);
+        WorldHandle worldHandle = playerEntityInstance.getWorldHandle();
+        long playerChunkCoordinate = playerEntityInstance.getWorldPositionStruct().getChunkCoordinate();
+        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(npcFrameBranch.settleChunk(
+                worldHandle, playerChunkCoordinate, npcFrameBranch.toFrame(
+                        worldHandle, playerChunkCoordinate, npcRoamStruct.getPositionX(found), 0f,
+                        npcRoamStruct.getPositionZ(found), positionScratch)));
 
         if (chunkInstance == null || !chunkInstance.getChunkDataSyncContainer().hasData(ChunkData.GENERATION_DATA))
             return;
 
-        int blockX = Math.floorMod(worldX, EngineSetting.CHUNK_SIZE);
-        int blockZ = Math.floorMod(worldZ, EngineSetting.CHUNK_SIZE);
+        int blockX = (int) positionScratch.x;
+        int blockZ = (int) positionScratch.z;
         int blockY = WorldPositionUtility.findSafeSpawnHeight(chunkInstance, blockManager, blockX,
                 EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE, blockZ);
 
@@ -575,13 +600,38 @@ public class NpcManager extends ManagerPackage {
         npcKeeperBranch.arrive(resident);
     }
 
+    private void spawnTraveller(EntityInstance playerEntityInstance, NpcTripStruct npcTripStruct, double day) {
+
+        if (!npcTripBranch.resolveStand(playerEntityInstance, npcTripStruct, day, positionScratch))
+            return;
+
+        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(npcFrameBranch.settleChunk(
+                playerEntityInstance.getWorldHandle(),
+                playerEntityInstance.getWorldPositionStruct().getChunkCoordinate(), positionScratch));
+        NpcLineageStruct npcLineageStruct = npcTripStruct.getLineage();
+        int resident = enter(
+                chunkInstance, null, null, getNpcHandleFromNpcID(npcLineageStruct.getNpcID()), npcLineageStruct,
+                (int) positionScratch.x, (int) positionScratch.y, (int) positionScratch.z);
+
+        npcTableStruct.travel(resident, npcTripStruct);
+        npcKeeperBranch.arrive(resident);
+    }
+
+    private void setOut(int resident) {
+
+        npcPossessionBranch.putDown(resident);
+        npcKeeperBranch.stepDown(resident);
+        npcTableStruct.travel(resident, npcTableStruct.getTrip(resident));
+        rehome(resident);
+        npcTableStruct.getJourney(resident).moveHouse();
+        npcKeeperBranch.arrive(resident);
+    }
+
     private boolean isSucceeded(int resident, ChunkInstance chunkInstance) {
 
         WorldSpawnStruct worldSpawnStruct = npcTableStruct.getWorldSpawnStruct(resident);
         long holder = npcLifeBranch.resolveHolder(
-                IdentityUtility.fromSpawn(
-                        chunkInstance.getCoordinate(), worldSpawnStruct.getBlockX(), worldSpawnStruct.getBlockY(),
-                        worldSpawnStruct.getBlockZ()),
+                resolveSpotIdentity(chunkInstance, worldSpawnStruct),
                 chunkInstance.getWorldHandle(),
                 resolveRaceData(npcTableStruct.getNpcHandle(resident)));
 
@@ -623,10 +673,17 @@ public class NpcManager extends ManagerPackage {
 
         npcPossessionBranch.stand(place, chunkInstance, worldSpawnStruct);
 
-        NpcHouseholdStruct npcHouseholdStruct = npcHouseholdBranch.gatherPlace(place, clockManager.getCalendarDay());
+        if (!placesPeopled.getBoolean(index) || !npcTripBranch.isReady(place)) {
+            peoplePlace(index);
+            return;
+        }
+
+        double day = clockManager.getCalendarDay();
+        NpcHouseholdStruct npcHouseholdStruct = npcHouseholdBranch.gatherPlace(place, day);
 
         npcKeeperBranch.stand(
-                place, placeIdentity, chunkInstance, worldSpawnStruct, npcHouseholdStruct.getCount() > 0);
+                place, placeIdentity, chunkInstance, worldSpawnStruct,
+                npcHouseholdStruct.getCount() > 0 || npcHouseholdBranch.isHeld(place, day));
 
         for (int i = npcTableStruct.getCount() - 1; i >= 0; i--) {
 
@@ -636,38 +693,69 @@ public class NpcManager extends ManagerPackage {
                 continue;
 
             EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
-            NpcLineageStruct memberNpcLineageStruct =
-                    npcHouseholdStruct.find(entityInstance.getConductHandle().getIdentity());
+            int member = npcHouseholdStruct.find(entityInstance.getConductHandle().getIdentity());
 
-            if (memberNpcLineageStruct == null) {
-
-                if (npcLifeBranch.isUnseen(resident))
-                    remove(resident);
-
-                continue;
+            if (member != EngineSetting.INDEX_NOT_FOUND) {
+                npcTableStruct.join(resident, placeIdentity, npcHouseholdStruct.get(member).getRole(),
+                        grow(entityInstance));
+                npcTableStruct.setTrip(resident, npcHouseholdStruct.getTrip(member));
             }
-
-            npcTableStruct.setRole(resident, memberNpcLineageStruct.getRole());
-            npcTableStruct.setYoung(resident, grow(entityInstance));
+            else if (npcTripBranch.isOnRoad(resident, day))
+                setOut(resident);
+            else if (npcLifeBranch.isUnseen(resident))
+                remove(resident);
         }
 
+        bringIn(index, chunkInstance, npcHouseholdStruct, true);
+    }
+
+    private void peoplePlaces() {
+        for (int i = 0; i < places.size(); i++)
+            if (!placesPeopled.getBoolean(i))
+                peoplePlace(i);
+    }
+
+    private void peoplePlace(int index) {
+
+        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(placeChunkCoordinates.getLong(index));
+
+        if (chunkInstance == null)
+            return;
+
+        int place = resolvePlace(chunkInstance, places.get(index));
+
+        if (!npcTripBranch.isReady(place))
+            return;
+
+        placesPeopled.set(index, true);
+        bringIn(index, chunkInstance,
+                npcHouseholdBranch.gatherPlace(place, clockManager.getCalendarDay()), false);
+    }
+
+    private void bringIn(
+            int index,
+            ChunkInstance chunkInstance,
+            NpcHouseholdStruct npcHouseholdStruct,
+            boolean wary) {
         for (int i = 0; i < npcHouseholdStruct.getCount(); i++) {
 
-            NpcLineageStruct memberNpcLineageStruct = npcHouseholdStruct.get(i);
+            int resident = findBeing(npcHouseholdStruct.get(i).getIdentity());
 
-            if (isAbsent(memberNpcLineageStruct.getIdentity()))
-                spawnMember(chunkInstance, placePalettes.get(index), worldSpawnStruct, placeIdentity,
-                        memberNpcLineageStruct).setWary();
+            if (resident == EntitySetting.NPC_TABLE_SLOT_NONE)
+                spawnMember(index, chunkInstance, npcHouseholdStruct, i, wary);
+            else if (!npcTableStruct.isFallen(resident)
+                    && npcTableStruct.getHomeIdentity(resident) != placeIdentities.getLong(index))
+                moveIn(resident, index, chunkInstance, npcHouseholdStruct, i);
         }
     }
 
-    private boolean isAbsent(long identity) {
+    private int findBeing(long identity) {
 
         for (int i = 0; i < npcTableStruct.getCount(); i++)
             if (npcTableStruct.getEntityInstance(npcTableStruct.get(i)).getConductHandle().getIdentity() == identity)
-                return false;
+                return npcTableStruct.get(i);
 
-        return true;
+        return EntitySetting.NPC_TABLE_SLOT_NONE;
     }
 
     // Residents \\
@@ -704,47 +792,26 @@ public class NpcManager extends ManagerPackage {
             ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(placeChunkCoordinates.getLong(i));
             int place = npcPlaceBranch.getPlaces().find(placeIdentities.getLong(i));
 
-            if (chunkInstance == null || place == EntitySetting.NPC_PLACE_TABLE_INDEX_NONE
-                    || npcPossessionBranch.isStood(place))
-                continue;
-
-            npcPossessionBranch.stand(place, chunkInstance, places.get(i));
-
-            if (npcPossessionBranch.isStood(place))
-                resettle(chunkInstance, places.get(i), placeIdentities.getLong(i));
+            if (chunkInstance != null && place != EntitySetting.NPC_PLACE_TABLE_INDEX_NONE
+                    && !npcPossessionBranch.isStood(place))
+                npcPossessionBranch.stand(place, chunkInstance, places.get(i));
         }
     }
 
-    boolean isAwaited(int place) {
+    boolean isAwaited(WorldHandle worldHandle, long nearChunkCoordinate, int place) {
+
+        int index = placeIdentities.indexOf(npcPlaceBranch.getPlaces().getIdentity(place));
 
         if (npcPossessionBranch.isStood(place))
-            return false;
+            return index != EngineSetting.INDEX_NOT_FOUND && !placesPeopled.getBoolean(index);
 
-        NpcPlaceTableStruct npcPlaceTableStruct = npcPlaceBranch.getPlaces();
-        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(Coordinate2Long.pack(
-                (int) Math.floorDiv(npcPlaceTableStruct.getAnchorX(place), (long) EngineSetting.CHUNK_SIZE),
-                (int) Math.floorDiv(npcPlaceTableStruct.getAnchorZ(place), (long) EngineSetting.CHUNK_SIZE)));
+        if (index != EngineSetting.INDEX_NOT_FOUND)
+            return true;
 
-        return chunkInstance == null || !chunkInstance.getChunkDataSyncContainer().hasData(ChunkData.ITEM_STAND_DATA)
-                || placeIdentities.contains(npcPlaceTableStruct.getIdentity(place));
-    }
+        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(
+                npcPlaceBranch.resolveChunk(worldHandle, nearChunkCoordinate, place));
 
-    private void resettle(ChunkInstance chunkInstance, WorldSpawnStruct worldSpawnStruct, long placeIdentity) {
-        for (int i = 0; i < npcTableStruct.getCount(); i++) {
-
-            int resident = npcTableStruct.get(i);
-
-            if (npcTableStruct.getHomeIdentity(resident) != placeIdentity)
-                continue;
-
-            resolveFreeSpot(
-                    chunkInstance, worldSpawnStruct,
-                    npcTableStruct.getEntityInstance(resident).getConductHandle().getIdentity(), positionScratch);
-            npcTableStruct.rehome(
-                    resident, chunkInstance.getCoordinate(),
-                    (float) (positionScratch.x + WorldSetting.BLOCK_CENTER_OFFSET), positionScratch.y,
-                    (float) (positionScratch.z + WorldSetting.BLOCK_CENTER_OFFSET));
-        }
+        return chunkInstance == null || !chunkInstance.getChunkDataSyncContainer().hasData(ChunkData.ITEM_STAND_DATA);
     }
 
     public void despawnResidents(long chunkCoordinate) {
@@ -794,6 +861,7 @@ public class NpcManager extends ManagerPackage {
             placePalettes.remove(i);
             placeChunkCoordinates.removeLong(i);
             placeIdentities.removeLong(i);
+            placesPeopled.removeBoolean(i);
         }
     }
 
@@ -804,9 +872,7 @@ public class NpcManager extends ManagerPackage {
 
         NpcHandle npcHandle = getNpcHandleFromNpcID(worldSpawnStruct.getNpcID());
         NpcLineageStruct npcLineageStruct = npcLifeBranch.trace(
-                IdentityUtility.fromSpawn(
-                        chunkInstance.getCoordinate(), worldSpawnStruct.getBlockX(), worldSpawnStruct.getBlockY(),
-                        worldSpawnStruct.getBlockZ()),
+                resolveSpotIdentity(chunkInstance, worldSpawnStruct),
                 chunkInstance.getWorldHandle(),
                 npcHandle,
                 resolveRaceData(npcHandle));
@@ -827,19 +893,21 @@ public class NpcManager extends ManagerPackage {
 
         npcPossessionBranch.stand(place, chunkInstance, worldSpawnStruct);
 
-        NpcHouseholdStruct npcHouseholdStruct = npcHouseholdBranch.gatherPlace(place, clockManager.getCalendarDay());
-
         places.add(worldSpawnStruct);
         placePalettes.add(worldSpawnPaletteHandle);
         placeChunkCoordinates.add(chunkInstance.getCoordinate());
         placeIdentities.add(placeIdentity);
+        placesPeopled.add(false);
         npcKeeperBranch.stand(
-                place, placeIdentity, chunkInstance, worldSpawnStruct, npcHouseholdStruct.getCount() > 0);
+                place, placeIdentity, chunkInstance, worldSpawnStruct,
+                npcHouseholdBranch.isHeld(place, clockManager.getCalendarDay()));
+        peoplePlace(places.size() - 1);
+    }
 
-        for (int i = 0; i < npcHouseholdStruct.getCount(); i++)
-            if (isAbsent(npcHouseholdStruct.get(i).getIdentity()))
-                spawnMember(chunkInstance, worldSpawnPaletteHandle, worldSpawnStruct, placeIdentity,
-                        npcHouseholdStruct.get(i));
+    private long resolveSpotIdentity(ChunkInstance chunkInstance, WorldSpawnStruct worldSpawnStruct) {
+        return IdentityUtility.fromSpawn(
+                npcPlaceBranch.getPlaces().getLineIdentity(resolvePlace(chunkInstance, worldSpawnStruct)),
+                worldSpawnStruct.getSpawnIndex());
     }
 
     private int resolvePlace(ChunkInstance chunkInstance, WorldSpawnStruct worldSpawnStruct) {
@@ -850,39 +918,77 @@ public class NpcManager extends ManagerPackage {
 
         return npcPlaceBranch.resolve(
                 worldHandle,
-                worldSpawnStruct.getHome(),
+                worldSpawnStruct.getConstruct(),
                 worldSpawnStruct.getAnchorX(),
                 worldSpawnStruct.getAnchorY(),
                 worldSpawnStruct.getAnchorZ(),
                 worldSpawnStruct.getQuarterTurns());
     }
 
-    private NpcJourneyStruct spawnMember(
+    private void spawnMember(
+            int index,
             ChunkInstance chunkInstance,
-            WorldSpawnPaletteHandle worldSpawnPaletteHandle,
-            WorldSpawnStruct worldSpawnStruct,
-            long placeIdentity,
-            NpcLineageStruct npcLineageStruct) {
+            NpcHouseholdStruct npcHouseholdStruct,
+            int member,
+            boolean wary) {
 
-        resolveFreeSpot(chunkInstance, worldSpawnStruct, npcLineageStruct.getIdentity(), positionScratch);
+        NpcLineageStruct npcLineageStruct = npcHouseholdStruct.get(member);
+
+        resolveSpot(
+                chunkInstance, places.get(index), npcLineageStruct.getIdentity(),
+                EntitySetting.NPC_HOUSEHOLD_FLOOR_SALT, positionScratch);
 
         int resident = enter(
                 chunkInstance,
-                worldSpawnPaletteHandle,
-                worldSpawnStruct,
+                placePalettes.get(index),
+                places.get(index),
                 getNpcHandleFromNpcID(npcLineageStruct.getNpcID()),
                 npcLineageStruct,
                 (int) positionScratch.x,
                 (int) positionScratch.y,
                 (int) positionScratch.z);
 
-        npcTableStruct.join(resident, placeIdentity, npcLineageStruct.getRole(),
+        join(resident, index, npcHouseholdStruct, member);
+
+        if (wary)
+            npcTableStruct.getJourney(resident).setWary();
+    }
+
+    private void moveIn(
+            int resident,
+            int index,
+            ChunkInstance chunkInstance,
+            NpcHouseholdStruct npcHouseholdStruct,
+            int member) {
+
+        npcPossessionBranch.putDown(resident);
+        npcKeeperBranch.stepDown(resident);
+        npcTableStruct.settle(resident, placePalettes.get(index), places.get(index));
+        lodge(resident, chunkInstance, places.get(index));
+        npcTableStruct.getJourney(resident).moveHouse();
+        join(resident, index, npcHouseholdStruct, member);
+    }
+
+    private void join(int resident, int index, NpcHouseholdStruct npcHouseholdStruct, int member) {
+
+        npcTableStruct.join(resident, placeIdentities.getLong(index), npcHouseholdStruct.get(member).getRole(),
                 npcTableStruct.getEntityInstance(resident)
                 .getLifeHandle().resolveAgeYears(clockManager.getCalendarDay(), clockManager.getDaysPerYear())
                 < resolveRaceData(npcTableStruct.getNpcHandle(resident)).getAdultYears());
+        npcTableStruct.setTrip(resident, npcHouseholdStruct.getTrip(member));
         npcKeeperBranch.arrive(resident);
+    }
 
-        return npcTableStruct.getJourney(resident);
+    private void lodge(int resident, ChunkInstance chunkInstance, WorldSpawnStruct worldSpawnStruct) {
+
+        resolveSpot(
+                chunkInstance, worldSpawnStruct,
+                npcTableStruct.getEntityInstance(resident).getConductHandle().getIdentity(),
+                EntitySetting.NPC_HOUSEHOLD_FLOOR_SALT, positionScratch);
+        npcTableStruct.rehome(
+                resident, chunkInstance.getCoordinate(),
+                (float) (positionScratch.x + WorldSetting.BLOCK_CENTER_OFFSET), positionScratch.y,
+                (float) (positionScratch.z + WorldSetting.BLOCK_CENTER_OFFSET));
     }
 
     Vector3 resolveSpot(
@@ -892,44 +998,12 @@ public class NpcManager extends ManagerPackage {
             long salt,
             Vector3 out) {
 
-        int count = worldSpawnStruct.getHome().getFloorCellCount();
+        int count = worldSpawnStruct.getConstruct().getFloorCellCount();
 
         if (count == 0)
             return resolveCommonsSpot(chunkInstance, worldSpawnStruct, identity, out);
 
         return resolveCellSpot(worldSpawnStruct, drawFloorCell(identity, salt, count), out);
-    }
-
-    private void resolveFreeSpot(
-            ChunkInstance chunkInstance,
-            WorldSpawnStruct worldSpawnStruct,
-            long identity,
-            Vector3 out) {
-
-        int count = worldSpawnStruct.getHome().getFloorCellCount();
-
-        resolveSpot(chunkInstance, worldSpawnStruct, identity, EntitySetting.NPC_HOUSEHOLD_FLOOR_SALT, out);
-
-        if (count == 0)
-            return;
-
-        int first = drawFloorCell(identity, EntitySetting.NPC_HOUSEHOLD_FLOOR_SALT, count);
-
-        for (int tried = 1; tried < count && isSpotTaken(chunkInstance, out); tried++)
-            resolveCellSpot(worldSpawnStruct, (first + tried) % count, out);
-    }
-
-    private boolean isSpotTaken(ChunkInstance chunkInstance, Vector3 spot) {
-
-        int resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        int minX = (int) spot.x * resolution;
-        int minY = (int) spot.y * resolution;
-        int minZ = (int) spot.z * resolution;
-
-        return worldItemSpaceSystem.isRegionClaimed(
-                chunkInstance.getWorldHandle(), chunkInstance.getCoordinate(), minX,
-                minY + WorldSetting.CONSTRUCT_FLOOR_TREAD_SUB_VOXELS, minZ, minX + resolution, minY + resolution,
-                minZ + resolution);
     }
 
     private static int drawFloorCell(long identity, long salt, int count) {
@@ -938,7 +1012,7 @@ public class NpcManager extends ManagerPackage {
 
     private static Vector3 resolveCellSpot(WorldSpawnStruct worldSpawnStruct, int cell, Vector3 out) {
 
-        ConstructHandle constructHandle = worldSpawnStruct.getHome();
+        ConstructHandle constructHandle = worldSpawnStruct.getConstruct();
         int turns = worldSpawnStruct.getQuarterTurns();
         int cellX = constructHandle.getFloorCellX(cell);
         int cellZ = constructHandle.getFloorCellZ(cell);
@@ -955,7 +1029,7 @@ public class NpcManager extends ManagerPackage {
             long identity,
             Vector3 out) {
 
-        ConstructHandle constructHandle = worldSpawnStruct.getHome();
+        ConstructHandle constructHandle = worldSpawnStruct.getConstruct();
         int turns = worldSpawnStruct.getQuarterTurns();
         int reach = Math.max(
                 Math.max(Math.abs(ConstructPlacementUtility.resolveTurnedMinX(constructHandle, turns)),
@@ -1007,7 +1081,7 @@ public class NpcManager extends ManagerPackage {
                 EngineSetting.CELL_CENTER_OFFSET - size.z * EngineSetting.HALF);
         WorldPositionUtility.settleChunk(entityInstance.getWorldHandle(), entityInstance.getWorldPositionStruct());
         entityManager.dressEntity(entityInstance, npcHandle.getGearTableIDs(),
-                entityInstance.getConductHandle().getIdentity());
+                npcLifeBranch.resolveNature(entityInstance.getConductHandle().getIdentity()));
 
         int resident = npcTableStruct.add(
                 npcHandle,
@@ -1049,7 +1123,7 @@ public class NpcManager extends ManagerPackage {
         int level = young
                 ? npcHandle.getLevelMin()
                 : npcHandle.getLevelMin() + Math.min(levelSpan - 1,
-                        (int) (BiomeFieldUtility.hash01(identity ^ EntitySetting.NPC_LEVEL_SALT) * levelSpan));
+                        (int) (npcLifeBranch.draw(identity, EntitySetting.NPC_LEVEL_SALT) * levelSpan));
 
         progressionManager.identify(entityInstance, identity);
         entityInstance.setGenderID(raceData.getGenderID(npcLineageStruct.getGenderIndex()));
@@ -1061,7 +1135,7 @@ public class NpcManager extends ManagerPackage {
                 : npcLineageStruct.getParentIdentity());
         progressionManager.raiseBeing(entityInstance, level, npcHandle.getProfessionID());
         dialogueManager.disposeBeing(entityInstance, npcLineageStruct.getTraitIDs(), npcLineageStruct.getTraitCount(),
-                identity);
+                young, identity);
     }
 
     private void varyAppearance(EntityInstance entityInstance, NpcLineageStruct npcLineageStruct) {
@@ -1273,6 +1347,8 @@ public class NpcManager extends ManagerPackage {
                 entityInstance.getWorldHandle(), entityInstance.getConductHandle().getIdentity(),
                 clockManager.getCalendarDay());
         npcHouseholdBranch.forget();
+        npcTripBranch.hearFall(entityInstance.getConductHandle().getIdentity());
+        npcMendBranch.forget();
         npcSeatBranch.forget();
         standWaiting();
 
@@ -1395,10 +1471,11 @@ public class NpcManager extends ManagerPackage {
 
     private boolean isPeopled(ChunkInstance chunkInstance, WorldSpawnStruct worldSpawnStruct) {
 
+        double day = clockManager.getCalendarDay();
         int place = resolvePlace(chunkInstance, worldSpawnStruct);
 
-        return npcPlaceBranch.getPlaces().getKind(place) == NpcPlaceKind.HOME
-                && npcHouseholdBranch.gatherPlace(place, clockManager.getCalendarDay()).getCount() > 0;
+        return npcPlaceBranch.getPlaces().getKind(place) == NpcPlaceKind.HOME && (npcHouseholdBranch.isHeld(place, day)
+                || npcHouseholdBranch.gatherPlace(place, day).getCount() > 0);
     }
 
     public void claimItem(WorldItemInstance worldItemInstance, ItemInstance itemInstance) {
@@ -1444,6 +1521,7 @@ public class NpcManager extends ManagerPackage {
     public void brief(int resident, EntityInstance entityInstance, DialogueExchangeInstance dialogueExchangeInstance) {
 
         dialogueExchangeInstance.getMatters().clear();
+        npcMomentBranch.brief(resident, entityInstance, dialogueExchangeInstance.getMatters());
         npcWardenBranch.brief(resident, entityInstance, dialogueExchangeInstance.getMatters());
         npcWitnessBranch.brief(resident, entityInstance, dialogueExchangeInstance.getMatters());
         npcKeeperBranch.brief(resident, entityInstance, dialogueExchangeInstance);

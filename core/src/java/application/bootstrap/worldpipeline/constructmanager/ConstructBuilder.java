@@ -265,17 +265,17 @@ class ConstructBuilder extends BuilderPackage {
 
         int width = maxOffsetX - minOffsetX + 1;
         int depth = maxOffsetZ - minOffsetZ + 1;
+        int yOffsetBlocks = ArpgUtility.getInt(
+                arpg, WorldSetting.CONSTRUCT_KEY_Y_OFFSET_BLOCKS, WorldSetting.DEFAULT_CONSTRUCT_Y_OFFSET_BLOCKS);
         boolean[] footprint = new boolean[width * depth];
+        boolean[] footprintGrounded = new boolean[width * depth];
         int[] footprintTopOffsetY = new int[width * depth];
         int[] footprintTopColors = new int[width * depth];
         int[] footprintSideColors = new int[width * depth];
 
         buildFootprint(
-                certainBlockCount, minOffsetX, minOffsetZ, width,
-                footprint, footprintTopOffsetY, footprintTopColors, footprintSideColors);
-
-        int yOffsetBlocks = ArpgUtility.getInt(
-                arpg, WorldSetting.CONSTRUCT_KEY_Y_OFFSET_BLOCKS, WorldSetting.DEFAULT_CONSTRUCT_Y_OFFSET_BLOCKS);
+                certainBlockCount, minOffsetX, minOffsetZ, width, yOffsetBlocks,
+                footprint, footprintGrounded, footprintTopOffsetY, footprintTopColors, footprintSideColors);
 
         boolean foundation = arpg.has(WorldSetting.CONSTRUCT_KEY_FOUNDATION_BLOCK);
         short foundationBlockID = foundation
@@ -325,6 +325,9 @@ class ConstructBuilder extends BuilderPackage {
 
         buildFloorCells(certainBlockCount, furnishings);
 
+        int[] exposedBlocks = buildExposedBlocks(
+                certainBlockCount, minOffsetX, minOffsetZ, width, footprint.length);
+
         if (lodgingRooms > 0 && floorCellX.isEmpty())
             throwException("Construct \"" + constructName + "\" lets rooms but has no floor cell — an inn needs a "
                     + "whole block to stand on under a roof, with headroom.");
@@ -358,9 +361,9 @@ class ConstructBuilder extends BuilderPackage {
                 blockContents.toShortArray(),
                 blockGeometry.toArray(new DynamicGeometryType[0]),
                 blockSlotIDs.toShortArray(),
-                certainBlockCount, parts,
+                certainBlockCount, parts, exposedBlocks,
                 minOffsetX, maxOffsetX, min(offsetY), max(offsetY), minOffsetZ, maxOffsetZ, horizontalReachBlocks,
-                footprint, footprintTopOffsetY, footprintTopColors, footprintSideColors,
+                footprint, footprintGrounded, footprintTopOffsetY, footprintTopColors, footprintSideColors,
                 yOffsetBlocks, foundationBlockID, foundationSlotID, foundation, clearTerrain,
                 front, furnishings, spawns,
                 householdNpcName, householdNpcID, shopIDs, lodgingRooms, commons,
@@ -1166,7 +1169,9 @@ class ConstructBuilder extends BuilderPackage {
             int minOffsetX,
             int minOffsetZ,
             int width,
+            int yOffsetBlocks,
             boolean[] footprint,
+            boolean[] footprintGrounded,
             int[] topOffsetY,
             int[] topColors,
             int[] sideColors) {
@@ -1182,6 +1187,7 @@ class ConstructBuilder extends BuilderPackage {
             int column = (offsetZ.getInt(i) - minOffsetZ) * width + offsetX.getInt(i) - minOffsetX;
 
             footprint[column] = true;
+            footprintGrounded[column] |= offsetY.getInt(i) + yOffsetBlocks < 0;
 
             BlockHandle blockHandle = resolveVisibleBlock(i);
 
@@ -1473,6 +1479,42 @@ class ConstructBuilder extends BuilderPackage {
                 return true;
 
         return false;
+    }
+
+    // Weather \\
+
+    private int[] buildExposedBlocks(
+            int certainBlockCount,
+            int minOffsetX,
+            int minOffsetZ,
+            int width,
+            int columnCount) {
+
+        int[] tops = new int[columnCount];
+        IntArrayList exposedBlocks = new IntArrayList();
+
+        Arrays.fill(tops, EngineSetting.INDEX_NOT_FOUND);
+
+        for (int i = 0; i < blockIDs.size(); i++) {
+
+            int column = (offsetZ.getInt(i) - minOffsetZ) * width + offsetX.getInt(i) - minOffsetX;
+
+            if (blockGeometry.get(i) != DynamicGeometryType.NONE && (tops[column] == EngineSetting.INDEX_NOT_FOUND
+                    || offsetY.getInt(i) >= offsetY.getInt(tops[column])))
+                tops[column] = i;
+        }
+
+        for (int top : tops)
+            if (top != EngineSetting.INDEX_NOT_FOUND && top < certainBlockCount && isWorn(top))
+                exposedBlocks.add(top);
+
+        return exposedBlocks.toIntArray();
+    }
+
+    private boolean isWorn(int block) {
+        return offsetY.getInt(block) > 0 && blockGeometry.get(block) != DynamicGeometryType.LIQUID
+                && !furnishedCells.contains(Coordinate3Long.pack(
+                        offsetX.getInt(block), offsetY.getInt(block) + 1, offsetZ.getInt(block)));
     }
 
     // Spawn Parsing \\

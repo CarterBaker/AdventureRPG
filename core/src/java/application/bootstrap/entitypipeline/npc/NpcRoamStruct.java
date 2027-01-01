@@ -9,13 +9,13 @@ public class NpcRoamStruct extends StructPackage {
 
     /*
      * The beings who roam the world found at a place and a moment, as
-     * NpcManager works them out from where, when and the world's seed, as
-     * packed component arrays: the living each roams and the stream of it,
-     * the point of its spread it starts from, its identity and the span of
-     * years it holds that point, the days it was born and dies on and the day
-     * its span ends, and the world block it stands on then. Made once and
-     * refilled for every place asked about; it grows only the first time a
-     * place holds more than any before it.
+     * NpcManager works them out from where, when and the planet's seeds, as
+     * packed component arrays: the living each roams and the stream of it, the
+     * point of its spread it starts from, its identity and the span of years
+     * it holds that point, the days it was born and dies on and the day its
+     * span ends, and the world block it stands on then. Made once and refilled
+     * for every place asked about; it grows only the first time a place holds
+     * more than any before it.
      */
 
     // Roamers

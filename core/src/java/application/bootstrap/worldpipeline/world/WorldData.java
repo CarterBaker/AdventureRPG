@@ -21,9 +21,10 @@ public class WorldData extends DataPackage {
      * Immutable definition of a planet's world loaded from a PNG map and its
      * companion ARPG. Holds identity, pixel map, scale, gravity, rotation,
      * tilt, the planetary offset used to phase the day/night gradient across
-     * the world's Y axis, the generation seed, and the history seed the lives
-     * of its people are drawn from. The blocks a map pixel spans follow from
-     * the planet's own size and the map's, so any planet can be painted at any
+     * the world's Y axis, the seed its ground is generated from, and the two
+     * its people are drawn from, one for their bloodlines and one for their
+     * natures and doings. The blocks a map pixel spans follow from the
+     * planet's own size and the map's, so any planet can be painted at any
      * resolution. tickTime says whether its days pass at all; a world without
      * it stands at noon. The orbit says how it circles its star, or, for a
      * moon with a ground of its own, how the planet it circles does, the
@@ -97,7 +98,8 @@ public class WorldData extends DataPackage {
 
     // Generation
     private final long seed;
-    private final long historySeed;
+    private final long bloodlineSeed;
+    private final long personalitySeed;
 
     // Placement
     private final ObjectArrayList<WorldPlacementStruct> placements;
@@ -135,7 +137,8 @@ public class WorldData extends DataPackage {
             PlanetAtmosphereStruct planetAtmosphereStruct,
             ObjectArrayList<SeasonRangeStruct> seasons,
             long seed,
-            long historySeed,
+            long bloodlineSeed,
+            long personalitySeed,
             ObjectArrayList<WorldPlacementStruct> placements,
             boolean naturalSettlements,
             boolean warpedBorders) {
@@ -189,7 +192,8 @@ public class WorldData extends DataPackage {
 
         // Generation
         this.seed = seed;
-        this.historySeed = historySeed;
+        this.bloodlineSeed = bloodlineSeed;
+        this.personalitySeed = personalitySeed;
 
         // Placement
         this.placements = placements;
@@ -313,8 +317,12 @@ public class WorldData extends DataPackage {
         return seed;
     }
 
-    public long getHistorySeed() {
-        return historySeed;
+    public long getBloodlineSeed() {
+        return bloodlineSeed;
+    }
+
+    public long getPersonalitySeed() {
+        return personalitySeed;
     }
 
     public ObjectArrayList<WorldPlacementStruct> getPlacements() {

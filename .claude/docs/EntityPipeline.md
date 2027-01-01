@@ -11,12 +11,11 @@ applies in full; the NPC design is `Population.md`. Cleaned in batch 7.
 An entity is a template (`assets/entities/`) made of a race (`assets/races/`), each race offering genders with the
 character model each requires (mesh, rig, material, animation tree) and the appearance a character starts with and may
 be shaped to. `EntityManager.spawnEntity` makes an `EntityInstance` from a template; the player and every resident are
-the same kind of instance, drawn the same way. `EntityPipeline` creates, in order: `BehaviorManager`,
-`FeatureManager`, `AnimationTreeManager`, `BoneControlManager`, `SpeciesManager`, `RaceManager`, `EntityManager`, `PlayerManager`,
+the same kind of instance, drawn the same way. `EntityPipeline` creates, in order: `BehaviorManager`, `FeatureManager`,
+`AnimationTreeManager`, `BoneControlManager`, `SpeciesManager`, `RaceManager`, `EntityManager`, `PlayerManager`,
 `PathfindingManager`, `LivingManager`, `PossessionManager`, `ActivityManager`, `ScheduleManager`, `RemainsManager`,
-`NpcManager`. A race
-resolves its features, trees and rig controls while it loads, and a template its race, so each comes after what it
-names.
+`NpcManager`. A race resolves its features, trees and rig controls while it loads, and a template its race, so each
+comes after what it names.
 
 ## Where everything lives
 
@@ -30,11 +29,11 @@ names.
 | `racemanager/`, `race/` | `RaceBuilder`, `AppearanceBuilder` (a race's look and creator), `RaceData`, `RaceGenderStruct` |
 | `appearance/` | `AppearanceData` (a race's sliders, bodies, expressions, creator), `AppearanceHandle` (one character's look, face and followers) |
 | `entitymanager/`, `entity/` | Templates, `EntityInstance`, its input, state and action handles, `EntityRenderSystem` (the one way characters draw) |
-| `playermanager/`, `player/` | `PlayerManager` (per-window player and camera), `FirstPersonBranch`, `CameraShakeBranch`, `PhotoCameraBranch`, `MenuViewBranch`, `PlayerTravelBranch` (players between planets, each one's map kept in memory), the input and gesture systems, `PlayerBufferSystem`; `PlayerCameraInstance`, `PlayerPhotoInstance`, `MenuViewInstance` (per-window state) |
-| `placementmanager/`, `placement/` | `PlacementManager` (the one route an action reaches the world), `BlockBranch`, `SnowBranch` (digging lying snow and taking snowballs), `ItemBranch`, `ItemActionBranch`, `CoverageBranch`, `PlacementPreviewRenderSystem` |
+| `playermanager/`, `player/` | `PlayerManager` (per-window player and camera), `FirstPersonBranch`, `FollowCameraBranch` (trails the camera behind the eye, held in by ground and walls), `CameraShakeBranch`, `PhotoCameraBranch`, `MenuViewBranch`, `PlayerTravelBranch` (players between planets, each one's map kept in memory), the input and gesture systems, `PlayerBufferSystem`; `PlayerCameraInstance`, `PlayerPhotoInstance`, `MenuViewInstance` (per-window state) |
+| `placementmanager/`, `placement/` | `PlacementManager` (the one route an action reaches the world), `BlockBranch`, `SnowBranch` (digging lying snow and taking snowballs), `ItemBranch`, `ItemActionBranch`, `CoverageBranch` (sowing, and gathering by hand), `ServingBranch` (eating, drinking, filling), `PlacementPreviewRenderSystem` |
 | `pathfindingmanager/`, `pathfinding/` | `PathfindingManager`, `PathTerrainBranch` (where a body stands, climbs, drops, and the doors it may open), `PathSearchBranch` (A*), `PathStruct` |
 | `livingmanager/`, `possessionmanager/`, `activitymanager/`, `schedulemanager/` (and their data folders) | How a being that left home lives, what a household keeps, what a being keeps to, its hours |
-| `npcmanager/`, `npc/` | `NpcManager`, its branches (life, household, place, stay, roam, possession, routine: what its day has a resident do in any window, journey: the walk through that day, door, steer, perception, combat, speech, chat, repair, keeper: who keeps a shop and waits on its customers, `ShopPipeline.md`; warden: who charges, fines and drives out a wrongdoer, witness: who saw a killing and runs to tell, and inquest: who finds a body and looks into it, `LawPipeline.md`; need: what people ask a player for, and way: how they tell the way, `QuestPipeline.md`; seat: who rules where, rank: whom they raise, and holding: shops and land they sell and what they put by for the owner, `RankPipeline.md`), `NpcTableStruct` and the other packed tables, `NpcRenderSystem` |
+| `npcmanager/`, `npc/` | `NpcManager`, its branches (life, household, place, stay, roam, trip: who is away from home and where, route: the ways they take, frame: planned ground to chunk and back, mend: who mends what the weather broke and when, possession, routine: what its day has a resident do in any window, journey: the walk through that day, door, steer, perception, combat, speech, chat, repair, keeper: who keeps a shop and waits on its customers, `ShopPipeline.md`; warden: who charges, fines and drives out a wrongdoer, witness: who saw a killing and runs to tell, and inquest: who finds a body and looks into it, `LawPipeline.md`; moment: what is so as a talk goes on, for the dialogue to know of; need: what people ask a player for, and way: how they tell the way, `QuestPipeline.md`; seat: who rules where, rank: whom they raise, and holding: shops and land they sell and what they put by for the owner, `RankPipeline.md`), `NpcTableStruct` and the other packed tables, `NpcRenderSystem` |
 | `remainsmanager/`, `remains/` | The dead: `RemainsManager` and its branches (body: a figure laid as a ragdoll and divided, content: what is on it, strike: blows on it, hold: dragging it), `RemainsRenderSystem`; `RemainsInstance`, `RemainsCastStruct` |
 | Per window (`RuntimeContext` creates them) | `playermanager/InputSystem`, `PlayerSystem`, `PlayerRenderSystem`, `PlayerDiscoverySystem`; `npcmanager/NpcSystem`, `SpeechBubbleSystem`; `placementmanager/PlacementPreviewSystem` |
 | `inventory/`, `progression/`, `statistics/` | The handles an instance carries (worn and held items, conduct and discovery, health and stats); `EquipmentBoxStruct`, `EquipmentAnchorStruct`, `EquipmentBoard` |
@@ -44,7 +43,8 @@ Constants: `EntitySetting` beside the pipeline (moved out of `EngineSetting` in 
 `ShaderSetting.SHADER_TOKEN_SETTING_CLASSES`. Labels follow the creation order: the builders' keys, the animation
 state, rig springs and colliders, bone sliders and controls, appearance and the creator, face animation, the entity rig
 and player, spring wind, rendering, the player's camera, menu view, shake, photo camera and placement preview,
-pathfinding, roaming, possessions, days, then the residents. Keys are `<CLASS>_KEY_<NAME>` under `<Class> Builder`.
+pathfinding, roaming, trips, possessions, days, then the residents. Keys are `<CLASS>_KEY_<NAME>` under `<Class>
+Builder`.
 
 ## Who owns each operation
 
@@ -81,9 +81,17 @@ pathfinding, roaming, possessions, days, then the residents. Keys are `<CLASS>_K
   through the keys, `CurveUtility.hermite` per segment) into a caller's scratch.
 - **Player:** `PlayerManager` owns each window's player, camera, zoom, first person, photo mode and menu view, made
   in `spawnPlayer` and forgotten in `despawnPlayer`. Only the hovered window's player updates.
+- **The follow camera:** only `FollowCameraBranch.trail` places it, a spring arm as engines have: `probeSolid`
+  (`PhysicsPipeline.md`) goes back from the eye with a box holding the whole near plane, the camera comes in at once and
+  eases back out. How far it is held in (`PlayerCameraInstance.getHeldDistance`) is kept apart from the zoom, so
+  `isFirstPerson` still means what the player chose, and the controls never change because a wall is near. What is drawn
+  goes by the distance shown: the bend of the chest, and the head hidden within `CAMERA_FOLLOW_HEAD_DISTANCE`
+  (`isHeadHiddenForWindow`). Aiming is from the eye and never moves with it.
 - **Actions:** `PlacementManager` is the one route a player's or a resident's action reaches blocks and items; the
   preview resolves the same way the action would. A station takes what is held first: `layOnStation`, or bare hands take
-  back what lies there; `findTargetStation` alone says which one is aimed at.
+  back what lies there; `findTargetStation` alone says which one is aimed at. Food in hand is had only where Use would
+  meet nothing else (`isActedOn`: a thing that opens or acts, cargo, somebody in reach), and is set down with the walk
+  key held.
 - **Ways:** `PathfindingManager` is the one place a way is found, a capped number of searches a frame: `findPath` for a
   body chasing or fleeing, `findWay` for a leg of a resident's day (further, the same for the same ground, through shut
   doors, answering whether all the ground was there to read) and `collectGround` for the columns one can stand on within
@@ -152,6 +160,10 @@ pathfinding, roaming, possessions, days, then the residents. Keys are `<CLASS>_K
   speaker notices a listener.
 - **Resident Repair.** How often a calm resident looks for damage, how far from home, how near it stands to mend, how
   long the mending and the walk may take.
+- **Mending.** The hours a day of mending is asked for, cleared up, gathered for and worked in, how many buildings are
+  looked over a frame, how many homes a hire tries, how far below a hole and outside a wall a hand stands, how long it
+  keeps to one hole, and the salts. When a block is set back is the world's (`WorldSetting`, Construct Weathering): move
+  both together.
 - **Resident Minds.** An NPC's temper defaults, how often and how far it looks about, how long a blow provokes it, how
   a defender takes a side, and how it fights (aim, reach shares, fleeing, circling, guards, feints, pauses, combos).
 - **Resident Lives.** Lifespans and coming of age unless a race says, how spots pass, stand-ins, the shares a child
@@ -160,6 +172,10 @@ pathfinding, roaming, possessions, days, then the residents. Keys are `<CLASS>_K
 - **Tenures, Households, Places Backstories And Stays, Roaming, Days, Possessions.** As `Population.md` describes:
   the lengths, chances, counts and salts each is drawn with, the bonds a family makes, the four waves of a roamer's
   sway, and the tags and roles a possession serves when it names none.
+- **Trips.** The days of a period, how many homes send somebody, streams of travellers a town, towns away at most, how
+  near a road one is met, crossings kept, homes looked at a frame, and the salts each is drawn with. The kinds of trip
+  are `assets/trips/`, loaded by `TripManager` (`tripmanager/`, `trip/`), created after the schedules and shops it
+  names.
 - **Pathfinding.** Searches a frame, nodes one may open and hold, reach, waypoints and obstacle layers, how far a body
   climbs and drops (in sub-block layers), step costs and the goal's pull, when the goal counts as reached, and how a
   stuck walker is found.

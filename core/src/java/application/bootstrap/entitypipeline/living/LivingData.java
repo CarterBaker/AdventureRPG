@@ -12,7 +12,8 @@ public class LivingData extends DataPackage {
      * is open at, in calendar years. A living that roams also names the NPC
      * those roaming it are made as and how they spread and move across the
      * world: the blocks between neighbours, the blocks a day all of them
-     * drift, and how far and how slowly each sways about that drift.
+     * drift, how far and how slowly each sways about that drift, the hours of
+     * the local day they walk between, and the schedule kept while they rest.
      */
 
     // Identity
@@ -35,6 +36,9 @@ public class LivingData extends DataPackage {
     private final float roamDriftBlocks;
     private final float roamSwayBlocks;
     private final float roamSwayDays;
+    private final float roamFromHour;
+    private final float roamToHour;
+    private final short roamScheduleID;
 
     // Constructor \\
 
@@ -51,7 +55,10 @@ public class LivingData extends DataPackage {
             float roamSpacingBlocks,
             float roamDriftBlocks,
             float roamSwayBlocks,
-            float roamSwayDays) {
+            float roamSwayDays,
+            float roamFromHour,
+            float roamToHour,
+            short roamScheduleID) {
 
         // Identity
         this.livingName = livingName;
@@ -73,6 +80,9 @@ public class LivingData extends DataPackage {
         this.roamDriftBlocks = roamDriftBlocks;
         this.roamSwayBlocks = roamSwayBlocks;
         this.roamSwayDays = roamSwayDays;
+        this.roamFromHour = roamFromHour;
+        this.roamToHour = roamToHour;
+        this.roamScheduleID = roamScheduleID;
     }
 
     // Accessible \\
@@ -127,5 +137,17 @@ public class LivingData extends DataPackage {
 
     public float getRoamSwayDays() {
         return roamSwayDays;
+    }
+
+    public float getRoamFromHour() {
+        return roamFromHour;
+    }
+
+    public float getRoamToHour() {
+        return roamToHour;
+    }
+
+    public short getRoamScheduleID() {
+        return roamScheduleID;
     }
 }

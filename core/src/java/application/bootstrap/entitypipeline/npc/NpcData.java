@@ -10,9 +10,10 @@ public class NpcData extends DataPackage {
      * it wanders, the temper it fights with, the profession it holds and the range of levels a resident of it is drawn
      * from, the traits every resident of it has, the pool more are drawn from and how many, and the bonds it holds
      * residents of other NPCs by, the schedule its residents keep their days by (the reserved ID for none, wandering
-     * about their spot), the tags of the constructs its residents work at, the possessions a household of it keeps, the
-     * ranks it can raise others to, how strongly it rules the land about it (nothing for one who does not), and the
-     * deed that killing it unseen is (the reserved ID for none). Owned by NpcHandle for the engine lifetime.
+     * about their spot), the tags of the constructs its residents work at, whether they mend buildings, their own and
+     * for whoever hires them, the possessions a household of it keeps, the ranks it can raise others to, how strongly
+     * it rules the land about it (nothing for one who does not), and the deed that killing it unseen is (the reserved
+     * ID for none). Owned by NpcHandle for the engine lifetime.
      */
 
     // Identity
@@ -44,6 +45,7 @@ public class NpcData extends DataPackage {
     // Days
     private final short scheduleID;
     private final String[] workTags;
+    private final boolean mending;
 
     // Possessions
     private final short[] possessionIDs;
@@ -75,6 +77,7 @@ public class NpcData extends DataPackage {
             NpcBondStruct[] bonds,
             short scheduleID,
             String[] workTags,
+            boolean mending,
             short[] possessionIDs,
             short shopID,
             short[] rankIDs,
@@ -110,6 +113,7 @@ public class NpcData extends DataPackage {
         // Days
         this.scheduleID = scheduleID;
         this.workTags = workTags;
+        this.mending = mending;
 
         // Possessions
         this.possessionIDs = possessionIDs;
@@ -129,6 +133,10 @@ public class NpcData extends DataPackage {
 
     public String[] getWorkTags() {
         return workTags;
+    }
+
+    public boolean isMending() {
+        return mending;
     }
 
     public short[] getPossessionIDs() {

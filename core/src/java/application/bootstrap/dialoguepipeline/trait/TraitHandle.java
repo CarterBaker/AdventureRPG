@@ -51,6 +51,10 @@ public class TraitHandle extends HandlePackage {
         return traitData.isWordless();
     }
 
+    public boolean isMature() {
+        return traitData.isMature();
+    }
+
     public ValueMapStruct getMoodLeans() {
         return traitData.getMoodLeans();
     }

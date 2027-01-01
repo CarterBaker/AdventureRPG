@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.concurrent.ThreadLocalRandom;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.universepipeline.UniverseSetting;
 import application.bootstrap.universepipeline.particlemanager.ParticleManager;
@@ -59,16 +60,17 @@ class WorldBuilder extends BuilderPackage {
      * how the two move and how large the moon is. The file is also the durable
      * home for the planet's generation seed: once assigned, it is written back
      * to disk immediately so every future load reproduces the same terrain.
-     * The universe's own seed is mixed into it, so another universe has other
-     * ground under the same painted maps, and its history seed into the one
-     * the lives of its people are drawn from; a seed of 0 changes nothing. A
-     * virtual world is built over an image held in memory instead, for the
-     * editor's previews: it has no files, a neutral height layer, every
-     * default, a seed taken from its name so it generates the same each time,
-     * nothing placed or grown on it, no air, moon or ring, time held at noon
-     * so it is always seen in daylight, and biome borders running straight
-     * along its pixel edges, so the areas painted on it keep their shape; it
-     * is always a torus.
+     * The universe's world seed is mixed into it, so another universe has
+     * other ground under the same painted maps. The bloodlines of the planet's
+     * people are drawn from the engine's own seed and the planet's name alone,
+     * so they run the same in every universe, and their natures and doings
+     * from the universe's personality seed. A virtual world is built over an
+     * image held in memory instead, for the editor's previews: it has no
+     * files, a neutral height layer, every default, a seed taken from its name
+     * so it generates the same each time, nothing placed or grown on it, no
+     * air, moon or ring, time held at noon so it is always seen in daylight,
+     * and biome borders running straight along its pixel edges, so the areas
+     * painted on it keep their shape; it is always a torus.
      */
 
     // Internal
@@ -131,8 +133,7 @@ class WorldBuilder extends BuilderPackage {
                 ArpgUtility.getString(arpg, WorldSetting.WORLD_KEY_AWAY_LIFE, WorldSetting.DEFAULT_AWAY_LIFE_NAME);
         String snowName = ArpgUtility.getString(arpg, WorldSetting.WORLD_KEY_SNOW, WeatherSetting.SNOW_NONE);
 
-        long seed = resolveWorldSeed(arpg, file) ^ RandomUtility.mix64(universeManager.getSeed());
-        long historySeed = seed ^ RandomUtility.mix64(RandomUtility.mix64(universeManager.getHistorySeed()));
+        long seed = resolveWorldSeed(arpg, file) ^ RandomUtility.mix64(universeManager.getWorldSeed());
 
         Vector3 cubeRotation = resolveCubeRotation(arpg, worldName);
 
@@ -169,7 +170,8 @@ class WorldBuilder extends BuilderPackage {
                 PlanetArpgUtility.parseAtmosphere(arpg, worldName, gravityMultiplier, particleManager),
                 PlanetArpgUtility.parseSeasons(arpg, worldName),
                 seed,
-                historySeed,
+                resolveBloodlineSeed(worldName),
+                RandomUtility.mix64(universeManager.getPersonalitySeed()),
                 placements,
                 naturalSettlements,
                 true);
@@ -219,7 +221,8 @@ class WorldBuilder extends BuilderPackage {
                 PlanetArpgUtility.createVacuum(),
                 new ObjectArrayList<>(),
                 RegistryUtility.toNameSeed(worldName),
-                RegistryUtility.toNameSeed(worldName),
+                resolveBloodlineSeed(worldName),
+                RandomUtility.mix64(universeManager.getPersonalitySeed()),
                 new ObjectArrayList<>(),
                 false,
                 false);
@@ -374,6 +377,10 @@ class WorldBuilder extends BuilderPackage {
         ArpgUtility.writeObject(file, arpg);
 
         return seed;
+    }
+
+    private static long resolveBloodlineSeed(String worldName) {
+        return RandomUtility.mix64(EntitySetting.NPC_BLOODLINE_SEED ^ RegistryUtility.toNameSeed(worldName));
     }
 
     // Scale \\

@@ -3,9 +3,10 @@ package application.bootstrap.universepipeline;
 public class UniverseSetting {
 
     /*
-     * Every constant the universe pipeline owns: atom, particle and universe
-     * keys, a planet's orbit, moons, rings and atmosphere, and the starlight
-     * its climate is scaled by.
+     * Every constant the universe pipeline owns: the keys of atoms, particles,
+     * substances and universes, the stars and the sky dealt from them, a
+     * planet's orbit, moons, rings, showers, air and seasons, and the space
+     * between the planets.
      */
 
     // Atom Loader
@@ -43,15 +44,15 @@ public class UniverseSetting {
     public static final float MAKEUP_TOTAL_TOLERANCE = 0.001f;
 
     // Universe Manager
-    public static final String STARTING_UNIVERSE = "Delta14D";
+    public static final String STARTING_UNIVERSE = "D14Delta";
 
     // Universe Builder
+    public static final String UNIVERSE_KEY_NAME = "name";
     public static final String UNIVERSE_KEY_CALENDAR = "calendar";
     public static final String UNIVERSE_KEY_SCALE = "scale";
-    public static final String UNIVERSE_KEY_SEED = "seed";
-    public static final String UNIVERSE_KEY_HISTORY_SEED = "history_seed";
     public static final String UNIVERSE_KEY_SYSTEMS = "systems";
-    public static final String UNIVERSE_KEY_NAME = "name";
+    public static final String UNIVERSE_KEY_WORLD_SEED = "world_seed";
+    public static final String UNIVERSE_KEY_PERSONALITY_SEED = "personality_seed";
     public static final String STAR_KEY_PLACE = "place";
     public static final double STAR_SYSTEM_LEAST_APART_LIGHT_YEARS = 0.1;
     public static final String STAR_KEY_RADIUS = "radius";
@@ -75,7 +76,6 @@ public class UniverseSetting {
     public static final double PLANCK_RED_KELVIN = 23586.0;
     public static final double PLANCK_GREEN_KELVIN = 26160.0;
     public static final double PLANCK_BLUE_KELVIN = 30941.0;
-
     public static final double STAR_HOT_KELVIN = 10000.0;
     public static final double STAR_COOL_KELVIN = 3000.0;
 
@@ -90,7 +90,6 @@ public class UniverseSetting {
     public static final int STAR_SKY_FLOATS = STAR_SKY_WIDTH * STAR_SKY_HEIGHT * STAR_SKY_CHANNELS;
     public static final int STAR_SKY_COUNT = 4;
     public static final double STAR_DRIFT_ANGLE = 2.0e-4;
-
     public static final String UNIFORM_STAR_SKY = "u_starSky";
 
     // Star Deal

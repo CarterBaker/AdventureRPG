@@ -1,9 +1,9 @@
 package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
+import application.bootstrap.craftingpipeline.buildmaterialmanager.BuildMaterialManager;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
-import application.bootstrap.shipwrightpipeline.shipmaterialmanager.ShipMaterialManager;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPiece;
@@ -11,7 +11,6 @@ import application.bootstrap.shipwrightpipeline.util.ShipWeightUtility;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleDesignStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandlingStruct;
-import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import engine.root.BranchPackage;
@@ -52,7 +51,7 @@ class ShipwrightCompileBranch extends BranchPackage {
     private ShipwrightStyleBranch shipwrightStyleBranch;
     private ShipwrightSurveyBranch shipwrightSurveyBranch;
     private VehicleManager vehicleManager;
-    private ShipMaterialManager shipMaterialManager;
+    private BuildMaterialManager buildMaterialManager;
 
     // Internal \\
 
@@ -66,7 +65,7 @@ class ShipwrightCompileBranch extends BranchPackage {
         this.shipwrightStyleBranch = get(ShipwrightStyleBranch.class);
         this.shipwrightSurveyBranch = get(ShipwrightSurveyBranch.class);
         this.vehicleManager = get(VehicleManager.class);
-        this.shipMaterialManager = get(ShipMaterialManager.class);
+        this.buildMaterialManager = get(BuildMaterialManager.class);
     }
 
     // Compile \\
@@ -249,7 +248,7 @@ class ShipwrightCompileBranch extends BranchPackage {
 
         for (int i = 0; i < parts.size(); i++) {
 
-            float density = shipMaterialManager.getSurface(parts.get(i).getTextureName()).getDensity();
+            float density = buildMaterialManager.getSurface(parts.get(i).getTextureName()).getDensity();
 
             mass += ShipWeightUtility.resolveWeight(parts.get(i), density);
             moment += ShipWeightUtility.resolveMoment(parts.get(i), density);

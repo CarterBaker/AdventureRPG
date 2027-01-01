@@ -85,7 +85,7 @@ class DialogueTrainerConversationBranch extends BranchPackage {
 
         dialogueTrainerTurnStruct.addAnswer(new DialogueTrainerAnswerStruct(
                 toAnswerKey(dialogueTrainerTurnStruct.getKey(), dialogueTrainerTurnStruct.getAnswers().size()),
-                lessonStruct.getSaid(),
+                lessonStruct.getAnswer(),
                 lessonStruct.getReplyName(),
                 lessonStruct.getIntentName(),
                 lessonStruct.getVerdictName(),

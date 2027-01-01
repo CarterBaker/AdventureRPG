@@ -41,6 +41,7 @@ live, which method owns each operation, and the traps. `.claude/CLAUDE.md` still
 | Kernel | C | Java caller |
 |---|---|---|
 | `CaveDensity` | `core/src/c/application/bootstrap/worldpipeline/worldgenerationmanager/CaveDensityUtility.{h,c}` | `CaveCarveBranch` |
+| `LanguageForward` | `core/src/c/application/bootstrap/languagepipeline/languagemanager/LanguageForwardUtility.{h,c}` | `LanguageThinkBranch` |
 
 - **`CaveCarveBranch`** resolves the ID in `get()` and owns the per-thread `CaveDensityAsyncContainer` (the field):
   - `bindField(frame, column)` copies the frame's lattice and lakes and the chunk's column fields into the field and
@@ -51,6 +52,9 @@ live, which method owns each operation, and the traps. `.claude/CLAUDE.md` still
     `probeCaveFloor`, `WorldGenerationManager.resolveTideFloors`, `CaveDressingBranch`'s giant formation scan.
   - `isCarved(..., density)` and `isSeaFeature` stay Java; the sea channel and cave region warps still sample the
     lattice in Java through `resolveFramePoint` / `sampleFramePoint`.
+- **`LanguageThinkBranch.pass`** writes the `LanguageForwardArgumentStruct` slots: the shape and weights from the
+  `LanguageHandle`, the attention memory from the `LanguageTalkInstance`, the scratch from `LanguageAsyncContainer`
+  (`LanguagePipeline.md`).
 - **Adding a kernel:** name in `EngineSetting.KERNEL_NAMES`, `<Name>Utility.{h,c}` in the caller's mirrored `c/`
   folder, the ID resolved in the caller's `get()`, buffers and one `KernelArgumentInstance` on a per-thread container,
   the slot writes in one method beside the call.

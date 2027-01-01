@@ -343,7 +343,8 @@ public class StructureBenchSystem extends SystemPackage {
                 .append(ShipwrightSetting.SHIPWRIGHT_TEXT_LEFT_CLICK)
                 .append(constructSiteInstance.getJoinAtCursor() != EngineSetting.INDEX_NOT_FOUND
                         ? WorldSetting.STRUCTURE_BENCH_TEXT_JOINS
-                        : WorldSetting.STRUCTURE_BENCH_TEXT_PLACES).toString();
+                        : WorldSetting.STRUCTURE_BENCH_TEXT_PLACES)
+                .append(constructSiteInstance.getPrice()).toString();
     }
 
     private void setLabel(int entryPoint, String value) {

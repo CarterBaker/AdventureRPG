@@ -35,14 +35,18 @@ public class DialogueManager extends ManagerPackage {
      * names it and whoever speaks: DialogueBeingBranch copies the being into the exchange, and what the turn moved in
      * it is written back, and what the speaker said is practice for it the first time it comes up in that talk.
      * answerAgain() puts the being back as it stood before the last turn and answers what it heard once more, the
-     * replies turned down on that turn barred, for the trainer to judge each answer until one stands. react() holds a
-     * turn on an event intent rather than on words — a being seen, struck or listened in on, or one opening a chat on a
-     * topic drawTopic() chose from those it knows — so barks and chatter between beings are answered and worded exactly
-     * as talk is. offer() lists the quick replies a speaker may say next instead of typing. drawTraits() draws the
-     * traits a being of an identity is made with, a child keeping some of its parent's, disposeBeing() gives a being
-     * those traits, its name and resting moods as it enters the world, relateBeings() binds two of them, and
-     * callBeing() has one call another by the name it gave. Turns are answered on the main thread; a turn costs
-     * microseconds and allocates only the words it reads.
+     * replies turned down on that turn barred, for the trainer to judge each answer until one stands, and reword() has
+     * it say an answer in the trainer's words instead of the model's. react() holds a turn on an event intent rather
+     * than on words — a being seen, struck or listened in on, or one opening a chat on a topic drawTopic() chose from
+     * those it knows — so barks and chatter between beings are answered and worded exactly as talk is. offer() lists
+     * the quick replies a speaker may say next instead of typing. drawTraits() draws the traits a being of an identity
+     * is made with, a child keeping some of its parent's, disposeBeing() gives a being those traits, its name and
+     * resting moods as it enters the world, relateBeings() binds two of them, and callBeing() has one call another by
+     * the name it gave. Turns are answered on the main thread; a turn costs microseconds and allocates only the words
+     * it reads. A talk a player holds is lent a language model besides, by DialogueVoiceBranch: openVoice() begins it,
+     * listen() has the model work out what was heard before converse() is called, and speak() has it word the answer
+     * and followSpeech() takes up what it wrote once that is whole, each of them worked on the language thread and
+     * asked after once a frame.
      */
 
     // Internal
@@ -59,6 +63,7 @@ public class DialogueManager extends ManagerPackage {
     private DialogueLearnBranch dialogueLearnBranch;
     private DialogueBeingBranch dialogueBeingBranch;
     private DialogueOfferBranch dialogueOfferBranch;
+    private DialogueVoiceBranch dialogueVoiceBranch;
 
     // Models
     private DialogueWeightStruct understandingWeightsDialogueWeightStruct;
@@ -84,6 +89,7 @@ public class DialogueManager extends ManagerPackage {
         this.dialogueLearnBranch = create(DialogueLearnBranch.class);
         this.dialogueBeingBranch = create(DialogueBeingBranch.class);
         this.dialogueOfferBranch = create(DialogueOfferBranch.class);
+        this.dialogueVoiceBranch = create(DialogueVoiceBranch.class);
     }
 
     @Override
@@ -131,6 +137,7 @@ public class DialogueManager extends ManagerPackage {
     public void converse(DialogueExchangeInstance dialogueExchangeInstance) {
 
         dialogueExchangeInstance.countTurn();
+        dialogueVoiceBranch.collect(dialogueExchangeInstance);
         answer(dialogueExchangeInstance);
     }
 
@@ -162,6 +169,7 @@ public class DialogueManager extends ManagerPackage {
         if (!dialogueExchangeInstance.isKept())
             return false;
 
+        dialogueVoiceBranch.reconsider(dialogueExchangeInstance);
         dialogueBeingBranch.restore(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
         dialogueBeingBranch.read(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
         answer(dialogueExchangeInstance);
@@ -214,6 +222,41 @@ public class DialogueManager extends ManagerPackage {
         dialogueWordingBranch.word(dialogueExchangeInstance);
     }
 
+    // Voice \\
+
+    public void openVoice(
+            DialogueExchangeInstance dialogueExchangeInstance,
+            EntityInstance listenerEntityInstance,
+            EntityInstance speakerEntityInstance) {
+
+        dialogueBeingBranch.read(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
+        dialogueVoiceBranch.open(dialogueExchangeInstance);
+    }
+
+    public void closeVoice(DialogueExchangeInstance dialogueExchangeInstance) {
+        dialogueVoiceBranch.close(dialogueExchangeInstance);
+    }
+
+    public boolean listen(DialogueExchangeInstance dialogueExchangeInstance) {
+        return dialogueVoiceBranch.listen(dialogueExchangeInstance);
+    }
+
+    public boolean isListening(DialogueExchangeInstance dialogueExchangeInstance) {
+        return dialogueVoiceBranch.isListening(dialogueExchangeInstance);
+    }
+
+    public boolean speak(DialogueExchangeInstance dialogueExchangeInstance) {
+        return dialogueVoiceBranch.speak(dialogueExchangeInstance);
+    }
+
+    public boolean followSpeech(DialogueExchangeInstance dialogueExchangeInstance) {
+        return dialogueVoiceBranch.followSpeech(dialogueExchangeInstance);
+    }
+
+    public boolean reword(DialogueExchangeInstance dialogueExchangeInstance, String line) {
+        return dialogueVoiceBranch.reword(dialogueExchangeInstance, line);
+    }
+
     // Beings \\
 
     public int drawTraits(
@@ -228,8 +271,13 @@ public class DialogueManager extends ManagerPackage {
                 traitIDs, traitPoolIDs, traitDraws, identity, parentTraitIDs, parentTraitCount, drawn);
     }
 
-    public void disposeBeing(EntityInstance entityInstance, short[] traitIDs, int traitCount, long identity) {
-        dialogueBeingBranch.dispose(entityInstance, traitIDs, traitCount, identity);
+    public void disposeBeing(
+            EntityInstance entityInstance,
+            short[] traitIDs,
+            int traitCount,
+            boolean young,
+            long identity) {
+        dialogueBeingBranch.dispose(entityInstance, traitIDs, traitCount, young, identity);
     }
 
     public String drawName(short genderID, long identity) {
@@ -279,6 +327,7 @@ public class DialogueManager extends ManagerPackage {
 
         lessons.add(lessonStruct);
         dialogueLearnBranch.learn(lessonStruct);
+        dialogueVoiceBranch.correct(dialogueExchangeInstance, intentID);
 
         return lessonStruct;
     }

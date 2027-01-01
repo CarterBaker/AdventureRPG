@@ -8,6 +8,7 @@ import application.bootstrap.entitypipeline.species.SpeciesTraceStruct;
 import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
 import application.bootstrap.progressionpipeline.damagetypemanager.DamageTypeManager;
+import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleRiderSystem;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
@@ -18,22 +19,19 @@ import engine.util.mathematics.vectors.Vector3;
 class HazardBranch extends BranchPackage {
 
     /*
-     * Hurts an entity for what its movement just led it into, through the one
-     * damage path every blow takes, each hurt a share of its health with no
-     * source: a landing on anything but water, by how fast it fell against the
-     * speed of a fall from the safe and the lethal heights, read from the
-     * landing MovementSoundBranch is about to hear; and a breath held while
-     * there is nothing its species breathes around its head, for a body with
-     * lungs the water closing over its eyes, a solid block round its head or
-     * air too poor in what it needs, for one with gills being out of the
-     * water, which once spent drowns or smothers it a share each tick. Breath
-     * comes back once it can breathe again. Every entity moves through here,
-     * players and NPCs alike.
+     * Hurts an entity for what its movement just led it into, through the one damage path every blow takes, each hurt a
+     * share of its health with no source: a landing on anything but water, by how fast it fell against the speed of a
+     * fall from the safe and the lethal heights, read from the landing MovementSoundBranch is about to hear; and a
+     * breath held while there is nothing its species breathes around its head, for a body with lungs the water closing
+     * over its eyes, a solid block round its head or air too poor in what it needs, for one with gills being out of the
+     * water, which once spent drowns or smothers it a share each tick. Breath comes back once it can breathe again, and
+     * nobody holds theirs who carries air of their own. Every entity moves through here, players and NPCs alike.
      */
 
     // Internal
     private CombatManager combatManager;
     private DamageTypeManager damageTypeManager;
+    private StatManager statManager;
     private VehicleRiderSystem vehicleRiderSystem;
     private WorldStreamManager worldStreamManager;
     private BlockManager blockManager;
@@ -45,6 +43,7 @@ class HazardBranch extends BranchPackage {
 
         this.combatManager = get(CombatManager.class);
         this.damageTypeManager = get(DamageTypeManager.class);
+        this.statManager = get(StatManager.class);
         this.vehicleRiderSystem = get(VehicleRiderSystem.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.blockManager = get(BlockManager.class);
@@ -126,7 +125,8 @@ class HazardBranch extends BranchPackage {
         SpeciesHandle speciesHandle = entityInstance.getSpeciesHandle();
         SpeciesTraceStruct breathSpeciesTraceStruct = speciesHandle.getBreathSpeciesTraceStruct();
 
-        if (breathSpeciesTraceStruct == null && !speciesHandle.breathesWater())
+        if (breathSpeciesTraceStruct == null && !speciesHandle.breathesWater()
+                || entityInstance.getStat(statManager.getAirSupplyStatID()) > 0f)
             return true;
 
         if (eyeSubmerged)

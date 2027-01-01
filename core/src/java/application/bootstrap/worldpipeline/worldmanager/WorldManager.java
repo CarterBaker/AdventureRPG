@@ -57,6 +57,7 @@ public class WorldManager extends ManagerPackage {
 
     // Structures
     private Int2ObjectOpenHashMap<WorldPlacementStruct[]> worldID2StructurePlacements;
+    private volatile int structureRevision;
 
     // Internal \\
 
@@ -258,6 +259,7 @@ public class WorldManager extends ManagerPackage {
             System.arraycopy(placements, 0, grown, 0, placements.length);
             grown[placements.length] = worldPlacementStruct;
             worldID2StructurePlacements.put(worldHandle.getWorldID(), grown);
+            this.structureRevision++;
             return saveManager.writeStructurePlacements(worldHandle, grown);
         }
     }
@@ -277,11 +279,34 @@ public class WorldManager extends ManagerPackage {
                 System.arraycopy(placements, 0, shrunk, 0, i);
                 System.arraycopy(placements, i + 1, shrunk, i, placements.length - i - 1);
                 worldID2StructurePlacements.put(worldHandle.getWorldID(), shrunk);
+                this.structureRevision++;
                 return saveManager.writeStructurePlacements(worldHandle, shrunk);
             }
 
             return false;
         }
+    }
+
+    public void replaceStructurePlacement(
+            WorldHandle worldHandle,
+            WorldPlacementStruct previousWorldPlacementStruct,
+            WorldPlacementStruct replacementWorldPlacementStruct) {
+        synchronized (worldID2StructurePlacements) {
+
+            WorldPlacementStruct[] replaced = getStructurePlacements(worldHandle).clone();
+
+            for (int i = 0; i < replaced.length; i++)
+                if (replaced[i] == previousWorldPlacementStruct)
+                    replaced[i] = replacementWorldPlacementStruct;
+
+            worldID2StructurePlacements.put(worldHandle.getWorldID(), replaced);
+            this.structureRevision++;
+            saveManager.writeStructurePlacements(worldHandle, replaced);
+        }
+    }
+
+    public int getStructureRevision() {
+        return structureRevision;
     }
 
     public boolean reloadPlacements(WorldHandle worldHandle) {

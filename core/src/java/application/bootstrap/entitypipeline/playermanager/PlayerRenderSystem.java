@@ -14,7 +14,8 @@ public class PlayerRenderSystem extends SystemPackage {
      * character rendering, in the frame of the chunk the player stands in. A
      * player flying as a free camera is not drawn, nor one carried under the
      * view its main menu looks out from, nor one photo mode leaves out; in
-     * photo mode the whole body is drawn, never the first-person view.
+     * photo mode the whole body is drawn, never the first-person view. The head
+     * is hidden whenever the camera sits at it, in first person or held there.
      */
 
     // Internal
@@ -57,7 +58,7 @@ public class PlayerRenderSystem extends SystemPackage {
 
         entityRenderSystem.pushCharacter(
                 playerEntityInstance,
-                playerManager.isFirstPerson(windowID) && !playerManager.isPhotoModeForWindow(windowID),
+                playerManager.isHeadHiddenForWindow(windowID),
                 playerEntityInstance.getWorldPositionStruct().getChunkCoordinate(),
                 worldFBOInstance,
                 context.getWindow());

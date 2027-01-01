@@ -164,6 +164,7 @@ class SettlementPreviewBranch extends BranchPackage {
         long anchorX = WorldWrapUtility.wrapBlockX(worldHandle, worldPlacementStruct.getWorldX());
         long anchorZ = WorldWrapUtility.wrapBlockZ(worldHandle, worldPlacementStruct.getWorldZ());
         LayoutDraftStruct layoutDraftStruct = new LayoutDraftStruct(
+                WorldSetting.LAYOUT_PLAN_KEY_NONE,
                 worldHandle,
                 anchorX + WorldSetting.BLOCK_CENTER_OFFSET,
                 anchorZ + WorldSetting.BLOCK_CENTER_OFFSET,

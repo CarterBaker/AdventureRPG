@@ -17,15 +17,16 @@ save only what players change) is in `.claude/docs/Save.md`. `.claude/CLAUDE.md`
 | `PlayerSaveBranch` | A window's player captured as a character save and written |
 | `PlayerRestoreBranch` | A character save validated whole, then applied to a window's player in place |
 | `ChunkEditBranch` | Every cell changed after generation, per world, in region files of square chunks |
-| `PlacementSaveBranch` | The structures players stood, per world |
+| `PlacementSaveBranch` | The structures players stood, per world, each still going up with its store, written again as the world is left |
+| `BuildArpgBranch` | The one way the store of anything half built is kept and made again, a yard's and a house's alike: courses fitted, what was put in, what is ordered and when it comes |
 | `WorldItemBranch` | Every world item a player changed, per world |
 | `WorldMemoryBranch` | The world's memory file: read the first time the world is asked about, held, written with the saves |
-| `UniverseSaveBranch` | The universe's file: the moment its one clock counts from, and the universe's two seeds, which must be the ones it is opened with (one not named is 0) |
+| `UniverseSaveBranch` | The universe's file: the moment its one clock counts from, the universe the saves were made in and the three seeds it was drawn from, which must all be there and be the ones it is opened with |
 | `ItemArpgBranch` | The one way a real item is kept and made again (name, stack, whose it is, gear's level, tier, condition and bonuses, look, contents); whatever is as on a new item is left out |
 | `ProgressionArpgBranch` | What a character has become, in its save's `progression` block: level, progress, points, attributes, morality, trades, skills, deeds, professions, by name |
 | `RemainsArpgBranch` | The one way a body is kept and laid again: whose, by whom, its look, vessel, what is still worn, each part's place, turn and wound, in the canonical axes of its chunk |
 | `VehicleSaveBranch` | Which vehicles are folded into the world's memory as their chunk goes (or as they drift out of the loaded world), unfolded as it comes, and noted as the world is written; never one somebody rides |
-| `VehicleArpgBranch` | The one way a vehicle or a yard is kept and made again: its type, its drawing when a player drew it, its pose, sails, doors, anchors, gear, shield, water, cargo, and a yard's pieces, posts, stock and order |
+| `VehicleArpgBranch` | The one way a vehicle or a yard is kept and made again: its type, its drawing when a player drew it, its pose, sails, doors, anchors, gear, shield, water, cargo, and a yard's posts and store |
 | `LibrarySaveBranch` | The libraries a player keeps: ships, structures, designs |
 
 - **Data folders:** `chunkedit/` (`ChunkEditRegionStruct`, `ChunkEditStruct`), `worlditemrecord/`
@@ -64,10 +65,15 @@ session). The rest stay Structs because the chain cannot hold them: `ChunkEditRe
 `BeingMemoryStruct` (one being's entry inside the world's memory), `RemainsRecordStruct` (one body's tree, its chunk and
 its last day, unread until its chunk is there).
 
+## A character save
+
+`PlayerRestoreBranch` applies a save only when it holds everything `PlayerSaveBranch` writes; one that lacks a part is
+logged and skipped whole. Food and drink at work are kept as the item's name and how long ago it was had (`servings`).
+
 ## Work left on a station
 
-The work is part of its station's item (`ItemArpgBranch`): recipe, step, strokes, heat, piece and what was spent, by name,
-so it is given back whole when given up after a load.
+The work is part of its station's item (`ItemArpgBranch`): recipe, step, strokes, heat, piece and what was spent, by
+name, so it is given back whole when given up after a load.
 
 ## Traps
 

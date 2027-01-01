@@ -18,6 +18,7 @@ public class ShipyardData extends DataPackage {
 
     // Stages
     private final ShipyardStageStruct[] stages;
+    private final String[] stageTitles;
     private final int[] role2Stage;
     private final int[] frame2Stage;
 
@@ -30,14 +31,17 @@ public class ShipyardData extends DataPackage {
 
         // Stages
         this.stages = stages;
+        this.stageTitles = new String[stages.length];
         this.role2Stage = new int[VehiclePartRole.VALUES.length];
         this.frame2Stage = new int[ShipyardFrame.values().length];
 
         for (VehiclePartRole role : VehiclePartRole.VALUES)
             role2Stage[role.ordinal()] = findStage(role);
 
-        for (int i = 0; i < stages.length; i++)
+        for (int i = 0; i < stages.length; i++) {
+            stageTitles[i] = stages[i].getTitle();
             frame2Stage[stages[i].getFrame().ordinal()] = i;
+        }
     }
 
     private int findStage(VehiclePartRole role) {
@@ -50,6 +54,10 @@ public class ShipyardData extends DataPackage {
     }
 
     // Accessible \\
+
+    public String[] getStageTitles() {
+        return stageTitles;
+    }
 
     public VehicleCategory getCategory() {
         return category;

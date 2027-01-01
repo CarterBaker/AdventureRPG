@@ -153,8 +153,12 @@ public class WorldHandle extends HandlePackage {
         return worldData.getSeed();
     }
 
-    public long getHistorySeed() {
-        return worldData.getHistorySeed();
+    public long getBloodlineSeed() {
+        return worldData.getBloodlineSeed();
+    }
+
+    public long getPersonalitySeed() {
+        return worldData.getPersonalitySeed();
     }
 
     public ObjectArrayList<WorldPlacementStruct> getPlacements() {

@@ -117,6 +117,17 @@ class NpcInquestBranch extends BranchPackage {
             }
     }
 
+    boolean isBeforeDead(int resident) {
+
+        ObjectArrayList<RemainsInstance> remains = remainsManager.getRemains();
+
+        for (int i = 0; i < remains.size(); i++)
+            if (remains.get(i).isLawful() && isBefore(resident, remains.get(i)))
+                return true;
+
+        return false;
+    }
+
     boolean isFree(int resident) {
         return !npcTableStruct.isFallen(resident) && npcTableStruct.isPlaced(resident)
                 && (npcTableStruct.getMind(resident).isPeaceful()

@@ -17,11 +17,14 @@ public class ConstructData extends DataPackage {
      * walk over primitives, each block also naming the architecture block
      * slot it is laid in, if any, so the architecture building it may lay a
      * block of its own there. The certain blocks come first, laid by every
-     * placement, then those of each part only some placements lay. Unlisted
+     * placement, then those of each part only some placements lay; those of
+     * the certain ones open to the sky, the tops of its roofs and walls, are
+     * listed column by column for the weather to wear. Unlisted
      * positions are left untouched; listed air
      * carves, and a construct that clears terrain also carves the ground
      * standing inside its footprint. The footprint grid spans the horizontal
-     * bounds and holds, per column, whether any block is listed there and the
+     * bounds and holds, per column, whether any block is listed there, whether
+     * one is listed as low as the ground it stands on, and the
      * top solid block with the map colors distant terrain draws the column in.
      * The front names the side its entrance faces as authored, so a layout can
      * turn it to face a road. Its furnishings are the places it comes furnished
@@ -70,6 +73,9 @@ public class ConstructData extends DataPackage {
     private final int certainBlockCount;
     private final ConstructPartStruct[] parts;
 
+    // Weather
+    private final int[] exposedBlocks;
+
     // Bounds
     private final int minOffsetX;
     private final int maxOffsetX;
@@ -81,6 +87,7 @@ public class ConstructData extends DataPackage {
 
     // Footprint
     private final boolean[] footprint;
+    private final boolean[] footprintGrounded;
     private final int[] footprintTopOffsetY;
     private final int[] footprintTopColors;
     private final int[] footprintSideColors;
@@ -147,6 +154,7 @@ public class ConstructData extends DataPackage {
             short[] blockSlotIDs,
             int certainBlockCount,
             ConstructPartStruct[] parts,
+            int[] exposedBlocks,
             int minOffsetX,
             int maxOffsetX,
             int minOffsetY,
@@ -155,6 +163,7 @@ public class ConstructData extends DataPackage {
             int maxOffsetZ,
             int horizontalReachBlocks,
             boolean[] footprint,
+            boolean[] footprintGrounded,
             int[] footprintTopOffsetY,
             int[] footprintTopColors,
             int[] footprintSideColors,
@@ -208,6 +217,9 @@ public class ConstructData extends DataPackage {
         this.certainBlockCount = certainBlockCount;
         this.parts = parts;
 
+        // Weather
+        this.exposedBlocks = exposedBlocks;
+
         // Bounds
         this.minOffsetX = minOffsetX;
         this.maxOffsetX = maxOffsetX;
@@ -219,6 +231,7 @@ public class ConstructData extends DataPackage {
 
         // Footprint
         this.footprint = footprint;
+        this.footprintGrounded = footprintGrounded;
         this.footprintTopOffsetY = footprintTopOffsetY;
         this.footprintTopColors = footprintTopColors;
         this.footprintSideColors = footprintSideColors;
@@ -356,6 +369,10 @@ public class ConstructData extends DataPackage {
         return parts;
     }
 
+    public int[] getExposedBlocks() {
+        return exposedBlocks;
+    }
+
     public int getMinOffsetX() {
         return minOffsetX;
     }
@@ -386,6 +403,10 @@ public class ConstructData extends DataPackage {
 
     public boolean[] getFootprint() {
         return footprint;
+    }
+
+    public boolean[] getFootprintGrounded() {
+        return footprintGrounded;
     }
 
     public int[] getFootprintTopOffsetY() {

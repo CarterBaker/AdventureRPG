@@ -133,7 +133,8 @@ class StarDealBranch extends BranchPackage {
         long width = 1L << level;
         double cellSize = UniverseSetting.STAR_CELL_LIGHT_YEARS * width;
         double light = width * width;
-        long seed = RandomUtility.mix64(universeManager.getSeed() ^ (level + 1L) * UniverseSetting.STAR_LEVEL_SALT);
+        long seed = RandomUtility.mix64(
+                universeManager.getWorldSeed() ^ (level + 1L) * UniverseSetting.STAR_LEVEL_SALT);
         int cellX = (int) Math.floor(eyeX / cellSize);
         int cellY = (int) Math.floor(eyeY / cellSize);
         int cellZ = (int) Math.floor(eyeZ / cellSize);

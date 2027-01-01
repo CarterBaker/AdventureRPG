@@ -250,7 +250,7 @@ public final class ConstructPlacementUtility extends EngineUtility {
             float y,
             float z) {
 
-        ConstructHandle constructHandle = worldSpawnStruct.getHome();
+        ConstructHandle constructHandle = worldSpawnStruct.getConstruct();
         int turns = worldSpawnStruct.getQuarterTurns();
         long delta = WorldWrapUtility.unwrapToGridCoordinate(worldHandle, frameChunk, chunkCoordinate);
         float offsetX = Coordinate2Long.unpackX(delta) * EngineSetting.CHUNK_SIZE + x - worldSpawnStruct.getOriginX();

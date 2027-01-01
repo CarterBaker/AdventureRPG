@@ -14,11 +14,204 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
-- 238 (`Shipyard`), BASE 237, is crafting step 3. 236 and 237 are on main. Next is 239: crafting step 4. People's
-  everyday speech, whose model is about 205 MB, is for next week, by the owner's word.
-- **Saves after 235:** a character saved by 234 or earlier is skipped with a logged error and its file left alone, since
-  saves now keep the notebook, the professions granted and the honors (`PlayerRestoreBranch.isPlayerValid`). What was
-  changed in the world is kept. Recordings made before 235 do not open.
+- 240 (`EverythingTo244`), BASE 239, is the all-in-one zip run from 239. It holds the universe D14Delta and its seeds,
+  crafting steps 4 to 6, people met away from home, people talking with a language model, the Dialogue Trainer with
+  it, plastic from oil shale, level ground round town buildings, the follow camera that stops at hills, and town
+  buildings worn by storms and mended by their people. The other all-in-one zips for 239, the separate zips once sent
+  as 240 to 246 and the small ones sent as 241 (`OilShale`), 242 (`DoorsOnSlopes`), 243 (`FollowCamera`) and 244
+  (`MendedBuildings`) hold parts of the same and are not needed after it. The next delivery is 241, BASE 240.
+- **The model's weights** go in as ordinary files, never through Git LFS.
+- **Saves:** 240 needs an empty `Saves` folder. The game stops at saves of another universe or seed, and at a world's
+  memory file without one of its lists.
+
+## Recent work (240, people mend storm-worn buildings)
+
+- **Owner's words:** asked "Should storms and age break blocks out of buildings?", yes; "npc's are capable off
+  collecting blocks and using them to fix their buildings, this should be possible in the math itself telling them
+  where to go so we know when something breaks using math which means we know when they need to gather amterials or
+  hire repair people".
+- **Built:** one record a building (`ConstructManager.resolveDamage`) says when each block falls, when its piece is
+  picked up and when it is set back, by which hand (`docs/World.md`, storms). `NpcMendBranch` finds those hands, own
+  people first and hired neighbours after, and gives their day to it (`docs/Population.md`, Mending). Eight
+  activities, a hammer to every household, `mends` on the villager.
+- **Fixed on the way:** storms and age never broke a block before (air was tested as block 0); the mesh of a block's
+  piece could be built on a streaming thread and crash the game.
+- **Measured** in four towns of 12 to 22 buildings: a storm at its worst takes about a tenth of the roof and wall-top
+  blocks; 96 to 100 of 100 jobs find a hand over 60 days; what is foreseen a day ahead never differed from the day
+  itself in 40 days; one who arrives late meets the same people at the same work as one who stayed. A building's record
+  costs about 0.05 ms, once a day; a town first come to about 2 to 5 ms, mostly on the streaming threads.
+- **Not built:** ladders and scaffolds (a hand works from the floor or ground below the hole), and materials taken from
+  a real tree or pit. What is gathered is seen, never taken from the land.
+
+## Recent work (240, the follow camera stops at hills)
+
+- **Owner's words:** asked "Should the follow camera stop at hills?", yes.
+- **Built:** `FollowCameraBranch` trails the camera as a spring arm; `BlockProbeBranch` says how far back it may go
+  before it meets ground or a wall as they are drawn, the terrain's roughness and lying snow included. Guides:
+  `docs/EntityPipeline.md` (The follow camera), `docs/PhysicsPipeline.md` (Box along a ray).
+- **Changed on the way:** the player's own head is hidden whenever the camera sits within 0.35 m of it, not only in
+  first person.
+- **Not stopping it:** trees, furniture, doors and vehicles, so it still passes through a ship's walls.
+- **Measured:** of 84,744 views from random places in a town, a canyon and a hillside village, 21,175 looked from inside
+  ground or a wall before; now none does where the eye has room, nor from under lying snow in an arctic biome. Pressed
+  against a wall a corner of the view can still touch it, less often than in first person. It costs about 10
+  microseconds a frame and makes no garbage.
+- **Seen in the game:** under a canyon cliff, on a canyon slope and beside a hillside, and the editor starts with no
+  errors. **Not seen:** play with a mouse and keyboard, so how the easing feels is the owner's to judge
+  (`EntitySetting.CAMERA_FOLLOW_RELEASE_RATE`).
+
+## Recent work (240, doors on slopes)
+
+- **Every door of a town is walked to from its street.** The ground round each lot is cut and filled to the building's
+  floor and slopes off in half-block steps (`LayoutYardBranch`, `docs/WorldPipeline.md`, Yards); a terraced house
+  stands at most two blocks off its street, where it was up to three; ground under eaves is no longer dug out.
+- **Counted:** in 16 towns and hamlets, 55 of 152 doors could not be reached from the street before; of 149
+  now, all can. Three lots no longer find ground level enough.
+- **Benchmark:** generation `b4e759ae528bfb4b` as before; meshing is `79ef299b060ff033` both without and with this, so
+  the base noted with the universe's seeds had moved since. Its corpus holds no buildings.
+- **Not graded:** buildings that stand by themselves in the wild, those placed by hand and those players build.
+- **Seen in the game:** the inn at 43705, 12656 on TerraArcana from the street, its door in full view, and the player
+  walked from the street to it. The editor starts with no errors.
+
+## Recent work (240, oil shale that can be dug)
+
+- **Plastic can be made from the ground up.** The pellets asked for pieces of the block `Oil Shale`, which no world
+  places; they now take the pieces of the seams (`rocks/OilShaleSeams`) as well, 24 to a sheet, about eight blocks.
+- **Seen:** 2,912 blocks of seam within eight chunks of the start, 3 to 46 metres down; 24 pieces refined into pellets.
+
+## Recent work (240, training people in the Dialogue Trainer)
+
+- **Trained talks are held with the language model** (`docs/Dialogue.md` 7 and 8): people answer there as they do in the
+  game. An answer turned down is taken back and the line answered again, as meaning what the owner said it means.
+- **Better words:** while an answer waits for its verdict, a line typed on the board is how it should have been said.
+- **Kept to train on:** a lesson now holds what the model was told and what was said in the end (`card`, `brief`,
+  `spoken`), and `lessons.py` in the training kit turns the answers that stood into training talks.
+- **Seen:** two talks held through the board in a running town, each line turned down, answered again, reworded and
+  accepted; the lessons read back by the kit. The editor starts with no errors. The buttons in the Dialogue Trainer tab
+  were not pressed by hand.
+- **Open:** how the owner starts a training from the editor (asked).
+
+## Recent work (240, people talk with a language model)
+
+- **A real language model speaks for people** (`docs/LanguagePipeline.md`, `docs/Dialogue.md` 10): SmolLM2 360M (Apache
+  2.0), trained further here, four bits a weight, about 205 MB, on the player's processor and never online. It works out
+  what was meant and says the answer in its own words; what the answer is, and all it does, stays with the rules.
+- **Trained on how people talk and on every situation the game has:** slang, texting, old-fashioned roleplay, regional
+  speech and Black American English, all ages. On 409 lines kept out of the training it understands 75 in 100; before
+  it was 35. On 219 more, written for the situations found missing, 75 in 100.
+- **The moment** (`NpcMomentBranch`): people know the weather, day, season and world, what they are busy with, a weapon
+  in the speaker's hand, blood on it, their own wounds and somebody dead near by, and answer by it.
+- **67 new things people understand** and 89 new answers: open questions, what you tell of yourself, gods, stars, ships,
+  making things, wounds, lodging, gifts, songs, riddles, confessions, the law, other tongues, games and computers.
+- **A quick reply is typed words** (owner's rule): the same path, never trained on. 108 more, for the new situations.
+- **Unsure means the written line:** the model's words are dropped for the line written when it was not sure of them, or
+  when they hold a number, name or direction nobody gave (`DialogueVoiceBranch.isFit`). About four in ten are its own.
+- **Kept safe:** the model never speaks for a child, courting a child only ever meets a frightened no, hatred of a
+  people is always turned away in written words, and somebody in despair is always answered with written, caring lines,
+  heard by a list of `signs` and not by a guess alone.
+- **How:** `LanguagePipeline` before `DialoguePipeline`, the `LanguageForward` kernel (kernel library version 2: rebuild
+  the natives), the `Language` thread, `DialogueVoiceBranch`, a reply's `voice`, an activity's `saying`.
+- **Known:** it is a small model; some lines are misread and some answers are odd. Beasts, chats between residents and
+  shouts overhead keep written lines. The training text and tools are in the project's shared files (`npc-language/`).
+- **Next:** talks trained in the Dialogue Trainer held with the model, and what the owner corrects there kept as talks
+  to train it on; then a way to start that training from the editor, which way being the owner's choice.
+
+## Recent work (240, people away from home)
+
+- **Owner's words:** nobody travels; the seed says for the chunk that loads that this merchant is here at this time. The
+  shop found first says its merchant is not home, the town found first says the merchant is there, and neither has to
+  know of the other. Making people near the player cheaper waits until before release.
+- **Built** (`docs/Population.md`, Trips; `docs/DialoguePipeline.md`): trips as data (`assets/trips/`: trading, seeing a
+  town, visiting family) laid over who is at a place by `NpcTripBranch`, on routes along the real roads
+  (`NpcRouteBranch`, `SettlementTravelBranch`). Those away are found on the road, or at an inn, a commons or the
+  family's home; one trading carries a pack to buy from.
+- **Wanderers** walk between the hours their living names and rest by a schedule for the others. They used to crawl on
+  day and night.
+- **Fixed on the way:** distances and ways to places were measured in the wrong coordinates past a cube face's edge
+  (`NpcFrameBranch` now); a home's things changed places when somebody took one up (a home is now laid out at once and
+  a thing goes back where it stood); one whose day changes hands walks on from where they stand; where one sleeps no
+  longer depends on what stood there first.
+- **Seen in the game:** the same trader found from either end, home first and town first; setting out, the road and
+  arriving without a jump; two towns at five moments with nobody in both; a town of 239 people and two desert towns
+  watched from ten to one or arrived at late, with everybody loaded by then on the same step; a peddler followed for a
+  day and a night; Mars and Luna empty, as their land says. Frame time in a town of 240 is as before (12 ms and 12
+  ms).
+- **Not seen:** a trip across a cube face's edge, and pictures of any of it.
+
+## Recent work (240, crafting step 6: the space age)
+
+- **Built:** plastic, silicon and circuit boards beside the aluminium there was; four stations, 20 recipes (198 in all),
+  the trade engineering with two skills; oxygen tanks filled from ice or out of a planet's air and breathed from; a
+  space suit and helmet; four pieces of furniture; circuit boards in what glows on a ship. Design in `docs/Crafting.md`
+  (The space age), code in `docs/CraftingPipeline.md` (`draws`) and `docs/PhysicsPipeline.md` (Air of one's own).
+- **Seen in the game:** pellets, a plastic sheet, circuit boards, and tanks filled from ice and from air; a character
+  without a suit dead on the moon within half a minute, and one in the suit unhurt there and on Mars; an air plant
+  drawing oxygen out of the air of Mars and refusing to on the moon; a saucer's yard on the moon asking for circuit
+  boards. **Not seen:** a tank breathed from under water, the suit on a woman, the goods on a shop's shelves.
+- **The owner's to confirm:** the space suit, which nobody asked for in so many words. It is two items, two recipes, a
+  paper, three worn models and their textures, and nothing else depends on it but the stat `sealing`.
+- **The approved crafting plan is built**, all six steps.
+
+## Recent work (240, crafting step 5: cloth, leather, food, draughts and jewelry)
+
+- **Built:** six stations, 75 recipes (178 in all), gathering plants by hand, eating and drinking, flasks that fill at
+  water, bottles and bowls that come back, the trade jewelry and five skills. Design in `docs/Crafting.md` (Cloth,
+  leather, food, draughts and jewelry), code in `docs/CraftingPipeline.md`, `docs/ItemPipeline.md` (Food and drink) and
+  `docs/ProgressionPipeline.md` (`NourishmentBranch`).
+- **Seen in the game:** linen spun, woven and sewn by hand into trousers; leather, a health potion, a cut ruby, flour,
+  stew, bread and a gold ring made; food healing and draughts raising stats; a flask emptied and filled again; flax
+  gathered and too short to gather twice; a draught still at work after a save. A new game starts and every recipe
+  loads; the editor starts with no errors. **Not seen:** the new goods on a shop's shelves, and a house furnished with
+  the hearth or the sewing table.
+- **Simplifications told to the owner:** no animals, so hides, fleece and tallow are bought or found; no necklaces, for
+  want of a place on the body; nobody has to eat.
+- **Saves:** a character save now needs its `servings`, so one from before is skipped.
+
+## Recent work (240, crafting step 4: houses in stages)
+
+- **Built:** the builder's bench lays a building out, and it goes up from real materials in stages, by hammer or from
+  the panel ships use; taking down; ordering; and half-built ones saved as they stand. Design in `docs/Crafting.md`
+  (Building houses), code in `docs/CraftingPipeline.md` (Building in stages) and `docs/WorldPipeline.md`.
+- **Shared:** what ships and houses have in common left the shipwright pipeline for the crafting pipeline
+  (`BuildManager`, `BuildMaterialManager`, `BuildYardBranch`); `assets/shipmaterials/` became `assets/buildmaterials/`.
+- **Seen in the game:** a cabin laid out, hammered up from planks and nails in the pack, raised by the panel, left half
+  built through a save and a restart, finished with its furniture and taken down for its materials; an order arriving
+  after a day; and a saucer laid down, kept through a restart, built and launched on the shared code. The editor starts
+  with no errors. The corner pegs and a woodshed's roof coming off by Take Down were seen too. **Not seen:** a great
+  building such as the castle, one set inside or joined to another going up, and the footing on uneven ground.
+
+## Recent work (240, the universe D14Delta and its seeds)
+
+- **Owner's words:** a universe carries its seeds and a name; one universe, one seed the owner curates, more later as
+  data files, reached by portals; the engine itself carries the seed for people, their children and bloodlines; what
+  they are like and do comes from a seed in the universe file; the seed that decides how the map is read and generated
+  is another. The owner asked for the seeds to be picked, good ones.
+- **Built** (`docs/UniversePipeline.md`, Seeds): `universes/D14Delta.arpg` names itself and holds `world_seed` 810 and
+  `personality_seed` 25; `EntitySetting.NPC_BLOODLINE_SEED` is 14. The guide says how the three were picked.
+- **A family is known by its line, not its house:** its settlement's cell, the kind of household and its number among
+  its like there. Every town has other people once, with this; from here a new world seed keeps them.
+- **Fixed on the way:** two roads out of one settlement shared one key, so the outposts along the second were never
+  known to anyone living near them.
+- **Benchmark base** is now generation `b4e759ae528bfb4b`, meshing `ee98473ccb9df033`: the ground is another under the
+  same painted maps, for the world seed alone.
+- **Seen:** with another personality seed, 270 of 270 households of the towns looked at had the same people; with
+  another world seed, all 62 households both worlds had did too. A new character began on dry ground twice, a save
+  opened again, and the editor started with no errors.
+- **Not built:** portals, and a second universe. The starting universe is the one `UniverseSetting.STARTING_UNIVERSE`
+  names, and all saves share one folder, so portals will need a folder for each universe.
+- **Not done:** what shops have out on a day does not differ with the personality seed.
+
+## Recent work (239, starting on Windows)
+
+- **What was wrong:** since 236 the editor closed at startup on the owner's PC, and so did the game after Launch. A
+  recipe asks for a block's piece (`block:TerraArcanaBlocks/Stone Block`) while recipes load, before the blocks are.
+  Folders were read in the order the disk gives, alphabetical on Windows and by hash on Linux, so tests here missed it.
+- **Fixed:** a block's piece requests its block (`ItemDefinitionManager.request`); every folder is read in Windows'
+  order on every machine (`FileUtility`), so a start here now loads as the owner's PC does; and a row injected while
+  menus still load requests its file, which had closed Properties when a saved layout opened it with the Preview or the
+  Tree Planner.
+- **Seen:** in that order, the game to its main menu, the editor empty, all 57 tabs, and twelve windows each with six
+  shared panels, with no errors but the missing audio device. **Not seen:** a start on Windows itself.
 
 ## Recent work (238, crafting step 3: the shipyard)
 
@@ -54,21 +247,17 @@ this file before every delivery and send it with the zip.
   there is no air, the sounds (this machine has no audio device).
 - **Sounds** come from the owner's library by `COPY` (nine, `assets/sounds/crafting/`).
 
-## Recent work (236, stars with places, and two seeds)
+## Recent work (236, stars with places)
 
-- **Every star has its own place** (`docs/UniversePipeline.md`, Stars), dealt from the universe's seed, never stored.
-  From every planet of a star system the sky stays the same; on a flight to another star the near ones slide, the far
-  ones hold still, and one is always there to steer by. The constellations changed once, with this.
+- **Every star has its own place** (`docs/UniversePipeline.md`, Stars), dealt from the universe's world seed, never
+  stored. From every planet of a star system the sky stays the same; on a flight to another star the near ones slide,
+  the far ones hold still, and one is always there to steer by.
 - **Star systems have a place** in light-years, and a ship flies from one to another as it does between planets: about
-  two minutes, no loading. One star system ships. Another is one more entry in `universes/Delta14D.arpg`.
-- **Two seeds in `universes/Delta14D.arpg`** (Seeds, same guide): `seed` draws the stars and the natural ground under
-  the painted maps, `history_seed` how the lives of its people went. Both are 0, which is the world as it was: the
-  corpus is identical block for block, and the benchmark base of this delivery holds.
-- **Saves keep the seeds** and are refused in a universe with others, with a message that says what to do.
+  two minutes, no loading. One star system ships. Another is one more entry in `universes/D14Delta.arpg`.
 - **Seen, with a second star that is not shipped:** the crossing of 3.9 light-years, the change of system on the way,
   the other star as the sun, and coming down into the sky of its planet; the stars at night from the ground.
-- **Not done:** what shops have out on a day does not differ with the history seed; the navigation table shows the star
-  system a ship is in and lays no course to another; star systems and seeds are edited with the ARPG tool alone.
+- **Not done:** the navigation table shows the star system a ship is in and lays no course to another; star systems and
+  seeds are edited with the ARPG tool alone.
 
 ## Recent work (236 and 237, airships and spaceships)
 
@@ -76,9 +265,9 @@ this file before every delivery and send it with the zip.
   to breathe, landing gear as a good idea, a ramp down to the surface, round hulls and plastic and aluminium looks; an
   airship fitted with a shield and the space gear may leave the sky; a closed hull needs neither shield nor air made;
   a 3D navigation table before the helm; space lasers; all in the ship builder already there.
-- **What is fitted decides what a ship is** (`docs/Vehicle.md`, 2a; the owner refused a Kind tab): masts, an envelope or
-  thrusters. Nothing about it is saved, so older ships open as what they were. The star drive and the Star Skiff are
-  gone (a ship saved with a star drive loses it); what lifts a ship is its gas and its thrusters against its weight.
+- **What is fitted decides what a ship is** (`docs/Vehicle.md`, 2a; the owner refused a Kind tab): masts, an envelope
+  or thrusters. Nothing about it is saved. The star drive and the Star Skiff are gone; what lifts a ship is its gas
+  and its thrusters against its weight.
 - **Looks** (3a): the owner refused cheap tiled textures; the new plastics, metals and carbon are smooth and seamless,
   and seventeen styles each dress any ship whole.
 - **The shield** (5c) is unseen and encloses the whole ship; what hits it explodes on it, as in Star Trek.
@@ -125,13 +314,14 @@ this file before every delivery and send it with the zip.
 - **Fixed on the way:** without air the cold system read thousands of degrees below zero (Mercury too, in 235), and high
   in the air it fell below absolute zero, which killed anyone on a slow climb; far grey ground had yellow meadow
   patches.
-- **Benchmark base** is now generation `09aab77209035595`, meshing `b4c8b09c574ae8fb` for the whole of 236. Generation
+- **Benchmark base** was generation `09aab77209035595`, meshing `b4c8b09c574ae8fb` for the whole of 236. Generation
   moved for the new blocks and biomes alone (by name the corpus is identical), and meshing for new texture, material
   and biome numbers alone: every quad record compared with 235 has the same shape and place.
 - **Seen:** the flight there and landing with no loading, the ground by day and night, TerraArcana in its sky, the moon
   from TerraArcana's ground, on the climb and from close by, Luna in the World Editor, the World Map and the star
   system.
-- **Not decided:** a space suit. A human outside on the moon dies of the airlessness, as they should.
+- A human outside on the moon dies of the airlessness, as they should, unless in a space suit with a tank to breathe
+  from (crafting step 6).
 
 ## Recent work (236, crafting step 1: what everything is made of)
 
@@ -401,7 +591,7 @@ this file before every delivery and send it with the zip.
 
 ## Recent work (233, the universe)
 
-- **A universe of planets** (`docs/UniversePipeline.md`): `universes/Delta14D.arpg` holds the star, the one scale for
+- **A universe of planets** (`docs/UniversePipeline.md`): `universes/D14Delta.arpg` holds the star, the one scale for
   every size and distance and the comets; `planets/` holds the solar system, TerraArcana in Earth's place, Pluto and
   its moons. Atoms make particles, particles make atmospheres, a species says what it breathes and bears. Code still
   says "world" for a planet.
@@ -440,8 +630,7 @@ this file before every delivery and send it with the zip.
 
 ## Next
 
-1. **Crafting, step 4: houses in stages** at the builder's bench (`docs/Crafting.md`, How crafting plays; the owner
-   approved the whole plan). Steps 1 to 3 are built. Then cloth to jewelry, and the space age.
+Nothing of crafting is left to build: all six steps of the approved plan are in (`docs/Crafting.md`).
 
 ## Standing decisions
 
@@ -466,12 +655,6 @@ files.
 
 ## Open findings
 
-- **The follow camera has no collision** and passes through hills, seeing the ground from below. It always has; ask
-  the owner before changing it.
-- **Storm-worn buildings may never lose a block:** `ConstructStampBranch.weatherRun` and `layRubble` take a cell for
-  empty when its block is ID 0, but air is a block with its own ID, so the test never passes. Seen while tracing the
-  same mistake in the passages (`ChunkWriteUtility.isFilled` is right). Fixing it changes how every old building looks,
-  so ask the owner first.
 - **A canyon site with no room** (409101, 59784 on TerraArcana, 1 of 110) grows nothing; the map still marks it.
 - **Generation hot spots:** vein richness reads (`WorldGenerationManager.sampleVeinRichness`), probable patch coverage
   (`BiomeFieldUtility.computeScatterCoverage`; a per-thread patch cache is the next step), the cave and vein lattice
@@ -486,6 +669,8 @@ files.
 
 ## Traps learned
 
+- One loader's `awake()` can run before another's files are read. Whatever a builder names must be requested, never only
+  looked up with a `has` check.
 - A grid's globe chart is stale from the moment its player is set down elsewhere until the next frame; positions are
   canonical until then (`GridInstance.resolveFrame`).
 - Sub-voxel models refuse overlapping boxes; check every new model.

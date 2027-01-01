@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import java.nio.LongBuffer;
 import java.nio.ShortBuffer;
 
 import engine.root.EngineSetting;
@@ -30,6 +31,10 @@ public class BufferUtility extends EngineUtility {
 
     public static ShortBuffer newShortBuffer(int capacity) {
         return newByteBuffer(capacity * Short.BYTES).asShortBuffer();
+    }
+
+    public static LongBuffer newLongBuffer(int capacity) {
+        return newByteBuffer(capacity * Long.BYTES).asLongBuffer();
     }
 
     public static ByteBuffer newByteBuffer(int capacity) {

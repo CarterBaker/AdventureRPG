@@ -2,10 +2,10 @@ package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.craftingpipeline.buildmaterialmanager.BuildMaterialManager;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
-import application.bootstrap.shipwrightpipeline.shipmaterialmanager.ShipMaterialManager;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipFurnitureStruct;
@@ -54,7 +54,7 @@ class ShipwrightDraftBranch extends BranchPackage {
     private ShipwrightFittingBranch shipwrightFittingBranch;
     private ShipwrightInspectBranch shipwrightInspectBranch;
     private ShipwrightEditBranch shipwrightEditBranch;
-    private ShipMaterialManager shipMaterialManager;
+    private BuildMaterialManager buildMaterialManager;
 
     // Scratch
     private int[] depthScratch;
@@ -79,7 +79,7 @@ class ShipwrightDraftBranch extends BranchPackage {
         this.shipwrightFittingBranch = get(ShipwrightFittingBranch.class);
         this.shipwrightInspectBranch = get(ShipwrightInspectBranch.class);
         this.shipwrightEditBranch = get(ShipwrightEditBranch.class);
-        this.shipMaterialManager = get(ShipMaterialManager.class);
+        this.buildMaterialManager = get(BuildMaterialManager.class);
     }
 
     // Sheet \\
@@ -721,7 +721,7 @@ class ShipwrightDraftBranch extends BranchPackage {
         for (int i = 0; i < parts.size(); i++) {
 
             VehiclePartStruct vehiclePartStruct = parts.get(i);
-            int color = shipMaterialManager.getSurface(vehiclePartStruct.getTextureName()).getColor();
+            int color = buildMaterialManager.getSurface(vehiclePartStruct.getTextureName()).getColor();
 
             for (int box = 0; box < vehiclePartStruct.getBoxCount(); box++)
                 fillBox(pixels, width, height, scale,
@@ -765,7 +765,7 @@ class ShipwrightDraftBranch extends BranchPackage {
         for (int i = 0; i < parts.size(); i++) {
 
             VehiclePartStruct vehiclePartStruct = parts.get(i);
-            int color = shipMaterialManager.getSurface(vehiclePartStruct.getTextureName()).getColor();
+            int color = buildMaterialManager.getSurface(vehiclePartStruct.getTextureName()).getColor();
 
             for (int box = 0; box < vehiclePartStruct.getBoxCount(); box++)
                 fillBox(pixels, width, height, scale,

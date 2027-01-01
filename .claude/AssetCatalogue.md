@@ -1125,6 +1125,17 @@ One line per session that changed this file: the date, what was added or removed
   `replies/Replies.arpg` and `quickreplies/QuickReplies.arpg` (what witnesses and whoever finds a body say, paying and
   frightening one), the shaders `CharacterAppearance.glsl`, `CharacterHidden.glsl` and `StandardCharacterShader.fsh`, and
   the schemas `DamageTypes`, `Intents`, `Phrases`, `QuickReplies`, `Races`, `Replies`, `Topics` and `Words`.
+- 2026-12-26: Language model. Added `languages/Village.arpg` and its weights (`Village_A`, `Village_B`, `Village_C`),
+  SmolLM2 360M by Hugging Face (Apache 2.0) trained further on talks Claude wrote for this game; rewrote
+  `intents/Intents` (40 new intents, 4,552 examples of how people talk), `replies/Replies` and `replies/Beasts` (voices,
+  50 new replies), `quickreplies/QuickReplies`, `landmarks/Landmarks` (more words asked by), the schemas `Intents`,
+  `Phrases`, `QuickReplies`, `Replies`, `Topics` and `Words`, `application/threads/ThreadPools` (the language thread)
+  and `traits/Traits` with its schema (traits only grown people show).
+- 2026-12-31: The moment and everything else a player may say. Trained the language model again on the full set; rewrote
+  `intents/Intents` (25 more intents), `replies/Replies` (36 more replies), `quickreplies/QuickReplies` (108 more
+  lines), `phrases/Phrases` (the weather as it is), `topics/Topics` (8 more topics), `words/Nouns` and the schemas
+  `Phrases`, `QuickReplies`, `Replies`, `Topics` and `Words` (what is so at the moment); gave every file in
+  `activities/` a `saying` and the schema `Activities` its key.
 - 2026-12-26: Airships and spaceships. Added the textures `Aluminium`, `Brass`, `EnergyGlow`, `ExhaustGlow`, `HeatTile`,
   `LaserGlow`, `OrangePlastic`, `ShieldGlow` and `WhitePlastic` in `textures/items/standard/` with their baked files, the
   ship styles `Aeronaut`, `Moonliner`, `Orbiter` and `Skyliner`, the vehicles `Airships/Aeronaut`, `Starships/Orbiter`
@@ -1161,8 +1172,41 @@ One line per session that changed this file: the date, what was added or removed
   sailcloth, glass pane and plastic sheet with their meshes under `mesh/items/materials/`; regenerated `Materials`
   (items), `Works` (shipbuilding) and its schema, `Substances` and `Particles` (polyethylene), `GeneralStore`
   (sailcloth and glass) and `menus/Shipwright.arpg` (Lay Keel for Launch).
+- 2026-12-31: Named the universe D14Delta and parted its seeds, at the owner's word. `universes/Delta14D.arpg` became
+  `universes/D14Delta.arpg` with a `name`, a `world_seed` and a `personality_seed`, and `schemas/Universes.arpg` lists
+  the three.
+- 2026-12-31: Crafting, houses in stages. `shipmaterials/` became `buildmaterials/` with its schema, now also what
+  blocks are made of and take: `Timber` and `Glass` rewritten, `Stone`, `Plaster`, `Thatch`, `Tile`, `Earth` and `Ice`
+  added. Added the stages a building goes up in (`constructstages/House.arpg`) and the schema `ConstructStages`; the
+  `Shipyard` menu became `BuildYard`, for houses too; regenerated `Works` (one kind of work, building, for both).
+- 2026-12-31: Crafting, cloth, leather, food, draughts and jewelry. Added 16 tiles under `textures/items/standard/`
+  with their baked packs, 67 meshes under `mesh/items/`, ten sounds with their cues (`sounds/crafting/`,
+  `sounds/items/`), the gathered plants (`items/flora/Wild.arpg`), 75 recipes under `recipes/` and what plants give
+  (`loottables/gathering/`, twelve files). Regenerated the item files (new materials, food, draughts, jewelry, tools,
+  six stations, half-made pieces, papers, and weights and values that follow from what things are made of), the 22
+  coverings that can be gathered, `Works`, `Trades` (jewelry), `Skills` (five), the tool type `Standard`, four shops,
+  four chests, the furnishings `house/Hearth` and `house/Desk`, and the schemas `Items` and `Coverings`.
+- 2026-12-31: Crafting, the space age. Added the textures `Silicon`, `SiliconWafer`, `CircuitBoard`, `SpaceHelmet`
+  (with metal and roughness maps), `SpaceSuitMale` and `SpaceSuitFemale` under `textures/items/standard/` with their
+  baked packs, 22 meshes under `mesh/items/`, three worn models (`mesh/worn/clothing/`, the suit fitted from the
+  bodies), four sounds with their cues (`crafting/Press`, `crafting/Solder`, `crafting/Pump`, `items/Breathe`), 20
+  recipes and the build material `Electronics`. Regenerated the item files (new materials, oxygen tanks, the soldering
+  iron, the space suit and helmet, four pieces of furniture, four stations, half-made pieces, a paper), `Works`,
+  `Trades` (engineering), `Skills` (two), `Stats` (`air_supply`, `sealing`), `Substances` and `Particles` (silicon,
+  liquid oxygen), `Fits` (`suit`), the tool type `Standard`, the build material `Aluminium`, four shops and the schema
+  `Works`.
+- 2026-12-31: People away from home. New `trips/` (SeeTown, Trade, VisitFamily) with its schema, the schedules
+  FamilyGuest, Trader, Traveller and Wayfarer and the activities HawkWares and RestByWay, so people are found trading,
+  visiting and on the road; the four roaming livings name the hours they walk and the schedule they rest by, and the
+  Livings and Schedules schemas allow both.
+- 2026-12-31: Oil shale that can be dug. Rewrote `recipes/plastic/PlasticPellets.arpg` to take the pieces of
+  `rocks/OilShaleSeams`, the shale the ground really holds, beside those of the block `Oil Shale`.
+- 2026-12-31: People mend storm-worn buildings. New activities `BreakStone`, `CollectPieces`, `CutThatch`, `DigClay`,
+  `FellTimber`, `FetchMaterials`, `HireMender` and `MendBuilding`, the possession `Hammer` and its furnishing table
+  `furnishings/house/Hammering.arpg` (the iron hammer); `npcs/Villager.arpg` names both `mends` and the hammer,
+  and the schemas `Activities` and `Npcs` their keys.
 
-## Textures and Sprites (3045 files)
+## Textures and Sprites (3069 files)
 
 One line per image set: the name before the last underscore, then the suffixes present (`AbyssalOoze: a, ao, h, n, spec`
 is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bare name, such as `TerraArcana.png`.
@@ -1684,7 +1728,9 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Aluminium`: A, m, rough
 - `AluminiumIngot`: A
 - `AmazoniteOre`: A
+- `AmberDraught`: A
 - `AmberOre`: A
+- `Amethyst`: A
 - `AmethystCrystal`: A
 - `AmethystOre`: A
 - `Amphibolite`: A
@@ -1697,6 +1743,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Arkose`: A
 - `ArsenopyriteOre`: A
 - `AshSoil`: A
+- `AzureDraught`: A
 - `AzurewoodBark`: A
 - `AzurewoodGrain`: A
 - `AzurewoodHeartwood`: A
@@ -1769,6 +1816,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `ChrysocollaOre`: A
 - `Cinders`: A
 - `CinnabarOre`: A
+- `CircuitBoard`: A
 - `CitrineOre`: A
 - `ClausthaliteOre`: A
 - `Clay`: A
@@ -1799,12 +1847,14 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `DarkMoonDust`: A
 - `DarkTimber`: A
 - `Diabase`: A
+- `Diamond`: A
 - `DiamondOre`: A
 - `Diatomite`: A
 - `DioptaseOre`: A
 - `Diorite`: A
 - `Dirt`: A
 - `Dolomite`: A
+- `Dough`: A
 - `Dripstone`: A
 - `DryIceSnow`: A
 - `Eclogite`: A
@@ -1814,11 +1864,13 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `EmberbarkBark`: A
 - `EmberbarkGrain`: A
 - `EmberbarkHeartwood`: A
+- `Emerald`: A
 - `EmeraldOre`: A
 - `EnergyGlow`: A, e
 - `ExhaustGlow`: A, e
 - `Fieldstone`: A
 - `Flagstone`: A
+- `FlaxStalk`: A
 - `Flint`: A
 - `FlintGravel`: A
 - `Flowstone`: A
@@ -1958,6 +2010,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Mud`: A
 - `MuddySand`: A
 - `Mudstone`: A
+- `Mushroom`: A
 - `MycelialEarth`: A
 - `Nickel`: A
 - `NickelOre`: A
@@ -1984,6 +2037,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `PalmBark`: A
 - `PalmGrain`: A
 - `PalmHeartwood`: A
+- `Paper`: A
 - `PeaGravel`: A
 - `Peat`: A
 - `Pebbles`: A
@@ -2023,6 +2077,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `QuartzOre`: A
 - `QuartzSand`: A
 - `Ratlines`: A
+- `RawHide`: A
 - `RealgarOre`: A
 - `RedClay`: A
 - `RedEarth`: A
@@ -2080,17 +2135,25 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Shingle`: A
 - `ShipGlass`: A
 - `SideriteOre`: A
+- `Silicon`: A
+- `SiliconWafer`: A
 - `Silt`: A
 - `Siltstone`: A
 - `Silver`: A
 - `SilverOre`: A
 - `Slate`: A
+- `SlateDraught`: A
 - `SlateScree`: A
 - `SmokyQuartzOre`: A
 - `SmoothLeather`: A
 - `Snow`: A
 - `Soapstone`: A
 - `SodaliteOre`: A
+- `SpaceHelmet`: A
+- `SpaceHelmet`: m
+- `SpaceHelmet`: rough
+- `SpaceSuitFemale`: A
+- `SpaceSuitMale`: A
 - `SperryliteOre`: A
 - `SphaleriteOre`: A
 - `SpinelOre`: A
@@ -2111,6 +2174,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Syenite`: A
 - `SylviteOre`: A
 - `Table`: A
+- `Tallow`: A
 - `TantaliteOre`: A
 - `TanzaniteOre`: A
 - `Thatch`: A
@@ -2133,6 +2197,8 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `UraniniteOre`: A
 - `Uranium`: A
 - `VanadiniteOre`: A
+- `VerdantDraught`: A
+- `VioletDraught`: A
 - `VolcanicAsh`: A
 - `WaterSurface`: A
 - `WhiteClay`: A
@@ -2144,7 +2210,9 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `WillowGrain`: A
 - `WillowHeartwood`: A
 - `WollastoniteOre`: A
+- `Wool`: A
 - `XenotimeOre`: A
+- `Yarn`: A
 - `YellowPlastic`: A, rough
 - `Zinc`: A
 - `ZincOre`: A
@@ -2814,7 +2882,7 @@ One folder a planet, `Jupiter`, `Luna`, `Mars`, `Mercury`, `Neptune`, `Pluto`, `
 
 `WeatherShader.fsh`
 
-## Sounds (173 files)
+## Sounds (187 files)
 
 Audio the sound pipeline loads from `assets/sounds/`, each beside its companion `.arpg` (listed under Data Files).
 Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the owner's library and are not listed.
@@ -2858,6 +2926,11 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Death.ogg`, `HitFlesh_A.ogg`, `HitFlesh_B.ogg`, `HitFlesh_C.ogg`, `HitWood_A.ogg`, `HitWood_B.ogg`, `HitWood_C.ogg`,
 `Swing_A.ogg`, `Swing_B.ogg`, `Swing_C.ogg`, `SwingHeavy_A.ogg`, `SwingHeavy_B.ogg`, `SwingHeavy_C.ogg`, `Throw_A.ogg`,
 `Throw_B.ogg`, `Throw_C.ogg`
+
+### `assets/sounds/crafting/`
+
+`Crush.ogg`, `Knead.ogg`, `Press.ogg`, `Pump.ogg`, `Set.ogg`, `Simmer.ogg`, `Snip.ogg`, `Solder.ogg`, `Stitch.ogg`,
+`Weave.ogg`
 
 ### `assets/sounds/footsteps/dirt/`
 
@@ -2905,8 +2978,8 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 
 ### `assets/sounds/items/`
 
-`BagClose.ogg`, `BagOpen.ogg`, `Drop_A.ogg`, `Drop_B.ogg`, `Equip_A.ogg`, `Equip_B.ogg`, `EquipMetal_A.ogg`,
-`EquipMetal_B.ogg`, `Pickup_A.ogg`, `Pickup_B.ogg`
+`BagClose.ogg`, `BagOpen.ogg`, `Breathe.ogg`, `Drink.ogg`, `Drop_A.ogg`, `Drop_B.ogg`, `Eat.ogg`, `EquipMetal_A.ogg`,
+`EquipMetal_B.ogg`, `Equip_A.ogg`, `Equip_B.ogg`, `Pickup_A.ogg`, `Pickup_B.ogg`, `Scooped.ogg`
 
 ### `assets/sounds/movement/`
 
@@ -2946,7 +3019,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (5191 files)
+## Data Files (5498 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -2972,10 +3045,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/activities/`
 
-`ChopWood.arpg`, `Cook.arpg`, `Deathbed.arpg`, `Dig.arpg`, `Drink.arpg`, `FetchWater.arpg`, `Gather.arpg`,
-`KeepShop.arpg`, `Linger.arpg`, `Play.arpg`, `PlayMusic.arpg`, `PlayWithToy.arpg`, `Potter.arpg`, `Read.arpg`,
-`SitAtHome.arpg`, `Sleep.arpg`, `SleepWithParents.arpg`, `Sweep.arpg`, `Tidy.arpg`, `Toil.arpg`, `Work.arpg`,
-`Write.arpg`
+`BreakStone.arpg`, `ChopWood.arpg`, `CollectPieces.arpg`, `Cook.arpg`, `CutThatch.arpg`, `Deathbed.arpg`, `Dig.arpg`,
+`DigClay.arpg`, `Drink.arpg`, `FellTimber.arpg`, `FetchMaterials.arpg`, `FetchWater.arpg`, `Gather.arpg`,
+`HawkWares.arpg`, `HireMender.arpg`, `KeepShop.arpg`, `Linger.arpg`, `MendBuilding.arpg`, `Play.arpg`,
+`PlayMusic.arpg`, `PlayWithToy.arpg`, `Potter.arpg`, `Read.arpg`, `RestByWay.arpg`, `SitAtHome.arpg`, `Sleep.arpg`,
+`SleepWithParents.arpg`, `Sweep.arpg`, `Tidy.arpg`, `Toil.arpg`, `Work.arpg`, `Write.arpg`
 
 ### `assets/animations/humanoid/`
 
@@ -3586,6 +3660,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `FlatSoft.arpg`, `Grain.arpg`, `Ink.arpg`, `Leaf.arpg`, `Marker.arpg`, `Pencil.arpg`, `Soft.arpg`, `SoftDiamond.arpg`,
 `SoftSquare.arpg`, `Speckle.arpg`, `Sponge.arpg`, `Spray.arpg`, `Square.arpg`, `Stipple.arpg`
 
+### `assets/buildmaterials/`
+
+`Aluminium.arpg`, `Brass.arpg`, `Canvas.arpg`, `Earth.arpg`, `Electronics.arpg`, `Glass.arpg`, `Gold.arpg`, `Ice.arpg`,
+`Iron.arpg`, `Nails.arpg`, `Plaster.arpg`, `Plastic.arpg`, `Stone.arpg`, `Thatch.arpg`, `Tile.arpg`, `Timber.arpg`
+
 ### `assets/calendars/`
 
 `TerraArcanaCalendar.arpg`
@@ -3652,6 +3731,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Chapel.arpg`, `Cottage.arpg`, `Farm.arpg`, `Longhouse.arpg`, `Overpass.arpg`, `Shop.arpg`, `Smithy.arpg`,
 `Tavern.arpg`, `Townhouse.arpg`, `Watchtower.arpg`, `Well.arpg`, `Windmill.arpg`
+
+### `assets/constructstages/`
+
+`House.arpg`
 
 ### `assets/contents/ores/`
 
@@ -3759,9 +3842,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/furnishings/house/`
 
 `Arms.arpg`, `Bench.arpg`, `Book.arpg`, `Bookshelf.arpg`, `Broom.arpg`, `Bucket.arpg`, `Chair.arpg`, `Cradle.arpg`,
-`Desk.arpg`, `Digging.arpg`, `Door.arpg`, `Dresser.arpg`, `Hearth.arpg`, `Instrument.arpg`, `KitchenTable.arpg`,
-`Light.arpg`, `Mining.arpg`, `Nightstand.arpg`, `Pot.arpg`, `Purse.arpg`, `Rug.arpg`, `Shelf.arpg`,
-`Sideboard.arpg`, `SmallTable.arpg`, `Storage.arpg`, `Table.arpg`, `Toy.arpg`, `Wardrobe.arpg`, `Woodcutting.arpg`
+`Desk.arpg`, `Digging.arpg`, `Door.arpg`, `Dresser.arpg`, `Hammering.arpg`, `Hearth.arpg`, `Instrument.arpg`,
+`KitchenTable.arpg`, `Light.arpg`, `Mining.arpg`, `Nightstand.arpg`, `Pot.arpg`, `Purse.arpg`, `Rug.arpg`,
+`Shelf.arpg`, `Sideboard.arpg`, `SmallTable.arpg`, `Storage.arpg`, `Table.arpg`, `Toy.arpg`, `Wardrobe.arpg`,
+`Woodcutting.arpg`
 
 ### `assets/furnishings/keep/`
 
@@ -3830,7 +3914,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/items/flora/`
 
-`Coverings.arpg`, `Seeds.arpg`
+`Coverings.arpg`, `Seeds.arpg`, `Wild.arpg`
 
 ### `assets/items/furniture/`
 
@@ -3880,6 +3964,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Landmarks.arpg`
 
+
+### `assets/languages/`
+
+`License.txt`, `Village.arpg`, `Village_A.weights`, `Village_B.weights`, `Village_C.weights`
+
 ### `assets/layouts/`
 
 `CanyonTrial.arpg`, `Crypt.arpg`, `Hamlet.arpg`, `Ringed.arpg`, `Roadside.arpg`, `Town.arpg`, `Village.arpg`, `Waterside.arpg`
@@ -3896,6 +3985,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/loottables/containers/`
 
 `HouseChest.arpg`, `KeepChest.arpg`, `MinersCache.arpg`, `ShipStores.arpg`, `SmugglersStash.arpg`, `TavernChest.arpg`
+
+### `assets/loottables/gathering/`
+
+`Bramble.arpg`, `Clover.arpg`, `DryStalks.arpg`, `ForestFloor.arpg`, `Grain.arpg`, `Heather.arpg`, `Highland.arpg`,
+`Lichen.arpg`, `Meadow.arpg`, `Moonlit.arpg`, `Reeds.arpg`, `Wildflowers.arpg`
 
 ### `assets/loottables/gear/`
 
@@ -4003,9 +4097,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/menus/`
 
-`Character.arpg`, `CharacterCreator.arpg`, `Dialogue.arpg`, `Easel.arpg`, `HUD.arpg`, `Inventory.arpg`, `Launcher.arpg`,
-`MainMenu.arpg`, `NotebookMenu.arpg`, `PauseMenu.arpg`, `PhotoMode.arpg`, `Settings.arpg`, `Shipwright.arpg`,
-`Shipyard.arpg`, `ShopMenu.arpg`, `SongbookMenu.arpg`, `StructureBench.arpg`, `StructureTable.arpg`, `Workshop.arpg`
+`BuildYard.arpg`, `Character.arpg`, `CharacterCreator.arpg`, `Dialogue.arpg`, `Easel.arpg`, `HUD.arpg`,
+`Inventory.arpg`, `Launcher.arpg`, `MainMenu.arpg`, `NotebookMenu.arpg`, `PauseMenu.arpg`, `PhotoMode.arpg`,
+`Settings.arpg`, `Shipwright.arpg`, `ShopMenu.arpg`, `SongbookMenu.arpg`, `StructureBench.arpg`, `StructureTable.arpg`,
+`Workshop.arpg`
 
 ### `assets/menus/editor/`
 
@@ -4056,11 +4151,14 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/mesh/items/clothing/`
 
-`CrimsonCloak.arpg`, `LinenCoif.arpg`, `LinenHeadband.arpg`, `LinenPants.arpg`, `LinenShirt.arpg`, `StrawHat.arpg`
+`CrimsonCloak.arpg`, `LinenCoif.arpg`, `LinenHeadband.arpg`, `LinenPants.arpg`, `LinenShirt.arpg`, `SpaceHelmet.arpg`,
+`SpaceSuit.arpg`, `StrawHat.arpg`
 
 ### `assets/mesh/items/consumables/`
 
-`Apple.arpg`, `BreadLoaf.arpg`, `HealthPotion.arpg`, `WaterFlask.arpg`
+`Apple.arpg`, `AppleTart.arpg`, `BreadLoaf.arpg`, `CoolingDraught.arpg`, `EmptyFlask.arpg`, `EmptyOxygenTank.arpg`,
+`FortuneDraught.arpg`, `HealthPotion.arpg`, `MushroomStew.arpg`, `OxygenTank.arpg`, `Porridge.arpg`,
+`StoneskinDraught.arpg`, `SwiftnessDraught.arpg`, `WarmingDraught.arpg`, `WaterFlask.arpg`
 
 ### `assets/mesh/items/containers/`
 
@@ -4070,24 +4168,26 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/mesh/items/flora/`
 
 `AcaciaPod.arpg`, `Acorn.arpg`, `AzureSeed.arpg`, `BaobabSeed.arpg`, `Beechnut.arpg`, `BirchSeed.arpg`,
-`BlushSeed.arpg`, `CherryPit.arpg`, `Coconut.arpg`, `CypressCone.arpg`, `DateStone.arpg`, `ElvenAcorn.arpg`,
-`EmberSeed.arpg`, `Hazelnut.arpg`, `JuniperBerry.arpg`, `MangrovePropagule.arpg`, `MapleSamara.arpg`,
-`MoisturePouch.arpg`, `MoonSeed.arpg`, `PineCone.arpg`, `PoplarSeed.arpg`, `RedwoodCone.arpg`, `SeedPouch.arpg`,
-`SporePouch.arpg`, `SpruceCone.arpg`, `WillowCatkin.arpg`
+`BlushSeed.arpg`, `BrambleBerries.arpg`, `CherryPit.arpg`, `Coconut.arpg`, `CypressCone.arpg`, `DateStone.arpg`,
+`ElvenAcorn.arpg`, `EmberSeed.arpg`, `FieldMushroom.arpg`, `FlaxStalks.arpg`, `FourLeafClover.arpg`, `Hazelnut.arpg`,
+`HeatherSprig.arpg`, `JuniperBerry.arpg`, `LichenScrap.arpg`, `MangrovePropagule.arpg`, `MapleSamara.arpg`,
+`MoisturePouch.arpg`, `MoonSeed.arpg`, `Moonbloom.arpg`, `PineCone.arpg`, `PoplarSeed.arpg`, `RedwoodCone.arpg`,
+`SeedPouch.arpg`, `Snowbell.arpg`, `SporePouch.arpg`, `SpruceCone.arpg`, `Straw.arpg`, `WildGrain.arpg`,
+`WillowCatkin.arpg`, `Yarrow.arpg`
 
 ### `assets/mesh/items/furniture/`
 
 `Armchair.arpg`, `Barrel.arpg`, `Bedroll.arpg`, `Bench.arpg`, `Berth.arpg`, `Bookshelf.arpg`, `CabinDoor.arpg`,
 `CabinDoorOpen.arpg`, `Candlestick.arpg`, `CaptainsBed.arpg`, `CaptainsChair.arpg`, `CargoCrate.arpg`, `CoatRack.arpg`,
-`Counter.arpg`, `Cupboard.arpg`, `DiningTable.arpg`, `DoubleBed.arpg`, `DraftingTable.arpg`, `Dresser.arpg`,
-`Easel.arpg`, `Footstool.arpg`, `GalleyStove.arpg`, `GreatTable.arpg`, `Lantern.arpg`, `LongTable.arpg`,
-`Nightstand.arpg`, `OakChair.arpg`, `OakDoor.arpg`, `OakDoorOpen.arpg`, `Pew.arpg`, `RoundTable.arpg`, `Rug.arpg`,
-`ShopShelf.arpg`, `SideTable.arpg`, `Sideboard.arpg`, `SingleBed.arpg`, `Stool.arpg`, `Wardrobe.arpg`,
-`WritingDesk.arpg`
+`Counter.arpg`, `CrewBunk.arpg`, `Cupboard.arpg`, `DiningTable.arpg`, `DoubleBed.arpg`, `DraftingTable.arpg`,
+`Dresser.arpg`, `Easel.arpg`, `Footstool.arpg`, `GalleyStove.arpg`, `GreatTable.arpg`, `Lantern.arpg`, `LongTable.arpg`,
+`MetalTable.arpg`, `MouldedChair.arpg`, `Nightstand.arpg`, `OakChair.arpg`, `OakDoor.arpg`, `OakDoorOpen.arpg`,
+`PanelLamp.arpg`, `Pew.arpg`, `RoundTable.arpg`, `Rug.arpg`, `ShopShelf.arpg`, `SideTable.arpg`, `Sideboard.arpg`,
+`SingleBed.arpg`, `Stool.arpg`, `Wardrobe.arpg`, `WritingDesk.arpg`
 
 ### `assets/mesh/items/household/`
 
-`Book.arpg`, `Broom.arpg`, `Bucket.arpg`, `CookingPot.arpg`, `Cradle.arpg`, `WoodenHorse.arpg`
+`Book.arpg`, `Broom.arpg`, `Bucket.arpg`, `CookingPot.arpg`, `Cradle.arpg`, `WoodenBowl.arpg`, `WoodenHorse.arpg`
 
 ### `assets/mesh/items/instruments/`
 
@@ -4097,16 +4197,20 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/mesh/items/jewelry/`
 
-`GoldRing.arpg`, `RubyRing.arpg`, `SapphireRing.arpg`, `SilverRing.arpg`
+`AmethystRing.arpg`, `CopperRing.arpg`, `DiamondRing.arpg`, `EmeraldRing.arpg`, `GoldRing.arpg`, `RubyRing.arpg`,
+`SapphireRing.arpg`, `SilverRing.arpg`
 
 ### `assets/mesh/items/materials/`
 
-`AluminiumIngot.arpg`, `AntimonyIngot.arpg`, `BismuthIngot.arpg`, `BrassIngot.arpg`, `Charcoal.arpg`,
-`ChromiumIngot.arpg`, `CobaltIngot.arpg`, `CopperIngot.arpg`, `GlassPane.arpg`, `GoldIngot.arpg`, `Gunpowder.arpg`,
-`IronIngot.arpg`, `LeadIngot.arpg`, `LeatherHide.arpg`, `MagnesiumIngot.arpg`, `ManganeseIngot.arpg`,
-`MolybdenumIngot.arpg`, `Nails.arpg`, `NickelIngot.arpg`, `OakPlank.arpg`, `PlasticSheet.arpg`, `PlatinumIngot.arpg`,
-`Ruby.arpg`, `Sailcloth.arpg`, `Sapphire.arpg`, `SilverIngot.arpg`, `TinIngot.arpg`, `TitaniumIngot.arpg`,
-`TungstenIngot.arpg`, `UraniumIngot.arpg`, `ZincIngot.arpg`
+`AluminiumIngot.arpg`, `Amethyst.arpg`, `AntimonyIngot.arpg`, `BismuthIngot.arpg`, `BrassIngot.arpg`, `Charcoal.arpg`,
+`ChromiumIngot.arpg`, `CircuitBoard.arpg`, `CobaltIngot.arpg`, `CopperIngot.arpg`, `CopperWire.arpg`,
+`CrimsonCloth.arpg`, `Diamond.arpg`, `Emerald.arpg`, `Flour.arpg`, `GlassBottle.arpg`, `GlassPane.arpg`,
+`GoldIngot.arpg`, `Gunpowder.arpg`, `IronIngot.arpg`, `LeadIngot.arpg`, `LeatherHide.arpg`, `LinenCloth.arpg`,
+`LinenThread.arpg`, `MagnesiumIngot.arpg`, `ManganeseIngot.arpg`, `MolybdenumIngot.arpg`, `Nails.arpg`,
+`NickelIngot.arpg`, `OakPlank.arpg`, `Paper.arpg`, `PlasticPellets.arpg`, `PlasticSheet.arpg`, `PlatinumIngot.arpg`,
+`RawHide.arpg`, `Ruby.arpg`, `Sailcloth.arpg`, `Sapphire.arpg`, `SiliconIngot.arpg`, `SiliconWafer.arpg`,
+`SilverIngot.arpg`, `Tallow.arpg`, `TinIngot.arpg`, `TitaniumIngot.arpg`, `TungstenIngot.arpg`, `UraniumIngot.arpg`,
+`WoolCloth.arpg`, `WoolFleece.arpg`, `WoolYarn.arpg`, `ZincIngot.arpg`
 
 ### `assets/mesh/items/misc/`
 
@@ -4184,7 +4288,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/mesh/items/tools/`
 
-`Axe.arpg`, `Hammer.arpg`, `Knife.arpg`, `Pickaxe.arpg`, `Saw.arpg`, `Shovel.arpg`, `SnowShovel.arpg`, `Tongs.arpg`
+`Axe.arpg`, `Hammer.arpg`, `Knife.arpg`, `Needle.arpg`, `Pickaxe.arpg`, `Saw.arpg`, `Shovel.arpg`, `SnowShovel.arpg`,
+`SolderingIron.arpg`, `Tongs.arpg`
 
 ### `assets/mesh/items/weapons/`
 
@@ -4193,11 +4298,17 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/mesh/items/workshop/`
 
-`Anvil.arpg`, `AxeBlank.arpg`, `Boards.arpg`, `CurvedPlate.arpg`, `DaggerBlank.arpg`, `Embers.arpg`, `Forge.arpg`,
-`Furnace.arpg`, `Grindstone.arpg`, `HalvedLog.arpg`, `HammerBlank.arpg`, `HelmBowl.arpg`, `IronBar.arpg`,
-`IronPlate.arpg`, `IronRod.arpg`, `IronSheet.arpg`, `MeltedMetal.arpg`, `PickBlank.arpg`, `SawBlank.arpg`,
-`Sawhorse.arpg`, `ShovelBlank.arpg`, `SquaredLog.arpg`, `StoneCourse.arpg`, `StoneWall.arpg`, `SwordBlank.arpg`,
-`TimberBody.arpg`, `TimberFrame.arpg`, `TongsBlank.arpg`, `WaterTrough.arpg`, `Workbench.arpg`
+`AirPlant.arpg`, `AlchemyTable.arpg`, `Anvil.arpg`, `AxeBlank.arpg`, `BareBoard.arpg`, `Boards.arpg`,
+`BrewingFlask.arpg`, `ChoppedFood.arpg`, `CookingHearth.arpg`, `CurvedPlate.arpg`, `CutLeather.arpg`, `CutLinen.arpg`,
+`CutWool.arpg`, `DaggerBlank.arpg`, `Dough.arpg`, `DyeBath.arpg`, `ElectronicsBench.arpg`, `Embers.arpg`, `Forge.arpg`,
+`Furnace.arpg`, `GlassBubble.arpg`, `GrainHeap.arpg`, `Grindstone.arpg`, `HalfCloth.arpg`, `HalvedLog.arpg`,
+`HammerBlank.arpg`, `HelmBowl.arpg`, `IronBar.arpg`, `IronPlate.arpg`, `IronRod.arpg`, `IronSheet.arpg`,
+`JewelersBench.arpg`, `Loom.arpg`, `MeltedMetal.arpg`, `MoltenPlastic.arpg`, `Mortar.arpg`, `MouldingPress.arpg`,
+`PickBlank.arpg`, `Refinery.arpg`, `RingBlank.arpg`, `RoughGem.arpg`, `SawBlank.arpg`, `Sawhorse.arpg`,
+`SewingTable.arpg`, `ShovelBlank.arpg`, `SimmeringPot.arpg`, `SlicedSilicon.arpg`, `SoakedHide.arpg`, `SpunFibre.arpg`,
+`SquaredLog.arpg`, `StitchedLeather.arpg`, `StitchedLinen.arpg`, `StitchedWool.arpg`, `StoneCourse.arpg`,
+`StoneWall.arpg`, `StraightenedStraw.arpg`, `SwordBlank.arpg`, `TanningRack.arpg`, `TimberBody.arpg`,
+`TimberFrame.arpg`, `TongsBlank.arpg`, `Warp.arpg`, `WaterTrough.arpg`, `WireCoil.arpg`, `Workbench.arpg`
 
 ### `assets/mesh/shipwright/`
 
@@ -4224,7 +4335,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/mesh/worn/clothing/`
 
-`CrimsonCloak`, `LinenPants` and `LinenShirt` (`Female`, `Male`), `LinenCoif`, `LinenHeadband`, `StrawHat`, all `.arpg`
+`.arpg`, `CrimsonCloak`, `Female`, `LinenCoif`, `LinenHeadband`, `LinenPants`, `LinenShirt`, `Male`, `SpaceHelmet.arpg`,
+`SpaceSuitFemale.arpg`, `SpaceSuitMale.arpg`, `StrawHat`
 
 ### `assets/moods/`
 
@@ -4256,8 +4368,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Arms.arpg`, `Axe.arpg`, `Bed.arpg`, `Bench.arpg`, `Book.arpg`, `Bookshelf.arpg`, `Broom.arpg`, `Bucket.arpg`,
 `Chair.arpg`, `Chest.arpg`, `ChildBunk.arpg`, `CookingPot.arpg`, `Counter.arpg`, `Cradle.arpg`, `Desk.arpg`,
-`EldersBed.arpg`, `Instrument.arpg`, `Light.arpg`, `ParentsBed.arpg`, `Pickaxe.arpg`, `Purse.arpg`, `Rug.arpg`,
-`Shovel.arpg`, `SideTable.arpg`, `Sideboard.arpg`, `Table.arpg`, `Toy.arpg`
+`EldersBed.arpg`, `Hammer.arpg`, `Instrument.arpg`, `Light.arpg`, `ParentsBed.arpg`, `Pickaxe.arpg`, `Purse.arpg`,
+`Rug.arpg`, `Shovel.arpg`, `SideTable.arpg`, `Sideboard.arpg`, `Table.arpg`, `Toy.arpg`
 
 ### `assets/photofilters/`
 
@@ -4287,24 +4399,76 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/recipes/armor/`
 
-`Breastplate.arpg`, `Gauntlet.arpg`, `Greave.arpg`, `Helm.arpg`, `Pauldron.arpg`
+`Breastplate.arpg`, `Gauntlet.arpg`, `Greave.arpg`, `Helm.arpg`, `LeatherBelt.arpg`, `LeatherBoot.arpg`,
+`LeatherBracer.arpg`, `Pauldron.arpg`
+
+### `assets/recipes/bags/`
+
+`CanvasRucksack.arpg`, `CoinPouch.arpg`, `ExpeditionPack.arpg`, `LeatherSatchel.arpg`, `TravelersPack.arpg`
+
+### `assets/recipes/cloth/`
+
+`CrimsonCloth.arpg`, `Leather.arpg`, `LinenCloth.arpg`, `LinenThread.arpg`, `Sailcloth.arpg`, `WoolCloth.arpg`,
+`WoolYarn.arpg`
+
+### `assets/recipes/clothing/`
+
+`CrimsonCloak.arpg`, `LinenCoif.arpg`, `LinenHeadband.arpg`, `LinenPants.arpg`, `LinenShirt.arpg`, `SpaceHelmet.arpg`,
+`SpaceSuit.arpg`, `StrawHat.arpg`
+
+### `assets/recipes/draughts/`
+
+`CoolingDraught.arpg`, `FortuneDraught.arpg`, `HealthPotion.arpg`, `StoneskinDraught.arpg`, `SwiftnessDraught.arpg`,
+`WarmingDraught.arpg`
+
+### `assets/recipes/electronics/`
+
+`CircuitBoard.arpg`, `CopperWire.arpg`, `SiliconWafer.arpg`
+
+### `assets/recipes/food/`
+
+`AppleTart.arpg`, `BreadLoaf.arpg`, `Flour.arpg`, `MushroomStew.arpg`, `Porridge.arpg`
 
 ### `assets/recipes/furniture/`
 
-`ArchitectsTable.arpg`, `Armchair.arpg`, `Barrel.arpg`, `Bench.arpg`, `Berth.arpg`, `Bookshelf.arpg`,
-`BuildersBench.arpg`, `CabinDoor.arpg`, `CargoCrate.arpg`, `CoatRack.arpg`, `Counter.arpg`, `Cupboard.arpg`,
-`DiningTable.arpg`, `DoubleBed.arpg`, `DraftingTable.arpg`, `Dresser.arpg`, `Footstool.arpg`, `GalleyStove.arpg`,
-`GreatTable.arpg`, `LongTable.arpg`, `Nightstand.arpg`, `OakChair.arpg`, `OakChest.arpg`, `OakDoor.arpg`, `Pew.arpg`,
-`RoundTable.arpg`, `ShopShelf.arpg`, `SideTable.arpg`, `Sideboard.arpg`, `SingleBed.arpg`, `Stool.arpg`,
-`Wardrobe.arpg`, `WritingDesk.arpg`
+`ArchitectsTable.arpg`, `Armchair.arpg`, `Barrel.arpg`, `Bedroll.arpg`, `Bench.arpg`, `Berth.arpg`, `Bookshelf.arpg`,
+`BuildersBench.arpg`, `CabinDoor.arpg`, `Candlestick.arpg`, `CaptainsBed.arpg`, `CaptainsChair.arpg`, `CargoCrate.arpg`,
+`CoatRack.arpg`, `Counter.arpg`, `CrewBunk.arpg`, `Cupboard.arpg`, `DiningTable.arpg`, `DoubleBed.arpg`,
+`DraftingTable.arpg`, `Dresser.arpg`, `Easel.arpg`, `Footstool.arpg`, `GalleyStove.arpg`, `GreatTable.arpg`,
+`Lantern.arpg`, `LongTable.arpg`, `MetalTable.arpg`, `MouldedChair.arpg`, `Nightstand.arpg`, `OakChair.arpg`,
+`OakChest.arpg`, `OakDoor.arpg`, `PanelLamp.arpg`, `Pew.arpg`, `RoundTable.arpg`, `Rug.arpg`, `ShopShelf.arpg`,
+`SideTable.arpg`, `Sideboard.arpg`, `SingleBed.arpg`, `Stool.arpg`, `Wardrobe.arpg`, `WritingDesk.arpg`
+
+### `assets/recipes/glass/`
+
+`GlassBottle.arpg`, `GlassPane.arpg`
+
+### `assets/recipes/household/`
+
+`Book.arpg`, `Broom.arpg`, `Bucket.arpg`, `CookingPot.arpg`, `Cradle.arpg`, `Gunpowder.arpg`, `Paper.arpg`,
+`Torch.arpg`, `WoodenBowl.arpg`, `WoodenHorse.arpg`
+
+### `assets/recipes/jewelry/`
+
+`Amethyst.arpg`, `AmethystRing.arpg`, `CopperRing.arpg`, `Diamond.arpg`, `DiamondRing.arpg`, `Emerald.arpg`,
+`EmeraldRing.arpg`, `GoldRing.arpg`, `Ruby.arpg`, `RubyRing.arpg`, `Sapphire.arpg`, `SapphireRing.arpg`,
+`SilverRing.arpg`
 
 ### `assets/recipes/metal/`
 
 `AluminiumIngot.arpg`, `AntimonyIngot.arpg`, `BismuthIngot.arpg`, `BrassIngot.arpg`, `Charcoal.arpg`,
 `ChromiumIngot.arpg`, `CobaltIngot.arpg`, `CopperIngot.arpg`, `GoldIngot.arpg`, `IronIngot.arpg`, `IronNails.arpg`,
 `LeadIngot.arpg`, `MagnesiumIngot.arpg`, `ManganeseIngot.arpg`, `MolybdenumIngot.arpg`, `NickelIngot.arpg`,
-`PlatinumIngot.arpg`, `SilverIngot.arpg`, `TinIngot.arpg`, `TitaniumIngot.arpg`, `TungstenIngot.arpg`,
+`PlatinumIngot.arpg`, `Silicon.arpg`, `SilverIngot.arpg`, `TinIngot.arpg`, `TitaniumIngot.arpg`, `TungstenIngot.arpg`,
 `UraniumIngot.arpg`, `ZincIngot.arpg`
+
+### `assets/recipes/oxygen/`
+
+`EmptyOxygenTank.arpg`, `OxygenFromAir.arpg`, `OxygenFromIce.arpg`
+
+### `assets/recipes/plastic/`
+
+`PlasticPellets.arpg`, `PlasticSheet.arpg`
 
 ### `assets/recipes/shipwright/`
 
@@ -4320,7 +4484,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/recipes/tools/`
 
-`Axe.arpg`, `Hammer.arpg`, `Knife.arpg`, `Pickaxe.arpg`, `Saw.arpg`, `Shovel.arpg`, `SnowShovel.arpg`, `Tongs.arpg`
+`Axe.arpg`, `Hammer.arpg`, `Knife.arpg`, `Needle.arpg`, `Pickaxe.arpg`, `Saw.arpg`, `Shovel.arpg`, `SnowShovel.arpg`,
+`SolderingIron.arpg`, `Tongs.arpg`
 
 ### `assets/recipes/weapons/`
 
@@ -4328,7 +4493,9 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/recipes/workshop/`
 
-`Anvil.arpg`, `Forge.arpg`, `Furnace.arpg`, `Grindstone.arpg`, `Sawhorse.arpg`, `WaterTrough.arpg`, `Workbench.arpg`
+`AirPlant.arpg`, `AlchemyTable.arpg`, `Anvil.arpg`, `CookingHearth.arpg`, `ElectronicsBench.arpg`, `Forge.arpg`,
+`Furnace.arpg`, `Grindstone.arpg`, `JewelersBench.arpg`, `Loom.arpg`, `MouldingPress.arpg`, `Refinery.arpg`,
+`Sawhorse.arpg`, `SewingTable.arpg`, `TanningRack.arpg`, `WaterTrough.arpg`, `Workbench.arpg`
 
 ### `assets/relations/`
 
@@ -4356,7 +4523,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/schedules/`
 
-`Shopkeeper.arpg`, `Villager.arpg`
+`FamilyGuest.arpg`, `Shopkeeper.arpg`, `Trader.arpg`, `Traveller.arpg`, `Villager.arpg`, `Wayfarer.arpg`
 
 ### `assets/scenarios/`
 
@@ -4366,18 +4533,18 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Activities.arpg`, `AnimationTrees.arpg`, `Animations.arpg`, `Architectures.arpg`, `Atoms.arpg`, `Attributes.arpg`,
 `AwayLives.arpg`, `Behaviors.arpg`, `Biomes.arpg`, `Blocks.arpg`, `BodySlots.arpg`, `BoneControls.arpg`, `Brushes.arpg`,
-`Calendars.arpg`, `CaveBiomes.arpg`, `Clouds.arpg`, `Constructs.arpg`, `Contents.arpg`, `Coverings.arpg`, `Crimes.arpg`,
-`DamageTypes.arpg`, `Deeds.arpg`, `Entities.arpg`, `FBOs.arpg`, `Features.arpg`, `Fits.arpg`, `Furnishings.arpg`,
-`Genders.arpg`, `Instruments.arpg`, `Intents.arpg`, `ItemCategories.arpg`, `ItemPatterns.arpg`, `Items.arpg`,
-`Landmarks.arpg`, `Layouts.arpg`, `Livings.arpg`, `LootTables.arpg`, `Materials.arpg`, `Moods.arpg`, `Needs.arpg`,
-`NoteSets.arpg`, `Npcs.arpg`, `Particles.arpg`, `Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`, `Planets.arpg`,
-`Possessions.arpg`, `Professions.arpg`, `QuickReplies.arpg`, `Races.arpg`, `Ranks.arpg`, `Recipes.arpg`,
-`Relations.arpg`, `Replies.arpg`, `Rigs.arpg`, `Scenarios.arpg`, `Schedules.arpg`, `Seasons.arpg`, `Shaders.arpg`,
-`ShipMaterials.arpg`, `ShipStyles.arpg`, `Shipyards.arpg`, `Shops.arpg`, `Shortcuts.arpg`, `Skills.arpg`, `Snows.arpg`,
-`Songs.arpg`, `SoundCues.arpg`, `Sounds.arpg`, `Species.arpg`, `Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`,
-`Substances.arpg`, `TextureAliases.arpg`, `Threads.arpg`, `Tiers.arpg`, `Tools.arpg`, `Topics.arpg`, `Trades.arpg`,
-`Traits.arpg`, `Transitions.arpg`, `Trees.arpg`, `UBOs.arpg`, `Universes.arpg`, `Vehicles.arpg`, `Verdicts.arpg`,
-`Weapons.arpg`, `Weathers.arpg`, `Words.arpg`, `Works.arpg`
+`BuildMaterials.arpg`, `Calendars.arpg`, `CaveBiomes.arpg`, `Clouds.arpg`, `ConstructStages.arpg`, `Constructs.arpg`,
+`Contents.arpg`, `Coverings.arpg`, `Crimes.arpg`, `DamageTypes.arpg`, `Deeds.arpg`, `Entities.arpg`, `FBOs.arpg`,
+`Features.arpg`, `Fits.arpg`, `Furnishings.arpg`, `Genders.arpg`, `Instruments.arpg`, `Intents.arpg`,
+`ItemCategories.arpg`, `ItemPatterns.arpg`, `Items.arpg`, `Landmarks.arpg`, `Layouts.arpg`, `Livings.arpg`,
+`LootTables.arpg`, `Materials.arpg`, `Moods.arpg`, `Needs.arpg`, `NoteSets.arpg`, `Npcs.arpg`, `Particles.arpg`,
+`Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`, `Planets.arpg`, `Possessions.arpg`, `Professions.arpg`,
+`QuickReplies.arpg`, `Races.arpg`, `Ranks.arpg`, `Recipes.arpg`, `Relations.arpg`, `Replies.arpg`, `Rigs.arpg`,
+`Scenarios.arpg`, `Schedules.arpg`, `Seasons.arpg`, `Shaders.arpg`, `ShipStyles.arpg`, `Shipyards.arpg`, `Shops.arpg`,
+`Shortcuts.arpg`, `Skills.arpg`, `Snows.arpg`, `Songs.arpg`, `SoundCues.arpg`, `Sounds.arpg`, `Species.arpg`,
+`Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`, `Substances.arpg`, `TextureAliases.arpg`, `Threads.arpg`, `Tiers.arpg`,
+`Tools.arpg`, `Topics.arpg`, `Trades.arpg`, `Traits.arpg`, `Transitions.arpg`, `Trees.arpg`, `Trips.arpg`, `UBOs.arpg`,
+`Universes.arpg`, `Vehicles.arpg`, `Verdicts.arpg`, `Weapons.arpg`, `Weathers.arpg`, `Words.arpg`, `Works.arpg`
 
 ### `assets/seasons/`
 
@@ -4579,11 +4746,6 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `WeatherShader.arpg`
 
-### `assets/shipmaterials/`
-
-`Aluminium.arpg`, `Brass.arpg`, `Canvas.arpg`, `Glass.arpg`, `Gold.arpg`, `Iron.arpg`, `Nails.arpg`, `Plastic.arpg`,
-`Timber.arpg`
-
 ### `assets/shipstyles/`
 
 `Aeronaut.arpg`, `CandyCane.arpg`, `Corsair.arpg`, `DockHand.arpg`, `GhostShip.arpg`, `ManOfWar.arpg`,
@@ -4629,7 +4791,9 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/soundcues/crafting/`
 
-`Carve.arpg`, `Finished.arpg`, `Fire.arpg`, `Grind.arpg`, `Hammer.arpg`, `Join.arpg`, `Quench.arpg`, `Saw.arpg`
+`Carve.arpg`, `Crush.arpg`, `Finished.arpg`, `Fire.arpg`, `Grind.arpg`, `Hammer.arpg`, `Join.arpg`, `Knead.arpg`,
+`Press.arpg`, `Pump.arpg`, `Quench.arpg`, `Saw.arpg`, `Set.arpg`, `Simmer.arpg`, `Snip.arpg`, `Solder.arpg`,
+`Stitch.arpg`, `Weave.arpg`
 
 ### `assets/soundcues/furnishings/`
 
@@ -4641,7 +4805,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/soundcues/items/`
 
-`BagClose.arpg`, `BagOpen.arpg`, `Equip.arpg`, `PickUp.arpg`, `SetDown.arpg`, `Stow.arpg`
+`BagClose.arpg`, `BagOpen.arpg`, `Breathe.arpg`, `Drink.arpg`, `Eat.arpg`, `Equip.arpg`, `PickUp.arpg`, `Scooped.arpg`,
+`SetDown.arpg`, `Stow.arpg`
 
 ### `assets/soundcues/movement/`
 
@@ -4774,8 +4939,9 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/sounds/crafting/`
 
-`Anvil_A.arpg`, `Anvil_B.arpg`, `Anvil_C.arpg`, `Coals.arpg`, `Finished.arpg`, `Grind_A.arpg`, `Grind_B.arpg`,
-`Quench.arpg`, `Saw.arpg`
+`Anvil_A.arpg`, `Anvil_B.arpg`, `Anvil_C.arpg`, `Coals.arpg`, `Crush.arpg`, `Finished.arpg`, `Grind_A.arpg`,
+`Grind_B.arpg`, `Knead.arpg`, `Press.arpg`, `Pump.arpg`, `Quench.arpg`, `Saw.arpg`, `Set.arpg`, `Simmer.arpg`,
+`Snip.arpg`, `Solder.arpg`, `Stitch.arpg`, `Weave.arpg`
 
 ### `assets/sounds/footsteps/dirt/`
 
@@ -4823,8 +4989,9 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/sounds/items/`
 
-`BagClose.arpg`, `BagOpen.arpg`, `Drop_A.arpg`, `Drop_B.arpg`, `Equip_A.arpg`, `Equip_B.arpg`, `EquipMetal_A.arpg`,
-`EquipMetal_B.arpg`, `Pickup_A.arpg`, `Pickup_B.arpg`
+`BagClose.arpg`, `BagOpen.arpg`, `Breathe.arpg`, `Drink.arpg`, `Drop_A.arpg`, `Drop_B.arpg`, `Eat.arpg`,
+`EquipMetal_A.arpg`, `EquipMetal_B.arpg`, `Equip_A.arpg`, `Equip_B.arpg`, `Pickup_A.arpg`, `Pickup_B.arpg`,
+`Scooped.arpg`
 
 ### `assets/sounds/movement/`
 
@@ -4997,6 +5164,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `WeepingWillow.arpg`
 
+### `assets/trips/`
+
+`SeeTown.arpg`, `Trade.arpg`, `VisitFamily.arpg`
+
 ### `assets/ubos/`
 
 `CameraData.arpg`, `CelestialData.arpg`, `ContentData.arpg`, `CoveringData.arpg`,
@@ -5007,7 +5178,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/universes/`
 
-`Delta14D.arpg`
+`D14Delta.arpg`
 
 ### `assets/vehicles/`
 

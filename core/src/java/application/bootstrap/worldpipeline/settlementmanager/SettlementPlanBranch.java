@@ -116,7 +116,8 @@ class SettlementPlanBranch extends BranchPackage {
 
         scratch.settlementSiteStruct = settlementSiteStruct;
         scratch.layoutRandomStruct = new LayoutRandomStruct(settlementSiteStruct.getSeed());
-        scratch.layoutDraftStruct = new LayoutDraftStruct(worldHandle, hubX, hubZ,
+        scratch.layoutDraftStruct = new LayoutDraftStruct(
+                settlementSiteStruct.resolvePlanKey(WorldSetting.SETTLEMENT_PLAN_OWN), worldHandle, hubX, hubZ,
                 settlementSiteStruct.getLayoutHandle(), settlementSiteStruct.getArchitectureHandle());
         scratch.hubX = hubX;
         scratch.hubZ = hubZ;

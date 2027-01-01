@@ -11,6 +11,8 @@ import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionMa
 import application.bootstrap.itempipeline.tooltypemanager.ToolTypeManager;
 import application.bootstrap.progressionpipeline.skillmanager.SkillManager;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
+import application.bootstrap.universepipeline.atommanager.AtomManager;
+import application.bootstrap.universepipeline.particlemanager.ParticleManager;
 import application.bootstrap.worldpipeline.particle.PuffStyleStruct;
 import engine.graphics.color.Color;
 import engine.root.BuilderPackage;
@@ -25,10 +27,11 @@ class WorkTypeBuilder extends BuilderPackage {
     /*
      * Parses a work ARPG file into WorkTypeHandle instances, one for each entry under its "works" array: its "name",
      * the "display_name" and the "hint" a being reads, the "tool" it takes, none when bare hands or the station itself
-     * do it, the "skill" it trains, its "strokes" and the "seconds" it then goes on by itself, whether it "burns",
-     * "heats" what is worked or needs it "hot", the "cue" and the "effect" of every stroke, its "color", "glow",
-     * "gravity", "life", "flakes" and "speed", and the "stations" it is done at, each an item that is a workshop
-     * station. A kind of work with neither strokes nor seconds is refused. Bootstrap-only.
+     * do it, the "skill" it trains, its "strokes" and the "seconds" it then goes on by itself, whether it "burns", the
+     * atom it "draws" out of the air around, "heats" what is worked or needs it "hot", the "cue" and the "effect" of
+     * every stroke, its "color", "glow", "gravity", "life", "flakes" and "speed", and the "stations" it is done at,
+     * each an item that is a workshop station. A kind of work with neither strokes nor seconds is refused.
+     * Bootstrap-only.
      */
 
     // Internal
@@ -37,6 +40,8 @@ class WorkTypeBuilder extends BuilderPackage {
     private SkillManager skillManager;
     private SoundCueManager soundCueManager;
     private ItemDefinitionManager itemDefinitionManager;
+    private AtomManager atomManager;
+    private ParticleManager particleManager;
 
     // Internal \\
 
@@ -49,6 +54,8 @@ class WorkTypeBuilder extends BuilderPackage {
         this.skillManager = get(SkillManager.class);
         this.soundCueManager = get(SoundCueManager.class);
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
+        this.atomManager = get(AtomManager.class);
+        this.particleManager = get(ParticleManager.class);
     }
 
     // Build \\
@@ -96,6 +103,7 @@ class WorkTypeBuilder extends BuilderPackage {
                 strokeCount,
                 seconds,
                 ArpgUtility.getBoolean(workArpg, CraftingSetting.WORK_TYPE_KEY_BURNS, false),
+                parseDrawn(workArpg),
                 ArpgUtility.getBoolean(workArpg, CraftingSetting.WORK_TYPE_KEY_HEATS, false),
                 ArpgUtility.getBoolean(workArpg, CraftingSetting.WORK_TYPE_KEY_HOT, false),
                 soundCueManager.getCueIDFromCueName(
@@ -106,6 +114,16 @@ class WorkTypeBuilder extends BuilderPackage {
                 parseStations(workArpg, workTypeName)));
 
         return workTypeHandle;
+    }
+
+    private short[] parseDrawn(ArpgObjectStruct workArpg) {
+
+        String atomName = ArpgUtility.getString(
+                workArpg, CraftingSetting.WORK_TYPE_KEY_DRAWS, CraftingSetting.WORK_TYPE_DRAWS_NONE);
+
+        return atomName.isEmpty()
+                ? new short[0]
+                : particleManager.collectParticleIDsHoldingAtom(atomManager.getAtomIDFromAtomName(atomName));
     }
 
     private PuffStyleStruct parseStyle(ArpgObjectStruct effectArpg) {

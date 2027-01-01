@@ -13,27 +13,6 @@ public class ShipwrightSetting {
      * easel show.
      */
 
-    // Ship Material Loader
-    public static final String SHIP_MATERIAL_PATH = "shipmaterials";
-
-    // Ship Material Builder
-    public static final String SHIP_MATERIAL_KEY_SHOWN = "shown";
-    public static final String SHIP_MATERIAL_KEY_FASTENING = "fastening";
-    public static final String SHIP_MATERIAL_KEY_LABEL = "label";
-    public static final String SHIP_MATERIAL_KEY_ORDERED = "ordered";
-    public static final String SHIP_MATERIAL_KEY_MATERIAL = "material";
-    public static final String SHIP_MATERIAL_FASTENING_NONE = "";
-    public static final String SHIP_MATERIAL_KEY_SHARE = "share";
-    public static final String SHIP_MATERIAL_KEY_COMMON = "common";
-    public static final String SHIP_MATERIAL_KEY_ITEMS = "items";
-    public static final String SHIP_MATERIAL_TEXTURE_ANY = "";
-    public static final float SHIP_MATERIAL_DENSITY_DEFAULT = 0.15f;
-    public static final int SHIP_MATERIAL_COLOR_DEFAULT = 0x8A8A8AFF;
-    public static final String SHIP_MATERIAL_KEY_SURFACES = "surfaces";
-    public static final String SHIP_MATERIAL_KEY_TEXTURE = "texture";
-    public static final String SHIP_MATERIAL_KEY_TONNES = "tonnes";
-    public static final String SHIP_MATERIAL_KEY_COLOR = "color";
-
     // Ship Style Manager
     public static final int SHIP_STYLE_MATERIAL_WARNING = 8;
 
@@ -978,9 +957,6 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_FORMAT_TENDER = "Tender: rights herself only to %.0f deg";
     public static final String SHIPWRIGHT_FORMAT_STABLE = "Stable: rights herself to %.0f deg";
 
-    // Yard Instance
-    public static final int SHIPYARD_STROKES_PER_COURSE = 3;
-
     // Shipyard Loader
     public static final String SHIPYARD_PATH = "shipyards";
 
@@ -1041,19 +1017,6 @@ public class ShipwrightSetting {
     public static final float SHIPYARD_WATER_RING_METERS = 5f;
     public static final int SHIPYARD_WATER_SAMPLES = 4;
 
-    // Shipyard Work Branch
-    public static final String WORK_TYPE_SHIPBUILDING = "shipbuilding";
-    public static final int SHIPYARD_DROP_SPREAD = 12;
-
-    // Shipyard Order Branch
-    public static final float SHIPYARD_ORDER_LEAST_KILOGRAMS = 0.01f;
-    public static final float SHIPYARD_ORDER_MARK_UP = 1.35f;
-    public static final float SHIPYARD_ORDER_HAULAGE = 0.4f;
-    public static final double SHIPYARD_ORDER_DAYS = 0.25;
-
     // Shipyard Manager
     public static final String SHIPYARD_REFUSAL_WATER = "Lay her keel nearer to deep water";
-    public static final String SHIPYARD_FORMAT_FINISHED = "Finished and ready to launch";
-    public static final String SHIPYARD_FORMAT_READY = "%s: hammer the next piece on";
-    public static final String SHIPYARD_FORMAT_LACKING = "%s: needs %.1f kg of %s, %.1f at hand";
 }

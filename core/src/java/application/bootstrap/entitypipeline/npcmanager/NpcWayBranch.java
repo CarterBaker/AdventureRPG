@@ -10,11 +10,9 @@ import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
-import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
-import engine.util.mathematics.extras.Coordinate2Long;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -22,14 +20,15 @@ class NpcWayBranch extends BranchPackage {
 
     /*
      * How people tell each other the way, for NpcManager, as anybody would who has no map: how many paces off and which
-     * way, along the road when one leads there, and what it stands by. describe() writes the way from one world block
-     * to another into a line, and findLandmark() finds the nearest building of the kind a talk asked after, in what is
-     * known of the settlements about without any of them having come into the world.
+     * way, along the road when one leads there, and what it stands by. describe() writes the way from where somebody
+     * stands to a block of the planet's plans into a line, and findLandmark() finds the nearest building of the kind a
+     * talk asked after, in what is known of the settlements about without any of them having come into the world.
      */
 
     // Internal
     private LandmarkManager landmarkManager;
     private SettlementManager settlementManager;
+    private NpcFrameBranch npcFrameBranch;
     private NpcPlaceBranch npcPlaceBranch;
 
     // Landmark
@@ -57,21 +56,24 @@ class NpcWayBranch extends BranchPackage {
         // Internal
         this.landmarkManager = get(LandmarkManager.class);
         this.settlementManager = get(SettlementManager.class);
+        this.npcFrameBranch = get(NpcFrameBranch.class);
         this.npcPlaceBranch = get(NpcPlaceBranch.class);
     }
 
     // Describe \\
 
-    void describe(
-            WorldHandle worldHandle,
-            double fromX,
-            double fromZ,
-            double toX,
-            double toZ,
-            StringBuilder out) {
+    void describe(EntityInstance entityInstance, double toX, double toZ, StringBuilder out) {
 
-        double deltaX = WorldWrapUtility.wrappedBlockDeltaX(worldHandle, toX, fromX);
-        double deltaZ = WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, toZ, fromZ);
+        npcFrameBranch.locate(entityInstance);
+
+        WorldHandle worldHandle = entityInstance.getWorldHandle();
+        double fromX = npcFrameBranch.getLocatedX();
+        double fromZ = npcFrameBranch.getLocatedZ();
+
+        npcFrameBranch.unfold(worldHandle, fromX, fromZ, toX, toZ);
+
+        double deltaX = npcFrameBranch.getUnfoldedX() - fromX;
+        double deltaZ = npcFrameBranch.getUnfoldedZ() - fromZ;
         double distance = Math.hypot(deltaX, deltaZ);
 
         if (distance < EntitySetting.NPC_WAY_HERE_BLOCKS) {
@@ -126,27 +128,35 @@ class NpcWayBranch extends BranchPackage {
 
         for (int i = 0; i < layoutScratch.size(); i++) {
 
-            if (layoutScratch.get(i).getLayoutHandle() != null)
+            LayoutPlanStruct layoutPlanStruct = layoutScratch.get(i);
+
+            if (layoutPlanStruct.getLayoutHandle() != null)
                 continue;
 
-            RoadPathStruct[] paths = layoutScratch.get(i).getPaths();
-
-            for (int path = 0; path < paths.length; path++)
-                if (isAlong(worldHandle, paths[path], fromX, fromZ) && isAlong(worldHandle, paths[path], toX, toZ))
+            for (RoadPathStruct roadPathStruct : layoutPlanStruct.getPaths())
+                if (isAlong(worldHandle, layoutPlanStruct, roadPathStruct, fromX, fromZ)
+                        && isAlong(worldHandle, layoutPlanStruct, roadPathStruct, toX, toZ))
                     return true;
         }
 
         return false;
     }
 
-    private static boolean isAlong(WorldHandle worldHandle, RoadPathStruct roadPathStruct, double x, double z) {
+    private boolean isAlong(
+            WorldHandle worldHandle,
+            LayoutPlanStruct layoutPlanStruct,
+            RoadPathStruct roadPathStruct,
+            double x,
+            double z) {
 
         double reach = EntitySetting.NPC_WAY_ROAD_BLOCKS;
 
+        npcFrameBranch.unfold(worldHandle, layoutPlanStruct.getReferenceX(), layoutPlanStruct.getReferenceZ(), x, z);
+
         for (int point = 0; point < roadPathStruct.getPointCount(); point++) {
 
-            double deltaX = WorldWrapUtility.wrappedBlockDeltaX(worldHandle, roadPathStruct.getPointX(point), x);
-            double deltaZ = WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, roadPathStruct.getPointZ(point), z);
+            double deltaX = roadPathStruct.getPointX(point) - npcFrameBranch.getUnfoldedX();
+            double deltaZ = roadPathStruct.getPointZ(point) - npcFrameBranch.getUnfoldedZ();
 
             if (deltaX * deltaX + deltaZ * deltaZ < reach * reach)
                 return true;
@@ -165,7 +175,7 @@ class NpcWayBranch extends BranchPackage {
         for (int i = 0; i < placeScratch.size(); i++) {
 
             LandmarkHandle landmarkHandle = resolveLandmark(placeScratch.getInt(i));
-            double distance = resolveDistance(worldHandle, placeScratch.getInt(i), x, z);
+            double distance = npcPlaceBranch.measureBlocks(worldHandle, placeScratch.getInt(i), x, z);
 
             if (landmarkHandle != null && distance >= EntitySetting.NPC_WAY_HERE_BLOCKS && distance < nearest) {
                 foundLandmarkHandle = landmarkHandle;
@@ -187,8 +197,11 @@ class NpcWayBranch extends BranchPackage {
 
         WorldHandle worldHandle = entityInstance.getWorldHandle();
         NpcPlaceTableStruct npcPlaceTableStruct = npcPlaceBranch.getPlaces();
-        double x = resolveX(entityInstance);
-        double z = resolveZ(entityInstance);
+
+        npcFrameBranch.locate(entityInstance);
+
+        double x = npcFrameBranch.getLocatedX();
+        double z = npcFrameBranch.getLocatedZ();
         double nearest = Double.POSITIVE_INFINITY;
 
         npcPlaceBranch.collect(worldHandle, x, z, EntitySetting.NPC_WAY_ASKED_BLOCKS, placeScratch);
@@ -196,7 +209,7 @@ class NpcWayBranch extends BranchPackage {
         for (int i = 0; i < placeScratch.size(); i++) {
 
             int place = placeScratch.getInt(i);
-            double distance = resolveDistance(worldHandle, place, x, z);
+            double distance = npcPlaceBranch.measureBlocks(worldHandle, place, x, z);
 
             if (resolveLandmark(place) != foundLandmarkHandle || distance >= nearest)
                 continue;
@@ -230,27 +243,6 @@ class NpcWayBranch extends BranchPackage {
 
     private LandmarkHandle resolveLandmark(int place) {
         return landmarkManager.findLandmark(npcPlaceBranch.getPlaces().getConstruct(place).getConstructName());
-    }
-
-    // Utility \\
-
-    private double resolveDistance(WorldHandle worldHandle, int place, double x, double z) {
-
-        NpcPlaceTableStruct npcPlaceTableStruct = npcPlaceBranch.getPlaces();
-
-        return Math.hypot(
-                WorldWrapUtility.wrappedBlockDeltaX(worldHandle, (double) npcPlaceTableStruct.getAnchorX(place), x),
-                WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, (double) npcPlaceTableStruct.getAnchorZ(place), z));
-    }
-
-    static double resolveX(EntityInstance entityInstance) {
-        return (double) Coordinate2Long.unpackX(entityInstance.getWorldPositionStruct().getChunkCoordinate())
-                * EngineSetting.CHUNK_SIZE + entityInstance.getWorldPositionStruct().getPosition().x;
-    }
-
-    static double resolveZ(EntityInstance entityInstance) {
-        return (double) Coordinate2Long.unpackY(entityInstance.getWorldPositionStruct().getChunkCoordinate())
-                * EngineSetting.CHUNK_SIZE + entityInstance.getWorldPositionStruct().getPosition().z;
     }
 
     // Accessible \\

@@ -11,9 +11,10 @@ public class IntentData extends DataPackage {
      * moods, and the replies it can be answered with. An event intent is never heard from words: it is what a being
      * makes of something that happens to it — being seen, struck or listened in on — and is handed to a turn directly.
      * A naming intent is one whose speaker gives a name for itself, which the turn takes from what was said and its
-     * replies may call it by. Saying some things to a living being is a deed of its own, practice for whoever says
-     * them. The seed is the stable number of its name the dialogue models weigh it by. Owned by IntentHandle for the
-     * engine lifetime.
+     * replies may call it by. A grave intent is one never to be missed: it has signs, words that settle it wherever
+     * they are said. Saying some things to a living being is a deed of its own, practice for whoever says them. The
+     * seed is the stable number of its name the dialogue models weigh it by. Owned by IntentHandle for the engine
+     * lifetime.
      */
 
     // Identity
@@ -30,6 +31,7 @@ public class IntentData extends DataPackage {
 
     // Training
     private final String[] examples;
+    private final String[] signs;
 
     // Effect
     private final float affinity;
@@ -49,6 +51,7 @@ public class IntentData extends DataPackage {
             boolean event,
             boolean naming,
             String[] examples,
+            String[] signs,
             float affinity,
             ValueMapStruct moodShiftsValueMapStruct,
             short deedID,
@@ -68,6 +71,7 @@ public class IntentData extends DataPackage {
 
         // Training
         this.examples = examples;
+        this.signs = signs;
 
         // Effect
         this.affinity = affinity;
@@ -106,6 +110,10 @@ public class IntentData extends DataPackage {
 
     public String[] getExamples() {
         return examples;
+    }
+
+    public String[] getSigns() {
+        return signs;
     }
 
     public float getAffinity() {

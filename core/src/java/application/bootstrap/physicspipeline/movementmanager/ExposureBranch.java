@@ -24,21 +24,17 @@ import engine.util.mathematics.vectors.Vector3;
 class ExposureBranch extends BranchPackage {
 
     /*
-     * Lets the planet around an entity act on its body, once a tick: cold and
-     * heat beyond what it bears, air pressed too thin or too thick, and any
-     * particle of the air that poisons it, each by how far past its limit it
-     * lies and each through the one damage path every blow takes. Cold and heat
-     * take time to get into a body and leave it sooner than they came: the
-     * stress grows from a few degrees short of the limit, faster the further
-     * past it, and only a body full of it is hurt. The sun warms whatever it
-     * shines on, so shade is cooler. What an entity wears moves its limits; a
-     * player starts from bare skin, everyone else is dressed for where it
-     * lives. A body in water feels the water, never colder than freezing nor
-     * hotter than boiling, whatever it wears, and draws no poison from the air
-     * while its eyes are under.
-     * The air thins with height as the planet's own does. An entity too far
-     * from any grid to have weather feels nothing, and nor does one aboard a
-     * ship that holds its own air.
+     * Lets the planet around an entity act on its body, once a tick: cold and heat beyond what it bears, air pressed
+     * too thin or too thick, and any particle of the air that poisons it, each by how far past its limit it lies and
+     * each through the one damage path every blow takes. Cold and heat take time to get into a body and leave it sooner
+     * than they came: the stress grows from a few degrees short of the limit, faster the further past it, and only a
+     * body full of it is hurt. The sun warms whatever it shines on, so shade is cooler. What an entity wears moves its
+     * limits; a player starts from bare skin, everyone else is dressed for where it lives. A body in water feels the
+     * water, never colder than freezing nor hotter than boiling, whatever it wears, and draws no poison from the air
+     * while its eyes are under. Whoever wears a sealed suit does not feel thin air, though it is no help where air
+     * presses too hard, and whoever breathes air of their own draws no poison. The air thins with height as the
+     * planet's own does. An entity too far from any grid to have weather feels nothing, and nor does one aboard a ship
+     * that holds its own air.
      */
 
     // Internal
@@ -109,7 +105,7 @@ class ExposureBranch extends BranchPackage {
         feelPressure(
                 entityInstance, speciesHandle.getPressureRange(), planetAtmosphereStruct.resolvePressure(altitude));
 
-        if (!eyeSubmerged)
+        if (!eyeSubmerged && entityInstance.getStat(statManager.getAirSupplyStatID()) <= 0f)
             feelPoison(entityInstance, speciesHandle.getPoisonSpeciesTraceStructs(), planetAtmosphereStruct, altitude);
     }
 
@@ -181,7 +177,8 @@ class ExposureBranch extends BranchPackage {
     }
 
     private void feelPressure(EntityInstance entityInstance, Vector2 pressureRange, float pressure) {
-        if (pressure < pressureRange.x)
+        if (pressure < pressureRange.x
+                && entityInstance.getStat(statManager.getSealingStatID()) < PhysicsSetting.EXPOSURE_SEALED)
             hurt(entityInstance, 1f - pressure / pressureRange.x, damageTypeManager.getPressureDamageTypeID());
         else if (pressure > pressureRange.y)
             hurt(entityInstance, 1f - pressureRange.y / pressure, damageTypeManager.getPressureDamageTypeID());

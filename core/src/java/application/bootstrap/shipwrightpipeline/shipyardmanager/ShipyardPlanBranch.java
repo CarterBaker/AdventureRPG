@@ -1,10 +1,11 @@
 package application.bootstrap.shipwrightpipeline.shipyardmanager;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
+import application.bootstrap.craftingpipeline.buildmaterial.BuildMaterialHandle;
+import application.bootstrap.craftingpipeline.buildmaterialmanager.BuildMaterialManager;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
-import application.bootstrap.shipwrightpipeline.shipmaterial.ShipMaterialHandle;
-import application.bootstrap.shipwrightpipeline.shipmaterialmanager.ShipMaterialManager;
 import application.bootstrap.shipwrightpipeline.shipyard.ShipyardFrame;
 import application.bootstrap.shipwrightpipeline.shipyard.ShipyardHandle;
 import application.bootstrap.shipwrightpipeline.shipyard.ShipyardStageStruct;
@@ -40,7 +41,7 @@ class ShipyardPlanBranch extends BranchPackage {
      */
 
     // Internal
-    private ShipMaterialManager shipMaterialManager;
+    private BuildMaterialManager buildMaterialManager;
     private VehicleManager vehicleManager;
 
     // Internal \\
@@ -49,7 +50,7 @@ class ShipyardPlanBranch extends BranchPackage {
     protected void get() {
 
         // Internal
-        this.shipMaterialManager = get(ShipMaterialManager.class);
+        this.buildMaterialManager = get(BuildMaterialManager.class);
         this.vehicleManager = get(VehicleManager.class);
     }
 
@@ -83,8 +84,8 @@ class ShipyardPlanBranch extends BranchPackage {
         centerOfMass.y += ShipwrightSetting.SHIPYARD_RAISE_BLOCKS;
 
         return new YardPlanStruct(
-                shipyardHandle,
-                finishedVehicleHandle,
+                finishedVehicleHandle.getDisplayName(),
+                shipyardHandle.getStageTitles(),
                 vehicleManager.assembleCourses(new VehicleCourseDesignStruct(
                         ShipwrightSetting.SHIPYARD_VEHICLE_PREFIX + finishedVehicleHandle.getVehicleName(),
                         finishedVehicleHandle.getDisplayName(),
@@ -108,12 +109,12 @@ class ShipyardPlanBranch extends BranchPackage {
         return parts;
     }
 
-    private ShipMaterialHandle[] resolveMaterials(ObjectArrayList<VehiclePartStruct> courses) {
+    private BuildMaterialHandle[] resolveMaterials(ObjectArrayList<VehiclePartStruct> courses) {
 
-        ShipMaterialHandle[] materials = new ShipMaterialHandle[courses.size()];
+        BuildMaterialHandle[] materials = new BuildMaterialHandle[courses.size()];
 
         for (int course = 0; course < materials.length; course++)
-            materials[course] = shipMaterialManager.getSurface(courses.get(course).getTextureName()).getMaterial();
+            materials[course] = buildMaterialManager.getSurface(courses.get(course).getTextureName()).getMaterial();
 
         return materials;
     }
@@ -163,7 +164,7 @@ class ShipyardPlanBranch extends BranchPackage {
 
             VehiclePartStruct vehiclePartStruct = yardCutStruct.getPart(partIndex);
             float tonnes = ShipWeightUtility.resolveWeight(vehiclePartStruct,
-                    shipMaterialManager.getSurface(vehiclePartStruct.getTextureName()).getDensity());
+                    buildMaterialManager.getSurface(vehiclePartStruct.getTextureName()).getDensity());
 
             yardCutStruct.setCellKilograms(partIndex, tonnes * ShipwrightSetting.SHIPYARD_KILOGRAMS_PER_TONNE
                     / ShipwrightSetting.SHIPYARD_COST_SHARE / Math.max(1, cellCounts[partIndex]));
@@ -451,7 +452,7 @@ class ShipyardPlanBranch extends BranchPackage {
 
         String textureName = shipyardHandle.getStage(yardCutStruct.getPieceStage(piece)).getTextureName();
 
-        return textureName.equals(ShipwrightSetting.SHIP_MATERIAL_TEXTURE_ANY)
+        return textureName.equals(CraftingSetting.BUILD_MATERIAL_TEXTURE_ANY)
                 ? yardCutStruct.getPart(yardCutStruct.getPiecePart(piece)).getTextureName()
                 : textureName;
     }

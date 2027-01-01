@@ -228,7 +228,8 @@ class AwayLifeSiteBranch extends BranchPackage {
                 anchorY,
                 0f,
                 0f,
-                0f);
+                0f,
+                null);
     }
 
     private static void resolveFootprint(ConstructHandle constructHandle, int quarterTurns, int[] out) {

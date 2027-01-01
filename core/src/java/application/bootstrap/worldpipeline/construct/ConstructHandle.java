@@ -117,6 +117,10 @@ public class ConstructHandle extends HandlePackage {
         return constructData.getParts();
     }
 
+    public int[] getExposedBlocks() {
+        return constructData.getExposedBlocks();
+    }
+
     public int getMinOffsetX() {
         return constructData.getMinOffsetX();
     }
@@ -147,6 +151,10 @@ public class ConstructHandle extends HandlePackage {
 
     public boolean[] getFootprint() {
         return constructData.getFootprint();
+    }
+
+    public boolean[] getFootprintGrounded() {
+        return constructData.getFootprintGrounded();
     }
 
     public int[] getFootprintTopOffsetY() {

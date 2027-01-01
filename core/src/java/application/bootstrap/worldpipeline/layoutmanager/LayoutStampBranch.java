@@ -109,13 +109,11 @@ class LayoutStampBranch extends BranchPackage {
             double anchorX = layoutLotStruct.getAnchorX() + WorldSetting.BLOCK_CENTER_OFFSET;
             double anchorZ = layoutLotStruct.getAnchorZ() + WorldSetting.BLOCK_CENTER_OFFSET;
 
-            constructManager.stampConstruct(
-                    worldHandle, chunkCoordinate, subChunks, layoutLotStruct.getConstructHandle(),
-                    layoutPlanStruct.getArchitectureHandle(),
+            constructManager.stampLot(
+                    worldHandle, chunkCoordinate, subChunks, layoutPlanStruct, layoutLotStruct,
                     (long) Math.floor(frameTransformStruct.unmapX(anchorX, anchorZ)),
                     (long) Math.floor(frameTransformStruct.unmapZ(anchorX, anchorZ)),
-                    layoutLotStruct.getAnchorY(), layoutLotStruct.getQuarterTurns() + frameTransformStruct.getTurns(),
-                    layoutLotStruct.getAnchorX(), layoutLotStruct.getAnchorZ());
+                    layoutLotStruct.getQuarterTurns() + frameTransformStruct.getTurns());
         }
     }
 

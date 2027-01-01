@@ -4,6 +4,7 @@ import application.bootstrap.dialoguepipeline.dialogue.DialogueAction;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueConditionStruct;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueLeanStruct;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueLineStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueVoice;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.HandlePackage;
 
@@ -41,6 +42,10 @@ public class ReplyHandle extends HandlePackage {
 
     public String getDescription() {
         return replyData.getDescription();
+    }
+
+    public DialogueVoice getVoice() {
+        return replyData.getVoice();
     }
 
     public DialogueConditionStruct getCondition() {

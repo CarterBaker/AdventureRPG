@@ -5,14 +5,16 @@ import engine.root.InstancePackage;
 public class PlayerCameraInstance extends InstancePackage {
 
     /*
-     * Per-window state of the shake CameraShakeBranch lays over a player's
-     * view: the trauma its jolts have built, 0 calm to 1 the hardest shake,
-     * and the clock the shake's noise runs on; and what the player was last
-     * frame — in the air and how fast it fell, its health, the action it last
-     * began — so a landing, a hit or a stagger reads as the change it is.
-     * Nothing is compared until the first frame has been watched. Owned by
-     * PlayerManager for as long as its window's player lives.
+     * Per-window state of a player's camera: how far the ground or a wall behind it holds it in from the distance it is
+     * zoomed to, kept by FollowCameraBranch; the shake CameraShakeBranch lays over its view: the trauma its jolts have
+     * built, 0 calm to 1 the hardest shake, and the clock the shake's noise runs on; and what the player was last
+     * frame, in the air and how fast it fell, its health, the action it last began, so a landing, a hit or a stagger
+     * reads as the change it is. Nothing is compared until the first frame has been watched. Owned by PlayerManager for
+     * as long as its window's player lives.
      */
+
+    // Follow
+    private float heldDistance;
 
     // Shake
     private float trauma;
@@ -59,6 +61,14 @@ public class PlayerCameraInstance extends InstancePackage {
     }
 
     // Accessible \\
+
+    public float getHeldDistance() {
+        return heldDistance;
+    }
+
+    public void setHeldDistance(float heldDistance) {
+        this.heldDistance = heldDistance;
+    }
 
     public float getTrauma() {
         return trauma;

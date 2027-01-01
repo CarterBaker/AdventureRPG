@@ -62,6 +62,7 @@ class SettlementLinkBranch extends BranchPackage {
             WorldHandle worldHandle,
             SettlementPlanStruct fromSettlementPlanStruct,
             SettlementPlanStruct toSettlementPlanStruct,
+            int side,
             long seed) {
 
         if (fromSettlementPlanStruct.getExitCount() == 0 || toSettlementPlanStruct.getExitCount() == 0)
@@ -105,7 +106,8 @@ class SettlementLinkBranch extends BranchPackage {
                     scratch.pointX, scratch.pointZ, fromSettlementPlanStruct.getExitY(fromExit),
                     toSettlementPlanStruct.getExitY(toExit));
 
-            LayoutDraftStruct layoutDraftStruct = new LayoutDraftStruct(worldHandle, fromX, fromZ, null,
+            LayoutDraftStruct layoutDraftStruct = new LayoutDraftStruct(
+                    fromSettlementPlanStruct.getSite().resolvePlanKey(side), worldHandle, fromX, fromZ, null,
                     architectureHandle);
 
             settlementTrailBranch.addRoad(layoutDraftStruct, roadPathStruct);

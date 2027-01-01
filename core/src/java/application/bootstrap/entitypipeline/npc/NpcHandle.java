@@ -74,6 +74,10 @@ public class NpcHandle extends HandlePackage {
         return false;
     }
 
+    public boolean isMending() {
+        return npcData.isMending();
+    }
+
     public NpcTemperamentStruct getTemperament() {
         return npcData.getTemperament();
     }

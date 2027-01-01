@@ -14,6 +14,7 @@ import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.entitypipeline.racemanager.RaceManager;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.savepipeline.SaveSetting;
@@ -37,19 +38,14 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class PlayerRestoreBranch extends BranchPackage {
 
     /*
-     * Applies a character save to a window's player in place. The save is
-     * fully validated first, so a stale one changes nothing; the player is
-     * carried to the planet it was saved on, the location wrapped into its
-     * bounds; inventory restores leniently, logging and skipping items that no
-     * longer exist or fit, and whatever was worn goes back on
-     * even where the being is now too low a level for it. The race and gender a save names are taken on
-     * first, so the appearance restores onto their model; a save older than
-     * them keeps the being's own. The discoveries a save holds replace the
-     * being's, each recorded through ProgressionManager as it was first found;
-     * a save older than them leaves none. The away life a save holds is read
-     * into the record given; a save older than it leaves a character never yet
-     * seen, which makes nothing of the time before. A look — a character and
-     * inventory without a place — restores onto any being the same way.
+     * Applies a character save to a window's player in place. The save is fully validated first, so one that does not
+     * hold everything PlayerSaveBranch writes changes nothing. The player is carried to the planet it was saved on, the
+     * location wrapped into its bounds. The race and gender are taken on first, so the appearance restores onto their
+     * model. An item that no longer exists or fits is logged and left out, and whatever was worn goes back on even
+     * where the being is now too low a level for it. The discoveries replace the being's, each recorded through
+     * ProgressionManager as it was first found, what it ate and drank goes on lasting from where it was, and the away
+     * life is read into the record given. A look — a character and inventory without a place — restores onto any being
+     * the same way.
      */
 
     // Internal
@@ -61,6 +57,7 @@ class PlayerRestoreBranch extends BranchPackage {
     private WorldManager worldManager;
     private WorldStreamManager worldStreamManager;
     private ProgressionManager progressionManager;
+    private ItemDefinitionManager itemDefinitionManager;
     private ItemArpgBranch itemArpgBranch;
     private ProgressionArpgBranch progressionArpgBranch;
     private NotebookArpgBranch notebookArpgBranch;
@@ -78,6 +75,7 @@ class PlayerRestoreBranch extends BranchPackage {
         this.worldManager = get(WorldManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.progressionManager = get(ProgressionManager.class);
+        this.itemDefinitionManager = get(ItemDefinitionManager.class);
         this.itemArpgBranch = get(ItemArpgBranch.class);
         this.progressionArpgBranch = get(ProgressionArpgBranch.class);
         this.notebookArpgBranch = get(NotebookArpgBranch.class);
@@ -90,7 +88,7 @@ class PlayerRestoreBranch extends BranchPackage {
             EntityInstance playerEntityInstance,
             AwayLifeRecordInstance awayLifeRecordInstance) {
 
-        if (!isPlayerValid(playerArpg, playerEntityInstance))
+        if (!isPlayerValid(playerArpg))
             return false;
 
         restoreLocation(ArpgUtility.validateObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_LOCATION),
@@ -100,6 +98,7 @@ class PlayerRestoreBranch extends BranchPackage {
         progressionArpgBranch.restore(playerArpg, playerEntityInstance);
         restoreInventory(playerArpg, playerEntityInstance.getInventoryHandle());
         restoreDiscoveries(playerArpg, playerEntityInstance);
+        restoreServings(playerArpg, playerEntityInstance);
         notebookArpgBranch.restore(playerArpg, playerEntityInstance);
         restoreAwayLife(playerArpg, playerEntityInstance, awayLifeRecordInstance);
 
@@ -108,8 +107,7 @@ class PlayerRestoreBranch extends BranchPackage {
 
     boolean restoreLook(ArpgObjectStruct lookArpg, EntityInstance entityInstance) {
 
-        if (!ArpgUtility.hasObject(lookArpg, SaveSetting.PLAYER_SAVE_KEY_CHARACTER)
-                || !isCharacterValid(lookArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_CHARACTER), entityInstance))
+        if (!isLookValid(lookArpg))
             return false;
 
         restoreCharacter(lookArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_CHARACTER), entityInstance);
@@ -139,15 +137,32 @@ class PlayerRestoreBranch extends BranchPackage {
 
     private void restoreDiscoveries(ArpgObjectStruct playerArpg, EntityInstance playerEntityInstance) {
 
-        progressionManager.clearDiscoveries(playerEntityInstance);
-
-        if (!ArpgUtility.hasArray(playerArpg, SaveSetting.PLAYER_SAVE_KEY_DISCOVERIES))
-            return;
-
         ArpgArrayStruct discoveriesArpg = playerArpg.getAsArray(SaveSetting.PLAYER_SAVE_KEY_DISCOVERIES);
+
+        progressionManager.clearDiscoveries(playerEntityInstance);
 
         for (int i = 0; i < discoveriesArpg.size(); i++)
             progressionManager.discover(playerEntityInstance, discoveriesArpg.get(i).getAsString());
+    }
+
+    // Servings \\
+
+    private void restoreServings(ArpgObjectStruct playerArpg, EntityInstance playerEntityInstance) {
+
+        ArpgArrayStruct servingsArpg = playerArpg.getAsArray(SaveSetting.PLAYER_SAVE_KEY_SERVINGS);
+
+        playerEntityInstance.getNourishmentHandle().reset();
+
+        for (int i = 0; i < servingsArpg.size(); i++) {
+
+            ArpgObjectStruct servingArpg = servingsArpg.get(i).getAsObject();
+
+            progressionManager.restoreServing(
+                    playerEntityInstance,
+                    itemDefinitionManager.getItemHandleFromItemName(
+                            ArpgUtility.validateString(servingArpg, SaveSetting.PLAYER_SAVE_KEY_SERVED)),
+                    ArpgUtility.validateFloat(servingArpg, SaveSetting.PLAYER_SAVE_KEY_AGE));
+        }
     }
 
     // Away Life \\
@@ -157,12 +172,9 @@ class PlayerRestoreBranch extends BranchPackage {
             EntityInstance playerEntityInstance,
             AwayLifeRecordInstance awayLifeRecordInstance) {
 
-        awayLifeRecordInstance.reset();
-
-        if (!ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_AWAY))
-            return;
-
         ArpgObjectStruct awayArpg = playerArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_AWAY);
+
+        awayLifeRecordInstance.reset();
 
         if (!ArpgUtility.hasNumber(awayArpg, SaveSetting.PLAYER_SAVE_KEY_SEEN_DAY))
             return;
@@ -214,13 +226,9 @@ class PlayerRestoreBranch extends BranchPackage {
 
     private void restoreCharacter(ArpgObjectStruct characterArpg, EntityInstance playerEntityInstance) {
 
-        playerEntityInstance.setRaceData(resolveRace(characterArpg, playerEntityInstance));
-
-        if (ArpgUtility.hasString(characterArpg, SaveSetting.PLAYER_SAVE_KEY_GENDER))
-            playerEntityInstance
-                    .setGenderID(genderManager
-                    .getGenderIDFromGenderName(characterArpg.get(SaveSetting.PLAYER_SAVE_KEY_GENDER).getAsString()));
-
+        playerEntityInstance.setRaceData(resolveRace(characterArpg));
+        playerEntityInstance.setGenderID(genderManager.getGenderIDFromGenderName(
+                ArpgUtility.validateString(characterArpg, SaveSetting.PLAYER_SAVE_KEY_GENDER)));
         playerEntityInstance.setSize(parseVector(characterArpg, SaveSetting.PLAYER_SAVE_KEY_SIZE));
         playerEntityInstance.setWeight(ArpgUtility.validateFloat(characterArpg, SaveSetting.PLAYER_SAVE_KEY_WEIGHT));
 
@@ -344,18 +352,11 @@ class PlayerRestoreBranch extends BranchPackage {
 
     private void restoreInventory(ArpgObjectStruct playerArpg, InventoryHandle inventoryHandle) {
 
-        inventoryHandle.clear();
-
-        if (!ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_INVENTORY))
-            return;
-
         ArpgObjectStruct inventoryArpg = playerArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_INVENTORY);
 
-        if (ArpgUtility.hasObject(inventoryArpg, SaveSetting.PLAYER_SAVE_KEY_EQUIPMENT))
-            restoreEquipment(inventoryArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_EQUIPMENT), inventoryHandle);
-
-        if (ArpgUtility.hasArray(inventoryArpg, SaveSetting.PLAYER_SAVE_KEY_HIDDEN))
-            restoreHidden(inventoryArpg.getAsArray(SaveSetting.PLAYER_SAVE_KEY_HIDDEN), inventoryHandle);
+        inventoryHandle.clear();
+        restoreEquipment(inventoryArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_EQUIPMENT), inventoryHandle);
+        restoreHidden(inventoryArpg.getAsArray(SaveSetting.PLAYER_SAVE_KEY_HIDDEN), inventoryHandle);
     }
 
     private void restoreEquipment(ArpgObjectStruct equipmentArpg, InventoryHandle inventoryHandle) {
@@ -392,14 +393,15 @@ class PlayerRestoreBranch extends BranchPackage {
 
     // Validation \\
 
-    private boolean isPlayerValid(ArpgObjectStruct playerArpg, EntityInstance playerEntityInstance) {
+    private boolean isPlayerValid(ArpgObjectStruct playerArpg) {
         return ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_LOCATION)
-                && ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_CHARACTER)
                 && isLocationValid(playerArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_LOCATION))
                 && progressionArpgBranch.isValid(playerArpg)
+                && ArpgUtility.hasArray(playerArpg, SaveSetting.PLAYER_SAVE_KEY_DISCOVERIES)
+                && ArpgUtility.hasArray(playerArpg, SaveSetting.PLAYER_SAVE_KEY_SERVINGS)
                 && ArpgUtility.hasArray(playerArpg, SaveSetting.PLAYER_SAVE_KEY_NOTEBOOK)
-                && isCharacterValid(playerArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_CHARACTER),
-                        playerEntityInstance);
+                && ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_AWAY)
+                && isLookValid(playerArpg);
     }
 
     private boolean isLocationValid(ArpgObjectStruct locationArpg) {
@@ -418,7 +420,14 @@ class PlayerRestoreBranch extends BranchPackage {
                 && isVectorValid(locationArpg, SaveSetting.PLAYER_SAVE_KEY_POSITION);
     }
 
-    private boolean isCharacterValid(ArpgObjectStruct characterArpg, EntityInstance playerEntityInstance) {
+    private boolean isLookValid(ArpgObjectStruct lookArpg) {
+        return ArpgUtility.hasObject(lookArpg, SaveSetting.PLAYER_SAVE_KEY_CHARACTER)
+                && isCharacterValid(lookArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_CHARACTER))
+                && ArpgUtility.hasObject(lookArpg, SaveSetting.PLAYER_SAVE_KEY_INVENTORY)
+                && isInventoryValid(lookArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_INVENTORY));
+    }
+
+    private boolean isCharacterValid(ArpgObjectStruct characterArpg) {
 
         if (!isVectorValid(characterArpg, SaveSetting.PLAYER_SAVE_KEY_SIZE)
                 || !ArpgUtility.hasNumber(characterArpg, SaveSetting.PLAYER_SAVE_KEY_WEIGHT))
@@ -431,7 +440,7 @@ class PlayerRestoreBranch extends BranchPackage {
         if (!isRaceValid(characterArpg))
             return false;
 
-        RaceData raceData = resolveRace(characterArpg, playerEntityInstance);
+        RaceData raceData = resolveRace(characterArpg);
 
         if (!isGenderValid(characterArpg, raceData))
             return false;
@@ -445,26 +454,17 @@ class PlayerRestoreBranch extends BranchPackage {
     }
 
     private boolean isRaceValid(ArpgObjectStruct characterArpg) {
-
-        if (!characterArpg.has(SaveSetting.PLAYER_SAVE_KEY_RACE))
-            return true;
-
         return ArpgUtility.hasString(characterArpg, SaveSetting.PLAYER_SAVE_KEY_RACE)
                 && raceManager.hasRace(characterArpg.get(SaveSetting.PLAYER_SAVE_KEY_RACE).getAsString());
     }
 
-    private RaceData resolveRace(ArpgObjectStruct characterArpg, EntityInstance playerEntityInstance) {
-        return ArpgUtility.hasString(characterArpg, SaveSetting.PLAYER_SAVE_KEY_RACE)
-                ? raceManager
-                        .getRaceHandleFromRaceName(characterArpg.get(SaveSetting.PLAYER_SAVE_KEY_RACE).getAsString())
-                        .getRaceData()
-                : playerEntityInstance.getRaceData();
+    private RaceData resolveRace(ArpgObjectStruct characterArpg) {
+        return raceManager
+                .getRaceHandleFromRaceName(characterArpg.get(SaveSetting.PLAYER_SAVE_KEY_RACE).getAsString())
+                .getRaceData();
     }
 
     private boolean isGenderValid(ArpgObjectStruct characterArpg, RaceData raceData) {
-
-        if (!characterArpg.has(SaveSetting.PLAYER_SAVE_KEY_GENDER))
-            return true;
 
         if (!ArpgUtility.hasString(characterArpg, SaveSetting.PLAYER_SAVE_KEY_GENDER))
             return false;
@@ -563,6 +563,11 @@ class PlayerRestoreBranch extends BranchPackage {
         return ArpgUtility.hasNumber(colorArpg, SaveSetting.PLAYER_SAVE_KEY_R)
                 && ArpgUtility.hasNumber(colorArpg, SaveSetting.PLAYER_SAVE_KEY_G)
                 && ArpgUtility.hasNumber(colorArpg, SaveSetting.PLAYER_SAVE_KEY_B);
+    }
+
+    private boolean isInventoryValid(ArpgObjectStruct inventoryArpg) {
+        return ArpgUtility.hasObject(inventoryArpg, SaveSetting.PLAYER_SAVE_KEY_EQUIPMENT)
+                && ArpgUtility.hasArray(inventoryArpg, SaveSetting.PLAYER_SAVE_KEY_HIDDEN);
     }
 
     // Utility \\

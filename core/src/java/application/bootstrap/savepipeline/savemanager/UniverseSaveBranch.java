@@ -2,6 +2,7 @@ package application.bootstrap.savepipeline.savemanager;
 
 import java.io.File;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.savepipeline.SaveSetting;
 import application.bootstrap.universepipeline.universemanager.UniverseManager;
 import engine.root.BranchPackage;
@@ -14,11 +15,11 @@ class UniverseSaveBranch extends BranchPackage {
     /*
      * Keeps what the whole universe shares in one file beside the planets' own
      * saves: the moment of real time its clock counts from, which every date
-     * on every planet is worked out from, and the seeds the universe had. A
-     * universe never saved, or whose file cannot be read, has none yet. Saves
-     * made in a universe of other seeds are refused, since what players did
-     * there would be laid over ground and people that are not the same; a seed
-     * the file does not name is 0.
+     * on every planet is worked out from, the universe the saves were made in
+     * and the seeds its ground, its people's natures and their bloodlines were
+     * drawn from. A universe never saved has no such moment yet. Saves made in
+     * another universe or under another seed are refused, since what players
+     * did there would be laid over ground and people that are not the same.
      */
 
     // Internal
@@ -42,38 +43,48 @@ class UniverseSaveBranch extends BranchPackage {
 
     long readEpoch() {
 
-        ArpgObjectStruct universeArpg = file.isFile() ? ArpgUtility.tryLoadObject(file) : null;
-
-        if (universeArpg == null || !ArpgUtility.hasNumber(universeArpg, SaveSetting.UNIVERSE_SAVE_KEY_EPOCH))
+        if (!file.isFile())
             return SaveSetting.EPOCH_NONE;
 
-        requireSeed(universeArpg, SaveSetting.UNIVERSE_SAVE_KEY_SEED, universeManager.getSeed());
-        requireSeed(universeArpg, SaveSetting.UNIVERSE_SAVE_KEY_HISTORY_SEED, universeManager.getHistorySeed());
+        ArpgObjectStruct universeArpg = ArpgUtility.loadObject(file);
+        String universeName = ArpgUtility.validateString(universeArpg, SaveSetting.UNIVERSE_SAVE_KEY_UNIVERSE);
 
-        return universeArpg.get(SaveSetting.UNIVERSE_SAVE_KEY_EPOCH).getAsLong();
+        if (!universeName.equals(universeManager.getUniverseName()))
+            refuse(SaveSetting.UNIVERSE_SAVE_KEY_UNIVERSE, universeName, universeManager.getUniverseName());
+
+        requireSeed(universeArpg, SaveSetting.UNIVERSE_SAVE_KEY_WORLD_SEED, universeManager.getWorldSeed());
+        requireSeed(universeArpg, SaveSetting.UNIVERSE_SAVE_KEY_PERSONALITY_SEED, universeManager.getPersonalitySeed());
+        requireSeed(universeArpg, SaveSetting.UNIVERSE_SAVE_KEY_BLOODLINE_SEED, EntitySetting.NPC_BLOODLINE_SEED);
+
+        return ArpgUtility.validateLong(universeArpg, SaveSetting.UNIVERSE_SAVE_KEY_EPOCH);
     }
 
     private void requireSeed(ArpgObjectStruct universeArpg, String key, long seed) {
 
-        long savedSeed = universeArpg.has(key) ? universeArpg.get(key).getAsLong() : 0L;
+        long savedSeed = ArpgUtility.validateLong(universeArpg, key);
 
         if (savedSeed != seed)
-            throwException("The saves in \"" + file.getParent() + "\" were made in a universe whose " + key + " is "
-                    + savedSeed + ", and this universe's is " + seed + ". Put the seed back to play them, or move that"
-                    + " folder away to begin the new universe");
+            refuse(key, String.valueOf(savedSeed), String.valueOf(seed));
+    }
+
+    private void refuse(String key, String saved, String played) {
+        throwException("The saves in \"" + file.getParent() + "\" were made with the " + key + " \"" + saved
+                + "\", and the one being played is \"" + played + "\" — move that folder away to begin anew");
     }
 
     // Write \\
 
-    boolean writeEpoch(long epoch) {
+    void writeEpoch(long epoch) {
 
         ArpgObjectStruct universeArpg = new ArpgObjectStruct();
 
         universeArpg.addProperty(SaveSetting.UNIVERSE_SAVE_KEY_EPOCH, epoch);
-        universeArpg.addProperty(SaveSetting.UNIVERSE_SAVE_KEY_SEED, universeManager.getSeed());
-        universeArpg.addProperty(SaveSetting.UNIVERSE_SAVE_KEY_HISTORY_SEED, universeManager.getHistorySeed());
+        universeArpg.addProperty(SaveSetting.UNIVERSE_SAVE_KEY_UNIVERSE, universeManager.getUniverseName());
+        universeArpg.addProperty(SaveSetting.UNIVERSE_SAVE_KEY_WORLD_SEED, universeManager.getWorldSeed());
+        universeArpg.addProperty(SaveSetting.UNIVERSE_SAVE_KEY_PERSONALITY_SEED, universeManager.getPersonalitySeed());
+        universeArpg.addProperty(SaveSetting.UNIVERSE_SAVE_KEY_BLOODLINE_SEED, EntitySetting.NPC_BLOODLINE_SEED);
         file.getParentFile().mkdirs();
 
-        return ArpgUtility.tryWriteObject(file, universeArpg);
+        ArpgUtility.tryWriteObject(file, universeArpg);
     }
 }

@@ -7,22 +7,20 @@ import engine.root.StructPackage;
 public class NpcTenureStruct extends StructPackage {
 
     /*
-     * One tenure of a home, as NpcManager works it out from the home's
-     * identity, the tenure's index, the world's seed and the calendar alone:
-     * the days it starts and the next starts, whether its keeper is the last
-     * keeping couple's child (an heir) or a newcomer, or whether the home
-     * stands empty for it, and the dates of everyone it brings: the keeper,
-     * its mate (when it takes one), and their children, among them the heir
-     * who keeps the next tenure when one does. Dates come first, cheaply,
-     * for whatever only needs to know who is where; each member's whole
-     * lineage, its looks and nature, is described only once something asks
-     * for it. Kept in a bounded cache, never saved.
+     * One tenure of a home, as NpcManager works it out from the identity of
+     * the home's line, the tenure's index and the calendar alone: the days it
+     * starts and the next starts, whether its keeper is the last keeping
+     * couple's child (an heir) or a newcomer, or whether the home stands empty
+     * for it, and the dates of everyone it brings: the keeper, its mate (when
+     * it takes one), and their children, among them the heir who keeps the
+     * next tenure when one does. Dates come first, cheaply, for whatever only
+     * needs to know who is where; each member's whole lineage, its looks and
+     * nature, is described only once something asks for it. Kept in a bounded
+     * cache, never saved.
      */
 
-    // Sentinel
-
     // Tenure
-    private long homeIdentity;
+    private long lineIdentity;
     private int index;
     private double start;
     private double end;
@@ -78,10 +76,10 @@ public class NpcTenureStruct extends StructPackage {
 
     // Management \\
 
-    public void begin(long homeIdentity, int index, double start, double end, boolean heirHeld, boolean vacant) {
+    public void begin(long lineIdentity, int index, double start, double end, boolean heirHeld, boolean vacant) {
 
         // Tenure
-        this.homeIdentity = homeIdentity;
+        this.lineIdentity = lineIdentity;
         this.index = index;
         this.start = start;
         this.end = end;
@@ -141,8 +139,8 @@ public class NpcTenureStruct extends StructPackage {
 
     // Accessible \\
 
-    public boolean holds(long homeIdentity, int index) {
-        return this.homeIdentity == homeIdentity && this.index == index;
+    public boolean holds(long lineIdentity, int index) {
+        return this.lineIdentity == lineIdentity && this.index == index;
     }
 
     public int getIndex() {

@@ -91,6 +91,8 @@ public class ConstructSiteInstance extends InstancePackage {
 
     // Status
     private String status;
+    private String pricedName;
+    private String price;
     private int revision;
 
     // Internal \\
@@ -139,6 +141,7 @@ public class ConstructSiteInstance extends InstancePackage {
 
         // Status
         this.status = CraftingSetting.DRAFTING_STATUS_NONE;
+        this.price = CraftingSetting.DRAFTING_STATUS_NONE;
     }
 
     // Home \\
@@ -307,6 +310,24 @@ public class ConstructSiteInstance extends InstancePackage {
     }
 
     // Accessible \\
+
+    public String getPricedName() {
+        return pricedName;
+    }
+
+    public String getPrice() {
+        return price;
+    }
+
+    public void setPrice(String pricedName, String price) {
+
+        this.pricedName = pricedName;
+        this.price = price;
+    }
+
+    public EntityInstance getCrafter() {
+        return crafterEntityInstance;
+    }
 
     public WorldHandle getWorldHandle() {
         return worldHandle;

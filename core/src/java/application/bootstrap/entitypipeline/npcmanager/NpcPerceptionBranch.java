@@ -43,7 +43,7 @@ class NpcPerceptionBranch extends BranchPackage {
      * being its own words set it against, and frighten() sets it running from one instead, for as long as that being
      * stays its foe. relent() has everybody after a being give it up, once it has paid for what it did. bond() binds
      * two residents as either's definition binds the other's kind, through DialogueManager, when their homes stand
-     * within the bond's reach and a draw for the pair, by both identities and the world's history, falls within its
+     * within the bond's reach and a draw for the pair, by both identities and the personality seed, falls within its
      * chance — never by where either has wandered or which came into the world first, so the same two are bound alike
      * every time and a new generation makes bonds of its own — and overhear() moves a resident's regard for a speaker
      * by what it heard said to one it thinks well of. findPlayer() finds the nearest player a resident sees within a
@@ -634,7 +634,7 @@ class NpcPerceptionBranch extends BranchPackage {
 
         return BiomeFieldUtility.hash01(((low ^ EntitySetting.NPC_BOND_SALT) * EngineSetting.FNV64_PRIME)
                 ^ high
-                ^ entityInstance.getWorldHandle().getHistorySeed()
+                ^ entityInstance.getWorldHandle().getPersonalitySeed()
                 ^ relationManager.getRelationHandleFromRelationID(relationID).getSeed());
     }
 

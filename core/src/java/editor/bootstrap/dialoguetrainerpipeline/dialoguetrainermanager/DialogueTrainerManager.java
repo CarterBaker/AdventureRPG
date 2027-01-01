@@ -27,26 +27,20 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class DialogueTrainerManager extends ManagerPackage {
 
     /*
-     * Owns the Dialogue Trainer's shared state: a trained talk held in the
-     * Preview, and every talk trained before. Play asks the Preview worked in
-     * last to open a trained talk on the nearest being at peace; its
-     * DevDialogueTrainerSystem carries out every request made here on that
-     * window's talk board and reports back what the board did. A line said
-     * there waits: while tags are detected, every word of it the dictionary
-     * tags is asked about first, each kept or swapped for one of its tags,
-     * and the line is said as composed (Send) or handed back to be typed
-     * again (Edit). Each answer waits for a verdict: one that rejects bars
-     * the reply when it is worth less to the choice of reply and has the
-     * being answer the same line again, one that does not lets the answer
-     * stand. Every verdict is kept as a lesson through DialogueManager.judge,
-     * which teaches it at once, and the lessons are written when a talk ends
-     * or on Save. The talks are gathered from the lessons whenever their
-     * count moves; the Palette tab lists the tags, clicked or carried into
-     * the Preview to type them, and every talk under the topic it raised; the
-     * Layers tab the talk picked, each turn holding every answer given; the
-     * Properties tab the answer picked, and for the one waiting what the
-     * line truly meant and the reply that would have been better, which the
-     * next verdict teaches.
+     * Owns the Dialogue Trainer's shared state: a trained talk held in the Preview, and every talk trained before. Play
+     * asks the Preview worked in last to open a trained talk on the nearest being at peace; its
+     * DevDialogueTrainerSystem carries out every request made here on that window's talk board and reports back what
+     * the board did. A line said there waits: while tags are detected, every word of it the dictionary tags is asked
+     * about first, each kept or swapped for one of its tags, and the line is said as composed (Send) or handed back to
+     * be typed again (Edit). Each answer waits for a verdict: one that rejects bars the reply when it is worth less to
+     * the choice of reply and has the being answer the same line again, one that does not lets the answer stand. An
+     * answer the language model worded may be typed over in the Preview first, and is judged as it then reads. Every
+     * verdict is kept as a lesson through DialogueManager.judge, which teaches it at once, and the lessons are written
+     * when a talk ends or on Save. The talks are gathered from the lessons whenever their count moves; the Palette tab
+     * lists the tags, clicked or carried into the Preview to type them, and every talk under the topic it raised; the
+     * Layers tab the talk picked, each turn holding every answer given; the Properties tab the answer picked, and for
+     * the one waiting what the line truly meant and the reply that would have been better, which the next verdict
+     * teaches.
      */
 
     // Internal
@@ -81,6 +75,7 @@ public class DialogueTrainerManager extends ManagerPackage {
     private int awaitingTurn;
     private String awaitingHeard;
     private String awaitingSaid;
+    private String awaitingBuilt;
     private String awaitingReplyName;
     private String awaitingTopicName;
     private short understoodIntentID;
@@ -415,10 +410,18 @@ public class DialogueTrainerManager extends ManagerPackage {
 
     public void receiveAnswer(DialogueExchangeInstance dialogueExchangeInstance) {
 
+        if (!awaiting) {
+            this.meantIntentID = dialogueExchangeInstance.getIntentID();
+            this.betterReplyID = EngineSetting.REGISTRY_RESERVED_ID;
+        }
+
         this.awaiting = true;
         this.awaitingTurn = dialogueExchangeInstance.getTurnCount();
         this.awaitingHeard = dialogueExchangeInstance.getHeard().toString();
         this.awaitingSaid = dialogueExchangeInstance.getSaid().toString();
+        this.awaitingBuilt = dialogueExchangeInstance.isWorded()
+                ? dialogueExchangeInstance.getBuilt().toString()
+                : DialogueSetting.DIALOGUE_TEXT_NONE;
         this.awaitingReplyName = dialogueExchangeInstance.hasReply()
                 ? replyManager.getReplyHandleFromReplyID(dialogueExchangeInstance.getReplyID()).getReplyName()
                 : DialogueSetting.DIALOGUE_TEXT_NONE;
@@ -427,8 +430,6 @@ public class DialogueTrainerManager extends ManagerPackage {
                 : topicManager.getTopicHandleFromTopicID(dialogueExchangeInstance.getTopicID()).getTopicName();
         this.understoodIntentID = dialogueExchangeInstance.getIntentID();
         this.understoodConfidence = dialogueExchangeInstance.getConfidence();
-        this.meantIntentID = dialogueExchangeInstance.getIntentID();
-        this.betterReplyID = EngineSetting.REGISTRY_RESERVED_ID;
         this.talksDirty = true;
         this.pickedTalkName = sessionTalkName;
         this.pickedAnswerKey = DialogueSetting.DIALOGUE_TEXT_NONE;
@@ -692,6 +693,10 @@ public class DialogueTrainerManager extends ManagerPackage {
         rows.add(CharacterViewRowStruct.header(DialogueTrainerSetting.DIALOGUE_TRAINER_HEADER_ANSWER));
         rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_HEARD, awaitingHeard));
         rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_SAID, awaitingSaid));
+
+        if (isRewordable())
+            rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_BUILT, awaitingBuilt));
+
         rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_UNDERSTOOD, String.format(
                 DialogueTrainerSetting.DIALOGUE_TRAINER_FORMAT_UNDERSTOOD,
                 intentManager.getIntentHandleFromIntentID(understoodIntentID).getIntentName(),
@@ -722,7 +727,11 @@ public class DialogueTrainerManager extends ManagerPackage {
 
         rows.add(CharacterViewRowStruct.header(DialogueTrainerSetting.DIALOGUE_TRAINER_HEADER_ANSWER));
         rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_HEARD, lessonStruct.getHeard()));
-        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_SAID, lessonStruct.getSaid()));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_SAID, lessonStruct.getAnswer()));
+
+        if (lessonStruct.isWorded())
+            rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_BUILT, lessonStruct.getSaid()));
+
         rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_MEANT, lessonStruct.getIntentName()));
         rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_REPLY, lessonStruct.getReplyName()));
         rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_BETTER, lessonStruct.getBetterReplyName().isEmpty()
@@ -835,6 +844,10 @@ public class DialogueTrainerManager extends ManagerPackage {
 
     public boolean isAwaiting() {
         return awaiting;
+    }
+
+    public boolean isRewordable() {
+        return awaiting && !awaitingBuilt.isEmpty();
     }
 
     public String getWaitingLine() {

@@ -9,14 +9,12 @@ import application.bootstrap.entitypipeline.npc.NpcRoamStruct;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
-import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeBlendStruct;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
-import application.bootstrap.worldpipeline.util.ColumnHeightUtility;
 import application.bootstrap.worldpipeline.util.LiquidColumnUtility;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
@@ -24,7 +22,6 @@ import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
-import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.shorts.ShortArrayList;
@@ -32,22 +29,24 @@ import it.unimi.dsi.fastutil.shorts.ShortArrayList;
 class NpcRoamBranch extends BranchPackage {
 
     /*
-     * Who roams the world where and when, for NpcManager, answered from a place, a moment and the world's seed alone,
+     * Who roams the world where and when, for NpcManager, answered from a place, a moment and the planet's seeds alone,
      * as a chunk's ground is: nothing is stored, walked or simulated, and any place on any day costs the same. Every
      * living that roams is spread over the whole world in NPC_ROAM_STREAMS streams, each an even spread of points, one
      * being to a point for each span of NPC_ROAM_TENURE_YEARS, known by the point and the span. Time carries every
      * point of a stream along one smooth way: the whole stream drifts at the living's pace along a heading that turns
      * full circle every NPC_ROAM_TURN_YEARS, and sways across and back in two waves of the living's sway, one along
-     * each axis, so a being's way wanders the whole world over the years yet never faster than a walker. Each sway
-     * leans no more than NPC_ROAM_SLOPE, so the way can be run backwards exactly: collect() runs a place back to where
-     * its points started, finds the few points of the spread there, and carries each forward again to see whether it
-     * stands at the place now — every point the same being wherever its way takes it. A being stands where its way puts
-     * it only while the land there is as habitable as it is hardy (the biomes' blended habitability against a draw of
-     * its own), so deserts are thinly peopled and the sea not at all, and only while it lives: its age drawn within its
-     * living's as its span starts, its life ended as any other's, by its years or the day it fell. resolvePost()
-     * answers where on dry open ground one in the world stands at any moment, the spot of natural ground nearest its
-     * way then, which NpcJourneyBranch walks it between, and isGone() when it may leave. Where it was at any earlier
-     * day, and so where it came from, is the same way read at that day (resolvePosition()).
+     * each axis, so a being's way wanders the whole world over the years yet no day of it is longer than a walker's. It
+     * is walked between the living's hours by the sun where the being is, and in the others it rests where the day left
+     * it, as the living's schedule has it (settle(), isResting()). Each sway leans no more than NPC_ROAM_SLOPE, so the
+     * way can be run backwards exactly: collect() runs a place back to where its points started, finds the few points
+     * of the spread there, and carries each forward again to see whether it stands at the place now — every point the
+     * same being wherever its way takes it. A being stands where its way puts it only while the land there is as
+     * habitable as it is hardy (the biomes' blended habitability against a draw of its own), so deserts are thinly
+     * peopled and the sea not at all, and only while it lives: its age drawn within its living's as its span starts,
+     * its life ended as any other's, by its years or the day it fell. resolvePost() answers where on dry open ground
+     * one in the world stands at any moment, the spot of natural ground nearest its way then, which NpcJourneyBranch
+     * walks it between, and isGone() when it may leave. Where it was at any earlier day, and so where it came from, is
+     * the same way read at that day (resolvePosition()).
      */
 
     // Internal
@@ -60,6 +59,8 @@ class NpcRoamBranch extends BranchPackage {
     private WorldStreamManager worldStreamManager;
     private BlockManager blockManager;
     private NpcPerceptionBranch npcPerceptionBranch;
+    private NpcFrameBranch npcFrameBranch;
+    private NpcRoutineBranch npcRoutineBranch;
 
     // Roaming
     private ShortArrayList roamingIDs;
@@ -68,6 +69,8 @@ class NpcRoamBranch extends BranchPackage {
 
     // Flow
     private WorldHandle flowWorldHandle;
+    private double walkFrom;
+    private double walkSpan;
     private long streamSeed;
     private double spanX;
     private double spanZ;
@@ -96,6 +99,7 @@ class NpcRoamBranch extends BranchPackage {
 
     // Scratch
     private BiomeBlendStruct biomeBlendStruct;
+    private Vector3 groundScratch;
 
     // Internal \\
 
@@ -107,6 +111,7 @@ class NpcRoamBranch extends BranchPackage {
 
         // Scratch
         this.biomeBlendStruct = new BiomeBlendStruct();
+        this.groundScratch = new Vector3();
     }
 
     @Override
@@ -122,6 +127,8 @@ class NpcRoamBranch extends BranchPackage {
         this.worldStreamManager = get(WorldStreamManager.class);
         this.blockManager = get(BlockManager.class);
         this.npcPerceptionBranch = get(NpcPerceptionBranch.class);
+        this.npcFrameBranch = get(NpcFrameBranch.class);
+        this.npcRoutineBranch = get(NpcRoutineBranch.class);
     }
 
     @Override
@@ -172,11 +179,11 @@ class NpcRoamBranch extends BranchPackage {
             NpcRoamStruct npcRoamStruct) {
 
         prepareFlow(worldHandle, livingID, stream);
-        unwind(x, z, day);
+        unwind(x, z, resolveWalkDay(x, z, day));
 
         double startX = positionX;
         double startZ = positionZ;
-        double startReach = reach * stretch;
+        double startReach = reach * stretch * EntitySetting.NPC_ROAM_CLOCK_SCALE;
         long minX = (long) Math.floor((startX - startReach) / spacingX);
         long maxX = (long) Math.floor((startX + startReach) / spacingX);
         long minZ = (long) Math.floor((startZ - startReach) / spacingZ);
@@ -206,12 +213,9 @@ class NpcRoamBranch extends BranchPackage {
         double startZ = (cellZ + npcLifeBranch.draw(pointIdentity, EntitySetting.NPC_ROAM_JITTER_SALT + 1))
                 * spacingZ;
 
-        carry(startX, startZ, day);
+        settle(startX, startZ, day);
 
-        double deltaX = WorldWrapUtility.wrappedBlockDeltaX(worldHandle, positionX, x);
-        double deltaZ = WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, positionZ, z);
-
-        if (deltaX * deltaX + deltaZ * deltaZ > reach * reach)
+        if (npcFrameBranch.measureBlocks(worldHandle, x, z, positionX, positionZ) > reach)
             return;
 
         double atX = positionX;
@@ -226,7 +230,7 @@ class NpcRoamBranch extends BranchPackage {
         long identity = IdentityUtility.fromLineage(pointIdentity, tenure);
         float ageMax = Math.min(livingHandle.getAgeMaxYears(), raceData.getLifespanYears());
         float ageMin = Math.min(livingHandle.getAgeMinYears(), ageMax);
-        double birthDay = start - (ageMin + npcLifeBranch.draw(identity, EntitySetting.NPC_ROAM_AGE_SALT)
+        double birthDay = start - (ageMin + npcLifeBranch.drawBeing(identity, EntitySetting.NPC_ROAM_AGE_SALT)
                 * (ageMax - ageMin)) * daysPerYear;
         double deathDay = npcLifeBranch.resolveLifeEnd(identity, birthDay, start, raceData, daysPerYear);
 
@@ -260,7 +264,14 @@ class NpcRoamBranch extends BranchPackage {
 
         npcLifeBranch.prepare(worldHandle);
         prepareFlow(worldHandle, livingID, stream);
-        carry(startX, startZ, day);
+        settle(startX, startZ, day);
+    }
+
+    private void resolvePosition(int resident, double day) {
+        resolvePosition(
+                npcTableStruct.getEntityInstance(resident).getWorldHandle(), npcTableStruct.getRoamLivingID(resident),
+                npcTableStruct.getRoamStream(resident), npcTableStruct.getRoamPointX(resident),
+                npcTableStruct.getRoamPointZ(resident), day);
     }
 
     double getPositionX() {
@@ -274,6 +285,7 @@ class NpcRoamBranch extends BranchPackage {
     private void prepareFlow(WorldHandle worldHandle, short livingID, int stream) {
 
         LivingHandle livingHandle = livingManager.getLivingHandleFromLivingID(livingID);
+        double hoursPerDay = clockManager.getCalendarHandle().getHoursPerDay();
         double spacing = livingHandle.getRoamSpacingBlocks() * Math.sqrt(EntitySetting.NPC_ROAM_STREAMS);
         double weights = EntitySetting.NPC_ROAM_FIRST_WEIGHT
                 + EntitySetting.NPC_ROAM_SECOND_WEIGHT * EntitySetting.NPC_ROAM_SECOND_WAVE;
@@ -287,7 +299,9 @@ class NpcRoamBranch extends BranchPackage {
         double slow = pace > fastest ? fastest / pace : 1.0;
 
         this.flowWorldHandle = worldHandle;
-        this.streamSeed = ((long) livingID2Seed[livingID] << Integer.SIZE) ^ stream;
+        this.walkFrom = livingHandle.getRoamFromHour() / hoursPerDay;
+        this.walkSpan = (livingHandle.getRoamToHour() / hoursPerDay - walkFrom + 1.0) % 1.0;
+        this.streamSeed = worldHandle.getBloodlineSeed() ^ ((long) livingID2Seed[livingID] << Integer.SIZE) ^ stream;
         this.spanX = WorldWrapUtility.spanX(worldHandle);
         this.spanZ = WorldWrapUtility.spanZ(worldHandle);
         this.pointsX = spanX > 0.0 ? Math.max(1L, Math.round(spanX / spacing)) : 0L;
@@ -328,6 +342,28 @@ class NpcRoamBranch extends BranchPackage {
 
     private double resolveLean(double first, double second) {
         return sway * (EntitySetting.NPC_ROAM_FIRST_WEIGHT * first + EntitySetting.NPC_ROAM_SECOND_WEIGHT * second);
+    }
+
+    private void settle(double startX, double startZ, double day) {
+
+        carry(startX, startZ, day);
+
+        for (int pass = 0; pass < EntitySetting.NPC_ROAM_CLOCK_PASSES; pass++)
+            carry(startX, startZ, resolveWalkDay(positionX, positionZ, day));
+    }
+
+    private double resolveWalkDay(double x, double z, double day) {
+
+        double passed = resolvePassed(x, z, day);
+
+        return day - passed + Math.min(1.0, passed / walkSpan);
+    }
+
+    private double resolvePassed(double x, double z, double day) {
+
+        double local = day + npcRoutineBranch.resolveAheadDays(flowWorldHandle, x, z) - walkFrom;
+
+        return local - Math.floor(local);
     }
 
     private void carry(double startX, double startZ, double day) {
@@ -378,14 +414,14 @@ class NpcRoamBranch extends BranchPackage {
         WorldHandle worldHandle = npcTableStruct.getEntityInstance(resident).getWorldHandle();
         long chunk = npcTableStruct.getHomeChunkCoordinate(resident);
 
-        resolvePosition(worldHandle, npcTableStruct.getRoamLivingID(resident), npcTableStruct.getRoamStream(resident),
-                npcTableStruct.getRoamPointX(resident), npcTableStruct.getRoamPointZ(resident), day);
+        resolvePosition(resident, day);
+        npcFrameBranch.toFrame(worldHandle, chunk, positionX, 0f, positionZ, out);
 
-        long worldX = (long) Math.floor(positionX);
-        long worldZ = (long) Math.floor(positionZ);
-        long foundX = worldX;
-        long foundZ = worldZ;
-        int foundY = findGround(worldHandle, worldX, worldZ);
+        int blockX = (int) Math.floor(out.x);
+        int blockZ = (int) Math.floor(out.z);
+        int foundX = blockX;
+        int foundZ = blockZ;
+        int foundY = findGround(worldHandle, chunk, blockX, blockZ);
 
         for (int ring = 1; ring <= EntitySetting.NPC_ROAM_GROUND_BLOCKS && foundY < 0; ring++)
             for (int side = -ring; side <= ring && foundY < 0; side++)
@@ -393,36 +429,29 @@ class NpcRoamBranch extends BranchPackage {
 
                     int across = (edge & 1) == 0 ? ring : -ring;
 
-                    foundX = worldX + (edge < EntitySetting.NPC_ROAM_RING_SIDES >> 1 ? side : across);
-                    foundZ = worldZ + (edge < EntitySetting.NPC_ROAM_RING_SIDES >> 1 ? across : side);
-                    foundY = findGround(worldHandle, foundX, foundZ);
+                    foundX = blockX + (edge < EntitySetting.NPC_ROAM_RING_SIDES >> 1 ? side : across);
+                    foundZ = blockZ + (edge < EntitySetting.NPC_ROAM_RING_SIDES >> 1 ? across : side);
+                    foundY = findGround(worldHandle, chunk, foundX, foundZ);
                 }
 
         if (foundY < 0)
             return false;
 
-        out.set(
-                (float) (WorldWrapUtility.wrappedBlockDeltaX(
-                        worldHandle, foundX, (double) Coordinate2Long.unpackX(chunk) * EngineSetting.CHUNK_SIZE)
-                        + WorldSetting.BLOCK_CENTER_OFFSET),
-                foundY,
-                (float) (WorldWrapUtility.wrappedBlockDeltaZ(
-                        worldHandle, foundZ, (double) Coordinate2Long.unpackY(chunk) * EngineSetting.CHUNK_SIZE)
-                        + WorldSetting.BLOCK_CENTER_OFFSET));
+        out.set(foundX + EngineSetting.HALF, foundY, foundZ + EngineSetting.HALF);
 
         return true;
     }
 
-    private int findGround(WorldHandle worldHandle, long worldX, long worldZ) {
+    private int findGround(WorldHandle worldHandle, long chunkCoordinate, int offsetX, int offsetZ) {
 
-        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(
-                ColumnHeightUtility.resolveColumnChunk(worldHandle, (int) worldX, (int) worldZ));
+        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(npcFrameBranch.settleChunk(
+                worldHandle, chunkCoordinate, groundScratch.set(offsetX, 0f, offsetZ)));
 
         if (chunkInstance == null || !chunkInstance.getChunkDataSyncContainer().hasData(ChunkData.GENERATION_DATA))
             return EngineSetting.INDEX_NOT_FOUND;
 
-        int blockX = (int) Math.floorMod(worldX, (long) EngineSetting.CHUNK_SIZE);
-        int blockZ = (int) Math.floorMod(worldZ, (long) EngineSetting.CHUNK_SIZE);
+        int blockX = (int) groundScratch.x;
+        int blockZ = (int) groundScratch.z;
         int blockY = WorldPositionUtility.findSafeSpawnHeight(
                 chunkInstance, blockManager, blockX, EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE, blockZ);
         BlockHandle blockHandle = LiquidColumnUtility.getBlockAt(
@@ -431,6 +460,21 @@ class NpcRoamBranch extends BranchPackage {
         return blockHandle != null && blockHandle.isNatural() && !LiquidColumnUtility.isLiquid(blockHandle)
                 ? blockY : EngineSetting.INDEX_NOT_FOUND;
     }
+
+    // Rest \\
+
+    boolean isResting(int resident, double day) {
+
+        resolvePosition(resident, day);
+
+        return resolvePassed(positionX, positionZ, day) >= walkSpan;
+    }
+
+    short resolveScheduleID(int resident) {
+        return livingManager.getLivingHandleFromLivingID(npcTableStruct.getRoamLivingID(resident)).getRoamScheduleID();
+    }
+
+    // Leave \\
 
     boolean isGone(int resident, double day) {
         return day >= npcTableStruct.getRoamEnd(resident)

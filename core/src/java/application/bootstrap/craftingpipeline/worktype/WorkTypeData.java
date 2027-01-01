@@ -26,8 +26,9 @@ public class WorkTypeData extends DataPackage {
     private final int strokeCount;
     private final float seconds;
 
-    // Heat
+    // Air and Heat
     private final boolean burning;
+    private final short[] drawnParticleIDs;
     private final boolean heating;
     private final boolean hot;
 
@@ -52,6 +53,7 @@ public class WorkTypeData extends DataPackage {
             int strokeCount,
             float seconds,
             boolean burning,
+            short[] drawnParticleIDs,
             boolean heating,
             boolean hot,
             int cueID,
@@ -74,8 +76,9 @@ public class WorkTypeData extends DataPackage {
         this.strokeCount = strokeCount;
         this.seconds = seconds;
 
-        // Heat
+        // Air and Heat
         this.burning = burning;
+        this.drawnParticleIDs = drawnParticleIDs;
         this.heating = heating;
         this.hot = hot;
 
@@ -125,6 +128,14 @@ public class WorkTypeData extends DataPackage {
 
     public boolean isBurning() {
         return burning;
+    }
+
+    public boolean isDrawing() {
+        return drawnParticleIDs.length > 0;
+    }
+
+    public short[] getDrawnParticleIDs() {
+        return drawnParticleIDs;
     }
 
     public boolean isHeating() {

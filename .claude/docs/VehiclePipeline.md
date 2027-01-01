@@ -58,65 +58,63 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 | `ShipwrightPreviewBranch` | The catalogue's little models of every option no item stands for, the helm, console, capstan and drives among them, and every style's slice of hull (made as asked for, again once a style changes) |
 | `ShipwrightDraftBranch` | Sheet glyphs at `SHIPWRIGHT_INK_SCALE`, the thing in hand, the hover outline, the water gauge, side and top views |
 | `ShipwrightSurveyBranch` | Stability, speed, triangle survey |
-| `ShipMaterialManager` (`shipmaterialmanager/`, `shipmaterial/`) | What ships are built of (`assets/shipmaterials/`): `getSurface(texture)` gives a texture's density, its color in the drafting table's views and its material, a texture no file names being the common one's |
-| `ShipyardManager` (`shipyardmanager/`, `shipyard/`) | Every yard in the world: `layKeel`, `addYard`, `strike`, `setWorking`, `launch`, `clear`, `order`, `describe`, `findYard` |
+| `ShipyardManager` (`shipyardmanager/`, `shipyard/`) | Every yard in the world, as the crafting pipeline's `BuildKeeper` for ships: `layKeel`, `addYard`, `finish` (the launch), `clear`, `findYard`. Strokes, stock, orders and the line under the crosshair are `BuildManager`'s (`CraftingPipeline.md`) |
 | `ShipyardPlanBranch` | Cutting a finished ship into courses (`YardPlanStruct`, `YardCutStruct`): bones, layers, lengths, stages, loads |
 | `ShipyardBerthBranch` | Where a yard stands, its posts, and the deep water nearest it |
-| `ShipyardWorkBranch`, `ShipyardOrderBranch` | Strokes, stock and handing back; ordering what is missing |
 
-- **Data:** `ShipBlueprintStruct` (the file's content; `getCategory` and `hasLift` are worked out from it), `ShipLayoutStruct` (one compile),
-  `ShipOctantGridStruct` (octant grid and box merge), `ShipwrightSessionInstance` (one table in use, on the shared
-  `DraftSessionInstance` of `.claude/docs/Crafting.md`: tab, the entry each tab last held, tool, option, the side option
-  of Deck, Waist and Roof (`getSideOption`, `isMirroring`), facing, cursor, `hover` and `placementProblem`),
-  `ShipPickStruct` (what stands somewhere, and its footprint), `ShipPiece` (with the height a slab piece keeps and its
-  `ShipPieceShape`: merged blocks, a railing or a pane), `ShipwrightTab` (the catalogue's five tabs: fixed entries of
-  tool, option and section, then a following tool's options), `ShipwrightTool` (a sided tool's one-side title,
-  `getTitle(option)`), `ShipWall`, `ShipOpening`, `ShipClimb`, `ShipMachine` (the eleven machines, each with its size
-  and whether one is all a ship carries; listed among the furniture tool's items from
-  `SHIPWRIGHT_ITEM_MACHINES`, `ofItem`, `toItem`). **Styles:** `shipstylemanager/ShipStyleManager` (palette,
-  `applyStyle` for a style saved while the game runs, its revision), `ShipStyleLoader` / `ShipStyleBuilder`,
-  `shipstyle/ShipStyleHandle` / `ShipStyleData` / `ShipStyleSlot`. **Designs:** `shipdesignmanager/ShipDesignManager`
-  (the list: the `designs` pack's tiles, then the player's; display names; revision), `ShipDesignLibraryBranch`
-  (`Saves/Designs`: held to the palette, baked into `Saves/Designs/Baked` when changed, loaded through
-  `TextureManager.loadBakedTile(bakeRoot, tile)`), `ShipDesignTarget` (sails or flag: blueprint key, cloth role, status
-  text). **The easel:** `ShipDesignManager`'s Easel, Painting, Layers and History sections (new, open, save and rename,
-  delete, strokes, layers, undo; every layered-image operation through `ImageManager`), `ShipDesignPaintBranch`
-  (strokes, fill, pick; never blending), `shipdesign/ShipDesignSessionInstance` (one easel: its `DraftStorage`, the
-  design, saved and typed names, tool, colour, brush size, cursor, stroke), `ShipDesignTool`; per window
-  `shipdesignmanager/` (`ShipDesignSystem` input, cursor, swatches, layer rows, labels; `ShipDesignDialogSystem` the
-  open list, unsaved question and notice; `ShipDesignRenderSystem` the table and canvas through the paper material's
-  canvas mode) and `menupipeline/menueventsmanager/menus/shipdesign/ShipDesignBranch` (menu events, and the `PAINTER`
-  station opening it), menu file `menus/Easel`; the editor's Designs tab is `ShipDesignContext` with
-  `shipviewermanager/ShipDesignTabSystem` (the easel open on `ASSETS`, its layers in the workspace through
-  `ShipDesignManager.setAssetLayerRoot`). `ShipDesignLibraryBranch` is the one place a storage is resolved: `ASSETS`
-  pictures in `textures/designs`, baked through `TextureBakeUtility.bakeSource` into `bakedtextures`; `SAVES` in
-  `Saves/Designs`, through `SaveManager`'s design library.
-- **Editor tabs over the table:** the Style Builder (`editor/bootstrap/stylebuilderpipeline/StyleBuilderManager`,
-  its context `editor/runtime/stylebuilder/`) edits `ShipStyles` entries through `InfoManager.editEntry`, each slot's as-built
-  material being `ShipStyleSlot.getAsBuiltTexture`; the editor's `ShipwrightContext` is also a `LayersProvider` (decks, forwarded to `ShipwrightTabSystem`),
-  `PaletteRowSource` (the tab open's options, `choosePaletteRow` through `ShipwrightPaletteBranch`) and
-  `PropertiesProvider` (`INFO`).
-  `DraftNameUtility` is the one name rule for ships and designs; `ShipwrightViewUtility` places a paper quad for both.
-  **Utilities:** `ShipBlueprintArpgUtility` (the one file reader/writer), `ShipStyleArpgUtility` (the
-  one style reader), `ShipCellUtility` (cell packing, mirroring, steps), `ShipRopeUtility` (the one rope layer).
-- **Per window** (created by `RuntimeContext`): `shipwrightmanager/ShipwrightSystem` (input, bindings, labels, the lit tool),
-  `ShipwrightCatalogueSystem` (the scrolling, sectioned tile list injected from the `shipwright_catalogue_*`
-  templates; `ShipwrightManager.getOptionSection` / `getOptionItem` feed it), `ShipwrightDialogSystem` (the ship
-  list, the unsaved-changes question through `requestLeave` / `DraftLeave`, the save notice, the close action),
-  `ShipwrightRenderSystem`, `menupipeline/menueventsmanager/menus/shipwright/ShipwrightBranch` (menu events), and in the editor
-  `shipviewerpipeline/shipviewermanager/ShipwrightTabSystem` (writes through `InfoManager` with the `Vehicles` schema), and the
-  editor's Ship Viewer (`shipviewerpipeline/shipviewermanager/`, its context `editor/runtime/shipviewer/`). The ship it shows is `ShipViewerManager`'s choice: a vehicle by
-  name, set by the hierarchy's Vehicles selection, or the table's session, set by `ShipwrightTabSystem` when the table
-  opens and whenever a ship is written from it. For a vehicle `ShipViewerSystem` looks it up again whenever the choice
-  or `VehicleManager.getPaletteRevision` moves; for the session it calls `ShipwrightManager.buildDraft` into a
+- **Data:** `ShipBlueprintStruct` (the file's content; `getCategory` and `hasLift` are worked out from it),
+  `ShipLayoutStruct` (one compile), `ShipOctantGridStruct` (octant grid and box merge), `ShipwrightSessionInstance` (one
+  table in use, on the shared `DraftSessionInstance` of `.claude/docs/Crafting.md`: tab, the entry each tab last held,
+  tool, option, the side option of Deck, Waist and Roof (`getSideOption`, `isMirroring`), facing, cursor, `hover` and
+  `placementProblem`), `ShipPickStruct` (what stands somewhere, and its footprint), `ShipPiece` (with the height a slab
+  piece keeps and its `ShipPieceShape`: merged blocks, a railing or a pane), `ShipwrightTab` (the catalogue's five tabs:
+  fixed entries of tool, option and section, then a following tool's options), `ShipwrightTool` (a sided tool's one-side
+  title, `getTitle(option)`), `ShipWall`, `ShipOpening`, `ShipClimb`, `ShipMachine` (the eleven machines, each with its
+  size and whether one is all a ship carries; listed among the furniture tool's items from `SHIPWRIGHT_ITEM_MACHINES`,
+  `ofItem`, `toItem`). **Styles:** `shipstylemanager/ShipStyleManager` (palette, `applyStyle` for a style saved while
+  the game runs, its revision), `ShipStyleLoader` / `ShipStyleBuilder`, `shipstyle/ShipStyleHandle` / `ShipStyleData` /
+  `ShipStyleSlot`. **Designs:** `shipdesignmanager/ShipDesignManager` (the list: the `designs` pack's tiles, then the
+  player's; display names; revision), `ShipDesignLibraryBranch` (`Saves/Designs`: held to the palette, baked into
+  `Saves/Designs/Baked` when changed, loaded through `TextureManager.loadBakedTile(bakeRoot, tile)`), `ShipDesignTarget`
+  (sails or flag: blueprint key, cloth role, status text). **The easel:** `ShipDesignManager`'s Easel, Painting, Layers
+  and History sections (new, open, save and rename, delete, strokes, layers, undo; every layered-image operation through
+  `ImageManager`), `ShipDesignPaintBranch` (strokes, fill, pick; never blending), `shipdesign/ShipDesignSessionInstance`
+  (one easel: its `DraftStorage`, the design, saved and typed names, tool, colour, brush size, cursor, stroke),
+  `ShipDesignTool`; per window `shipdesignmanager/` (`ShipDesignSystem` input, cursor, swatches, layer rows, labels;
+  `ShipDesignDialogSystem` the open list, unsaved question and notice; `ShipDesignRenderSystem` the table and canvas
+  through the paper material's canvas mode) and `menupipeline/menueventsmanager/menus/shipdesign/ShipDesignBranch` (menu
+  events, and the `PAINTER` station opening it), menu file `menus/Easel`; the editor's Designs tab is
+  `ShipDesignContext` with `shipviewermanager/ShipDesignTabSystem` (the easel open on `ASSETS`, its layers in the
+  workspace through `ShipDesignManager.setAssetLayerRoot`). `ShipDesignLibraryBranch` is the one place a storage is
+  resolved: `ASSETS` pictures in `textures/designs`, baked through `TextureBakeUtility.bakeSource` into `bakedtextures`;
+  `SAVES` in `Saves/Designs`, through `SaveManager`'s design library.
+- **Editor tabs over the table:** the Style Builder (`editor/bootstrap/stylebuilderpipeline/StyleBuilderManager`, its
+  context `editor/runtime/stylebuilder/`) edits `ShipStyles` entries through `InfoManager.editEntry`, each slot's
+  as-built material being `ShipStyleSlot.getAsBuiltTexture`; the editor's `ShipwrightContext` is also a `LayersProvider`
+  (decks, forwarded to `ShipwrightTabSystem`), `PaletteRowSource` (the tab open's options, `choosePaletteRow` through
+  `ShipwrightPaletteBranch`) and `PropertiesProvider` (`INFO`). `DraftNameUtility` is the one name rule for ships and
+  designs; `ShipwrightViewUtility` places a paper quad for both. **Utilities:** `ShipBlueprintArpgUtility` (the one file
+  reader/writer), `ShipStyleArpgUtility` (the one style reader), `ShipCellUtility` (cell packing, mirroring, steps),
+  `ShipRopeUtility` (the one rope layer).
+- **Per window** (created by `RuntimeContext`): `shipwrightmanager/ShipwrightSystem` (input, bindings, labels, the lit
+  tool), `ShipwrightCatalogueSystem` (the scrolling, sectioned tile list injected from the `shipwright_catalogue_*`
+  templates; `ShipwrightManager.getOptionSection` / `getOptionItem` feed it), `ShipwrightDialogSystem` (the ship list,
+  the unsaved-changes question through `requestLeave` / `DraftLeave`, the save notice, the close action),
+  `ShipwrightRenderSystem`, `menupipeline/menueventsmanager/menus/shipwright/ShipwrightBranch` (menu events), and in the
+  editor `shipviewerpipeline/shipviewermanager/ShipwrightTabSystem` (writes through `InfoManager` with the `Vehicles`
+  schema), and the editor's Ship Viewer (`shipviewerpipeline/shipviewermanager/`, its context
+  `editor/runtime/shipviewer/`). The ship it shows is `ShipViewerManager`'s choice: a vehicle by name, set by the
+  hierarchy's Vehicles selection, or the table's session, set by `ShipwrightTabSystem` when the table opens and whenever
+  a ship is written from it. For a vehicle `ShipViewerSystem` looks it up again whenever the choice or
+  `VehicleManager.getPaletteRevision` moves; for the session it calls `ShipwrightManager.buildDraft` into a
   `ShipDraftStruct` of its own (its own compiled layout and resting meshes) whenever
   `ShipwrightSessionInstance.getSurveyRevision` moves, freeing the last draft's meshes first (`releaseDraft`).
   `ShipViewerRenderSystem` draws its meshes, and every cargo slot's first item, with the viewer's one material and its
   `u_cutawayHeight` uniform (items never cut; a slot above the cut is skipped); the editor's shared `ViewCameraSystem`
   frames `ShipViewerSystem` (its `ViewCameraSubject`), orbits, pans with the pointer, snaps (centred) and centres, and
-  keeps the camera's right and up for the gizmo `ShipViewerMenuSystem` places from positions made once; buttons route through `ShipViewerBranch`. The game's own
-  vehicle and item materials write the deferred G-buffer, which an editor viewport never lights, so the viewer keeps a
-  material of its own on the game's vehicle vertex shader.
+  keeps the camera's right and up for the gizmo `ShipViewerMenuSystem` places from positions made once; buttons route
+  through `ShipViewerBranch`. The game's own vehicle and item materials write the deferred G-buffer, which an editor
+  viewport never lights, so the viewer keeps a material of its own on the game's vehicle vertex shader.
 
 - **Designs in the Styles tab:** the STYLES tool's options run as built, every style, plain cloth
   (`ShipwrightManager.getDesignOptionOffset`), then every design (`isDesignOption`, `getOptionDesignName`,
@@ -177,11 +175,8 @@ per block.
   the alias a picture is named with in its pack, and the fixed palette (128 colours packed as RGB: every step of a
   five-level cube, then three greys between its own). The easel's brush sizes and strength, swatches to a row, layers
   listed, cursor repeat, and its menus' entry points in list order.
-- **Ship materials.** Every material a ship is built of with what a block of it weighs in tonnes as built into an
-  octant (planking, spars and rope far thinner than the octant they fill), and its color in the sheet's views, is data
-  in `assets/shipmaterials/`; the settings hold only its keys.
-- **Shipyard.** The slope, room and depth a yard needs, how large a course is, what a ship costs
-  (`SHIPYARD_COST_SHARE`), the strokes to a course and what an order costs.
+- **Shipyard.** The slope, room and depth a yard needs, how large a course is and what a ship costs
+  (`SHIPYARD_COST_SHARE`).
 - **Shipwright.** The drafting table the editor and the game share; its furniture is every furnishing. Unlocks are
   named `shipwright/<tool>/<option>`; a sided tool's two options are mirrored or one side. The furniture list is the
   helm, capstan, console, the machines (`ShipMachine`), then every furnishing table. The catalogue draws tiles under
@@ -229,19 +224,19 @@ per block.
 - **Catalogue indices are entries.** `getOptionIndex`, `pickOption` and the tiles' action argument are the tab's entry
   index, not the tool's option; read the tool's own option through `getHeldOption` / `getEntryOption`.
 - **New fitting.** Lay what it cuts into the grid before the merge, record its octant box in `ShipLayoutStruct`
-  (`addHatch`/`addLadder`/`addBoardingLadder`/`addPort`/`addPane` pattern), build its part in `ShipwrightFittingBranch.addFittings`, draw
-  it in `ShipwrightDraftBranch`.
+  (`addHatch`/`addLadder`/`addBoardingLadder`/`addPort`/`addPane` pattern), build its part in
+  `ShipwrightFittingBranch.addFittings`, draw it in `ShipwrightDraftBranch`.
 - **New machine.** Add it to `ShipMachine` with its size and kinds (`SHIPWRIGHT_ITEM_FURNISHINGS` moves up by one), its
   key to `SHIP_MACHINE_KEYS` and the `Vehicles` schema's deck default, its rule to a `findMachineProblem`, its build to
   `ShipwrightDriveBranch.addMachines` or `ShipwrightSpaceBranch.buildMachine`, its picture to `ShipwrightPreviewBranch`,
   its unlock to a recipe. What it does in the air is read once from its part in `VehicleAssemblyBranch` into the type's
   `VehicleFlightStruct`.
-- **New material a ship is built of.** A file in `assets/shipmaterials/` naming the items that count as it, or a line
+- **New material a ship is built of.** A file in `assets/buildmaterials/` naming the items that count as it, or a line
   under `surfaces` in the one it belongs to; a texture no file names is timber.
 - **New style slot.** Add it to `ShipStyleSlot`, `SHIP_STYLE_BAND_SUFFIXES` (empty for any slot that is not a hull
   band), the `ShipStyles` schema, and its parts to `ShipwrightStyleBranch`'s tables.
-- **New category.** Add it to `VehicleCategory` and to `ShipBlueprintStruct.getCategory`, which works it out from what is
-  fitted; it is never stored or picked. Ask `isOpenDecked`, `hasLift` or `isFlying`, never the category itself.
+- **New category.** Add it to `VehicleCategory` and to `ShipBlueprintStruct.getCategory`, which works it out from what
+  is fitted; it is never stored or picked. Ask `isOpenDecked`, `hasLift` or `isFlying`, never the category itself.
 - **Rope** goes through `ShipRopeUtility.addRope` or `VehiclePartStruct.addQuad`, never `addBox`.
 - **A swinging lid** is a `DOOR` part built by `createLid` and `addPanel` (frame, recessed slats, battens on the inner
   face, all inside the fitting's octant box so it never meets cargo): pivot on the hinge line at the lid's top, axis
@@ -258,9 +253,10 @@ per block.
   and is always there.
 - **A building type names what it becomes** (`VehicleHandle.getFinishedVehicle`), so a finished type is not released
   while a yard still needs it, even when its drawing is saved again.
-- **The menu** is `menueventsmanager/menus/shipyard/ShipyardBranch`; the line under the crosshair is
-  `ShipyardManager.describe`.
-- **A texture new to ships** needs a line under `surfaces` in the ship material it is, or it counts as timber.
+- **What it is built of** is `BuildMaterialManager.getSurface(texture)`: density, colour in the drafting table's views
+  and material. A material's tonnes are what a block of it weighs as built into an octant, planking, spars and rope
+  being far thinner than the octant they fill.
+- **A texture new to ships** needs a line under `surfaces` in the build material it is, or it counts as timber.
 
 ## Traps
 

@@ -156,6 +156,8 @@ public class ProgressionSetting {
 
     // Stats
     public static final String STAT_ARMOR = "armor";
+    public static final String STAT_AIR_SUPPLY = "air_supply";
+    public static final String STAT_SEALING = "sealing";
     public static final String STAT_WARMTH = "warmth";
     public static final String STAT_COOLING = "cooling";
     public static final String STAT_ATTACK_SPEED = "attack_speed";
@@ -229,6 +231,7 @@ public class ProgressionSetting {
     public static final float SKILL_PRACTICE_PER_THROW = 0.2f;
     public static final float SKILL_PRACTICE_PER_WORK = 0.1f;
     public static final float SKILL_TRADE_CARRY = 0.25f;
+    public static final String SKILL_FORAGING = "foraging";
     public static final String SKILL_THROWN = "thrown";
     public static final String SKILL_UNARMED = "unarmed";
 
@@ -260,6 +263,7 @@ public class ProgressionSetting {
     public static final long IDENTITY_NONE = 0L;
     public static final long IDENTITY_SPAWN_SALT = 0xA54FF53A5F1D36F1L;
     public static final long IDENTITY_HOME_SALT = 0xC6E00BF33DA88FC2L;
+    public static final long IDENTITY_LINE_SALT = 0x4CC5D4BECB3E42B6L;
     public static final long IDENTITY_MEMBER_SALT = 0xD5A79147930AA725L;
     public static final long IDENTITY_POSSESSION_SALT = 0x06CA6351E003826FL;
     public static final long IDENTITY_ROAM_SALT = 0x14292967_0A0E6E70L;

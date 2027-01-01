@@ -34,7 +34,8 @@ class LayoutLotBranch extends BranchPackage {
      * enough across its corners, its floor no further from the road it
      * faces than a small step. Its floor is set level with that road, so
      * every door opens onto the street, unless it is terraced, when its floor
-     * stands on its own ground a few blocks above or below the road at most.
+     * stands on its own ground a block or two above or below the road at most, as
+     * far as the yard between them can climb in half steps.
      * A piece joined onto another through their connectors stands exactly where they put it, kept only out of
      * every other lot's volume, so a dungeon's pieces may meet face to face
      * and pass over and under one another, and is buried where its top lies
@@ -533,6 +534,7 @@ class LayoutLotBranch extends BranchPackage {
         }
 
         return new LayoutPlanStruct(
+                layoutDraftStruct.getPlanKey(),
                 layoutDraftStruct.getReferenceX(),
                 layoutDraftStruct.getReferenceZ(),
                 layoutDraftStruct.getLayoutHandle(),

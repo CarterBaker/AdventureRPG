@@ -9,6 +9,7 @@ import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.progression.DiscoveryHandle;
+import application.bootstrap.entitypipeline.progression.NourishmentHandle;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedVariantStruct;
@@ -34,23 +35,17 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class PlayerSaveBranch extends BranchPackage {
 
     /*
-     * Captures a window's player as an ARPG character save and writes it to disk.
-     * The character records the race it was made as and its gender, by name, its
-     * body size, its weight and, when it has one, its appearance — skin and hair
-     * color, head proportion, and the feature worn in every filled slot. The
-     * progression records all it has become (ProgressionArpgBranch). The
-     * location records the world, the chunk coordinate, and the chunk-local
-     * position the player stands at, on a globe as the face cell its grid's chart
-     * lays it on, so a save never depends on the path the chart followed. The
-     * inventory records the item in every filled equipment box, how many a stack
-     * holds, the boxes left hidden, and — for any container item — everything
-     * packed inside it with where it rests, however deeply nested. The discoveries
-     * record every name the player has found, in the order found, and the notebook
-     * everything it was asked for (NotebookArpgBranch). The away life
-     * records the game day the character was last seen on and the life it has made
-     * while away: the day it began, the days lived and stages reached, and every
-     * structure it stood. The look is the character and the inventory alone,
-     * without a place, for copying how any being appears.
+     * Captures a window's player as an ARPG character save and writes it to disk. The character records the race it was
+     * made as and its gender, by name, its body size, its weight and, when it has one, its appearance — skin and hair
+     * color, head proportion, and the feature worn in every filled slot. The progression records all it has become
+     * (ProgressionArpgBranch). The location records the world, the chunk coordinate, and the chunk-local position the
+     * player stands at, on a globe as the face cell its grid's chart lays it on, so a save never depends on the path
+     * the chart followed. The inventory records the item in every filled equipment box, how many a stack holds, the
+     * boxes left hidden, and — for any container item — everything packed inside it with where it rests, however deeply
+     * nested. The discoveries record every name the player has found, in the order found, and the notebook everything
+     * it was asked for (NotebookArpgBranch). The away life records the game day the character was last seen on and the
+     * life it has made while away: the day it began, the days lived and stages reached, and every structure it stood.
+     * The look is the character and the inventory alone, without a place, for copying how any being appears.
      */
 
     // Internal
@@ -98,6 +93,8 @@ class PlayerSaveBranch extends BranchPackage {
         playerArpg
                 .add(SaveSetting.PLAYER_SAVE_KEY_DISCOVERIES,
                 buildDiscoveries(playerEntityInstance.getDiscoveryHandle()));
+        playerArpg.add(
+                SaveSetting.PLAYER_SAVE_KEY_SERVINGS, buildServings(playerEntityInstance.getNourishmentHandle()));
         playerArpg.add(SaveSetting.PLAYER_SAVE_KEY_NOTEBOOK, notebookArpgBranch.build(playerEntityInstance));
         playerArpg.add(SaveSetting.PLAYER_SAVE_KEY_AWAY, buildAwayLife(awayLifeRecordInstance));
 
@@ -145,6 +142,23 @@ class PlayerSaveBranch extends BranchPackage {
             discoveriesArpg.add(discoveries.get(i));
 
         return discoveriesArpg;
+    }
+
+    private ArpgArrayStruct buildServings(NourishmentHandle nourishmentHandle) {
+
+        ArpgArrayStruct servingsArpg = new ArpgArrayStruct();
+
+        for (int i = 0; i < nourishmentHandle.getServingCount(); i++) {
+
+            ArpgObjectStruct servingArpg = new ArpgObjectStruct();
+
+            servingArpg.addProperty(
+                    SaveSetting.PLAYER_SAVE_KEY_SERVED, nourishmentHandle.getServing(i).getItemName());
+            servingArpg.addProperty(SaveSetting.PLAYER_SAVE_KEY_AGE, nourishmentHandle.getAge(i));
+            servingsArpg.add(servingArpg);
+        }
+
+        return servingsArpg;
     }
 
     private ArpgObjectStruct buildAwayLife(AwayLifeRecordInstance awayLifeRecordInstance) {

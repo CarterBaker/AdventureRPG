@@ -8,10 +8,10 @@ applies in full.
 
 ## What it is
 
-A **universe** (`assets/universes/`; the one that ships is `Delta14D`) holds star systems; a star system names its star,
-its **planets** (`assets/planets/`, TerraArcana among them), its comets and its place among the stars. A planet is
-what the world pipeline calls a world: its `WorldHandle` carries its grid, its map, its generation and, from this pipeline, its orbit, atmosphere, moons, rings
-and meteor showers. The names inside the code still say world for a planet.
+A **universe** (`assets/universes/`; the one that ships is `D14Delta`) holds star systems; a star system names its star,
+its **planets** (`assets/planets/`, TerraArcana among them), its comets and its place among the stars. A planet is what
+the world pipeline calls a world: its `WorldHandle` carries its grid, its map, its generation and, from this pipeline,
+its orbit, atmosphere, moons, rings and meteor showers. The names inside the code still say world for a planet.
 
 `UniversePipeline` is created before the calendar and world pipelines (`AtomManager`, `ParticleManager`,
 `SubstanceManager`, `UniverseManager`, `StarManager`), so a planet's builder finds everything it names. `SpaceManager` is
@@ -35,8 +35,9 @@ created with them and fetches the clock, the worlds and the vehicles in `get()`.
   who survives.
 - **Stars are places** (Stars, below): seen from another star system they stand elsewhere, and the sky can be steered
   by from anywhere.
-- **A universe carries two seeds** (Seeds, below): one for its stars and its ground, one for what has happened to its
-  people. One star and one universe ship; both seeds are 0.
+- **A universe carries its name and two seeds** (Seeds, below): one for its stars and its ground, one for the natures
+  and doings of its people. The engine carries the seed of their bloodlines. One star and one universe ship; another
+  universe is another file.
 - **One calendar for the universe**, one clock to a save; a planet names only its seasons (`CalendarPipeline.md`).
 - **A moon with a ground is a planet of its own** (Moons with a ground, below). A moon without one stays a light in its
   planet's sky.
@@ -50,7 +51,7 @@ created with them and fetches the clock, the worlds and the vehicles in `get()`.
 | `atommanager/`, `atom/` | The atom palette |
 | `particlemanager/`, `particle/` | The particle palette, each summed from its atoms, with its formula |
 | `substancemanager/`, `substance/` | The substance palette, each opened into its atoms as it loads. `SubstanceManager` is the one reader of `made_of` (`parseMakeup`) and the one that opens a makeup into atoms (`resolveAtoms`) or works out its density (`resolveDensity`) |
-| `universemanager/`, `universe/` | `UniverseManager` (the universe the engine settings name: scale, seeds, systems, planet names, which system a planet is in), `StarSystemStruct` (the star: luminosity and color from its radius and temperature, its place, and what it gives at a distance), `CometStruct` |
+| `universemanager/`, `universe/` | `UniverseManager` (the universe the engine settings name: its name, scale, seeds, systems, planet names, which system a planet is in), `StarSystemStruct` (the star: luminosity and color from its radius and temperature, its place, and what it gives at a distance), `CometStruct` |
 | `starmanager/`, `star/` | `StarManager` (the sky of stars as seen from a place, a few kept at once), `StarDealBranch` (deals them), `StarSkyStruct` (one kept sky and how far the eye may move in it), `StarGridStruct` (one of the picture's two grids) |
 | `planet/` | What a planet's `WorldData` carries: `PlanetOrbitStruct`, `PlanetAtmosphereStruct`, `PlanetMoonStruct`, `PlanetRingStruct`, `MeteorShowerStruct` |
 | `space/` | `SpaceBodyStruct` (a planet's or moon's place, equator and spin this frame, and the ellipse it keeps round its star or its planet's), `SpaceFrameStruct` (a place and a set of axes among the planets) |
@@ -92,16 +93,27 @@ created with them and fetches the clock, the worlds and the vehicles in `get()`.
 
 ## Seeds
 
-- **`seed`** draws the stars and is mixed into every planet's own (`WorldBuilder`), so another universe has other hills,
-  caves, trees and settlements under the same painted maps.
-- **`history_seed`** is mixed with that into `WorldHandle.getHistorySeed()`, which every draw about a life reads: when
-  each keeper took a home, ages, deaths, who married, which children, bonds, wants. Who a person is (looks, name,
-  nature) is their identity's alone, so another history is the same world and largely the same people, whose lives went
-  differently.
-- **0 changes nothing.** Both are 0 in the universe that ships. What a shop has out on a day is drawn from the shop
-  alone and does not differ yet.
-- **Saves belong to their seeds.** `Saves/Universe.arpg` keeps both, and a universe whose seeds are others refuses those
-  saves with a message that says what to do (`SavePipeline.md`).
+Three seeds, each for one thing, so any of them can be changed and the other two hold (owner's rule):
+
+| Seed | Where it lives | Read through | Draws |
+|---|---|---|---|
+| World (810) | the universe file, `world_seed` | `WorldHandle.getSeed()`, `UniverseManager.getWorldSeed()` | the stars, and the ground, caves, rivers, trees, settlements and roads under the painted maps |
+| Personality (25) | the universe file, `personality_seed` | `WorldHandle.getPersonalitySeed()` | natures, bonds, wants, levels, and everything people do and where they stay |
+| Bloodlines (14) | the engine, `EntitySetting.NPC_BLOODLINE_SEED` | `WorldHandle.getBloodlineSeed()` | births, lifespans, marriages, children, heirs, gender, looks and names |
+
+- **The same families in every universe.** A line of people belongs to its settlement's cell, the kind of household and
+  its number among its like there (`IdentityUtility.fromGround`), never to the block its house stands on. Another world
+  seed lays the settlement out anew and may give it more homes or fewer; the families both have are the same people. A
+  place outside any settlement has only its own column to be known by.
+- **How a planet's are made.** The world seed is mixed into the planet's own `seed`; the bloodline seed is mixed with
+  the planet's name (`WorldBuilder`).
+- **How these three were picked.** The world seed from 4,000 skies, for a pole star (the brightest class of star, half
+  a degree from TerraArcana's north), then from the 26 best of those by the ground: how near a new character stands to a
+  town and to a river. The bloodline seed from 43, for homes lived in, children, heirs and three generations under a
+  roof. The personality seed from 27, for all 22 traits being met and none crowding out the rest.
+- What a shop has out on a day is drawn from the shop alone, and no seed of the universe changes it.
+- **Saves belong to one universe and its seeds.** `Saves/Universe.arpg` names them all, and the game refuses to play
+  saves on others (`SavePipeline.md`).
 
 ## Moons with a ground
 

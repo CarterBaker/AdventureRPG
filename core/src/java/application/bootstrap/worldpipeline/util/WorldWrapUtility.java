@@ -235,6 +235,22 @@ public class WorldWrapUtility extends EngineUtility {
         return PeriodUtility.wrapFraction(offset);
     }
 
+    public static double wrappedDaysAhead(
+            WorldHandle worldHandle,
+            double blockX,
+            double blockZ,
+            Vector3Double scratch) {
+
+        if (!worldHandle.isTickTime())
+            return 0.0;
+
+        double ahead = wrappedPlanetaryOffset(worldHandle, wrapAroundWorld(worldHandle, Coordinate2Long.pack(
+                (int) Math.floor(blockX / EngineSetting.CHUNK_SIZE),
+                (int) Math.floor(blockZ / EngineSetting.CHUNK_SIZE))), scratch);
+
+        return ahead - Math.rint(ahead);
+    }
+
     // Latitude Bend \\
 
     public static double wrappedLatitudeFactor(

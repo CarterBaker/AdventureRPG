@@ -31,25 +31,28 @@ class NpcLifeBranch extends BranchPackage {
      * yesterday. Every line of holders is cut into tenures (resolveTenure(),
      * resolveTenureStart()), one keeper to each, each lasting about as long as
      * its race takes to come of age and some years more, its start strayed
-     * later by a draw. Every age, lifespan and handing on is drawn by the
-     * being's identity salted with the world's history seed (draw()), and the
-     * being itself, its gender, looks and nature, by its identity alone
-     * (drawBeing()). describe() gives one being its life, gender, looks and
-     * traits, a child taking after the parents it inherits from in each by a
-     * draw of its own: every color kept from one of them by chance, its shapes
-     * leaning toward theirs, and each of their traits its pool holds inherited
-     * by chance. trace() finds whoever holds a spot set by hand now: its
-     * tenure's holder, of age as it takes the spot, the last holder's child
-     * when a draw says so and one was born in time, a newcomer otherwise, and
-     * when the holder has died before the tenure ends a newcomer standing in
-     * from that day. A family's looks and nature are passed down for at most
-     * NPC_INHERIT_ERA_TENURES tenures before a line draws them afresh, so
-     * describing anyone looks back a bounded way. NpcHouseholdBranch lays a
-     * home's tenures through the same draws. Every life ends no later than the
-     * day the world's saves say the being fell by a blow, so a death in play
-     * runs through everything traced after it. isCheckDue() spaces out the
-     * looks taken over residents, and isUnseen() says whether one may come, go
-     * or be stood anew without any player seeing it.
+     * later by a draw. Every birth, lifespan and handing on is drawn by the
+     * identity of the being or its line alone (drawBeing()), as its gender and
+     * looks are, and every identity comes from the bloodline seed, so the same
+     * families run the same course in every universe. Its nature and all it
+     * does are drawn by its identity salted with the universe's personality
+     * seed (draw(), resolveNature()). describe() gives one being its life,
+     * gender, looks and traits, a child taking after the parents it inherits
+     * from in each by a draw of its own: every color kept from one of them by
+     * chance, its shapes leaning toward theirs, and each of their traits its
+     * pool holds inherited by chance. trace() finds whoever holds a spot set
+     * by hand now: its tenure's holder, of age as it takes the spot, the last
+     * holder's child when a draw says so and one was born in time, a newcomer
+     * otherwise, and when the holder has died before the tenure ends a
+     * newcomer standing in from that day. A family's looks and nature are
+     * passed down for at most NPC_INHERIT_ERA_TENURES tenures before a line
+     * draws them afresh, so describing anyone looks back a bounded way.
+     * NpcHouseholdBranch lays a home's tenures through the same draws. Every
+     * life ends no later than the day the world's saves say the being fell by
+     * a blow, so a death in play runs through everything traced after it.
+     * isCheckDue() spaces out the looks taken over residents, and isUnseen()
+     * says whether one may come, go or be stood anew without any player seeing
+     * it.
      */
 
     // Internal
@@ -63,7 +66,7 @@ class NpcLifeBranch extends BranchPackage {
     private NpcLineageStruct holderNpcLineageStruct;
     private NpcLineageStruct parentNpcLineageStruct;
     private WorldHandle worldHandle;
-    private long historySeed;
+    private long personalitySeed;
 
     // Scratch
     private short[] parentTraitScratch;
@@ -215,7 +218,7 @@ class NpcLifeBranch extends BranchPackage {
 
         long identity = IdentityUtility.fromLineage(spawnIdentity, tenure);
 
-        if (draw(identity, EntitySetting.NPC_LINEAGE_SALT) >= EntitySetting.NPC_LINEAGE_CHILD_CHANCE)
+        if (drawBeing(identity, EntitySetting.NPC_LINEAGE_SALT) >= EntitySetting.NPC_LINEAGE_CHILD_CHANCE)
             return false;
 
         long parentIdentity = IdentityUtility.fromLineage(spawnIdentity, tenure - 1);
@@ -250,7 +253,7 @@ class NpcLifeBranch extends BranchPackage {
 
     int resolveTenure(long lineIdentity, double day, double spanDays) {
 
-        double phase = draw(lineIdentity, EntitySetting.NPC_TENURE_PHASE_SALT) * spanDays;
+        double phase = drawBeing(lineIdentity, EntitySetting.NPC_TENURE_PHASE_SALT) * spanDays;
         int tenure = (int) Math.floor((day - phase) / spanDays);
 
         return day < resolveTenureStart(lineIdentity, tenure, spanDays) ? tenure - 1 : tenure;
@@ -258,9 +261,10 @@ class NpcLifeBranch extends BranchPackage {
 
     double resolveTenureStart(long lineIdentity, int tenure, double spanDays) {
 
-        double phase = draw(lineIdentity, EntitySetting.NPC_TENURE_PHASE_SALT) * spanDays;
+        double phase = drawBeing(lineIdentity, EntitySetting.NPC_TENURE_PHASE_SALT) * spanDays;
 
-        return phase + (tenure + drawAt(lineIdentity, EntitySetting.NPC_TENURE_JITTER_SALT, tenure)
+        return phase + (tenure + drawBeing(
+                lineIdentity ^ (tenure * EntitySetting.NPC_WINDOW_MIX), EntitySetting.NPC_TENURE_JITTER_SALT)
                 * EntitySetting.NPC_TENURE_JITTER_SHARE) * spanDays;
     }
 
@@ -279,11 +283,15 @@ class NpcLifeBranch extends BranchPackage {
     void prepare(WorldHandle worldHandle) {
 
         this.worldHandle = worldHandle;
-        this.historySeed = worldHandle.getHistorySeed();
+        this.personalitySeed = worldHandle.getPersonalitySeed();
     }
 
     float draw(long identity, long salt) {
-        return BiomeFieldUtility.hash01(identity ^ salt ^ historySeed);
+        return BiomeFieldUtility.hash01(resolveNature(identity) ^ salt);
+    }
+
+    long resolveNature(long identity) {
+        return identity ^ personalitySeed;
     }
 
     long resolveWindow(float seconds) {
@@ -309,14 +317,14 @@ class NpcLifeBranch extends BranchPackage {
 
     float drawLifespan(long identity, RaceData raceData) {
 
-        float stray = draw(identity, EntitySetting.NPC_LIFESPAN_SALT)
-                + draw(identity, EntitySetting.NPC_LIFESPAN_SALT + 1) - 1f;
+        float stray = drawBeing(identity, EntitySetting.NPC_LIFESPAN_SALT)
+                + drawBeing(identity, EntitySetting.NPC_LIFESPAN_SALT + 1) - 1f;
 
         return raceData.getLifespanYears() + stray * raceData.getLifespanSpreadYears();
     }
 
     double drawKeeperBirthDay(long identity, double takeDay, RaceData raceData, int daysPerYear) {
-        return takeDay - (raceData.getAdultYears() + draw(identity, EntitySetting.NPC_AGE_SALT)
+        return takeDay - (raceData.getAdultYears() + drawBeing(identity, EntitySetting.NPC_AGE_SALT)
                 * EntitySetting.NPC_TENURE_TAKEOVER_SPAN_YEARS) * daysPerYear;
     }
 
@@ -327,7 +335,7 @@ class NpcLifeBranch extends BranchPackage {
     }
 
     double drawNewcomerBirthDay(long identity, double arriveDay, RaceData raceData, int daysPerYear) {
-        return arriveDay - (raceData.getAdultYears() + draw(identity, EntitySetting.NPC_AGE_SALT)
+        return arriveDay - (raceData.getAdultYears() + drawBeing(identity, EntitySetting.NPC_AGE_SALT)
                 * EntitySetting.NPC_NEWCOMER_AGE_SPAN_YEARS) * daysPerYear;
     }
 
@@ -375,7 +383,7 @@ class NpcLifeBranch extends BranchPackage {
                 npcHandle.getTraitIDs(),
                 npcHandle.getTraitPoolIDs(),
                 npcHandle.getTraitDraws(),
-                identity,
+                resolveNature(identity),
                 parentTraitScratch,
                 gatherTraits(firstNpcLineageStruct, secondNpcLineageStruct),
                 npcLineageStruct.getTraitIDs()));

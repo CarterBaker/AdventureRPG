@@ -11,8 +11,8 @@ import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.blockmanager.BlockPlacementSystem;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
+import application.bootstrap.worldpipeline.construct.ConstructDamageStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
-import application.bootstrap.worldpipeline.construct.ConstructPartStruct;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
@@ -34,18 +34,22 @@ import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.extras.Coordinate3Int;
 import engine.util.mathematics.extras.Coordinate4Long;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class ConstructStormWatchBranch extends BranchPackage {
 
     /*
-     * Keeps the settlements standing around the players as the weather has them while they are watched, for
-     * ConstructManager. Once a game hour a pass runs over every lot within STORM_WATCH_REACH_BLOCKS of a player, one
-     * lot a frame, finding the blocks ConstructWeatheringBranch has down now and not at the last pass, or mended since,
-     * and lays them into the loaded chunks one by one, STORM_CELLS_PER_FRAME to a frame: a block brought down is taken
-     * out and its piece laid at its foot, one mended is set back as it was built and its piece picked up. Nothing else
-     * of the chunk is touched, so whoever lives there and whatever stands there stays. A cell a player has changed is
-     * left as it is, and nothing here is saved: a chunk loaded later is stamped as the weather has it then.
+     * Keeps the settlements standing around the players as the weather, the years and the people mending them have
+     * them while they are watched, for ConstructManager. Pass after pass, each STORM_WATCH_SECONDS after the last
+     * began at the soonest, goes over every lot within STORM_WATCH_REACH_BLOCKS of a player, one lot a frame, and
+     * lays whatever ConstructWeatheringBranch has changed on it since the pass before, STORM_CELLS_PER_FRAME cells to a
+     * frame: a block brought down is taken out and its piece laid at its foot, a piece picked up is taken away, and a
+     * block mended is set back as it was built. Once a game hour, and the first time a lot is seen, every block of it
+     * open to the sky is held against the record instead, so a chunk that stood loaded out of reach catches up.
+     * Nothing else of the chunk is touched, so whoever lives there and whatever stands there stays. A cell a player
+     * has changed is left as it is, and nothing here is saved: a chunk loaded later is stamped as it is then. The piece
+     * of every block is built here, on the main thread, before a chunk stamped on another can want one for its rubble.
      */
 
     // Internal
@@ -57,18 +61,19 @@ class ConstructStormWatchBranch extends BranchPackage {
     private SettlementManager settlementManager;
     private WorldItemPlacementSystem worldItemPlacementSystem;
     private WorldStreamManager worldStreamManager;
-    private ConstructWeatheringBranch constructWeatheringBranch;
+    private ConstructManager constructManager;
+    private short airBlockID;
 
     // Pass
     private long watchedHour;
-    private double laidDay;
-    private double day;
+    private float passSeconds;
     private int gridIndex;
     private int layoutIndex;
     private int lotIndex;
     private GridInstance gridInstance;
+    private WorldHandle laidWorldHandle;
     private ObjectArrayList<LayoutPlanStruct> layouts;
-    private IntArrayList changedBlocks;
+    private Long2DoubleOpenHashMap lotKey2LaidDay;
 
     // Lot
     private LayoutPlanStruct layoutPlanStruct;
@@ -76,6 +81,9 @@ class ConstructStormWatchBranch extends BranchPackage {
     private long anchorX;
     private long anchorZ;
     private int turns;
+    private double day;
+    private ConstructDamageStruct constructDamageStruct;
+    private IntArrayList changedBlocks;
 
     // Scratch
     private GlobeFrameStruct globeFrameStruct;
@@ -90,7 +98,12 @@ class ConstructStormWatchBranch extends BranchPackage {
 
         // Pass
         this.watchedHour = Long.MIN_VALUE;
+        this.gridIndex = EngineSetting.INDEX_NOT_FOUND;
         this.layouts = new ObjectArrayList<>();
+        this.lotKey2LaidDay = new Long2DoubleOpenHashMap();
+        lotKey2LaidDay.defaultReturnValue(Double.NEGATIVE_INFINITY);
+
+        // Lot
         this.changedBlocks = new IntArrayList();
 
         // Scratch
@@ -112,75 +125,80 @@ class ConstructStormWatchBranch extends BranchPackage {
         this.settlementManager = get(SettlementManager.class);
         this.worldItemPlacementSystem = get(WorldItemPlacementSystem.class);
         this.worldStreamManager = get(WorldStreamManager.class);
-        this.constructWeatheringBranch = get(ConstructWeatheringBranch.class);
+        this.constructManager = get(ConstructManager.class);
+    }
+
+    @Override
+    protected void awake() {
+        this.airBlockID = (short) blockManager.getBlockIDFromBlockName(WorldSetting.AIR_BLOCK_NAME);
     }
 
     // Watch \\
 
     void watch() {
 
-        int hoursPerDay = clockManager.getCalendarHandle().getHoursPerDay();
-        long hour = (long) Math.floor(clockManager.getCalendarDay() * hoursPerDay);
-
-        if (watchedHour == Long.MIN_VALUE) {
-            this.watchedHour = hour;
-            this.laidDay = (double) hour / hoursPerDay;
-            this.gridIndex = EngineSetting.INDEX_NOT_FOUND;
-        }
-
-        if (hour != watchedHour)
-            beginPass(hour, (double) hour / hoursPerDay);
-
-        if (gridIndex == EngineSetting.INDEX_NOT_FOUND)
-            return;
+        itemDefinitionManager.preparePieces();
+        this.passSeconds += internal.getDeltaTime();
 
         if (changedBlocks.isEmpty())
             advancePass();
 
-        for (int laid = 0; laid < WorldSetting.STORM_CELLS_PER_FRAME && !changedBlocks.isEmpty(); laid++)
-            layBlock(changedBlocks.popInt());
-    }
+        int laid = 0;
 
-    private void beginPass(long hour, double hourDay) {
-
-        this.watchedHour = hour;
-        this.day = hourDay;
-        this.gridIndex = 0;
-        this.layoutIndex = 0;
-        this.lotIndex = 0;
-        this.gridInstance = null;
-        layouts.clear();
-        changedBlocks.clear();
+        while (laid < WorldSetting.STORM_CELLS_PER_FRAME && !changedBlocks.isEmpty())
+            if (layBlock(changedBlocks.popInt()))
+                laid++;
     }
 
     private void advancePass() {
 
+        if (gridIndex == EngineSetting.INDEX_NOT_FOUND && !beginPass())
+            return;
+
         if (gridInstance == null && !beginGrid())
             return;
 
-        if (layoutIndex >= layouts.size()) {
-            this.gridInstance = null;
-            this.gridIndex++;
-            return;
+        readHome();
+
+        for (; layoutIndex < layouts.size(); layoutIndex++, lotIndex = 0) {
+
+            LayoutLotStruct[] lots = layouts.get(layoutIndex).getLots();
+
+            while (lotIndex < lots.length)
+                if (beginLot(layouts.get(layoutIndex), lots[lotIndex++]))
+                    return;
         }
 
-        LayoutLotStruct[] lots = layouts.get(layoutIndex).getLots();
+        this.gridInstance = null;
+        this.gridIndex++;
+    }
 
-        if (lotIndex >= lots.length) {
-            this.layoutIndex++;
-            this.lotIndex = 0;
-            return;
-        }
+    private boolean beginPass() {
 
-        beginLot(layouts.get(layoutIndex), lots[lotIndex++]);
+        if (passSeconds < WorldSetting.STORM_WATCH_SECONDS)
+            return false;
+
+        long hour = (long) Math.floor(
+                clockManager.getCalendarDay() * clockManager.getCalendarHandle().getHoursPerDay());
+
+        if (hour != watchedHour)
+            lotKey2LaidDay.clear();
+
+        this.watchedHour = hour;
+        this.passSeconds = 0f;
+        this.gridIndex = 0;
+        this.gridInstance = null;
+
+        return true;
     }
 
     private boolean beginGrid() {
 
         ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
 
+        layouts.clear();
+
         if (gridIndex >= grids.size()) {
-            this.laidDay = day;
             this.gridIndex = EngineSetting.INDEX_NOT_FOUND;
             return false;
         }
@@ -188,6 +206,11 @@ class ConstructStormWatchBranch extends BranchPackage {
         this.gridInstance = grids.get(gridIndex);
         this.layoutIndex = 0;
         this.lotIndex = 0;
+
+        if (gridInstance.getWorldHandle() != laidWorldHandle)
+            lotKey2LaidDay.clear();
+
+        this.laidWorldHandle = gridInstance.getWorldHandle();
 
         double reach = WorldSetting.STORM_WATCH_REACH_BLOCKS;
 
@@ -218,37 +241,43 @@ class ConstructStormWatchBranch extends BranchPackage {
 
     // Lot \\
 
-    private void beginLot(LayoutPlanStruct layoutPlanStruct, LayoutLotStruct layoutLotStruct) {
-
-        readHome();
+    private boolean beginLot(LayoutPlanStruct layoutPlanStruct, LayoutLotStruct layoutLotStruct) {
 
         if (!layoutLotStruct.covers(surfacePointStruct.getCanonicalX(), surfacePointStruct.getCanonicalZ(),
                 WorldSetting.STORM_WATCH_REACH_BLOCKS))
-            return;
+            return false;
+
+        ConstructDamageStruct constructDamageStruct = constructManager.resolveDamage(
+                gridInstance.getWorldHandle(), layoutPlanStruct, layoutLotStruct);
+
+        if (constructDamageStruct == null)
+            return false;
 
         this.layoutPlanStruct = layoutPlanStruct;
         this.layoutLotStruct = layoutLotStruct;
+        this.constructDamageStruct = constructDamageStruct;
+        this.day = clockManager.getCalendarDay();
 
-        ConstructHandle constructHandle = layoutLotStruct.getConstructHandle();
-        ConstructPartStruct[] parts = constructHandle.getParts();
+        double laidDay = lotKey2LaidDay.put(
+                Coordinate2Long.pack((int) layoutLotStruct.getAnchorX(), (int) layoutLotStruct.getAnchorZ()), day);
 
-        collectChanged(0, constructHandle.getCertainBlockCount());
-
-        for (int part = 0; part < parts.length; part++)
-            if (ConstructPlacementUtility.isPartLaid(constructHandle, part,
-                    gridInstance.getWorldHandle().getSeed(), layoutLotStruct.getAnchorX(),
-                    layoutLotStruct.getAnchorZ()))
-                collectChanged(parts[part].getFirstBlock(), parts[part].getEndBlock());
+        if (laidDay == Double.NEGATIVE_INFINITY)
+            changedBlocks.addElements(0, layoutLotStruct.getConstructHandle().getExposedBlocks());
+        else
+            collectChanged(laidDay);
 
         if (!changedBlocks.isEmpty())
             place();
+
+        return true;
     }
 
-    private void collectChanged(int firstBlock, int endBlock) {
-        for (int block = firstBlock; block < endBlock; block++)
-            if (resolveBlockID(block) != EngineSetting.REGISTRY_RESERVED_ID
-                    && isBroken(block, day) != isBroken(block, laidDay))
-                changedBlocks.add(block);
+    private void collectChanged(double laidDay) {
+        for (int entry = 0; entry < constructDamageStruct.getCount(); entry++)
+            if (constructDamageStruct.isDown(entry, day) != constructDamageStruct.isDown(entry, laidDay)
+                    || constructDamageStruct.isLittered(entry, day)
+                            != constructDamageStruct.isLittered(entry, laidDay))
+                changedBlocks.add(constructDamageStruct.getBlock(entry));
     }
 
     private void place() {
@@ -267,22 +296,9 @@ class ConstructStormWatchBranch extends BranchPackage {
         this.turns = layoutLotStruct.getQuarterTurns() + frameTransformStruct.getTurns();
     }
 
-    private boolean isBroken(int block, double brokenDay) {
-        return constructWeatheringBranch.isBroken(
-                gridInstance.getWorldHandle(), layoutLotStruct.getAnchorX(), layoutLotStruct.getAnchorZ(), block,
-                blockManager.getBlockHandleFromBlockID(resolveBlockID(block)).getDurability(), brokenDay);
-    }
-
-    private short resolveBlockID(int block) {
-        return ConstructPlacementUtility.resolveBlockID(
-                layoutPlanStruct.getArchitectureHandle(),
-                layoutLotStruct.getConstructHandle().getBlockSlotIDs()[block],
-                layoutLotStruct.getConstructHandle().getBlockIDs()[block]);
-    }
-
     // Lay \\
 
-    private void layBlock(int block) {
+    private boolean layBlock(int block) {
 
         WorldHandle worldHandle = gridInstance.getWorldHandle();
         ConstructHandle constructHandle = layoutLotStruct.getConstructHandle();
@@ -298,36 +314,48 @@ class ConstructStormWatchBranch extends BranchPackage {
 
         if (chunkInstance == null || worldY < 1 || worldY + 1 >= EngineSetting.WORLD_HEIGHT_BLOCKS
                 || !chunkInstance.getChunkDataSyncContainer().hasData(ChunkData.ITEM_STAND_DATA))
-            return;
+            return false;
 
         int localX = (int) Math.floorMod(chartX, (long) EngineSetting.CHUNK_SIZE);
         int localZ = (int) Math.floorMod(chartZ, (long) EngineSetting.CHUNK_SIZE);
+        int subChunkY = worldY / EngineSetting.CHUNK_SIZE;
         int packedXYZ = Coordinate3Int.pack(localX, worldY % EngineSetting.CHUNK_SIZE, localZ);
-        short blockID = resolveBlockID(block);
-        short standingBlockID = readBlock(chunkInstance, localX, worldY, localZ);
-        boolean broken = isBroken(block, day);
+        short blockID = ConstructPlacementUtility.resolveBlockID(
+                layoutPlanStruct.getArchitectureHandle(), constructHandle.getBlockSlotIDs()[block],
+                constructHandle.getBlockIDs()[block]);
+        boolean down = constructDamageStruct.isBlockDown(block, day);
+        boolean littered = constructDamageStruct.isBlockLittered(block, day);
+        boolean standing = !isAir(chunkInstance, localX, worldY, localZ);
 
-        if (readBlock(chunkInstance, localX, worldY + 1, localZ) != EngineSetting.REGISTRY_RESERVED_ID
-                || standingBlockID != (broken ? blockID : EngineSetting.REGISTRY_RESERVED_ID)
-                || saveManager.isEdited(chunkInstance, worldY / EngineSetting.CHUNK_SIZE, packedXYZ))
-            return;
+        if (standing != down && (standing || littered) || !isAir(chunkInstance, localX, worldY + 1, localZ)
+                || standing && chunkInstance.getSubChunk(subChunkY).getBlock(packedXYZ) != blockID
+                || saveManager.isEdited(chunkInstance, subChunkY, packedXYZ))
+            return false;
 
-        if (broken) {
+        if (!littered)
+            clearRubble(chunkInstance, blockID, localX, worldY, localZ);
+
+        if (standing != down)
+            return false;
+
+        if (down)
             blockPlacementSystem.layCell(
-                    chunkInstance, worldY / EngineSetting.CHUNK_SIZE, packedXYZ, EngineSetting.REGISTRY_RESERVED_ID,
+                    chunkInstance, subChunkY, packedXYZ, airBlockID,
                     GeometrySetting.SUB_BLOCK_MASK_EMPTY, WorldSetting.DEFAULT_BLOCK_ORIENTATION,
                     WorldSetting.COVERAGE_NONE);
-            layRubble(chunkInstance, blockID, localX, worldY, localZ);
-            return;
-        }
+        else
+            blockPlacementSystem.layCell(
+                    chunkInstance, subChunkY, packedXYZ, blockID,
+                    ConstructPlacementUtility.rotateMask(
+                            constructHandle.getBlockMasks()[block] & GeometrySetting.SUB_BLOCK_MASK_FULL, turns),
+                    ConstructPlacementUtility.rotateOrientation(
+                            constructHandle.getBlockOrientations()[block], turns),
+                    constructHandle.getBlockCoverages()[block]);
 
-        clearRubble(chunkInstance, blockID, localX, worldY, localZ);
-        blockPlacementSystem.layCell(
-                chunkInstance, worldY / EngineSetting.CHUNK_SIZE, packedXYZ, blockID,
-                ConstructPlacementUtility.rotateMask(
-                        constructHandle.getBlockMasks()[block] & GeometrySetting.SUB_BLOCK_MASK_FULL, turns),
-                ConstructPlacementUtility.rotateOrientation(constructHandle.getBlockOrientations()[block], turns),
-                constructHandle.getBlockCoverages()[block]);
+        if (littered)
+            layRubble(chunkInstance, blockID, localX, worldY, localZ);
+
+        return true;
     }
 
     // Rubble \\
@@ -369,19 +397,18 @@ class ConstructStormWatchBranch extends BranchPackage {
 
     private long resolveRest(ChunkInstance chunkInstance, int localX, int worldY, int localZ) {
 
-        int groundY = worldY - 1;
+        int restY = worldY;
 
-        while (groundY > 0
-                && readBlock(chunkInstance, localX, groundY, localZ) == EngineSetting.REGISTRY_RESERVED_ID)
-            groundY--;
+        while (restY > 1 && isAir(chunkInstance, localX, restY - 1, localZ))
+            restY--;
 
         return Coordinate4Long.pack(
-                localX * EngineSetting.SUB_VOXEL_RESOLUTION, (groundY + 1) * EngineSetting.SUB_VOXEL_RESOLUTION,
+                localX * EngineSetting.SUB_VOXEL_RESOLUTION, restY * EngineSetting.SUB_VOXEL_RESOLUTION,
                 localZ * EngineSetting.SUB_VOXEL_RESOLUTION, WorldSetting.DEFAULT_BLOCK_ORIENTATION);
     }
 
-    private static short readBlock(ChunkInstance chunkInstance, int localX, int worldY, int localZ) {
-        return chunkInstance.getSubChunk(worldY / EngineSetting.CHUNK_SIZE)
-                .getBlock(localX, worldY % EngineSetting.CHUNK_SIZE, localZ);
+    private static boolean isAir(ChunkInstance chunkInstance, int localX, int worldY, int localZ) {
+        return chunkInstance.getSubChunk(worldY / EngineSetting.CHUNK_SIZE).isAir(
+                Coordinate3Int.pack(localX, worldY % EngineSetting.CHUNK_SIZE, localZ));
     }
 }

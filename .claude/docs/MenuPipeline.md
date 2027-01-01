@@ -81,7 +81,8 @@ All stay Structs because the chain cannot hold them: the parsed records a menu f
   walking off lets go of it, and the note under the crosshair (`HUDBranch`) names the keys bound to Interact and Drag.
 - **Menu space runs 0 to 1, left to right and bottom to top;** `CanvasInstance` is in OpenGL space.
 - **Masters register by key before any menu refers to them.** `MenuLoader.onComplete` resolves every deferred
-  reference once all files are read; a reference to a master no file defines fails loudly there.
+  reference once all files are read; a reference to a master no file defines fails loudly there. A row injected
+  while menus still load (a tab the saved layout reopened) requests its file at once (`MenuManager.createInjected`).
 - **Callbacks are resolved once.** `ElementHitSystem` caches each callback's class, method and argument; a method
   renamed in code must be renamed in every menu file.
 - **Themed colours are read live** from the user settings on every resolve, so a palette change shows at once; never

@@ -75,9 +75,10 @@ has all of them.
 - **Registry** (`RegistryUtility`): `createNameIndex`, `createPalette`, `registerID`, `registerHandle`, `getHandle`,
   `toNameSeed`, and `createIDMask` with `hasID` for a set of IDs tested in a hot loop (a bitmask, one bit an ID). See
   `.claude/docs/Engine.md`, Registry IDs.
-- **Files** (`FileUtility`): directory checks, filtered collection, extensions, resource names, name validation (a
-  name every supported system can store: none of the characters Windows forbids, no control character, no trailing
-  space or dot, none of Windows' reserved device names in any case), `toPascalCase`.
+- **Files** (`FileUtility`): directory checks, filtered collection (always in the order Windows lists folders, case
+  ignored, so every machine loads and registers in one order; never walk a folder of assets by hand), extensions,
+  resource names, name validation (a name every supported system can store: none of the characters Windows forbids, no
+  control character, no trailing space or dot, none of Windows' reserved device names in any case), `toPascalCase`.
 - **Asset manifests** (`AssetManifestUtility`, `AssetManifestStruct`): the assets an engine queues at bootstrap.
   `EVERYTHING` for the game and editor; the launcher runs a whitelist, so anything it leaves out fails loudly when
   asked for.

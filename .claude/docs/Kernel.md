@@ -203,10 +203,19 @@ This is why every bound is checked in Java before the call.
 | Kernel | Caller | Replaced |
 |---|---|---|
 | `CaveDensity` | `CaveCarveBranch.computeField` (volume carving, octant cuts, tide floors, cave floor probes, giant formation scans) | `CaveCarveBranch.computeDensity`, the cave density math of `TerrainCarveUtility` and the lake chamber and guard of `CaveLakeSiteStruct` |
+| `LanguageForward` | `LanguageThinkBranch.pass` (one pass of the language model over up to 32 tokens) | Nothing: written as a kernel from the start (below) |
 
 `CaveDensity` was 35% of chunk generation in Java. With it, generation over the benchmark corpus went from 44.5 ms to
 36.9 ms per chunk on v2 and 37.6 ms on v3 (medians of three runs, 95th percentile 72 ms to 61 ms), bit-identical on
 both. v3 gains nothing over v2 here: the field is bound by its divisions and lattice reads, not by vector width.
+
+**`LanguageForward` departs from sections 1, 2, 5 and 7, on purpose.** There was no Java routine to tune first: the
+work is hundreds of millions of small whole-number multiplies for every word, far past what Java can do at talking
+speed, and nothing in the world is grown from its results, so there is no Java output to match bit for bit. What is
+held to instead: its inner sums are whole numbers, both variants choose the same words, and a conversation read in one
+pass gives the same answer as one read token by token. The panel layout is a constant on both sides, not an argument,
+since the inner loops only vectorise when their width is known as they are built. It is still plain C, stateless, with
+every buffer the caller's.
 
 **Measured and kept in Java:** greedy meshing. Tuned in Java it went from 70.1 ms to about 19.8 ms per chunk; its
 face-classification slice ran 1.46x faster in C but is about a quarter of meshing, so the whole routine would gain

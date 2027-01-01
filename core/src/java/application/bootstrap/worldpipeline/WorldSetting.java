@@ -872,7 +872,6 @@ public class WorldSetting {
     public static final long CONSTRUCT_OFFSET_Z_SALT = 0x8D47E0B3169AC52FL;
     public static final long CONSTRUCT_ROTATION_SALT = 0xA60C9E4F2D7B1853L;
     public static final long CONSTRUCT_PART_SALT = 0x1D84F6A2C97E305BL;
-    public static final long CONSTRUCT_SITE_UNWEATHERED = Long.MIN_VALUE;
     public static final long CONSTRUCT_PLACEMENT_SEED = 0x1B7F3D95C28E46A0L;
     public static final long CONSTRUCT_NAME_SEED_MULTIPLIER = 0xD6E8FEB86659FD93L;
     public static final int FOOTPRINT_MIN_U = 0;
@@ -881,6 +880,27 @@ public class WorldSetting {
     public static final int FOOTPRINT_MAX_V = 3;
     public static final int FOOTPRINT_BOUNDS = 4;
     public static final int FOOTPRINT_CORNERS = 4;
+
+    // Construct Stages
+    public static final String CONSTRUCT_STAGES_PATH = "constructstages";
+    public static final String CONSTRUCT_STAGES_KEY_STAGES = "stages";
+    public static final String CONSTRUCT_STAGES_KEY_TITLE = "title";
+    public static final String CONSTRUCT_STAGES_KEY_GROUND = "ground";
+    public static final String CONSTRUCT_STAGES_KEY_SIDED = "sided";
+    public static final String CONSTRUCT_STAGES_KEY_BLOCKS = "blocks";
+    public static final String CONSTRUCT_STAGES_KEY_FURNITURE_SHARE = "furniture_share";
+
+    // Construct Build
+    public static final String CONSTRUCT_BUILD_PEG_BLOCK = "TerraArcanaBlocks/Dark Timber";
+    public static final int CONSTRUCT_BUILD_STAGE_SHIFT = 56;
+    public static final int CONSTRUCT_BUILD_HEIGHT_SHIFT = 40;
+    public static final int CONSTRUCT_BUILD_MATERIAL_SHIFT = 32;
+    public static final int CONSTRUCT_BUILD_COURSE_BLOCKS_MIN = 4;
+    public static final int CONSTRUCT_BUILD_COURSES_WANTED = 60;
+    public static final long CONSTRUCT_BUILD_COURSE_MASK =
+            0xFFL << CONSTRUCT_BUILD_STAGE_SHIFT | 0xFFL << CONSTRUCT_BUILD_MATERIAL_SHIFT;
+    public static final long CONSTRUCT_BUILD_COURSE_NONE = -1L;
+    public static final float CONSTRUCT_BUILD_LOOK_MARGIN = 1f;
 
     // Construct Site
     public static final String CONSTRUCT_SITE_STATUS_SURVEYING = "Surveying the land about you";
@@ -897,8 +917,9 @@ public class WorldSetting {
     public static final String CONSTRUCT_SITE_REFUSAL_UNCHOSEN = "Choose a structure to place";
     public static final String CONSTRUCT_SITE_REFUSAL_GROUND =
             "It needs level, open ground clear of other buildings, or room on a storey inside one of yours";
-    public static final String CONSTRUCT_SITE_STATUS_PLACED = "Placed ";
-    public static final String CONSTRUCT_SITE_STATUS_NOT_KEPT = "Placed, but it could not be kept in your saves";
+    public static final String CONSTRUCT_SITE_STATUS_PLACED =
+            "Hammer it up piece by piece, or open it to build: laid out ";
+    public static final String CONSTRUCT_SITE_STATUS_NOT_KEPT = "Laid out, but it could not be kept in your saves";
     public static final String CONSTRUCT_SITE_STATUS_PICKED_UP = "Picked up ";
     public static final String CONSTRUCT_SITE_STATUS_PLACE_AGAIN = ": place it anywhere it fits";
     public static final String CONSTRUCT_SITE_STATUS_NOT_FORGOTTEN = "Taken down, but your saves could not be changed";
@@ -915,17 +936,36 @@ public class WorldSetting {
     public static final int CONSTRUCT_CAVE_FOUNDATION_MAX_BLOCKS = 16;
     public static final long CONSTRUCT_FURNISHING_ITEM_SALT = 0x4F1C8A6E39D2B705L;
     public static final long CONSTRUCT_SPAWN_SALT = 0x6A3E91D75C08B24FL;
+    public static final int WORLD_SPAWN_HOME = -1;
     public static final int CONSTRUCT_STAMP_COLUMN_COUNT = EngineSetting.CHUNK_SIZE * EngineSetting.CHUNK_SIZE;
 
     // Construct Weathering
-    public static final long STORM_CELL_SALT = 0x6E8FA02B4C5D7E9FL;
-    public static final long STORM_STRIKE_SALT = 0x7F90B13C5D6E8FA0L;
-    public static final float STORM_STRIKE_CHANCE = 0.02f;
-    public static final long STORM_GUST_SALT = 0x80A1C24D6E7F90B1L;
-    public static final double STORM_MEND_MIN_DAYS = 1.0;
-    public static final long STORM_MEND_SALT = 0x91B2D35E7F80A1C2L;
-    public static final double STORM_MEND_MAX_DAYS = 6.0;
+    public static final int STORM_DAMAGE_CACHE_MAX = 4096;
     public static final long STORM_SITE_SALT = 0x5D7E9F1A3B4C6D8EL;
+    public static final int STORM_MEND_MAX_DAYS = 6;
+    public static final int STORM_KEPT_DAYS = 2;
+    public static final int STORM_FORESEEN_DAYS = 1;
+    public static final int STORM_LOGGED_DAYS =
+            STORM_KEPT_DAYS + STORM_MEND_MAX_DAYS + STORM_FORESEEN_DAYS + 3;
+    public static final int STORM_LOG_CACHE_MAX = 64;
+    public static final long STORM_STRIKE_SALT = 0x7F90B13C5D6E8FA0L;
+    public static final float STORM_STRIKE_CHANCE = 0.012f;
+    public static final long AGE_STRIKE_SALT = 0x6E8FA02B4C5D7E9FL;
+    public static final float AGE_STRIKE_CHANCE = 0.0016f;
+    public static final long STORM_STREAM_STEP = 0x9E3779B97F4A7C15L;
+    public static final long STORM_MEND_SALT = 0x91B2D35E7F80A1C2L;
+    public static final int STORM_MEND_DELAY_DAYS = 3;
+    public static final long STORM_MEND_UNKNOWN = Long.MAX_VALUE;
+    public static final int STORM_MEND_BLOCKS_PER_HAND = 16;
+    public static final int STORM_MEND_HANDS_MAX = 3;
+    public static final double STORM_CLEAR_FROM_HOUR = 8.4;
+    public static final double STORM_CLEAR_TO_HOUR = 9.0;
+    public static final double STORM_MEND_FROM_HOUR = 10.5;
+    public static final double STORM_MEND_TO_HOUR = 17.5;
+    public static final double STORM_MEND_BLOCK_HOURS = 0.4;
+
+    // Construct Storm Watch
+    public static final float STORM_WATCH_SECONDS = 1f;
     public static final double STORM_WATCH_REACH_BLOCKS = 160.0;
     public static final int STORM_CELLS_PER_FRAME = 1;
 
@@ -973,6 +1013,8 @@ public class WorldSetting {
     public static final boolean DEFAULT_COVERING_REQUIRES_OPEN_TOP = true;
     public static final String COVERING_KEY_REQUIRES_OPEN_TOP = "requires_open_top";
     public static final String COVERING_KEY_DROP = "drop";
+    public static final String COVERING_KEY_GATHERS = "gathers";
+    public static final String COVERING_GATHERS_NONE = "";
     public static final String COVERING_KEY_HOSTS = "hosts";
     public static final String COVERING_KEY_SPREAD_LEVEL = "spread_level";
     public static final int DEFAULT_COVERING_SPREAD_LEVEL = COVERAGE_LEVEL_MAX;
@@ -1095,11 +1137,19 @@ public class WorldSetting {
     public static final int LAYOUT_LOT_MAX_SLOPE_BLOCKS = 4;
     public static final int LAYOUT_LOT_GROUND_SAMPLES = 5;
     public static final int LAYOUT_GROUND_FLOODED = Integer.MIN_VALUE;
+    public static final long LAYOUT_PLAN_KEY_NONE = Long.MIN_VALUE;
     public static final int LAYOUT_LOT_MAX_STEP_BLOCKS = 4;
-    public static final float LAYOUT_LOT_TERRACE_BLOCKS = 3f;
+    public static final float LAYOUT_LOT_TERRACE_BLOCKS = 1.5f;
     public static final int LAYOUT_LOT_CORNER_BIT_X = 1;
     public static final int LAYOUT_LOT_CORNER_BIT_Z = 2;
     public static final int LAYOUT_LOT_CENTER_SAMPLE = 4;
+
+    // Layout Yard
+    public static final int LAYOUT_YARD_COLUMN_QUARTER_COUNT = EngineSetting.SUB_BLOCK_DIVISIONS
+            * EngineSetting.SUB_BLOCK_DIVISIONS;
+    public static final int LAYOUT_YARD_CHUNK_QUARTER_COUNT = EngineSetting.CHUNK_SIZE * EngineSetting.CHUNK_SIZE
+            * LAYOUT_YARD_COLUMN_QUARTER_COUNT;
+    public static final double LAYOUT_YARD_REACH_BLOCKS = 8.0;
 
     // Layout Random
     public static final long LAYOUT_RANDOM_STEP_SALT = 0x9E3779B97F4A7C15L;
@@ -1556,10 +1606,13 @@ public class WorldSetting {
     // Settlement Cache
     public static final long SETTLEMENT_LINK_SALT = 0xC4D90A37E6812F5BL;
     public static final int SETTLEMENT_LINK_SIDES = 4;
+    public static final int SETTLEMENT_PLAN_OWN = SETTLEMENT_LINK_SIDES;
+    public static final int SETTLEMENT_PLAN_COUNT = SETTLEMENT_LINK_SIDES + 1;
     public static final float SETTLEMENT_LINK_CHANCE = 0.75f;
     public static final int SETTLEMENT_LINK_EAST = 0;
     public static final int SETTLEMENT_LINK_SOUTH = 1;
     public static final int SETTLEMENT_LINK_DIRECTIONS = 2;
+    public static final long SETTLEMENT_CELL_NONE = Long.MIN_VALUE;
     public static final int SETTLEMENT_CACHE_CAPACITY = 1024;
     public static final int SETTLEMENT_CELL_SIZE_BLOCKS = 1024;
 
@@ -1689,8 +1742,8 @@ public class WorldSetting {
     public static final String STRUCTURE_TABLE_TEXT_STOREY = "Storey ";
     public static final String STRUCTURE_BENCH_TEXT_BLOCK = "Block ";
     public static final String STRUCTURE_BENCH_TEXT_PICKS_UP = " picks it up to move";
-    public static final String STRUCTURE_BENCH_TEXT_JOINS = " joins it to your piece here";
-    public static final String STRUCTURE_BENCH_TEXT_PLACES = " places it here";
+    public static final String STRUCTURE_BENCH_TEXT_JOINS = " joins it to your piece here, to build with ";
+    public static final String STRUCTURE_BENCH_TEXT_PLACES = " lays it out here, to build with ";
 
     // Structure Table Dialog
     public static final String STRUCTURE_TABLE_MENU_STRUCTURES = "StructureTable/Structures";

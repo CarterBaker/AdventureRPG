@@ -1,5 +1,6 @@
 package application.bootstrap.entitypipeline.living;
 
+import application.bootstrap.dialoguepipeline.util.TraitUtility;
 import application.bootstrap.entitypipeline.EntitySetting;
 import engine.root.HandlePackage;
 
@@ -69,31 +70,20 @@ public class LivingHandle extends HandlePackage {
         return livingData.getRoamSwayDays();
     }
 
-    public boolean admits(float ageYears, short[] traitIDs, int traitCount) {
-
-        if (ageYears < livingData.getAgeMinYears() || ageYears > livingData.getAgeMaxYears())
-            return false;
-
-        short[] required = livingData.getTraitIDs();
-        short[] forbidden = livingData.getNotTraitIDs();
-
-        for (int i = 0; i < required.length; i++)
-            if (!holds(required[i], traitIDs, traitCount))
-                return false;
-
-        for (int i = 0; i < forbidden.length; i++)
-            if (holds(forbidden[i], traitIDs, traitCount))
-                return false;
-
-        return true;
+    public float getRoamFromHour() {
+        return livingData.getRoamFromHour();
     }
 
-    private static boolean holds(short traitID, short[] traitIDs, int traitCount) {
+    public float getRoamToHour() {
+        return livingData.getRoamToHour();
+    }
 
-        for (int i = 0; i < traitCount; i++)
-            if (traitIDs[i] == traitID)
-                return true;
+    public short getRoamScheduleID() {
+        return livingData.getRoamScheduleID();
+    }
 
-        return false;
+    public boolean admits(float ageYears, short[] traitIDs, int traitCount) {
+        return ageYears >= livingData.getAgeMinYears() && ageYears <= livingData.getAgeMaxYears()
+                && TraitUtility.admits(livingData.getTraitIDs(), livingData.getNotTraitIDs(), traitIDs, traitCount);
     }
 }

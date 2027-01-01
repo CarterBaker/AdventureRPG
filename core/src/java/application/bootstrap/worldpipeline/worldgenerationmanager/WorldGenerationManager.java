@@ -2018,6 +2018,43 @@ public class WorldGenerationManager extends ManagerPackage {
                 : column.groundHeightBlocks[columnIndex] + 1;
     }
 
+    public int getColumnTopLayer(long chunkCoordinate, int localX, int localZ, int quadrantX, int quadrantZ) {
+
+        TerrainColumnAsyncContainer column = requireComputedColumn(chunkCoordinate);
+        int columnIndex = localZ * CHUNK_SIZE + localX;
+        int groundTopLayer = (column.groundHeightBlocks[columnIndex] + 1) * EngineSetting.SUB_BLOCK_DIVISIONS;
+
+        if (SubBlockUtility.hasOctant(
+                readMask(column.columnCapMask, columnIndex), SubBlockUtility.getOctant(quadrantX, 0, quadrantZ)))
+            return groundTopLayer + 1;
+
+        return SubBlockUtility.hasOctant(
+                readMask(column.columnGroundMask, columnIndex), SubBlockUtility.getOctant(quadrantX, 1, quadrantZ))
+                        ? groundTopLayer
+                        : groundTopLayer - 1;
+    }
+
+    public boolean isColumnFlooded(long chunkCoordinate, int localX, int localZ) {
+
+        TerrainColumnAsyncContainer column = requireComputedColumn(chunkCoordinate);
+        int columnIndex = localZ * CHUNK_SIZE + localX;
+
+        return column.columnOceanWater[columnIndex]
+                || column.columnLakeLevelBlocks[columnIndex] != WorldSetting.LAKE_LEVEL_UNDEFINED;
+    }
+
+    public short getColumnTopBlockID(long chunkCoordinate, int localX, int localZ) {
+        return requireComputedColumn(chunkCoordinate).columnTopBlockID[localZ * CHUNK_SIZE + localX];
+    }
+
+    public short getColumnTopCoverage(long chunkCoordinate, int localX, int localZ) {
+        return requireComputedColumn(chunkCoordinate).columnTopCoverage[localZ * CHUNK_SIZE + localX];
+    }
+
+    public short getColumnFillBlockID(long chunkCoordinate, int localX, int localZ) {
+        return requireComputedColumn(chunkCoordinate).columnFillBlockID[localZ * CHUNK_SIZE + localX];
+    }
+
     public short getColumnSoilBlockID(long chunkCoordinate, int localX, int localZ) {
         return requireColumnProfile(chunkCoordinate, localX, localZ).surfaceBlockID;
     }

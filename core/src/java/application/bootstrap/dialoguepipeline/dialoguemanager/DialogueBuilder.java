@@ -18,9 +18,10 @@ class DialogueBuilder extends BuilderPackage {
      * turn exactly as LessonStruct.toArpg() writes it: the "talk" it was judged in, its "turn", the "topic" raised and
      * the "being" judged, what was "heard" and the "intent" it meant, the listener's "traits", "moods", "affinity",
      * "morality", "relation", "profession" and "matters", the "reply" given, what was "said", the "lines" and "words"
-     * it was built from, the "verdict" and what it is worth to "understanding", "response" and "wording", and the
-     * "better" reply when one was named. Names are kept as written and resolved only when a lesson is learned, so a
-     * lesson naming content since removed loads all the same. Bootstrap-only.
+     * it was built from, for a turn a language model worded the "card" and "brief" it was given and what was "spoken",
+     * the "verdict" and what it is worth to "understanding", "response" and "wording", and the "better" reply when one
+     * was named. Names are kept as written and resolved only when a lesson is learned, so a lesson naming content since
+     * removed loads all the same. Bootstrap-only.
      */
 
     // Build \\
@@ -77,6 +78,10 @@ class DialogueBuilder extends BuilderPackage {
                 .getString(lessonArpg, DialogueSetting.DIALOGUE_KEY_SAID, DialogueSetting.DIALOGUE_TEXT_NONE),
                 parseKeys(lessonArpg),
                 DialogueArpgUtility.parseStrings(lessonArpg, DialogueSetting.DIALOGUE_KEY_WORDS),
+                ArpgUtility.getString(lessonArpg, DialogueSetting.LESSON_KEY_CARD, DialogueSetting.DIALOGUE_TEXT_NONE),
+                ArpgUtility.getString(lessonArpg, DialogueSetting.LESSON_KEY_BRIEF, DialogueSetting.DIALOGUE_TEXT_NONE),
+                ArpgUtility
+                .getString(lessonArpg, DialogueSetting.LESSON_KEY_SPOKEN, DialogueSetting.DIALOGUE_TEXT_NONE),
                 ArpgUtility
                 .getString(lessonArpg, DialogueSetting.DIALOGUE_KEY_VERDICT, DialogueSetting.DIALOGUE_TEXT_NONE),
                 ArpgUtility.getFloat(lessonArpg, DialogueSetting.DIALOGUE_KEY_UNDERSTANDING, 0f),

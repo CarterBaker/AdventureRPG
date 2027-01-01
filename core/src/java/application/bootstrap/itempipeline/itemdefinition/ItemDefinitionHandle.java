@@ -247,6 +247,34 @@ public class ItemDefinitionHandle extends HandlePackage {
         return itemDefinitionData.getNurtureLevels();
     }
 
+    public boolean isServing() {
+        return itemDefinitionData.isServing();
+    }
+
+    public ItemServingStruct getServing() {
+        return itemDefinitionData.getServing();
+    }
+
+    public boolean hasLeavings() {
+        return itemDefinitionData.hasLeavings();
+    }
+
+    public String getLeavingsItemName() {
+        return itemDefinitionData.getLeavingsItemName();
+    }
+
+    public boolean isScoop() {
+        return itemDefinitionData.isScoop();
+    }
+
+    public String getScoopsBlockName() {
+        return itemDefinitionData.getScoopsBlockName();
+    }
+
+    public String getScoopedItemName() {
+        return itemDefinitionData.getScoopedItemName();
+    }
+
     public ItemStation getStation() {
         return itemDefinitionData.getStation();
     }

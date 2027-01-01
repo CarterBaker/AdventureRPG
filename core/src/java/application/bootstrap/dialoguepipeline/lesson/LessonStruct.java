@@ -14,8 +14,10 @@ public class LessonStruct extends StructPackage {
      * have been given when the trainer named one, and where it stands among the talks: the talk it was judged in, which
      * turn of it, the topic raised and the name of the being. Everything is held by name or by a line's stable key,
      * never by ID, so a lesson outlives any change to the content; a name the content no longer holds is simply not
-     * learned from. A lesson the trainer recorded is saved to the trainer's file; one loaded from any other file is
-     * only ever read.
+     * learned from. A turn a language model worded also keeps, letter for letter, what the model was told the being is
+     * and was asked to say, and the words that were spoken in the end, its own or the trainer's: the model is trained
+     * again on those that stood. A lesson the trainer recorded is saved to the trainer's file; one loaded from any
+     * other file is only ever read.
      */
 
     // Talk
@@ -43,6 +45,9 @@ public class LessonStruct extends StructPackage {
     private final String said;
     private final int[] lineKeys;
     private final String[] wordNames;
+    private final String card;
+    private final String brief;
+    private final String spoken;
 
     // Verdict
     private final String verdictName;
@@ -75,6 +80,9 @@ public class LessonStruct extends StructPackage {
             String said,
             int[] lineKeys,
             String[] wordNames,
+            String card,
+            String brief,
+            String spoken,
             String verdictName,
             float understanding,
             float response,
@@ -107,6 +115,9 @@ public class LessonStruct extends StructPackage {
         this.said = said;
         this.lineKeys = lineKeys;
         this.wordNames = wordNames;
+        this.card = card;
+        this.brief = brief;
+        this.spoken = spoken;
 
         // Verdict
         this.verdictName = verdictName;
@@ -146,6 +157,9 @@ public class LessonStruct extends StructPackage {
         lessonArpg.addProperty(DialogueSetting.LESSON_KEY_SAID, said);
         lessonArpg.add(DialogueSetting.LESSON_KEY_LINES, toArray(lineKeys));
         lessonArpg.add(DialogueSetting.LESSON_KEY_WORDS, toArray(wordNames));
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_CARD, card);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_BRIEF, brief);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_SPOKEN, spoken);
         lessonArpg.addProperty(DialogueSetting.LESSON_KEY_VERDICT, verdictName);
         lessonArpg.addProperty(DialogueSetting.LESSON_KEY_UNDERSTANDING, understanding);
         lessonArpg.addProperty(DialogueSetting.LESSON_KEY_RESPONSE, response);
@@ -239,6 +253,14 @@ public class LessonStruct extends StructPackage {
 
     public String getSaid() {
         return said;
+    }
+
+    public boolean isWorded() {
+        return !spoken.isEmpty();
+    }
+
+    public String getAnswer() {
+        return isWorded() ? spoken : said;
     }
 
     public int[] getLineKeys() {

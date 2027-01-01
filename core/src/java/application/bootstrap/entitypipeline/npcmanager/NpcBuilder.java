@@ -44,12 +44,12 @@ class NpcBuilder extends BuilderPackage {
      * the "bonds" it holds residents of other NPCs by — each the "npc" it names, the "relation" a resident of that NPC
      * is to one of this, the "blocks" apart their homes may stand and the two still be bound, and the "chance" any two
      * living that near are. Its days are optional: the "schedule" its residents keep and the "workplaces", tags of the
-     * constructs they work at, and so are the "possessions" a household of it keeps and the "shop" a peddler of it
-     * carries in a pack. Standing is optional too: "grants" lists the ranks it can raise others to, "rules" is how
-     * strongly it rules the land about it, the stronger over the weaker, and "slain_unseen" is the deed that killing it
-     * unseen is. Every template, table, schedule, possession, shop, profession, trait and relation is resolved here, so
-     * an NPC naming an unknown one fails at boot; an NPC a bond names is registered by name as it is read, so two NPCs
-     * may name each other.
+     * constructs they work at, whether it "mends" what storms and age bring down of its town, and so are the
+     * "possessions" a household of it keeps and the "shop" a peddler of it carries in a pack. Standing is optional too:
+     * "grants" lists the ranks it can raise others to, "rules" is how strongly it rules the land about it, the stronger
+     * over the weaker, and "slain_unseen" is the deed that killing it unseen is. Every template, table, schedule,
+     * possession, shop, profession, trait and relation is resolved here, so an NPC naming an unknown one fails at boot;
+     * an NPC a bond names is registered by name as it is read, so two NPCs may name each other.
      */
 
     // Internal
@@ -135,6 +135,7 @@ class NpcBuilder extends BuilderPackage {
                 parseBonds(arpg, npcName, file),
                 parseSchedule(arpg),
                 parseWorkTags(arpg),
+                ArpgUtility.getBoolean(arpg, EntitySetting.NPC_KEY_MENDS, false),
                 ProgressionArpgUtility.parseNames(
                         arpg, EntitySetting.NPC_KEY_POSSESSIONS, possessionManager::getPossessionIDFromPossessionName),
                 shopName.isEmpty() ? ShopSetting.SHOP_NONE : shopManager.getShopIDFromShopName(shopName),

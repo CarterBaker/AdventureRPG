@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.worldspawn;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import engine.root.StructPackage;
@@ -10,13 +11,13 @@ public class WorldSpawnStruct extends StructPackage {
      * Persistent record of one place in a subchunk NPCs live at, the
      * chunk-local block it stands in, its height in the world, and the NPC
      * that comes into the world there whenever the chunk's items do. A spot
-     * set by hand holds one being. A home holds a household of its NPC: it is
-     * recorded at its first floor cell, and keeps the construct it stands as,
-     * the architecture it was built in (null for its own blocks), which the
-     * things its household keeps are drawn in, its quarter turns, its anchor
-     * in the chunk's own blocks, which may lie outside the chunk, and its
-     * anchor as a wrapped world block, which the home is known by wherever it
-     * is asked about.
+     * set by hand holds one being and keeps its number among the construct's
+     * spots. A home holds a household of its NPC and is recorded at its first
+     * floor cell. Both keep the construct they belong to, the architecture it
+     * was built in (null for its own blocks), which the things a household
+     * keeps are drawn in, its quarter turns, its anchor in the chunk's own
+     * blocks, which may lie outside the chunk, and its anchor as a wrapped
+     * world block, which the place is known by wherever it is asked about.
      */
 
     // Position
@@ -26,9 +27,10 @@ public class WorldSpawnStruct extends StructPackage {
 
     // NPC
     private final short npcID;
+    private final int spawnIndex;
 
-    // Home
-    private final ConstructHandle homeConstructHandle;
+    // Construct
+    private final ConstructHandle constructHandle;
     private final ArchitectureHandle architectureHandle;
     private final int quarterTurns;
     private final int originX;
@@ -39,16 +41,13 @@ public class WorldSpawnStruct extends StructPackage {
 
     // Constructor \\
 
-    public WorldSpawnStruct(int blockX, int blockY, int blockZ, short npcID) {
-        this(blockX, blockY, blockZ, npcID, null, null, 0, 0, 0, 0L, 0L, 0);
-    }
-
     public WorldSpawnStruct(
             int blockX,
             int blockY,
             int blockZ,
             short npcID,
-            ConstructHandle homeConstructHandle,
+            int spawnIndex,
+            ConstructHandle constructHandle,
             ArchitectureHandle architectureHandle,
             int quarterTurns,
             int originX,
@@ -64,9 +63,10 @@ public class WorldSpawnStruct extends StructPackage {
 
         // NPC
         this.npcID = npcID;
+        this.spawnIndex = spawnIndex;
 
-        // Home
-        this.homeConstructHandle = homeConstructHandle;
+        // Construct
+        this.constructHandle = constructHandle;
         this.architectureHandle = architectureHandle;
         this.quarterTurns = quarterTurns;
         this.originX = originX;
@@ -94,12 +94,16 @@ public class WorldSpawnStruct extends StructPackage {
         return npcID;
     }
 
-    public boolean isHome() {
-        return homeConstructHandle != null;
+    public int getSpawnIndex() {
+        return spawnIndex;
     }
 
-    public ConstructHandle getHome() {
-        return homeConstructHandle;
+    public boolean isHome() {
+        return spawnIndex == WorldSetting.WORLD_SPAWN_HOME;
+    }
+
+    public ConstructHandle getConstruct() {
+        return constructHandle;
     }
 
     public ArchitectureHandle getArchitecture() {

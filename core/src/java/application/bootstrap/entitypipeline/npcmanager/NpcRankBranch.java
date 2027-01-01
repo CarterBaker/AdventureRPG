@@ -107,8 +107,7 @@ class NpcRankBranch extends BranchPackage {
         dialogueMatterStruct.add(DialogueMatter.RULED);
         dialogueMatterStruct.beginWords(DialogueValue.RULER).append(npcSeatBranch.getRulerName());
         npcWayBranch.describe(
-                entityInstance.getWorldHandle(), NpcWayBranch.resolveX(entityInstance),
-                NpcWayBranch.resolveZ(entityInstance), npcSeatBranch.getSeatX(), npcSeatBranch.getSeatZ(),
+                entityInstance, npcSeatBranch.getSeatX(), npcSeatBranch.getSeatZ(),
                 dialogueMatterStruct.beginWords(DialogueValue.SEAT));
     }
 

@@ -22,7 +22,7 @@ place real items are made) and
 | `bodyslot/`, `bodyslotmanager/` | `BodySlotData`, `BodySlotHandle`; manager, loader, builder (`assets/bodyslots/`: numbered slots 1 to 64 with labels, held as one-bit masks) |
 | `fit/`, `fitmanager/` | `FitData`, `FitHandle`, `FitOptionStruct`; manager, loader, builder (`assets/fits/`: how a piece is worn) |
 | `itempattern/`, `itempatternmanager/` | `ItemPatternData`, `ItemPatternHandle`, `ItemPatternChoiceStruct`, `ItemPatternOptionStruct`; manager, loader, builder, `ItemPatternMeshBranch` (`assets/itempatterns/`: the parts and finishes a held item is put together from) |
-| `itemdefinition/` | `ItemDefinitionData`, `ItemDefinitionHandle`, `ItemShapeStruct`, `ContainerSpaceStruct`, `LidClearanceStruct`, `ItemWornModelStruct`, `ItemFeatureSwapStruct` (what hair becomes under a hat), `ItemActionStruct`, and the enums `EquipmentSide`, `ItemStation`, `ItemActionTrigger` |
+| `itemdefinition/` | `ItemDefinitionData`, `ItemDefinitionHandle`, `ItemShapeStruct`, `ContainerSpaceStruct`, `LidClearanceStruct`, `ItemServingStruct`, `ItemWornModelStruct`, `ItemFeatureSwapStruct` (what hair becomes under a hat), `ItemActionStruct`, and the enums `EquipmentSide`, `ItemStation`, `ItemActionTrigger` |
 | `itemdefinitionmanager/` | manager, loader, `ItemDefinitionBuilder`, `WornModelBranch` (the "worn" list), `BlockPieceBranch` (a broken sub-block's piece) |
 | `item/`, `itemmanager/` | `ItemInstance`; `ItemManager` |
 | `container/` | `ContainerInstance` (a box in sub-voxels, items packed by the cells their shapes fill), `ContainerSlotStruct` |
@@ -40,18 +40,25 @@ place real items are made) and
 - **Turning an item:** only `ItemRotationBufferSystem`: the matrices, the whole-quarter-turn cell rotations (packed
   row by row, `AXIS_COUNT` to a row), the shape bounds, the flush corner, the placement orientation and an item's
   transform, so world items, cargo and furniture are placed alike.
-- **What an item is made of:** its required `"made_of"`, read by `SubstanceManager.parseMakeup`
-  (`UniversePipeline.md`), and held as `getMakeup()`. A block piece and a content piece take the makeup of what they
-  broke from, and weigh by its density (`ItemSetting.BLOCK_PIECE_VOLUME_LITERS`, `CONTENT_PIECE_VOLUME_LITERS`: a lump of ore is a
-  fistful). The inventory shows it, and its atoms.
+- **What an item is made of:** its required `"made_of"`, read by `SubstanceManager.parseMakeup` (`UniversePipeline.md`),
+  and held as `getMakeup()`. A block piece and a content piece take the makeup of what they broke from, and weigh by its
+  density (`ItemSetting.BLOCK_PIECE_VOLUME_LITERS`, `CONTENT_PIECE_VOLUME_LITERS`: a lump of ore is a fistful). The
+  inventory shows it, and its atoms.
 - **What an item is worth:** its `"value"` in silver, for one of it; a `"coin"` is money of that name. `"surfaces"` are
-  the boards of a piece of furniture a shop sets goods out on, `"blueprint"` the design a paper holds, `"teaches"` the recipe one does, and `"claim_blocks"`
-  makes it the deed to a square of land that wide (`RankPipeline.md`). Whose an item
-  is (`getOwnerIdentity`) is its own, none for most: the shop pipeline sets it on goods and clears it on a sale
+  the boards of a piece of furniture a shop sets goods out on, `"blueprint"` the design a paper holds, `"teaches"` the
+  recipe one does, and `"claim_blocks"` makes it the deed to a square of land that wide (`RankPipeline.md`). Whose an
+  item is (`getOwnerIdentity`) is its own, none for most: the shop pipeline sets it on goods and clears it on a sale
   (`ShopPipeline.md`), a home's things take theirs as they are picked up, and the law marks one stolen (`isStolen`,
   `LawPipeline.md`).
+- **Food and drink:** an item with a `"serving"` (`ItemServingStruct`) is had with Use: its `kind` (one of a kind works
+  at a time), the `verb` the note says, the share of `health` it gives back over its `seconds`, the `stats` it lends for
+  as long as it `lasts`, and its `cue`. An oxygen tank is one too, its kind `air`. `"leaves"` is the item left once one
+  is used up, eaten or worked with; `"scoops"` and `"scooped"` are the block an item is filled at and what it becomes.
+  The placement pipeline has it (`EntityPipeline.md`), the progression pipeline makes it work
+  (`ProgressionPipeline.md`).
 - **A workshop station** is an item with `"station": "workshop"` and an open container; the work begun on it is its own
-  (`ItemInstance.getWork`) and saved with it (`CraftingPipeline.md`). `isCrafted` marks gear a being made, until it is sold.
+  (`ItemInstance.getWork`) and saved with it (`CraftingPipeline.md`). `isCrafted` marks gear a being made, until it is
+  sold.
 - **Packing a container:** only `ContainerInstance`; `placeCentered` lays a thing in the middle or as near as there is
   room; its ray test uses scratch arrays made once in `constructor`.
 - **A body as a container:** a body part's space is an item of `assets/items/remains/Remains.arpg` its race names; it is
@@ -109,10 +116,10 @@ registry keys first, then:
 
 ## Structs kept
 
-Every Struct here is an immutable part of `ItemDefinitionData` (shape, container space, lid, worn model, feature swap,
-action), a slot record inside a container, a fit's options, or a pattern's choices and their options; none is handed out on its
-own. The enums are code paths: the side a paired piece is fitted to, stations that open editors, triggers and material
-sources. Categories, body slots, fits and patterns are content.
+Every Struct here is an immutable part of `ItemDefinitionData` (shape, container space, lid, serving, worn model,
+feature swap, action), a slot record inside a container, a fit's options, or a pattern's choices and their options; none
+is handed out on its own. The enums are code paths: the side a paired piece is fitted to, stations that open editors,
+triggers and material sources. Categories, body slots, fits and patterns are content.
 
 ## Traps
 

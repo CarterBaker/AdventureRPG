@@ -38,7 +38,9 @@ public class ItemDefinitionData extends DataPackage {
      * Every item is worth a number of silver, nothing when nobody deals in it, and one that is coin is money itself;
      * furniture may name the surfaces a shop sets its goods out on; and a paper may carry the blueprint of a design it
      * copies into the library a drafting table draws from, or be the deed to a square of land so many blocks across,
-     * which is claimed where it is used. Owned by ItemDefinitionHandle for the engine lifetime.
+     * which is claimed where it is used. An item may be a serving, which does whoever eats or drinks it some good,
+     * leave another item behind once it is used up, as a flask is left when it is empty, and scoop up a block to become
+     * another item, as an empty flask does water. Owned by ItemDefinitionHandle for the engine lifetime.
      */
 
     // Identity
@@ -101,6 +103,12 @@ public class ItemDefinitionData extends DataPackage {
     private final String sowsCoveringName;
     private final int nurtureLevels;
 
+    // Serving
+    private final ItemServingStruct itemServingStruct;
+    private final String leavingsItemName;
+    private final String scoopsBlockName;
+    private final String scoopedItemName;
+
     // Station
     private final ItemStation station;
 
@@ -147,6 +155,10 @@ public class ItemDefinitionData extends DataPackage {
             String plantsTreeName,
             String sowsCoveringName,
             int nurtureLevels,
+            ItemServingStruct itemServingStruct,
+            String leavingsItemName,
+            String scoopsBlockName,
+            String scoopedItemName,
             ItemStation station,
             float value,
             String coinName,
@@ -214,6 +226,12 @@ public class ItemDefinitionData extends DataPackage {
         // Coverage
         this.sowsCoveringName = sowsCoveringName;
         this.nurtureLevels = nurtureLevels;
+
+        // Serving
+        this.itemServingStruct = itemServingStruct;
+        this.leavingsItemName = leavingsItemName;
+        this.scoopsBlockName = scoopsBlockName;
+        this.scoopedItemName = scoopedItemName;
 
         // Station
         this.station = station;
@@ -448,6 +466,34 @@ public class ItemDefinitionData extends DataPackage {
 
     public int getNurtureLevels() {
         return nurtureLevels;
+    }
+
+    public boolean isServing() {
+        return itemServingStruct != null;
+    }
+
+    public ItemServingStruct getServing() {
+        return itemServingStruct;
+    }
+
+    public boolean hasLeavings() {
+        return !leavingsItemName.equals(ItemSetting.ITEM_LEAVES_NONE);
+    }
+
+    public String getLeavingsItemName() {
+        return leavingsItemName;
+    }
+
+    public boolean isScoop() {
+        return !scoopsBlockName.equals(ItemSetting.ITEM_SCOOPS_NONE);
+    }
+
+    public String getScoopsBlockName() {
+        return scoopsBlockName;
+    }
+
+    public String getScoopedItemName() {
+        return scoopedItemName;
     }
 
     public ItemStation getStation() {

@@ -90,7 +90,8 @@ public final class WorldPlacementArpgUtility extends EngineUtility {
                 WorldSetting.WORLD_PLACEMENT_ANCHOR_Y_GROUND),
                 height,
                 yaw,
-                pitch);
+                pitch,
+                null);
     }
 
     // Write \\

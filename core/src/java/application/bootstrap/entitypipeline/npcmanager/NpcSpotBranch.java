@@ -208,7 +208,7 @@ class NpcSpotBranch extends BranchPackage {
 
     boolean isSettledWhole(int resident, NpcStationStruct npcStationStruct) {
         return npcStationStruct.isWhole() || npcStationStruct.getPlace() == EntitySetting.NPC_PLACE_TABLE_INDEX_NONE
-                || !isWhole(npcTableStruct.getEntityInstance(resident).getWorldHandle(), npcStationStruct.getPlace());
+                || !isWhole(resident, npcStationStruct.getPlace());
     }
 
     // Share \\
@@ -221,10 +221,10 @@ class NpcSpotBranch extends BranchPackage {
         NpcSpotStruct npcSpotStruct = key2Spot.getAndMoveToLast(key);
 
         if (npcSpotStruct != null && npcSpotStruct.holds(slotStart)
-                && (npcSpotStruct.isWhole() || !seen && !isWhole(worldHandle, place)))
+                && (npcSpotStruct.isWhole() || !seen && !isWhole(resident, place)))
             return npcSpotStruct;
 
-        boolean whole = isWhole(worldHandle, place);
+        boolean whole = isWhole(resident, place);
 
         if (seen && !whole)
             return null;
@@ -234,7 +234,7 @@ class NpcSpotBranch extends BranchPackage {
             key2Spot.putAndMoveToLast(key, npcSpotStruct);
         }
 
-        if (share(worldHandle, place, slotStart, whole, npcSpotStruct))
+        if (share(resident, place, slotStart, whole, npcSpotStruct))
             return npcSpotStruct;
 
         key2Spot.remove(key);
@@ -258,34 +258,35 @@ class NpcSpotBranch extends BranchPackage {
         return ((long) place << 1) | (npcRoutineBranch.resolveSlot(window) & 1L);
     }
 
-    private boolean isWhole(WorldHandle worldHandle, int place) {
+    private boolean isWhole(int resident, int place) {
 
+        WorldHandle worldHandle = npcTableStruct.getEntityInstance(resident).getWorldHandle();
+        long chunkCoordinate = npcTableStruct.getHomeChunkCoordinate(resident);
         NpcPlaceTableStruct npcPlaceTableStruct = npcPlaceBranch.getPlaces();
         IntArrayList near = npcHouseholdBranch.resolveNear(place);
 
-        if (npcManager.isAwaited(place))
+        if (npcManager.isAwaited(worldHandle, chunkCoordinate, place))
             return false;
 
         for (int i = 0; i < near.size(); i++)
             if (npcPlaceTableStruct.getKind(near.getInt(i)) != NpcPlaceKind.SITE
                     && npcRoutineBranch.isWithinVisit(worldHandle, near.getInt(i), place)
-                    && npcManager.isAwaited(near.getInt(i)))
+                    && npcManager.isAwaited(worldHandle, chunkCoordinate, near.getInt(i)))
                 return false;
 
         return true;
     }
 
     private boolean share(
-            WorldHandle worldHandle,
+            int resident,
             int place,
             long slotStart,
             boolean whole,
             NpcSpotStruct npcSpotStruct) {
 
-        NpcPlaceTableStruct npcPlaceTableStruct = npcPlaceBranch.getPlaces();
-        long frameChunkCoordinate = Coordinate2Long.pack(
-                (int) Math.floorDiv(npcPlaceTableStruct.getAnchorX(place), (long) EngineSetting.CHUNK_SIZE),
-                (int) Math.floorDiv(npcPlaceTableStruct.getAnchorZ(place), (long) EngineSetting.CHUNK_SIZE));
+        WorldHandle worldHandle = npcTableStruct.getEntityInstance(resident).getWorldHandle();
+        long frameChunkCoordinate = npcPlaceBranch.resolveChunk(
+                worldHandle, npcTableStruct.getHomeChunkCoordinate(resident), place);
 
         npcSpotStruct.begin(slotStart, frameChunkCoordinate, whole);
 
@@ -303,7 +304,8 @@ class NpcSpotBranch extends BranchPackage {
             return false;
 
         if (!npcSpotStruct.getColumns().isEmpty())
-            choose(place, npcSpotStruct, npcPlaceTableStruct.getConstruct(place).getFloorCellCount() == 0);
+            choose(place, npcSpotStruct,
+                    npcPlaceBranch.getPlaces().getConstruct(place).getFloorCellCount() == 0);
 
         return true;
     }
@@ -312,28 +314,17 @@ class NpcSpotBranch extends BranchPackage {
 
         NpcPlaceTableStruct npcPlaceTableStruct = npcPlaceBranch.getPlaces();
         ConstructHandle constructHandle = npcPlaceTableStruct.getConstruct(place);
-        int turns = npcPlaceTableStruct.getTurns(place);
-        float anchorX = WorldWrapUtility.wrappedBlockDeltaX(worldHandle, npcPlaceTableStruct.getAnchorX(place),
-                (long) Coordinate2Long.unpackX(frameChunkCoordinate) * EngineSetting.CHUNK_SIZE);
-        float anchorY = npcPlaceTableStruct.getAnchorY(place);
-        float anchorZ = WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, npcPlaceTableStruct.getAnchorZ(place),
-                (long) Coordinate2Long.unpackY(frameChunkCoordinate) * EngineSetting.CHUNK_SIZE);
+        int count = constructHandle.getFloorCellCount();
 
         starts.clear();
 
-        for (int i = 0; i < constructHandle.getFloorCellCount(); i++) {
+        for (int i = 0; i < Math.max(1, count); i++) {
 
-            int cellX = constructHandle.getFloorCellX(i);
-            int cellZ = constructHandle.getFloorCellZ(i);
+            int cell = count == 0 ? EngineSetting.INDEX_NOT_FOUND : i;
+            Vector3 start = npcPlaceBranch.resolveCell(worldHandle, frameChunkCoordinate, place, cell, columnScratch);
 
-            starts.add(PathfindingManager.toStart(
-                    anchorX + ConstructPlacementUtility.rotateX(cellX, cellZ, turns),
-                    anchorY + constructHandle.getFloorCellY(i),
-                    anchorZ + ConstructPlacementUtility.rotateZ(cellX, cellZ, turns)));
+            starts.add(PathfindingManager.toStart(start.x, start.y, start.z));
         }
-
-        if (starts.isEmpty())
-            starts.add(PathfindingManager.toStart(anchorX, anchorY, anchorZ));
     }
 
     private boolean openOut(WorldHandle worldHandle, float height, NpcSpotStruct npcSpotStruct) {
@@ -392,7 +383,7 @@ class NpcSpotBranch extends BranchPackage {
 
             if (npcTableStruct.getHomeIdentity(resident) == ProgressionSetting.IDENTITY_NONE)
                 gatherLoner(resident, npcSpotStruct);
-            else if (npcRoutineBranch.isKeptAt(resident, place)
+            else if (npcRoutineBranch.isKeptAt(resident, place, npcSpotStruct.getSlotStart())
                     && gatherStations(resident, place, npcSpotStruct))
                 height = Math.max(height, entityInstance.getSize().y);
         }

@@ -25,6 +25,10 @@ public class ShipyardHandle extends HandlePackage {
         return shipyardData.getCategory();
     }
 
+    public String[] getStageTitles() {
+        return shipyardData.getStageTitles();
+    }
+
     public int getStageCount() {
         return shipyardData.getStageCount();
     }

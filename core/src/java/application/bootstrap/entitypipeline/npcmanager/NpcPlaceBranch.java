@@ -4,15 +4,18 @@ import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.npc.NpcPlaceKind;
 import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
-import application.bootstrap.worldpipeline.util.WorldWrapUtility;
+import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.vectors.Vector3;
 import engine.util.registry.RegistryUtility;
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrays;
 import it.unimi.dsi.fastutil.ints.IntComparator;
@@ -26,17 +29,25 @@ class NpcPlaceBranch extends BranchPackage {
      * chunk generating: the homes, inns and commons each settlement's or
      * road's plan stands up, and every other construct it stands as a site,
      * read from its lots as SettlementManager plans them, each known by the
-     * identity its anchor gives it. collect() gathers the places a settlement
-     * plan stands within a reach of a world block, ordered by identity, so
-     * whatever looks about a place finds the same places in the same order
-     * however much of the world has been seen. A place a plan does not stand,
-     * a lone construct of the world's, is known as it comes into the world but
-     * is never among those another finds about it. All are let go when the
-     * world, or how its settlements are planned, changes.
+     * identity its anchor gives it. The line of people who hold it comes from
+     * the plan it stands in, who lives there and its number among its like in
+     * that plan, so whatever ground a settlement is built over, the same lines
+     * fill it; outside a plan it comes from the column the place stands on.
+     * collect() gathers the places a settlement plan stands within a reach of
+     * a world block, ordered by identity, so whatever looks about a place
+     * finds the same places in the same order however much of the world has
+     * been seen, and resolvePlanPlaces() those of one plan, in the order it
+     * lays them; resolveChunk() and resolveCell() say which chunk of the world
+     * a place and a cell of its floor stand in and where. A place a plan does not stand, a lone construct of the
+     * world's, is known as it comes into the world but is never among those
+     * another finds about it. All are let go when the world, or how its
+     * settlements are planned, changes.
      */
 
     // Internal
     private SettlementManager settlementManager;
+    private NpcManager npcManager;
+    private NpcFrameBranch npcFrameBranch;
 
     // Places
     private NpcPlaceTableStruct npcPlaceTableStruct;
@@ -46,7 +57,9 @@ class NpcPlaceBranch extends BranchPackage {
 
     // Scratch
     private ObjectArrayList<LayoutPlanStruct> layoutScratch;
+    private Int2IntOpenHashMap dwellerNameSeed2Count;
     private IntComparator identityOrder;
+    private Vector3 pointScratch;
 
     // Internal \\
 
@@ -59,13 +72,19 @@ class NpcPlaceBranch extends BranchPackage {
 
         // Scratch
         this.layoutScratch = new ObjectArrayList<>();
+        this.dwellerNameSeed2Count = new Int2IntOpenHashMap();
         this.identityOrder = (first, second) -> Long.compare(npcPlaceTableStruct.getIdentity(first),
                 npcPlaceTableStruct.getIdentity(second));
+        this.pointScratch = new Vector3();
     }
 
     @Override
     protected void get() {
+
+        // Internal
         this.settlementManager = get(SettlementManager.class);
+        this.npcManager = get(NpcManager.class);
+        this.npcFrameBranch = get(NpcFrameBranch.class);
     }
 
     // Catalogue \\
@@ -103,8 +122,17 @@ class NpcPlaceBranch extends BranchPackage {
         return index != EntitySetting.NPC_PLACE_TABLE_INDEX_NONE
                 ? index
                 : npcPlaceTableStruct.add(
-                        identity, resolveKind(constructHandle), constructHandle, anchorX, anchorY, anchorZ,
-                        quarterTurns, false);
+                        identity,
+                        IdentityUtility.fromGround(
+                                worldHandle.getBloodlineSeed(), IdentityUtility.fromHome(anchorX, 0, anchorZ),
+                                resolveDwellerNameSeed(constructHandle), 0),
+                        resolveKind(constructHandle),
+                        constructHandle,
+                        anchorX,
+                        anchorY,
+                        anchorZ,
+                        quarterTurns,
+                        WorldSetting.SETTLEMENT_CELL_NONE);
     }
 
     void collect(WorldHandle worldHandle, double x, double z, double reach, IntArrayList out) {
@@ -114,17 +142,13 @@ class NpcPlaceBranch extends BranchPackage {
 
         for (int i = 0; i < layoutScratch.size(); i++) {
 
-            IntArrayList planPlaces = planKey2Places.get(resolvePlanKey(layoutScratch.get(i)));
+            IntArrayList planPlaces = planKey2Places.get(layoutScratch.get(i).getPlanKey());
 
             for (int j = 0; j < planPlaces.size(); j++) {
 
                 int index = planPlaces.getInt(j);
-                double deltaX = WorldWrapUtility.wrappedBlockDeltaX(worldHandle,
-                        (double) npcPlaceTableStruct.getAnchorX(index), x);
-                double deltaZ = WorldWrapUtility.wrappedBlockDeltaZ(worldHandle,
-                        (double) npcPlaceTableStruct.getAnchorZ(index), z);
 
-                if (deltaX * deltaX + deltaZ * deltaZ <= reach * reach && !out.contains(index))
+                if (measureBlocks(worldHandle, index, x, z) <= reach && !out.contains(index))
                     out.add(index);
             }
         }
@@ -132,50 +156,93 @@ class NpcPlaceBranch extends BranchPackage {
         IntArrays.quickSort(out.elements(), 0, out.size(), identityOrder);
     }
 
+    double measureBlocks(WorldHandle worldHandle, int place, double x, double z) {
+        return npcFrameBranch.measureBlocks(
+                worldHandle, x, z, npcPlaceTableStruct.getAnchorX(place), npcPlaceTableStruct.getAnchorZ(place));
+    }
+
+    long resolveChunk(WorldHandle worldHandle, long nearChunkCoordinate, int place) {
+        return npcFrameBranch.settleChunk(worldHandle, nearChunkCoordinate, npcFrameBranch.toFrame(
+                worldHandle, nearChunkCoordinate,
+                npcPlaceTableStruct.getAnchorX(place) + WorldSetting.BLOCK_CENTER_OFFSET, 0f,
+                npcPlaceTableStruct.getAnchorZ(place) + WorldSetting.BLOCK_CENTER_OFFSET, pointScratch));
+    }
+
+    Vector3 resolveCell(WorldHandle worldHandle, long chunkCoordinate, int place, int cell, Vector3 out) {
+
+        ConstructHandle constructHandle = npcPlaceTableStruct.getConstruct(place);
+        int turns = npcPlaceTableStruct.getTurns(place);
+        long blockX = npcPlaceTableStruct.getAnchorX(place);
+        long blockZ = npcPlaceTableStruct.getAnchorZ(place);
+        int blockY = npcPlaceTableStruct.getAnchorY(place);
+
+        if (cell != EngineSetting.INDEX_NOT_FOUND) {
+
+            int cellX = constructHandle.getFloorCellX(cell);
+            int cellZ = constructHandle.getFloorCellZ(cell);
+
+            blockX += ConstructPlacementUtility.rotateX(cellX, cellZ, turns);
+            blockZ += ConstructPlacementUtility.rotateZ(cellX, cellZ, turns);
+            blockY += constructHandle.getFloorCellY(cell);
+        }
+
+        return npcFrameBranch.toFrame(
+                worldHandle, chunkCoordinate, blockX + WorldSetting.BLOCK_CENTER_OFFSET, blockY,
+                blockZ + WorldSetting.BLOCK_CENTER_OFFSET, out);
+    }
+
     private void catalogue(WorldHandle worldHandle, double x, double z, double reach) {
 
         settlementManager.collectLayouts(worldHandle, x - reach, z - reach, x + reach, z + reach, layoutScratch);
 
-        for (int i = 0; i < layoutScratch.size(); i++) {
-
-            LayoutPlanStruct layoutPlanStruct = layoutScratch.get(i);
-            long planKey = resolvePlanKey(layoutPlanStruct);
-
-            if (planKey2Places.containsKey(planKey))
-                continue;
-
-            IntArrayList planPlaces = new IntArrayList();
-            LayoutLotStruct[] lots = layoutPlanStruct.getLots();
-
-            for (LayoutLotStruct lot : lots) {
-
-                ConstructHandle constructHandle = lot.getConstructHandle();
-
-                planPlaces.add(npcPlaceTableStruct.add(
-                        IdentityUtility.fromHome(lot.getAnchorX(), lot.getAnchorY(), lot.getAnchorZ()),
-                        resolveKind(constructHandle),
-                        constructHandle,
-                        lot.getAnchorX(),
-                        lot.getAnchorY(),
-                        lot.getAnchorZ(),
-                        lot.getQuarterTurns(),
-                        true));
-            }
-
-            planKey2Places.put(planKey, planPlaces);
-        }
+        for (int i = 0; i < layoutScratch.size(); i++)
+            resolvePlanPlaces(worldHandle, layoutScratch.get(i));
     }
 
-    private static long resolvePlanKey(LayoutPlanStruct layoutPlanStruct) {
+    IntArrayList resolvePlanPlaces(WorldHandle worldHandle, LayoutPlanStruct layoutPlanStruct) {
 
-        long layoutSeed = layoutPlanStruct.getLayoutHandle() != null
-                ? RegistryUtility.toNameSeed(layoutPlanStruct.getLayoutHandle().getLayoutName())
-                : 0L;
+        long planKey = layoutPlanStruct.getPlanKey();
+        IntArrayList knownPlanPlaces = planKey2Places.get(planKey);
 
-        long referenceX = Double.doubleToLongBits(layoutPlanStruct.getReferenceX());
-        long referenceZ = Double.doubleToLongBits(layoutPlanStruct.getReferenceZ());
+        if (knownPlanPlaces != null)
+            return knownPlanPlaces;
 
-        return (referenceX * EngineSetting.HASH_PRIME + referenceZ) * EngineSetting.HASH_PRIME + layoutSeed;
+        IntArrayList planPlaces = new IntArrayList();
+        LayoutLotStruct[] lots = layoutPlanStruct.getLots();
+        long townCell = layoutPlanStruct.getLayoutHandle() != null
+                ? settlementManager.findTownCell(layoutPlanStruct) : WorldSetting.SETTLEMENT_CELL_NONE;
+
+        dwellerNameSeed2Count.clear();
+
+        for (LayoutLotStruct lot : lots) {
+
+            ConstructHandle constructHandle = lot.getConstructHandle();
+            int dwellerNameSeed = resolveDwellerNameSeed(constructHandle);
+
+            planPlaces.add(npcPlaceTableStruct.add(
+                    IdentityUtility.fromHome(lot.getAnchorX(), lot.getAnchorY(), lot.getAnchorZ()),
+                    IdentityUtility.fromGround(
+                            worldHandle.getBloodlineSeed(), planKey, dwellerNameSeed,
+                            dwellerNameSeed2Count.addTo(dwellerNameSeed, 1)),
+                    resolveKind(constructHandle),
+                    constructHandle,
+                    lot.getAnchorX(),
+                    lot.getAnchorY(),
+                    lot.getAnchorZ(),
+                    lot.getQuarterTurns(),
+                    townCell));
+        }
+
+        planKey2Places.put(planKey, planPlaces);
+
+        return planPlaces;
+    }
+
+    private int resolveDwellerNameSeed(ConstructHandle constructHandle) {
+        return constructHandle.hasHousehold()
+                ? RegistryUtility.toNameSeed(
+                        npcManager.getNpcHandleFromNpcID(constructHandle.getHouseholdNpcID()).getNpcName())
+                : constructHandle.getNameSeed();
     }
 
     private static NpcPlaceKind resolveKind(ConstructHandle constructHandle) {

@@ -3,6 +3,7 @@ package application.bootstrap.dialoguepipeline.dialogue;
 import java.util.Arrays;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
+import application.bootstrap.languagepipeline.language.LanguageTalkInstance;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -21,7 +22,9 @@ public class DialogueExchangeInstance extends InstancePackage {
      * turns are counted, so a judged turn knows the talk it belongs to. It keeps how the being stood toward the speaker
      * before the turn, so a turn turned down can be answered again from the same place, and the replies turned down on
      * that turn are barred from the next answer. What the speaker has meant so far is marked, so a thing said twice in
-     * a talk is practice once. Created through DialogueManager, which sizes it from the registries.
+     * a talk is practice once. A talk a language model listens and speaks in carries its conversation with the model,
+     * what the model took the line heard to mean, and, for an answer the model words, what it was told and the line
+     * built for it, whose place its words take. Created through DialogueManager, which sizes it from the registries.
      */
 
     // Talk
@@ -29,6 +32,10 @@ public class DialogueExchangeInstance extends InstancePackage {
     private DialogueMatterStruct dialogueMatterStruct;
     private StringBuilder heardStringBuilder;
     private StringBuilder saidStringBuilder;
+    private StringBuilder builtStringBuilder;
+    private LanguageTalkInstance languageTalkInstance;
+    private String card;
+    private String brief;
     private long rollState;
     private long talkSeed;
     private int turnCount;
@@ -51,6 +58,8 @@ public class DialogueExchangeInstance extends InstancePackage {
     private int knownWordCount;
     private short intentID;
     private float confidence;
+    private short sensedIntentID;
+    private float sensedShare;
     private float tone;
     private short topicID;
     private int subjectWordID;
@@ -82,6 +91,9 @@ public class DialogueExchangeInstance extends InstancePackage {
         this.dialogueMatterStruct = new DialogueMatterStruct();
         this.heardStringBuilder = new StringBuilder();
         this.saidStringBuilder = new StringBuilder();
+        this.builtStringBuilder = new StringBuilder();
+        this.card = DialogueSetting.DIALOGUE_TEXT_NONE;
+        this.brief = DialogueSetting.DIALOGUE_TEXT_NONE;
         this.rollState = DialogueSetting.DIALOGUE_ROLL_SEED;
 
         // Kept
@@ -124,7 +136,14 @@ public class DialogueExchangeInstance extends InstancePackage {
 
         Arrays.fill(meantIntents, false);
         unbarReplies();
+        senseIntent(EngineSetting.REGISTRY_RESERVED_ID, 0f);
         beginTurn();
+    }
+
+    public void bindTalk(LanguageTalkInstance languageTalkInstance, String card) {
+
+        this.languageTalkInstance = languageTalkInstance;
+        this.card = card;
     }
 
     public void countTurn() {
@@ -154,6 +173,7 @@ public class DialogueExchangeInstance extends InstancePackage {
         this.affinityShift = 0f;
 
         // Wording
+        this.brief = DialogueSetting.DIALOGUE_TEXT_NONE;
         lineKeys.clear();
         wordIDs.clear();
     }
@@ -242,6 +262,12 @@ public class DialogueExchangeInstance extends InstancePackage {
         this.confidence = confidence;
     }
 
+    public void senseIntent(short sensedIntentID, float sensedShare) {
+
+        this.sensedIntentID = sensedIntentID;
+        this.sensedShare = sensedShare;
+    }
+
     public void setTone(float tone) {
         this.tone = tone;
     }
@@ -287,6 +313,20 @@ public class DialogueExchangeInstance extends InstancePackage {
 
     // Wording \\
 
+    public void withholdSaid(String brief) {
+
+        this.brief = brief;
+        builtStringBuilder.setLength(0);
+        builtStringBuilder.append(saidStringBuilder);
+        saidStringBuilder.setLength(0);
+    }
+
+    public void replaceSaid(CharSequence said) {
+
+        saidStringBuilder.setLength(0);
+        saidStringBuilder.append(said);
+    }
+
     public void setSaidHash(int saidHash) {
         this.saidHash = saidHash;
     }
@@ -307,6 +347,26 @@ public class DialogueExchangeInstance extends InstancePackage {
 
     public StringBuilder getSaid() {
         return saidStringBuilder;
+    }
+
+    public StringBuilder getBuilt() {
+        return builtStringBuilder;
+    }
+
+    public boolean isWorded() {
+        return !brief.isEmpty();
+    }
+
+    public String getCard() {
+        return card;
+    }
+
+    public String getBrief() {
+        return brief;
+    }
+
+    public LanguageTalkInstance getTalk() {
+        return languageTalkInstance;
     }
 
     public long getSeed() {
@@ -351,6 +411,14 @@ public class DialogueExchangeInstance extends InstancePackage {
 
     public float getConfidence() {
         return confidence;
+    }
+
+    public short getSensedIntentID() {
+        return sensedIntentID;
+    }
+
+    public float getSensedShare() {
+        return sensedShare;
     }
 
     public float getTone() {

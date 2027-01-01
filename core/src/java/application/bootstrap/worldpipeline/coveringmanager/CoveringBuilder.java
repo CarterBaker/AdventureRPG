@@ -26,14 +26,12 @@ import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
 class CoveringBuilder extends BuilderPackage {
 
     /*
-     * Parses covering ARPG into CoveringData wrapped in a CoveringHandle,
-     * under the ID CoveringManager assigns its name. Every host must be a
-     * whole FULL-geometry block, and the top and optional side tiles must
-     * live in the same texture array as each host's own faces, since the
-     * surface shader reads both from the one array it draws the host with.
-     * Chances run from 0 to 1, the spread level from 1 to the full level,
-     * and the tint strength from 0 to 1. WorldSetting.COVERING_KEY_SOUND names the surface stepped on
-     * where it grows, in place of its host's. Bootstrap only.
+     * Parses covering ARPG into CoveringData wrapped in a CoveringHandle, under the ID CoveringManager assigns its
+     * name. Every host must be a whole FULL-geometry block, and the top and optional side tiles must live in the same
+     * texture array as each host's own faces, since the surface shader reads both from the one array it draws the host
+     * with. Chances run from 0 to 1, the spread level from 1 to the full level, and the tint strength from 0 to 1.
+     * WorldSetting.COVERING_KEY_SOUND names the surface stepped on where it grows, in place of its host's. Bootstrap
+     * only.
      */
 
     // Internal
@@ -117,6 +115,7 @@ class CoveringBuilder extends BuilderPackage {
                 requiresOpenTop,
                 moistureRadius,
                 dropItemName,
+                ArpgUtility.getString(arpg, WorldSetting.COVERING_KEY_GATHERS, WorldSetting.COVERING_GATHERS_NONE),
                 soundCueManager.getSurfaceStruct(
                         ArpgUtility.getString(arpg, WorldSetting.COVERING_KEY_SOUND,
                         SoundSetting.SOUND_SURFACE_NONE)));

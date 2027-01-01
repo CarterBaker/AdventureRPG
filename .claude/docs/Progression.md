@@ -116,8 +116,8 @@ file. None is hard-coded in logic.
 | throw_power | no | Throw strength |
 | work_power | no | How hard a swing drives its weight: blow momentum, mining, digging and felling |
 
-- **Total:** `(base + gear) × (1 + Σ attribute bonuses) × (1 + trade, skill and profession bonuses)`, clamped to the
-  stat's range.
+- **Total:** `(base + gear + food) × (1 + Σ attribute bonuses) × (1 + trade, skill and profession bonuses)`, clamped to
+  the stat's range.
 - **Caching:** each being's totals are cached and rebuilt only when something feeding them changes (gear, level,
   attributes, a trade or skill step, profession). They are never rebuilt per frame.
 
@@ -199,11 +199,12 @@ it neglects.
 Code fires a deed by name. The data decides what it is worth.
 
 - **Fired now:** `kill`, `trade_practice`, `trade_advance`, `skill_advance`, `item_bought`, `item_sold`, `haggled`,
-  `theft`, `law_broken`, `village_raided`, `banished`, `contraband_sold` (goods sold to somebody who asks no questions), `slipped_by`
-  (carrying off a thing with people near and none of them noticing), and by what is said in a talk, `conversed` and
-  `threatened`; by seeing to what somebody asked for, `quest_complete`, and wanting nothing for it, `favor_earned` and
-  `charity`; by buying a shop or land (`shop_bought`, `land_bought`), being raised by somebody (`recruited`, `knighted`,
-  `title_granted`, `ordained`, `crowned`), and killing a king with nobody noticing (`king_slain_unseen`) (`Rank.md`).
+  `theft`, `law_broken`, `village_raided`, `banished`, `contraband_sold` (goods sold to somebody who asks no questions),
+  `slipped_by` (carrying off a thing with people near and none of them noticing), and by what is said in a talk,
+  `conversed` and `threatened`; by seeing to what somebody asked for, `quest_complete`, and wanting nothing for it,
+  `favor_earned` and `charity`; by buying a shop or land (`shop_bought`, `land_bought`), being raised by somebody
+  (`recruited`, `knighted`, `title_granted`, `ordained`, `crowned`), and killing a king with nobody noticing
+  (`king_slain_unseen`) (`Rank.md`).
 - **By crafting:** `item_crafted` for each thing finished, `crafted_item_sold` in place of `item_sold` for gear of one's
   own making.
 - **Kills shift morality against the victim's.** Killing the good darkens you, and killing the wicked lightens you.

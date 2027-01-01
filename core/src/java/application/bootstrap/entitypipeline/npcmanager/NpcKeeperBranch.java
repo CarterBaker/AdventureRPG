@@ -4,7 +4,11 @@ import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.entitypipeline.npc.NpcHandle;
+import application.bootstrap.entitypipeline.npc.NpcHouseholdRole;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
+import application.bootstrap.entitypipeline.npc.NpcTripStruct;
+import application.bootstrap.shoppipeline.ShopSetting;
 import application.bootstrap.shoppipeline.shop.ShopInstance;
 import application.bootstrap.shoppipeline.shopmanager.ShopManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -21,10 +25,12 @@ class NpcKeeperBranch extends BranchPackage {
      * Keeps the shops of the world in the hands of its people, for NpcManager. stand() stands the shop of a home that
      * is one, once its household's own things stand and for as long as anybody lives there, and appoints the first in
      * the household, its head before the rest, to keep it; arrive() and leave() pass it on as they come and go, and
-     * open and close the pack a peddler carries. keep() has whoever keeps a shop come over to what a customer set down
-     * in it, look it over, say what it makes of it and wait on the customer a while before going back to its day, and
-     * watch() has it look up at a customer every so often while it stands about. brief() writes the business between a
-     * keeper and whoever speaks to it into a talk before every turn, and settle() carries out what a reply to it does.
+     * open and close the pack a peddler, or one of a household away on a trip to trade, carries. A shop whose people
+     * are all away stands with nobody minding it, and nobody visiting a home keeps its shop. keep() has whoever keeps a
+     * shop come over to what a customer set down in it, look it over, say what it makes of it and wait on the customer
+     * a while before going back to its day, and watch() has it look up at a customer every so often while it stands
+     * about. brief() writes the business between a keeper and whoever speaks to it into a talk before every turn, and
+     * settle() carries out what a reply to it does.
      */
 
     // Internal
@@ -76,7 +82,7 @@ class NpcKeeperBranch extends BranchPackage {
             WorldSpawnStruct worldSpawnStruct,
             boolean kept) {
 
-        short[] shopIDs = worldSpawnStruct.getHome().getShopIDs();
+        short[] shopIDs = worldSpawnStruct.getConstruct().getShopIDs();
 
         if (shopIDs.length == 0 || !npcPossessionBranch.isStood(place)
                 || !npcPossessionBranch.isHomeLoaded(
@@ -108,32 +114,48 @@ class NpcKeeperBranch extends BranchPackage {
     void arrive(int resident) {
 
         EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
+        long identity = entityInstance.getConductHandle().getIdentity();
+        short packID = resolvePackID(resident);
 
-        if (npcTableStruct.getNpcHandle(resident).hasShop())
-            shopManager.open(
-                    npcTableStruct.getNpcHandle(resident).getShopID(),
-                    entityInstance.getConductHandle().getIdentity(),
-                    entityInstance);
-        else
-            appoint(npcTableStruct.getHomeIdentity(resident), EntitySetting.NPC_TABLE_SLOT_NONE);
-    }
-
-    void leave(int resident) {
-
-        EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
-
-        if (npcTableStruct.getNpcHandle(resident).hasShop()) {
-            shopManager.close(entityInstance.getConductHandle().getIdentity());
+        if (packID != ShopSetting.SHOP_NONE) {
+            shopManager.open(packID, identity, entityInstance);
             return;
         }
 
+        shopManager.close(identity);
+        appoint(npcTableStruct.getHomeIdentity(resident), EntitySetting.NPC_TABLE_SLOT_NONE);
+    }
+
+    void leave(int resident) {
+        if (resolvePackID(resident) != ShopSetting.SHOP_NONE)
+            shopManager.close(npcTableStruct.getEntityInstance(resident).getConductHandle().getIdentity());
+        else
+            stepDown(resident);
+    }
+
+    void stepDown(int resident) {
+
         ShopInstance shopInstance = findShop(resident);
 
-        if (shopInstance == null || shopInstance.getKeeper() != entityInstance)
+        if (shopInstance == null || resolvePackID(resident) != ShopSetting.SHOP_NONE
+                || shopInstance.getKeeper() != npcTableStruct.getEntityInstance(resident))
             return;
 
         shopInstance.setKeeper(null);
         appoint(npcTableStruct.getHomeIdentity(resident), resident);
+    }
+
+    private short resolvePackID(int resident) {
+
+        NpcTripStruct npcTripStruct = npcTableStruct.getTrip(resident);
+        NpcHandle npcHandle = npcTableStruct.getNpcHandle(resident);
+
+        if (npcHandle.hasShop())
+            return npcHandle.getShopID();
+
+        return npcTripStruct != null && (npcTableStruct.isRoaming(resident)
+                || npcTableStruct.getRole(resident) == NpcHouseholdRole.VISITOR)
+                ? npcTripStruct.getTripHandle().getShopID() : ShopSetting.SHOP_NONE;
     }
 
     private void appoint(long placeIdentity, int leaving) {
@@ -150,6 +172,7 @@ class NpcKeeperBranch extends BranchPackage {
             int resident = npcTableStruct.get(i);
 
             if (resident == leaving || npcTableStruct.getHomeIdentity(resident) != placeIdentity
+                    || npcTableStruct.getRole(resident) == NpcHouseholdRole.VISITOR
                     || npcTableStruct.isYoung(resident) || npcTableStruct.isFallen(resident))
                 continue;
 
@@ -272,7 +295,7 @@ class NpcKeeperBranch extends BranchPackage {
     }
 
     ShopInstance findShop(int resident) {
-        return shopManager.findShop(npcTableStruct.getNpcHandle(resident).hasShop()
+        return shopManager.findShop(resolvePackID(resident) != ShopSetting.SHOP_NONE
                 ? npcTableStruct.getEntityInstance(resident).getConductHandle().getIdentity()
                 : npcTableStruct.getHomeIdentity(resident));
     }

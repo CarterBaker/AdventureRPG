@@ -112,6 +112,7 @@ public class SaveManager extends ManagerPackage {
 
         // Internal
         this.itemArpgBranch = create(ItemArpgBranch.class);
+        create(BuildArpgBranch.class);
         create(ProgressionArpgBranch.class);
         create(NotebookArpgBranch.class);
         this.playerSaveBranch = create(PlayerSaveBranch.class);
@@ -411,6 +412,7 @@ public class SaveManager extends ManagerPackage {
 
         chunkEditBranch.flush();
         worldItemBranch.flush();
+        placementSaveBranch.keepBuilds(worldHandle, worldManager.getStructurePlacements(worldHandle));
         keepWorld(worldHandle);
     }
 

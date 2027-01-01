@@ -15,9 +15,9 @@ public class NpcStationStruct extends StructPackage {
      * its ground is reached from and the point it makes for, all in the frame of its home's chunk, whether it wanders
      * about there and how far, and the place it is kept at, where it is kept at one. A thing of its household's the
      * activity uses is known by its entry in the ledger, with where it stands, how the activity uses it and, where one
-     * rests on it, how one lies. The station is settled on the ground once: the post it stands at, where it fetches a
-     * thing it carries, and the columns it wanders among, and whether everybody it shares the place with was in the
-     * world by then.
+     * rests on it, how one lies; one it keeps beside, or whatever else it is busy with there, is what it faces. The
+     * station is settled on the ground once: the post it stands at, where it fetches a thing it carries, and the
+     * columns it wanders among, and whether everybody it shares the place with was in the world by then.
      */
 
     // Span
@@ -33,6 +33,8 @@ public class NpcStationStruct extends StructPackage {
     private int place;
     private int wanderBlocks;
     private boolean wandering;
+    private final Vector3 faced;
+    private boolean facing;
 
     // Thing
     private int thingEntry;
@@ -55,6 +57,7 @@ public class NpcStationStruct extends StructPackage {
         // Aim
         this.origin = new Vector3();
         this.aim = new Vector3();
+        this.faced = new Vector3();
 
         // Thing
         this.thing = new Vector3();
@@ -82,6 +85,7 @@ public class NpcStationStruct extends StructPackage {
         this.place = EntitySetting.NPC_PLACE_TABLE_INDEX_NONE;
         this.wanderBlocks = 0;
         this.wandering = false;
+        this.facing = false;
         this.thingEntry = EntitySetting.NPC_LEDGER_HOLDER_NONE;
         this.use = null;
         this.settled = false;
@@ -94,6 +98,15 @@ public class NpcStationStruct extends StructPackage {
 
         this.thingEntry = thingEntry;
         this.use = use;
+
+        if (use == ActivityUse.BESIDE)
+            face(thing);
+    }
+
+    public void face(Vector3 point) {
+
+        faced.set(point);
+        this.facing = true;
     }
 
     public void wander(int wanderBlocks) {
@@ -151,6 +164,14 @@ public class NpcStationStruct extends StructPackage {
 
     public boolean isWandering() {
         return wandering;
+    }
+
+    public boolean isFacing() {
+        return facing;
+    }
+
+    public Vector3 getFaced() {
+        return faced;
     }
 
     public int getPlace() {

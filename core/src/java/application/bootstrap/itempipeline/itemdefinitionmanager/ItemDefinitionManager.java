@@ -27,8 +27,8 @@ public class ItemDefinitionManager extends ManagerPackage {
      * resolves to its block the same way; content pieces are built and
      * resolved through getContentPieceHandle() alike. Listing every item, or
      * resolving a typed name, first builds the piece of every block and
-     * content that breaks into one, once, so anything a container can hold
-     * is in the palette to be given. The farthest any registered item's
+     * content that breaks into one, once (preparePieces()), so anything a
+     * container can hold is in the palette to be given. The farthest any registered item's
      * shape reaches past the block its corner lies in, before it and after
      * it, tells world queries how far around a block to look for items.
      */
@@ -46,7 +46,8 @@ public class ItemDefinitionManager extends ManagerPackage {
     private Int2ObjectOpenHashMap<ItemDefinitionHandle> contentID2ContentPieceHandle;
 
     // Pieces
-    private boolean allPiecesRequested;
+    private int preparedBlockCount;
+    private int preparedContentCount;
 
     // Reach
     private int maxReachBefore;
@@ -64,6 +65,11 @@ public class ItemDefinitionManager extends ManagerPackage {
         this.blockID2BlockPieceHandle = new Int2ObjectOpenHashMap<>();
         this.contentID2ContentPieceHandle = new Int2ObjectOpenHashMap<>();
         this.blockPieceBranch = create(BlockPieceBranch.class);
+
+        // Pieces
+        this.preparedBlockCount = EngineSetting.REGISTRY_RESERVED_ID + 1;
+        this.preparedContentCount = EngineSetting.REGISTRY_RESERVED_ID + 1;
+
         create(WornModelBranch.class);
         create(ItemDefinitionLoader.class);
     }
@@ -166,26 +172,15 @@ public class ItemDefinitionManager extends ManagerPackage {
 
     // Every Piece \\
 
-    public void prepareBlockPieces() {
-        requestAllPieces();
-    }
+    public void preparePieces() {
 
-    private void requestAllPieces() {
+        for (; preparedBlockCount < blockManager.getBlockIDCount(); preparedBlockCount++)
+            if (blockManager.getBlockHandleFromBlockID(preparedBlockCount).hasPiece())
+                getBlockPieceHandle((short) preparedBlockCount);
 
-        if (allPiecesRequested)
-            return;
-
-        for (int blockID = EngineSetting.REGISTRY_RESERVED_ID + 1; blockID < blockManager.getBlockIDCount(); blockID++)
-            if (blockManager.getBlockHandleFromBlockID(blockID).hasPiece())
-                getBlockPieceHandle((short) blockID);
-
-        for (int contentID = EngineSetting.REGISTRY_RESERVED_ID + 1;
-                contentID < contentManager.getContentIDCount();
-                contentID++)
-            if (contentManager.getContentHandleFromContentID(contentID).hasPiece())
-                getContentPieceHandle((short) contentID);
-
-        this.allPiecesRequested = true;
+        for (; preparedContentCount < contentManager.getContentIDCount(); preparedContentCount++)
+            if (contentManager.getContentHandleFromContentID(preparedContentCount).hasPiece())
+                getContentPieceHandle((short) preparedContentCount);
     }
 
     // Accessible \\
@@ -233,7 +228,7 @@ public class ItemDefinitionManager extends ManagerPackage {
 
     public ItemDefinitionHandle findItemHandle(String query) {
 
-        requestAllPieces();
+        preparePieces();
 
         ItemDefinitionHandle matchItemDefinitionHandle = null;
 
@@ -259,7 +254,7 @@ public class ItemDefinitionManager extends ManagerPackage {
 
     public ObjectArrayList<ItemDefinitionHandle> getItemHandles() {
 
-        requestAllPieces();
+        preparePieces();
 
         return itemHandles;
     }
@@ -276,6 +271,11 @@ public class ItemDefinitionManager extends ManagerPackage {
 
         if (ItemRegistryUtility.isBlockPieceName(itemName)) {
 
+            String blockName = ItemRegistryUtility.toBlockName(itemName);
+
+            if (!blockManager.hasBlock(blockName))
+                blockManager.request(blockName);
+
             if (!requestBlockPiece(itemName))
                 throwException("Block piece '" + itemName + "' names no breakable block.");
 
@@ -284,7 +284,10 @@ public class ItemDefinitionManager extends ManagerPackage {
 
         if (ItemRegistryUtility.isContentPieceName(itemName)) {
 
-            contentManager.request(ItemRegistryUtility.toContentName(itemName));
+            String contentName = ItemRegistryUtility.toContentName(itemName);
+
+            if (!contentManager.hasContent(contentName))
+                contentManager.request(contentName);
 
             if (!requestContentPiece(itemName))
                 throwException("Content piece '" + itemName + "' names no content that breaks into pieces.");

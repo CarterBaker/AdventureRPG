@@ -15,6 +15,7 @@ import application.bootstrap.entitypipeline.racemanager.RaceManager;
 import application.bootstrap.entitypipeline.remainsmanager.RemainsManager;
 import application.bootstrap.entitypipeline.schedulemanager.ScheduleManager;
 import application.bootstrap.entitypipeline.speciesmanager.SpeciesManager;
+import application.bootstrap.entitypipeline.tripmanager.TripManager;
 import engine.root.PipelinePackage;
 
 public class EntityPipeline extends PipelinePackage {
@@ -30,14 +31,15 @@ public class EntityPipeline extends PipelinePackage {
      * EntityManager for the same reason — every entity template resolves its
      * race while it loads. PathfindingManager is registered before NpcManager,
      * so the search budget it renews each frame is fresh before any resident
-     * asks for a way. LivingManager is registered before NpcManager, so every
-     * way one who has left its home may live is known before any resident comes
-     * into the world, and PossessionManager, ActivityManager and
-     * ScheduleManager before it in that order, since an activity asks for
+     * asks for a way. PossessionManager, ActivityManager and ScheduleManager are
+     * registered before NpcManager in that order, since an activity asks for
      * possessions by their tags, a schedule names the activities it draws and
      * an NPC the schedule its residents keep and the possessions its households
      * keep; PossessionManager also comes before WorldPipeline, whose constructs
-     * leave its furnishings to households. RemainsManager is registered just
+     * leave its furnishings to households. LivingManager and TripManager follow
+     * ScheduleManager, whose schedules they name, so every way one who has left
+     * its home may live and every trip one may make is known before any
+     * resident comes into the world. RemainsManager is registered just
      * before NpcManager, whose fallen it takes over. NpcManager is registered
      * last, since every NPC resolves its entity template against EntityManager
      * while it loads.
@@ -57,10 +59,11 @@ public class EntityPipeline extends PipelinePackage {
         create(EntityManager.class);
         create(PlayerManager.class);
         create(PathfindingManager.class);
-        create(LivingManager.class);
         create(PossessionManager.class);
         create(ActivityManager.class);
         create(ScheduleManager.class);
+        create(LivingManager.class);
+        create(TripManager.class);
         create(RemainsManager.class);
         create(NpcManager.class);
     }

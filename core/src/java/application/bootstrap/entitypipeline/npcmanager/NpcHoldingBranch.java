@@ -34,6 +34,7 @@ class NpcHoldingBranch extends BranchPackage {
     private ShopManager shopManager;
     private SettlementManager settlementManager;
     private NpcKeeperBranch npcKeeperBranch;
+    private NpcFrameBranch npcFrameBranch;
     private NpcSeatBranch npcSeatBranch;
 
     // Survey
@@ -55,6 +56,7 @@ class NpcHoldingBranch extends BranchPackage {
         this.shopManager = get(ShopManager.class);
         this.settlementManager = get(SettlementManager.class);
         this.npcKeeperBranch = get(NpcKeeperBranch.class);
+        this.npcFrameBranch = get(NpcFrameBranch.class);
         this.npcSeatBranch = get(NpcSeatBranch.class);
     }
 
@@ -95,8 +97,10 @@ class NpcHoldingBranch extends BranchPackage {
 
     LandVerdict survey(EntityInstance entityInstance, int claimBlocks) {
 
-        double x = resolveMiddle(NpcWayBranch.resolveX(entityInstance));
-        double z = resolveMiddle(NpcWayBranch.resolveZ(entityInstance));
+        npcFrameBranch.locate(entityInstance);
+
+        double x = resolveMiddle(npcFrameBranch.getLocatedX());
+        double z = resolveMiddle(npcFrameBranch.getLocatedZ());
 
         if (surveyedLandVerdict != null && entityInstance.getWorldHandle() == surveyedWorldHandle && x == surveyedX
                 && z == surveyedZ && claimBlocks == surveyedBlocks)
