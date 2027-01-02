@@ -16,7 +16,11 @@ public final class RiverPathUtility extends EngineUtility {
      * alone; a point is located against a run of segments: its distance from
      * the centreline and the channel interpolated at the nearest place on it.
      * Positions are offsets from the reach's origin. A river's channel widens
-     * and deepens by a step for every doubling of its flow.
+     * and deepens as a power of its flow, as real rivers do. Along a reach it
+     * swells into wide spots and draws in to narrows, and its bed dips into
+     * pools and rises to shallows, deeper where the channel is narrow and
+     * shallower where it is wide; the swell fades out at both hearts, so
+     * reaches meet at one width.
      */
 
     // Span \\
@@ -123,16 +127,54 @@ public final class RiverPathUtility extends EngineUtility {
     // Channel \\
 
     public static float resolveHalfWidth(float strength) {
-        return Math.max(WorldSetting.RIVER_MIN_HALF_WIDTH_BLOCKS,
-                Math.min(WorldSetting.RIVER_MAX_HALF_WIDTH_BLOCKS,
-                        WorldSetting.RIVER_MIN_HALF_WIDTH_BLOCKS + WorldSetting.RIVER_HALF_WIDTH_PER_DOUBLING_BLOCKS
-                                * Math.max(0f, strength - 1f) / WorldSetting.RIVER_STRENGTH_STEPS_PER_DOUBLING));
+        return clampHalfWidth(WorldSetting.RIVER_SOURCE_HALF_WIDTH_BLOCKS
+                * resolveGrowth(strength, WorldSetting.RIVER_WIDTH_FLOW_EXPONENT));
     }
 
     public static float resolveDepth(float strength) {
-        return Math.min(WorldSetting.RIVER_MAX_DEPTH_BLOCKS,
-                WorldSetting.RIVER_MIN_DEPTH_BLOCKS + WorldSetting.RIVER_DEPTH_PER_DOUBLING_BLOCKS
-                        * Math.max(0f, strength - 1f) / WorldSetting.RIVER_STRENGTH_STEPS_PER_DOUBLING);
+        return clampDepth(WorldSetting.RIVER_SOURCE_DEPTH_BLOCKS
+                * resolveGrowth(strength, WorldSetting.RIVER_DEPTH_FLOW_EXPONENT));
+    }
+
+    private static float resolveGrowth(float strength, float flowExponent) {
+        return (float) Math.pow(EngineSetting.HALVES_PER_WHOLE_DOUBLE,
+                Math.max(0f, strength - 1f) / WorldSetting.RIVER_STRENGTH_STEPS_PER_DOUBLING * flowExponent);
+    }
+
+    public static float clampHalfWidth(float halfWidth) {
+        return Math.clamp(halfWidth, WorldSetting.RIVER_MIN_HALF_WIDTH_BLOCKS,
+                WorldSetting.RIVER_MAX_HALF_WIDTH_BLOCKS);
+    }
+
+    public static float clampDepth(float depth) {
+        return Math.clamp(depth, WorldSetting.RIVER_MIN_DEPTH_BLOCKS, WorldSetting.RIVER_MAX_DEPTH_BLOCKS);
+    }
+
+    // Swell \\
+
+    public static float resolveSwell(long seed, double along, double length, double halfWidth) {
+        return (float) Math.pow(EngineSetting.HALVES_PER_WHOLE_DOUBLE, WorldSetting.RIVER_SWELL_DOUBLINGS
+                * sampleAlong(seed, along, length, halfWidth, WorldSetting.RIVER_SWELL_WIDTHS));
+    }
+
+    public static float resolvePool(long seed, double along, double length, double halfWidth, float swell) {
+        return (float) (Math.pow(swell, WorldSetting.RIVER_SWELL_DEPTH_EXPONENT)
+                * Math.pow(EngineSetting.HALVES_PER_WHOLE_DOUBLE, WorldSetting.RIVER_POOL_DOUBLINGS
+                * sampleAlong(seed ^ WorldSetting.RIVER_POOL_SALT, along, length, halfWidth,
+                WorldSetting.RIVER_POOL_WIDTHS)));
+    }
+
+    private static double sampleAlong(
+            long seed,
+            double along,
+            double length,
+            double halfWidth,
+            double wavelengthWidths) {
+
+        double wavelength = halfWidth * EngineSetting.HALVES_PER_WHOLE * wavelengthWidths;
+
+        return RiverMeanderUtility.sampleNoise(seed, along / wavelength)
+                * RiverMeanderUtility.resolveTaper(along, length, halfWidth);
     }
 
     // Locate \\

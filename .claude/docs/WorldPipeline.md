@@ -355,6 +355,11 @@ planner's or query's scratch (`LayoutDraftStruct`, `RoadQueryStruct`, `LayoutSur
   between jittered hearts, smoothed by Chaikin corner cutting, wound across flat land and cut in by its biome. No river
   above ground runs below the highest tide, so where one meets the sea it pours over its lip when the tide falls; a
   reach a biome sends underground runs as a cave river.
+- **River channels.** Width grows as the square root of the flow and depth as its 0.4 power (the hydraulic geometry of
+  real rivers), through `RiverPathUtility.resolveHalfWidth` and `resolveDepth`; a biome scales both. Only the main river
+  into a heart grows toward that heart's flow; a tributary keeps its own size to where it joins. `resolveSwell` widens
+  and narrows a reach over about nine widths and `resolvePool` dips and lifts its bed, deeper in the narrows; both fade
+  out at the hearts, so reaches always meet at one width. Depths are whole blocks, so the smallest streams stay even.
 - **Tree Parts.** The four parts every species is drawn with, and the texture corner each carries.
 - **Tree Mesh.** How a wood vertex packs its face and edge kinds, the empty slots a macro tile's tree model fills with
   its root chunk, and the upright leaf cards a cluster turns beside its level one.

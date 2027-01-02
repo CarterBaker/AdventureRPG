@@ -35,7 +35,9 @@ class RiverPlanBranch extends BranchPackage {
      * many passes as its biome's meander and the reach's flatness give, both
      * hearts held still. Its level falls from one heart's to the next, cutting
      * into whatever rises above it by its biome's cut and never rising, never
-     * below the highest tide. Where it meets the sea it ends in a curtain pouring
+     * below the highest tide. The river that carries most water into a heart
+     * grows along its reach to the size it leaves with, a smaller one keeps its
+     * own to where it joins, and each swells and narrows as it goes. Where it meets the sea it ends in a curtain pouring
      * off its lip and a short trench the tide fills, and a reach its biome sends
      * underground runs as a tunnel wherever the land stands high enough over it.
      */
@@ -85,7 +87,13 @@ class RiverPlanBranch extends BranchPackage {
         byte[] biomeIndices = new byte[count];
 
         int sourceStrength = riverNetworkStruct.getStrength(sourceIndex);
-        int targetStrength = seaward ? sourceStrength : riverNetworkStruct.getStrength(targetIndex);
+        boolean mainstem = !seaward && riverNetworkStruct.findMainUpstream(targetIndex, scratch.foldGlobeFrameStruct)
+                == sourceIndex;
+        int targetStrength = mainstem ? riverNetworkStruct.getStrength(targetIndex) : sourceStrength;
+        float sourceHalfWidth = RiverPathUtility.resolveHalfWidth(sourceStrength);
+        double length = (count - 1) * spacing;
+        long swellSeed = BiomeFieldUtility.hashCell(riverNetworkStruct.getSeed() ^ WorldSetting.RIVER_SWELL_SALT,
+                riverNetworkStruct.getCellX(sourceIndex), riverNetworkStruct.getCellZ(sourceIndex));
         int running = startLevel;
         float reach = 0f;
 
@@ -95,15 +103,16 @@ class RiverPlanBranch extends BranchPackage {
             BiomeRiverStruct biomeRiverStruct = biomeHandle.getRiver();
             float t = count > 1 ? i / (float) (count - 1) : 0f;
             float strength = sourceStrength + (targetStrength - sourceStrength) * t;
-            float halfWidth = RiverPathUtility.resolveHalfWidth(strength) * biomeRiverStruct.getWidthScale();
+            float swell = RiverPathUtility.resolveSwell(swellSeed, i * spacing, length, sourceHalfWidth);
+            float pool = RiverPathUtility.resolvePool(swellSeed, i * spacing, length, sourceHalfWidth, swell);
 
             pointX[i] = (float) scratch.lineX.getDouble(i);
             pointZ[i] = (float) scratch.lineZ.getDouble(i);
             distances[i] = (float) (i * spacing);
-            halfWidths[i] = Math.max(WorldSetting.RIVER_MIN_HALF_WIDTH_BLOCKS,
-                    Math.min(WorldSetting.RIVER_MAX_HALF_WIDTH_BLOCKS, halfWidth));
-            depths[i] = Math.min(WorldSetting.RIVER_MAX_DEPTH_BLOCKS,
-                    RiverPathUtility.resolveDepth(strength) * biomeRiverStruct.getDepthScale());
+            halfWidths[i] = RiverPathUtility.clampHalfWidth(
+                    RiverPathUtility.resolveHalfWidth(strength) * biomeRiverStruct.getWidthScale() * swell);
+            depths[i] = RiverPathUtility.clampDepth(
+                    RiverPathUtility.resolveDepth(strength) * biomeRiverStruct.getDepthScale() * pool);
             biomeIndices[i] = resolveBiomeIndex(scratch, biomeHandle);
 
             if (i < landCount) {

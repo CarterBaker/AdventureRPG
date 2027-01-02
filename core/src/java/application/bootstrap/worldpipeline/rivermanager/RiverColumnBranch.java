@@ -44,11 +44,26 @@ class RiverColumnBranch extends BranchPackage {
     private RiverCacheBranch riverCacheBranch;
     private RiverQueryAsyncContainer riverQueryAsyncContainer;
 
+    // Channels
+    private float[] strength2HalfWidth;
+    private float[] strength2Depth;
+
     // Internal \\
 
     @Override
     protected void create() {
+
+        // Internal
         this.riverQueryAsyncContainer = create(RiverQueryAsyncContainer.class);
+
+        // Channels
+        this.strength2HalfWidth = new float[EngineSetting.UNSIGNED_BYTE_MAX + 1];
+        this.strength2Depth = new float[EngineSetting.UNSIGNED_BYTE_MAX + 1];
+
+        for (int strength = 0; strength < strength2HalfWidth.length; strength++) {
+            strength2HalfWidth[strength] = RiverPathUtility.resolveHalfWidth(strength);
+            strength2Depth[strength] = RiverPathUtility.resolveDepth(strength);
+        }
     }
 
     @Override
@@ -384,7 +399,7 @@ class RiverColumnBranch extends BranchPackage {
                     continue;
 
                 int strength = riverNetworkStruct.getStrength(index);
-                float halfWidth = RiverPathUtility.resolveHalfWidth(strength);
+                float halfWidth = strength2HalfWidth[strength];
 
                 if (halfWidth * EngineSetting.HALVES_PER_WHOLE_FLOAT * WorldSetting.RIVER_COARSE_WIDTH_GAIN
                         < spacingBlocks)
@@ -419,7 +434,7 @@ class RiverColumnBranch extends BranchPackage {
 
                 nearestEdge = edge;
                 level = (int) Math.round(startLevel + (endLevel - startLevel) * t);
-                depth = RiverPathUtility.resolveDepth(strength);
+                depth = strength2Depth[strength];
             }
         }
 

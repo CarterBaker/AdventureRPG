@@ -75,7 +75,7 @@ public class RiverMeanderUtility extends EngineUtility {
         }
     }
 
-    private static double sampleNoise(long seed, double position) {
+    static double sampleNoise(long seed, double position) {
 
         int cell = (int) Math.floor(position);
         double fraction = position - cell;
@@ -249,7 +249,7 @@ public class RiverMeanderUtility extends EngineUtility {
 
     // Utility \\
 
-    private static double resolveTaper(double along, double length, double halfWidth) {
+    static double resolveTaper(double along, double length, double halfWidth) {
 
         double taper = halfWidth * EngineSetting.HALVES_PER_WHOLE * WorldSetting.RIVER_MEANDER_TAPER_WIDTHS;
 

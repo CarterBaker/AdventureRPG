@@ -14,9 +14,11 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
+- 249 (`RiverWidths`), BASE 248, makes rivers vary in width and depth along their length. Nothing saved changes format,
+  but rivers in a world already played sit differently. The next delivery is 250, BASE 249.
 - 248 (`CharacterCreator`), BASE 247, lays the character creator out anew, starts a new character in first person, moves
   the photo mode button under Continue and names only what is new in a place's title. Nothing saved changes. An earlier
-  zip named 248 (`CreatorAndFirstPerson`) is part of it and withdrawn. The next delivery is 249, BASE 248.
+  zip named 248 (`CreatorAndFirstPerson`) is part of it and withdrawn.
 - 247 (`BooksInCommands`), BASE 246, gives books a heading of their own in the Command Console and in bags, and lets
   blocks with a space in their name be given. Nothing saved changes.
 - 246 (`BookPagesAndJournal`), BASE 245, holds books that look real and turn their pages, the journal as an item, the
@@ -44,6 +46,19 @@ this file before every delivery and send it with the zip.
 - **The model's weights** go in as ordinary files, never through Git LFS.
 - **Saves:** the owner does not care about save data in development, so nothing reads old saves. The start finds them
   and asks to delete them. **Raise `SaveSetting.SAVE_FORMAT` whenever anything written under `Saves/` changes.**
+
+## Recent work (249, river widths)
+
+- **Owner's words:** "rivers never vary in width, never delta, they do not vary in current strength or depth. Rivers need
+  a lot of work still. They do curve nicely now and they do flow from higher land towards the ocean."
+- **Built, the first step:** width and depth grow with the water gathered, tributaries keep their own size, and each
+  reach swells, narrows and dips into pools (`docs/WorldPipeline.md`, River channels). The courses follow the same ways.
+- **Next, not started:** smoothing all land and river beds with partial blocks, deltas, current strength that differs,
+  small waterfalls where water falls a little way, and banks and water like the owner's three pictures (stock images,
+  for reference only, never in the game; they are not in the repository).
+- **Seen, not fixed:** a small stream meeting a deep river can stand as a tall column of water over the deep bed just
+  before it joins (26 m in one place); it did so before 249 and belongs with the small waterfalls. Two large reaches
+  can meet at a sharp corner at a heart.
 
 ## Recent work (248, the character creator)
 

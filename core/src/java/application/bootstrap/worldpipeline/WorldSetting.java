@@ -1425,7 +1425,7 @@ public class WorldSetting {
     public static final float RIVER_TRACE_CORRIDOR = 0.45f;
     public static final double RIVER_TRACE_STEP_BLOCKS = 32.0;
     public static final float RIVER_MEANDER_MAX_AMPLITUDE_BLOCKS = 160f;
-    public static final float RIVER_MAX_HALF_WIDTH_BLOCKS = 28f;
+    public static final float RIVER_MAX_HALF_WIDTH_BLOCKS = 40f;
     public static final float RIVER_MAX_VALLEY_BLOCKS = 128f;
     public static final int RIVER_MOUTH_SEARCH_BLOCKS = 384;
     public static final int RIVER_MOUTH_TRENCH_BLOCKS = 48;
@@ -1471,10 +1471,18 @@ public class WorldSetting {
 
     // River Path
     public static final float RIVER_MIN_HALF_WIDTH_BLOCKS = 1f;
-    public static final float RIVER_HALF_WIDTH_PER_DOUBLING_BLOCKS = 1.25f;
-    public static final float RIVER_MAX_DEPTH_BLOCKS = 8f;
-    public static final float RIVER_DEPTH_PER_DOUBLING_BLOCKS = 0.5f;
+    public static final float RIVER_SOURCE_HALF_WIDTH_BLOCKS = 1.5f;
+    public static final float RIVER_WIDTH_FLOW_EXPONENT = 0.5f;
     public static final float RIVER_MIN_DEPTH_BLOCKS = 1f;
+    public static final float RIVER_MAX_DEPTH_BLOCKS = 10f;
+    public static final float RIVER_SOURCE_DEPTH_BLOCKS = 1.2f;
+    public static final float RIVER_DEPTH_FLOW_EXPONENT = 0.4f;
+    public static final double RIVER_SWELL_WIDTHS = 9.0;
+    public static final double RIVER_SWELL_DOUBLINGS = 0.9;
+    public static final long RIVER_POOL_SALT = 0x3D7A0C95E1B8426FL;
+    public static final double RIVER_POOL_WIDTHS = 5.0;
+    public static final double RIVER_POOL_DOUBLINGS = 0.6;
+    public static final double RIVER_SWELL_DEPTH_EXPONENT = -0.6;
 
     // River Plan
     public static final double RIVER_POINT_SPACING_BLOCKS = 4.0;
@@ -1482,6 +1490,7 @@ public class WorldSetting {
     public static final byte RIVER_PATH_ZONE_TRENCH = 3;
     public static final int RIVER_TUNNEL_MIN_COVER_BLOCKS = 4;
     public static final int RIVER_TUNNEL_MIN_POINTS = 6;
+    public static final long RIVER_SWELL_SALT = 0x5F16B3D84C92E07AL;
     public static final long RIVER_TUNNEL_SALT = 0x2B9F47D1C6E03A85L;
     public static final int RIVER_TRACE_HEADINGS = 5;
     public static final float RIVER_TRACE_MAX_STEP_FACTOR = 4f;
