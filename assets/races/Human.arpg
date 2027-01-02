@@ -1,4 +1,4 @@
-ARPGDÔÖ´Ê	gendersmalemeshHcharacters/humanoid/HumanoidMaleMeshrigHumanoidRigmaterialHcharacters/StandardCharacterMaterialanimation_tree<humanoid/HumanoidAnimationTreefeatureshair6humanoid/hair/SweptBackHairoverlaysarm_hairregionstylesname
+ARPG:∑≠Ç˛	gendersmalemeshHcharacters/humanoid/HumanoidMaleMeshrigHumanoidRigmaterialHcharacters/StandardCharacterMaterialanimation_tree<humanoid/HumanoidAnimationTreefeatureshair6humanoid/hair/SweptBackHairoverlaysarm_hairregionstylesname
 LighttextureHcharacters/standard/MaleArmHairLightFullFcharacters/standard/MaleArmHairFullback_tattooGreat WingsPcharacters/standard/BackTattooGreatWingsWorld TreeNcharacters/standard/BackTattooWorldTreeSpine RunesPcharacters/standard/BackTattooSpineRunes
 MoonsFcharacters/standard/BackTattooMoonsblemishesFewHcharacters/standard/MaleBlemishesFewAcneJcharacters/standard/MaleBlemishesAcne
 MolesLcharacters/standard/MaleBlemishesMolesBeauty MarkVcharacters/standard/MaleBlemishesBeautyMarkRednessPcharacters/standard/MaleBlemishesRednessdefault
@@ -58,9 +58,14 @@ bellyarm_thicknessleg_thicknesscheek/move_xplayerjaw/size_xjaw/size_zchin
 blinkDhumanoid/expressions/HumanoidBlink,humanoid/hair/CropHair4humanoid/eyes/HumanoidEyes8humanoid/teeth/HumanoidTeeth
 buildthin
 heavy
-bonesclavicle_lclavicle_rcreatorAppearancesectionsSkin ToneoptionskindEye ColorEyes & TeethfeatureTeeth Color
-MouthEarsLip ColoroverlayBlush ColorEyeshadow ColorEyeliner ColorLipstick ColorMakeupFreckle ColorBlemish ColorHairstyleHair ColorHair FinishBrow ColorBeard ColorBodyRaceraceGendergender
-BuildHead ShapeMuscleNipple ColorBody Hair ColorNail ColorTattoosChest TattooBack TattooLeft Arm Tattoo Right Arm TattooLeft Leg Tattoo Right Leg TattooFace Tattoo 
+bonesclavicle_lclavicle_rcreator
+focusjawchinbrow_lbrow_r
+ear_l
+ear_rsectionsHead ShapeoptionskindEye Color
+eye_l
+eye_rEyes & TeethfeatureTeeth Colorlip_upperlip_lowermouth_lmouth_r
+MouthEarsLip ColoroverlayFreckle ColorBlemish ColorBlush ColorEyeshadow ColorEyeliner ColorLipstick ColorMakeupHairstyleHair ColorHair FinishBrow ColorBeard ColorBodySkin Tone
+BuildMuscleNipple ColorneckBody Hair ColorNail Colorthumb_3_lindex_3_lpinky_3_lTattoosChest TattooBack TattooLeft Arm Tattoo Right Arm TattooLeft Leg Tattoo Right Leg TattooFace Tattoo 
 >÷
 ÊÄ
 Ó‰‡
@@ -416,4 +421,4 @@ BuildHead ShapeMuscleNipple ColorBody Hair ColorNail ColorTattoosChest Ta
 ‹
 åËé
 Í
-ﬁ à	ä	†û.†§f¿XÄ≤ú∏º®¬@‹ÿ¸ÿ–»Ã–∏‰ÊÍÓ@X®¿òfú|Äíå∫Ä@Ü.î‡¨Ó∆“∏‡Ä–ÿà‹ê˙¸§ºå	"é	ê	,"í	î	ñ	ò"†"ò	î	ñ	ò"§"ö	î	ñ	ú	"§ñ	ú	"º"û	î	ñ	ò"º"¬î	ñ	∂"¿"¶î	ñ	∂"§"™î	ñ	∂"f"àî	ñ	∂"⁄"†	î	ñ	∂"¥"¢	î	ñ	∂"ä"§	î	ñ	ò"¿"¨î	ñ	¶	"¿"®	î	ñ	ò"X"™	î	ñ	ò"®"¨	î	ñ	ò"¬"Æ	î	ñ	ò"–"∞	î	ñ	¶	"Xñ	¶	"®ñ	¶	"òñ	¶	"–"¢î	ñ	ö"Êñ	ö"Íñ	¶	"∏"≤	î	ñ	ò"Ä"∞î	ñ	¶	"Äñ	¶	"Ä"¥	î	ñ	ò"@"∆î	ñ	¶	"@"®ê	"∂	î	ñ	ú	""∏	î	ñ	ò""∫	î	ñ	ö"Ó"º	î	ñ	ò"f"™î	ñ	¶	"f"æ	î	ñ	ò"»" î	ñ	¶	"‡"¿	ê	"¬	î	ñ	ƒ	"∆	î	ñ	»	" 	î	ñ	Ä	"Ã	î	ñ	∂"¿	î	ñ	∂" "Œ	î	ñ	¶	"“"–	î	ñ	ò"ú"∂î	ñ	¶	"ú"“	î	ñ	ò"∏"∫î	ñ	¶	"|ñ	¶	"Äñ	¶	"íñ	¶	"åñ	¶	"ñ	¶	"∫"‘	î	ñ	ò"ÿ"‹î	ñ	¶	"ÿñ	¶	"à"÷	ê	"Œî	ñ	ò"Ã"ÿ	î	ñ	¶	"Ü"⁄	î	ñ	¶	"."‹	î	ñ	¶	"î"ﬁ	î	ñ	¶	"‡"‡	î	ñ	¶	"¨"‚	î	ñ	¶	"Ó"‰	î	ñ	¶	"∆
+ﬁ à	ä	†û.†§f¿XÄ≤ú∏º®¬@‹ÿ¸ÿ–»Ã–∏‰ÊÍÓ@X®¿òfú|Äíå∫Ä@Ü.î‡¨Ó∆“∏‡Ä–ÿà‹ê˙¸§ºå	"∏é	ê	í	î	ñ	ò	ö	ú	,"û	†	¢	∂"¬†	¢	∂"¿"§	é	¶	®	î	ñ	†	¢	ò"§"™	†	¢	¨	"§¢	¨	"º"Æ	é	∞	≤	¥	∂	†	¢	ò"º"¶†	¢	∂"§"™†	¢	∂"f"à†	¢	∂"⁄"∏	†	¢	∂"¥"∫	†	¢	∂"ä"º	é	∞	≤	¥	∂	†	¢	ò"¿"¨é	∞	≤	¥	∂	†	¢	æ	"¿"¢†	¢	ö"Ê¢	ö"Í¢	æ	"∏"¿	†	¢	ò"Ä"∞†	¢	æ	"Ä¢	æ	"Ä"¬	†	¢	ò"@"∆†	¢	æ	"@"ƒ	†	¢	ò"X"∆	é	¶	®	î	ñ	†	¢	ò"®"»	é	¶	®	î	ñ	†	¢	ò"¬" 	é	∞	≤	¥	∂	†	¢	ò"–"Ã	†	¢	æ	"X¢	æ	"®¢	æ	"ò¢	æ	"–"®é	ê	í	î	ñ	ò	ö	ú	"Œ	†	¢	¨	""–	†	¢	ò""“	†	¢	ö"Ó"‘	†	¢	ò"f"™†	¢	æ	"f"÷	†	¢	ò"»" †	¢	æ	"‡"ÿ	ú	"⁄	†	¢	ò"†"‹	†	¢	Ä	"ÿ	†	¢	∂" "ﬁ	†	¢	æ	"“"‡	é	‚	Æﬁ†	¢	ò"ú"∂é	‚	Æﬁ†	¢	æ	"ú"‰	†	¢	ò"∏"∫†	¢	æ	"|¢	æ	"Ä¢	æ	"í¢	æ	"å¢	æ	"¢	æ	"∫"Ê	é	ûË	Í	Ï	†	¢	ò"ÿ"‹é	ûË	Í	Ï	†	¢	æ	"ÿ¢	æ	"à"Ó	ú	"Œ†	¢	ò"Ã"	é	‚	Æﬁ“  †	¢	æ	"Ü"Ú	é	‚	Æﬁ“$†	¢	æ	"."Ù	é	Üòû“†	¢	æ	"î"ˆ	é	÷‹‚“†	¢	æ	"‡"¯	é	åé®“†	¢	æ	"¨"˙	é	ËÍ“†	¢	æ	"Ó"¸	é	ê	í	î	ñ	ò	ö	“  †	¢	æ	"∆

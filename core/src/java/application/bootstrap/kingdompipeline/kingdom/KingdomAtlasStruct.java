@@ -120,6 +120,10 @@ public class KingdomAtlasStruct extends StructPackage {
         return measures[province * LandMeasure.VALUES.length + measure];
     }
 
+    public int getSeatCount() {
+        return seatProvinces.length;
+    }
+
     public int getSeatProvince(int seat) {
         return seatProvinces[seat];
     }

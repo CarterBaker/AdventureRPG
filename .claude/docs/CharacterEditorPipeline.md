@@ -113,17 +113,25 @@ row, the command console's Entity group, `assets/commands/Entity.arpg`); the cod
   (`CharacterEditorMode.getStandingPose`, Appearance idles as the creator shows the player) or lets its rows pick one
   (`picksPose`: Equipment, Weights). Blink, Weight and Head, preview controls, follow them as the values.
 - **The game's creator is laid out by the race.** `appearance.creator` lists the creator's look tabs, each with its
-  sections, each listing options by `kind` (`AppearanceOptionKind`: race, gender, build, head, color, detail, overlay,
-  feature, sliders) and `name` (the member's lower-case enum name, or the slider group);
+  sections, each listing options by `kind` (`AppearanceOptionKind`: build, head, color, detail, overlay, feature,
+  sliders) and `name` (the member's lower-case enum name, or the slider group);
   `AppearanceBuilder.parseCreator` makes `AppearanceTabStruct`s, and any offered member or slider group the layout
   leaves out gains a section of its kind in the last tab, so nothing offered is lost. A race without `creator` gets a
-  Body tab (race, gender, build, head shape) and a Look tab holding the rest. The creator
-  (`CreatorAppearanceBranch.populateLook`) lists the race's tabs, then Attributes and Profession, and in each section
+  Body tab (build, head shape) and a Look tab holding the rest. The creator lists Background (gender, race, origin,
+  profession) and Attributes, then the race's tabs (`CreatorAppearanceBranch.populateLook`), and in each section
   only what this character has to offer (an overlay only where its gender's model places it; a section of several
-  options heads each color by name). Race is the race's `playable` flag: the Race row lists the playable races
-  (`RaceManager.collectPlayableRaces`) only when there are several, and picking one makes the player that race in place
+  options heads each color by name). Race is the race's `playable` flag: the Race row steps through the playable
+  races (`RaceManager.collectPlayableRaces`), and picking one makes the player that race in place
   (`EntityInstance.setRaceData`, its size carried over by the races' model heights, `getRaceScale`); saves keep the race
   and gender by name.
+- **What the creator looks at** is in the same layout (`AppearanceViewStruct`): a tab or section may name the bones its
+  `focus` is on and the `side` it turns to, in degrees from the front. Opening a tab shows its view, none being the whole
+  body from the front (`CharacterCreatorBranch.showView`); changing a value shows its section's, or else its tab's
+  (`CreatorAppearanceBranch.showOption`), and a bone slider its own bones. A section turns the character only when it is
+  come to anew, so what the person turned stays turned while one thing is worked on.
+- **Where you come from** (`CreatorOriginBranch`): one of the kingdoms standing that day
+  (`KingdomManager.collectKingdoms`), to begin with a random one where the sun is up, so everybody starts in a town.
+  Nothing moves until Create, when `arrive` stands the player in the capital's seat town. It only sets where play begins; nothing remembers it.
 - **Sliders are derived, never listed by hand.** `CharacterSliderBranch` owns every slider row. The race's sliders are
   whatever its rig and bodies offer (see Appearance below): a bone slider per channel the Rig tab ticks on a bone, a
   control per control of the rig's bone controls, a shape key per morph no expression plays. Each is listed under its

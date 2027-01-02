@@ -375,7 +375,8 @@ public class InventoryBranch extends BranchPackage {
 
         playerManager.rotateCharacterPreview(
                 windowInstance.getWindowID(),
-                rawInput.getDeltaX() * ItemSetting.INVENTORY_ROTATE_DEGREES_PER_PIXEL);
+                rawInput.getDeltaX() * ItemSetting.INVENTORY_ROTATE_DEGREES_PER_PIXEL,
+                0f);
 
         float panFocus = rawInput.getDeltaY() * ItemSetting.INVENTORY_PREVIEW_PAN_PER_PIXEL
                 / inventorySessionInstance.getPreviewZoom();

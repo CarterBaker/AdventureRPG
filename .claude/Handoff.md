@@ -14,8 +14,11 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
+- 248 (`CharacterCreator`), BASE 247, lays the character creator out anew, starts a new character in first person, moves
+  the photo mode button under Continue and names only what is new in a place's title. Nothing saved changes. An earlier
+  zip named 248 (`CreatorAndFirstPerson`) is part of it and withdrawn. The next delivery is 249, BASE 248.
 - 247 (`BooksInCommands`), BASE 246, gives books a heading of their own in the Command Console and in bags, and lets
-  blocks with a space in their name be given. Nothing saved changes. The next delivery is 248, BASE 247.
+  blocks with a space in their name be given. Nothing saved changes.
 - 246 (`BookPagesAndJournal`), BASE 245, holds books that look real and turn their pages, the journal as an item, the
   King James Bible and the Koran. `SAVE_FORMAT` is 5, so the next start asks to delete the saves from before it.
 - 245 (`UniversitiesAndBooks`), BASE 244, holds universities with classes, 1,449 real books to read and furniture the
@@ -41,6 +44,37 @@ this file before every delivery and send it with the zip.
 - **The model's weights** go in as ordinary files, never through Git LFS.
 - **Saves:** the owner does not care about save data in development, so nothing reads old saves. The start finds them
   and asks to delete them. **Raise `SaveSetting.SAVE_FORMAT` whenever anything written under `Saves/` changes.**
+
+## Recent work (248, the character creator)
+
+- **Owner's words:** "gender, race (only human right now), where you come from and jobs and all that should be the first
+  things you see, the head should be it's own tab, the body another, it should zoom into them for you when changing
+  tabs/values with the ability to swivel and rotate... stuff like that, make it professional", "the game does need to
+  start in first person. Photo mode should still be moved."
+- **Built:** the tabs Background, Attributes, Head, Hair, Body and Tattoos; the camera moves in on what a tab or value
+  shapes and turns to its side; dragging turns and tilts the character, which stays so; a character whose view is blocked
+  turns to open ground (`docs/CharacterEditorPipeline.md`, `docs/EntityPipeline.md`). `confirmCharacter` ends in
+  `PlayerManager.holdFirstPerson`; a loaded character still starts behind. Photo Mode changed places with Options and
+  Quit, and the quit warning hangs one row lower, so Stay still lies where Quit was.
+- **Where you come from** is a kingdom, and play begins in its capital. Nobody knows of it yet.
+- **Next, the owner's words:** "race may determine which region/country you spawn but the exact location will be
+  determines by a player choice like you'll get to choose what decent you are"; "Should always start in a town,
+  Profession determines if you start in a town or not and if you start with your own property or what you start with. I
+  feel maybe a farmer starts out at his dads farm?" Every start is in a capital now; races offering their own regions,
+  and a profession's own start, property and belongings, are not built.
+- **Seen in the game:** every new tab but Hair, the camera on the head, the whole body and the back, turning and
+  tilting, an open view beside a hill, characters created in a capital's street in first person, one loaded, the pause
+  menu, photo mode, Quit. The editor starts with no errors.
+- **Not seen:** the quit warning in its new place, the sides the arm and leg tattoos turn to. A capital on the night
+  side of the planet starts at night, and the clothes cover the tattoos being chosen.
+
+## Recent work (the place title shows only what is new)
+
+- **Owner's words:** "all 3 when they are new, but only the new things when it pops up and always ordered top to
+  bottom".
+- **Built:** `PlaceTitleBranch` leaves out a name that is the last one shown of its kind (place, land, province or
+  ocean, kingdom) and moves the lines below it up. Seen in the game with three lines, two and one. **Not seen:** a
+  province and kingdom changing inside one place.
 
 ## Recent work (247, books on the commands page)
 

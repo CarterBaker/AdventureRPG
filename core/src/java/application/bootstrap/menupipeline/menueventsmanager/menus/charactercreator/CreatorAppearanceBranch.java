@@ -10,6 +10,7 @@ import application.bootstrap.entitypipeline.appearance.AppearanceOptionKind;
 import application.bootstrap.entitypipeline.appearance.AppearanceOptionStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceSectionStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceTabStruct;
+import application.bootstrap.entitypipeline.appearance.AppearanceViewStruct;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.feature.FeatureHandle;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
@@ -86,6 +87,50 @@ public class CreatorAppearanceBranch extends BranchPackage {
                 : EntitySetting.APPEARANCE_CREATOR_TAB_BODY);
     }
 
+    AppearanceViewStruct getLookTabView(EntityInstance playerEntityInstance, int index) {
+        return playerEntityInstance.hasAppearance()
+                ? playerEntityInstance.getRaceData().getAppearanceData().getCreatorTab(index).getView()
+                : null;
+    }
+
+    // View \\
+
+    void showOption(CreatorSessionInstance creatorSessionInstance, AppearanceOptionKind kind, int index) {
+
+        AppearanceTabStruct appearanceTabStruct = creatorSessionInstance.getPlayer().getRaceData().getAppearanceData()
+                .getCreatorTab(creatorSessionInstance.getLookTabIndex());
+
+        for (int s = 0; s < appearanceTabStruct.getSectionCount(); s++)
+            if (listsOption(appearanceTabStruct.getSection(s), kind, index)) {
+                characterCreatorBranch.showChange(creatorSessionInstance,
+                        appearanceTabStruct.getSection(s).getView() != null
+                                ? appearanceTabStruct.getSection(s).getView()
+                                : appearanceTabStruct.getView());
+                return;
+            }
+    }
+
+    private boolean listsOption(AppearanceSectionStruct appearanceSectionStruct, AppearanceOptionKind kind, int index) {
+
+        for (int o = 0; o < appearanceSectionStruct.getOptionCount(); o++)
+            if (appearanceSectionStruct.getOption(o).getKind() == kind
+                    && appearanceSectionStruct.getOption(o).getIndex() == index)
+                return true;
+
+        return false;
+    }
+
+    void showDetail(CreatorSessionInstance creatorSessionInstance, int detailIndex) {
+
+        AppearanceData appearanceData = creatorSessionInstance.getPlayer().getRaceData().getAppearanceData();
+
+        showOption(creatorSessionInstance, AppearanceOptionKind.DETAIL, detailIndex);
+
+        for (int i = 0; i < appearanceData.getLayerCount(); i++)
+            if (appearanceData.getLayer(i).getDetailIndex() == detailIndex)
+                showOption(creatorSessionInstance, AppearanceOptionKind.OVERLAY, i);
+    }
+
     // Populate \\
 
     void populateLook(CreatorSessionInstance creatorSessionInstance) {
@@ -136,8 +181,7 @@ public class CreatorAppearanceBranch extends BranchPackage {
             return false;
 
         return switch (appearanceOptionStruct.getKind()) {
-            case RACE -> creatorBodyBranch.hasRaceChoice();
-            case GENDER, BUILD, HEAD, COLOR, DETAIL, FEATURE -> true;
+            case BUILD, HEAD, COLOR, DETAIL, FEATURE -> true;
             case OVERLAY -> isLayerShown(playerEntityInstance, appearanceData, appearanceOptionStruct.getIndex());
             case SLIDERS -> creatorBodyBranch.hasShapeGroup(appearanceData, appearanceOptionStruct.getGroupName());
         };
@@ -154,8 +198,6 @@ public class CreatorAppearanceBranch extends BranchPackage {
             AppearanceOptionStruct appearanceOptionStruct,
             boolean labelled) {
         switch (appearanceOptionStruct.getKind()) {
-            case RACE -> creatorBodyBranch.injectRaceRow(creatorSessionInstance);
-            case GENDER -> creatorBodyBranch.injectGenderRow(creatorSessionInstance);
             case BUILD -> creatorBodyBranch.injectBuild(creatorSessionInstance);
             case HEAD -> creatorBodyBranch.injectHeadShape(creatorSessionInstance);
             case COLOR -> injectColor(creatorSessionInstance, appearanceOptionStruct.getIndex(), labelled);
@@ -252,6 +294,7 @@ public class CreatorAppearanceBranch extends BranchPackage {
                 Math.floorMod(
                         resolveStyle(playerEntityInstance, layerIndex, skinnedOverlayStruct) + step,
                         skinnedOverlayStruct.getStyleCount()));
+        showOption(creatorSessionInstance, AppearanceOptionKind.OVERLAY, layerIndex);
         characterCreatorBranch.refreshOptions(creatorSessionInstance);
     }
 
@@ -328,6 +371,7 @@ public class CreatorAppearanceBranch extends BranchPackage {
                 Math.floorMod(
                         skinnedVariantStruct.resolve(appearanceHandle.getFeatureVariant(featureSlot)) + step,
                         skinnedVariantStruct.getCount()));
+        showOption(creatorSessionInstance, AppearanceOptionKind.FEATURE, featureSlot.ordinal());
         characterCreatorBranch.refreshOptions(creatorSessionInstance);
     }
 
@@ -370,6 +414,7 @@ public class CreatorAppearanceBranch extends BranchPackage {
         int index = Math.floorMod(options.indexOf(appearanceHandle.getFeature(featureSlot)) + step, options.size());
 
         applyFeature(appearanceHandle, featureSlot, options.get(index));
+        showOption(creatorSessionInstance, AppearanceOptionKind.FEATURE, featureSlot.ordinal());
         characterCreatorBranch.refreshOptions(creatorSessionInstance);
     }
 
@@ -450,6 +495,7 @@ public class CreatorAppearanceBranch extends BranchPackage {
         Color color = appearanceData.getPalette(colorIndex)[Integer.parseInt(parts[1])];
 
         creatorSessionInstance.getPlayer().getAppearanceHandle().setColor(colorIndex, color.r, color.g, color.b);
+        showOption(creatorSessionInstance, AppearanceOptionKind.COLOR, colorIndex);
         characterCreatorBranch.refreshOptions(creatorSessionInstance);
     }
 

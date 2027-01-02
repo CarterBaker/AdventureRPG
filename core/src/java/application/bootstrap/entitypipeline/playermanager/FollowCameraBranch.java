@@ -82,6 +82,33 @@ class FollowCameraBranch extends BranchPackage {
         cameraInstance.setPosition(cameraPosition);
     }
 
+    boolean keepClear(
+            EntityInstance entityInstance,
+            CameraInstance cameraInstance,
+            Vector3 cameraPosition,
+            Vector3 cameraOffset) {
+
+        float distance = cameraOffset.length();
+
+        backward.set(-cameraOffset.x / distance, -cameraOffset.y / distance, -cameraOffset.z / distance);
+        cameraPosition.add(cameraOffset);
+
+        float clear = Math.max(
+                distance * EntitySetting.CHARACTER_PREVIEW_CLEAR_SHARE_MIN,
+                raycastManager.probeSolid(
+                        entityInstance.getWorldHandle(),
+                        entityInstance.getWorldPositionStruct().getChunkCoordinate(),
+                        cameraPosition,
+                        backward,
+                        resolveNearRadius(cameraInstance, cameraInstance.getDirection()),
+                        distance));
+
+        cameraPosition.add(backward.x * clear, backward.y * clear, backward.z * clear);
+        cameraInstance.setPosition(cameraPosition);
+
+        return clear >= distance * EntitySetting.CHARACTER_PREVIEW_CLEAR_SHARE_OPEN;
+    }
+
     private float resolveNearRadius(CameraInstance cameraInstance, Vector3 direction) {
 
         cameraInstance.getPickRay(1f, 1f, cornerOrigin, cornerDirection);

@@ -208,6 +208,8 @@ public class EntitySetting {
     public static final String APPEARANCE_KEY_FEATURE_VARIANTS = "feature_variants";
     public static final String APPEARANCE_KEY_CREATOR = "creator";
     public static final String APPEARANCE_KEY_NAME = "name";
+    public static final String APPEARANCE_KEY_FOCUS = "focus";
+    public static final String APPEARANCE_KEY_SIDE = "side";
     public static final String APPEARANCE_KEY_SECTIONS = "sections";
     public static final String APPEARANCE_KEY_OPTIONS = "options";
     public static final String APPEARANCE_KEY_KIND = "kind";
@@ -235,8 +237,6 @@ public class EntitySetting {
     public static final String APPEARANCE_CREATOR_SECTION_FEATURES = "Features";
     public static final String APPEARANCE_CREATOR_TAB_BODY = "Body";
     public static final String APPEARANCE_CREATOR_TAB_LOOK = "Look";
-    public static final String APPEARANCE_CREATOR_SECTION_RACE = "Race";
-    public static final String APPEARANCE_CREATOR_SECTION_GENDER = "Gender";
     public static final String APPEARANCE_CREATOR_SECTION_BUILD = "Build";
     public static final String APPEARANCE_CREATOR_SECTION_HEAD = "Head Shape";
 
@@ -321,7 +321,13 @@ public class EntitySetting {
     public static final float CHARACTER_PREVIEW_ZOOM_RADIUS_MIN = 0.12f;
     public static final float CHARACTER_PREVIEW_ZOOM_RATE = 4f;
     public static final float CHARACTER_PREVIEW_RETURN_RATE = 3f;
-    public static final float CHARACTER_PREVIEW_RELEASE_SECONDS = 0.15f;
+    public static final float CHARACTER_PREVIEW_PITCH_MIN = -0.3f;
+    public static final float CHARACTER_PREVIEW_PITCH_MAX = 0.9f;
+    public static final float CHARACTER_PREVIEW_SETTLE_ZOOM = 0.02f;
+    public static final float CHARACTER_PREVIEW_CLEAR_SHARE_MIN = 0.5f;
+    public static final float CHARACTER_PREVIEW_CLEAR_SHARE_OPEN = 0.95f;
+    public static final int CHARACTER_PREVIEW_OPEN_TRIES = 15;
+    public static final float CHARACTER_PREVIEW_OPEN_STEP_RADIANS = 0.3926991f;
     public static final String UNIFORM_PLAYER_CHUNK_X = "u_playerChunkX";
     public static final String UNIFORM_PLAYER_CHUNK_Z = "u_playerChunkZ";
     public static final String UNIFORM_PLAYER_POSITION = "u_playerPosition";

@@ -15,6 +15,7 @@ import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.mathematics.extras.Coordinate2Long;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class KingdomManager extends ManagerPackage {
 
@@ -74,6 +75,25 @@ public class KingdomManager extends ManagerPackage {
         return seat == KingdomSetting.KINGDOM_SEAT_NONE
                 ? null
                 : kingdomHouseBranch.resolveKingdom(kingdomAtlasStruct, seat, calendarDay / daysPerYear);
+    }
+
+    public void collectKingdoms(WorldHandle worldHandle, ObjectArrayList<KingdomStruct> out) {
+
+        out.clear();
+
+        if (!isSettled(worldHandle))
+            return;
+
+        KingdomAtlasStruct kingdomAtlasStruct = kingdomAtlasBranch.getAtlas(worldHandle);
+
+        for (int i = 0; i < kingdomAtlasStruct.getSeatCount(); i++) {
+
+            long provinceID = kingdomAtlasStruct.toProvinceID(kingdomAtlasStruct.getSeatProvince(i));
+            KingdomStruct kingdomStruct = findKingdom(worldHandle, provinceID);
+
+            if (kingdomStruct != null && kingdomStruct.getCapitalProvinceID() == provinceID)
+                out.add(kingdomStruct);
+        }
     }
 
     public ArmsStruct findArms(ChunkInstance chunkInstance) {

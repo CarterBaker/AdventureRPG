@@ -29,11 +29,12 @@ import it.unimi.dsi.fastutil.longs.Long2DoubleLinkedOpenHashMap;
 public class PlaceTitleBranch extends BranchPackage {
 
     /*
-     * Writes the name of a place across the screen as the player comes into it, with what it lies in beneath: the place
-     * around a town, the land or sea around a small place, the province around a wide one or the ocean around a sea,
-     * and on land the kingdom that holds it below that. Where the player stands is looked up a couple of times a
-     * second, and a place is announced once the player has been in it a moment, so a path along a border stays quiet,
-     * and not again until they have been gone a good while. A province or an ocean crossed inside one place is
+     * Writes the name of a place across the screen as the player comes into it, with what it lies in beneath: the
+     * place around a town, the land or sea around a small place, the province around a wide one or the ocean around a
+     * sea, and on land the kingdom that holds it below that. Only names that differ from the last ones shown are
+     * written, in that order and with no gap where one is left out. Where the player stands is looked up a couple of
+     * times a second, and a place is announced once the player has been in it a moment, so a path along a border stays
+     * quiet, and not again until they have been gone a good while. A province or an ocean crossed inside one place is
      * announced alone, and nothing but the town inside a town. One title runs at a time; a menu that stops play takes
      * it down, and out among the planets there is none.
      */
@@ -59,6 +60,12 @@ public class PlaceTitleBranch extends BranchPackage {
     private double enteredSeconds;
     private Long2DoubleLinkedOpenHashMap placeID2SeenSeconds;
 
+    // Shown
+    private PlaceStruct shownPlaceStruct;
+    private PlaceStruct shownStretchPlaceStruct;
+    private PlaceStruct shownSurroundingsPlaceStruct;
+    private String shownKingdomName;
+
     // Scratch
     private PlaceSpotStruct placeSpotStruct;
     private PlaceStruct townPlaceStruct;
@@ -73,6 +80,9 @@ public class PlaceTitleBranch extends BranchPackage {
         // State
         this.placeID2SeenSeconds = new Long2DoubleLinkedOpenHashMap();
         this.placeID2SeenSeconds.defaultReturnValue(Double.NEGATIVE_INFINITY);
+
+        // Shown
+        forgetShown();
 
         // Scratch
         this.placeSpotStruct = new PlaceSpotStruct();
@@ -135,6 +145,7 @@ public class PlaceTitleBranch extends BranchPackage {
         if (worldHandle != visitedWorldHandle) {
             this.visitedWorldHandle = worldHandle;
             placeID2SeenSeconds.clear();
+            forgetShown();
         }
 
         Vector3 position = playerEntityInstance.getWorldPositionStruct().getPosition();
@@ -182,17 +193,17 @@ public class PlaceTitleBranch extends BranchPackage {
             return;
 
         if (townNew)
-            show(windowInstance, townPlaceStruct, placeStruct.getPlaceName(), resolveKingdomName());
+            show(windowInstance, townPlaceStruct, placeStruct);
 
         if (townPlaceStruct != null)
             return;
 
         if (placeNew && placeSpotStruct.isWithinStretch())
-            show(windowInstance, placeStruct, placeSpotStruct.getStretch().getPlaceName(), resolveKingdomName());
+            show(windowInstance, placeStruct, placeSpotStruct.getStretch());
         else if (placeNew)
-            show(windowInstance, placeStruct, surroundingsPlaceStruct.getPlaceName(), resolveKingdomName());
+            show(windowInstance, placeStruct, surroundingsPlaceStruct);
         else if (surroundingsNew && !placeSpotStruct.isWithinStretch())
-            show(windowInstance, surroundingsPlaceStruct, resolveKingdomName(), MenuSetting.PLACE_TITLE_NONE);
+            show(windowInstance, surroundingsPlaceStruct, surroundingsPlaceStruct);
     }
 
     private String resolveKingdomName() {
@@ -218,7 +229,7 @@ public class PlaceTitleBranch extends BranchPackage {
         return false;
     }
 
-    private void show(WindowInstance windowInstance, PlaceStruct placeStruct, String around, String kingdomName) {
+    private void show(WindowInstance windowInstance, PlaceStruct placeStruct, PlaceStruct aroundPlaceStruct) {
 
         placeID2SeenSeconds.putAndMoveToLast(placeStruct.getPlaceID(), playSeconds);
 
@@ -228,10 +239,49 @@ public class PlaceTitleBranch extends BranchPackage {
         while (placeID2SeenSeconds.size() > MenuSetting.PLACE_TITLE_SEEN_CAPACITY)
             placeID2SeenSeconds.removeFirstDouble();
 
+        boolean aroundNew = aroundPlaceStruct != placeStruct && !isShown(aroundPlaceStruct);
+        String kingdomName = resolveKingdomName();
+        String newKingdomName = kingdomName.equals(shownKingdomName) ? MenuSetting.PLACE_TITLE_NONE : kingdomName;
+
+        markShown(placeStruct);
+        markShown(aroundPlaceStruct);
+        this.shownKingdomName = kingdomName;
+
         this.titleSeconds = 0f;
         this.titleMenuInstance = menuManager.openMenu(MenuSetting.MENU_HUD_PLACE, windowInstance);
         titleMenuInstance.getEntryPoint(MenuSetting.ENTRY_HUD_PLACE_NAME).setFontText(placeStruct.getPlaceName());
-        titleMenuInstance.getEntryPoint(MenuSetting.ENTRY_HUD_PLACE_AROUND).setFontText(around);
-        titleMenuInstance.getEntryPoint(MenuSetting.ENTRY_HUD_PLACE_KINGDOM).setFontText(kingdomName);
+        titleMenuInstance.getEntryPoint(MenuSetting.ENTRY_HUD_PLACE_AROUND).setFontText(
+                aroundNew ? aroundPlaceStruct.getPlaceName() : newKingdomName);
+        titleMenuInstance.getEntryPoint(MenuSetting.ENTRY_HUD_PLACE_KINGDOM).setFontText(
+                aroundNew ? newKingdomName : MenuSetting.PLACE_TITLE_NONE);
+    }
+
+    // Shown \\
+
+    private boolean isShown(PlaceStruct placeStruct) {
+        return isSame(placeStruct, shownPlaceStruct)
+                || isSame(placeStruct, shownStretchPlaceStruct)
+                || isSame(placeStruct, shownSurroundingsPlaceStruct);
+    }
+
+    private boolean isSame(PlaceStruct placeStruct, PlaceStruct shownStruct) {
+        return shownStruct != null && shownStruct.getPlaceID() == placeStruct.getPlaceID();
+    }
+
+    private void markShown(PlaceStruct placeStruct) {
+        if (isSame(placeStruct, placeSpotStruct.getStretch()))
+            this.shownStretchPlaceStruct = placeStruct;
+        else if (isSame(placeStruct, placeSpotStruct.getSurroundings()))
+            this.shownSurroundingsPlaceStruct = placeStruct;
+        else
+            this.shownPlaceStruct = placeStruct;
+    }
+
+    private void forgetShown() {
+
+        this.shownPlaceStruct = null;
+        this.shownStretchPlaceStruct = null;
+        this.shownSurroundingsPlaceStruct = null;
+        this.shownKingdomName = MenuSetting.PLACE_TITLE_NONE;
     }
 }

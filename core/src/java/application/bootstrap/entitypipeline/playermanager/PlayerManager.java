@@ -14,6 +14,7 @@ import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
 import application.bootstrap.entitypipeline.placementmanager.PlacementManager;
 import application.bootstrap.entitypipeline.player.MenuViewInstance;
 import application.bootstrap.entitypipeline.player.PlayerCameraInstance;
+import application.bootstrap.entitypipeline.player.PlayerPreviewInstance;
 import application.bootstrap.entitypipeline.player.PlayerPhotoInstance;
 import application.bootstrap.entitypipeline.player.UseTargetStruct;
 import application.bootstrap.entitypipeline.remains.RemainsInstance;
@@ -150,12 +151,9 @@ public class PlayerManager extends ManagerPackage {
     // Character Preview
     private Int2BooleanOpenHashMap windowID2CharacterPreview;
     private Int2FloatOpenHashMap windowID2CharacterPreviewYaw;
-    private Int2FloatOpenHashMap windowID2CharacterPreviewOrbit;
+    private Int2ObjectOpenHashMap<PlayerPreviewInstance> windowID2PlayerPreview;
 
     // Preview Camera
-    private Int2ObjectOpenHashMap<int[]> windowID2PreviewFocus;
-    private Int2FloatOpenHashMap windowID2PreviewZoom;
-    private Int2FloatOpenHashMap windowID2PreviewTurnSeconds;
 
     // Framing
     private Int2ObjectOpenHashMap<Vector3> windowID2PreviewFraming;
@@ -212,10 +210,7 @@ public class PlayerManager extends ManagerPackage {
 
         this.windowID2CharacterPreview = new Int2BooleanOpenHashMap();
         this.windowID2CharacterPreviewYaw = new Int2FloatOpenHashMap();
-        this.windowID2CharacterPreviewOrbit = new Int2FloatOpenHashMap();
-        this.windowID2PreviewFocus = new Int2ObjectOpenHashMap<>();
-        this.windowID2PreviewZoom = new Int2FloatOpenHashMap();
-        this.windowID2PreviewTurnSeconds = new Int2FloatOpenHashMap();
+        this.windowID2PlayerPreview = new Int2ObjectOpenHashMap<>();
         this.windowID2PreviewFraming = new Int2ObjectOpenHashMap<>();
 
         this.windowID2MenuView = new Int2ObjectOpenHashMap<>();
@@ -329,8 +324,10 @@ public class PlayerManager extends ManagerPackage {
         EntityInstance entityInstance = entityManager.spawnEntity(EntitySetting.DEFAULT_PLAYER_RACE, worldHandle);
         int windowID = windowInstance.getWindowID();
         PlayerCameraInstance playerCameraInstance = create(PlayerCameraInstance.class);
+        PlayerPreviewInstance playerPreviewInstance = create(PlayerPreviewInstance.class);
 
         playerCameraInstance.constructor();
+        playerPreviewInstance.constructor();
         windowID2Player.put(windowID, entityInstance);
         players.add(entityInstance);
         windowID2Camera.put(windowID, windowInstance.getActiveCamera());
@@ -347,9 +344,7 @@ public class PlayerManager extends ManagerPackage {
         windowID2PreFirstPersonZoomTarget.put(windowID, EntitySetting.CAMERA_ZOOM_DEFAULT);
         windowID2CharacterPreview.put(windowID, false);
         windowID2CharacterPreviewYaw.put(windowID, 0f);
-        windowID2CharacterPreviewOrbit.put(windowID, 0f);
-        windowID2PreviewZoom.put(windowID, 0f);
-        windowID2PreviewTurnSeconds.put(windowID, EntitySetting.CHARACTER_PREVIEW_RELEASE_SECONDS);
+        windowID2PlayerPreview.put(windowID, playerPreviewInstance);
 
         return entityInstance;
     }
@@ -375,10 +370,7 @@ public class PlayerManager extends ManagerPackage {
         windowID2PreFirstPersonZoomTarget.remove(windowID);
         windowID2CharacterPreview.remove(windowID);
         windowID2CharacterPreviewYaw.remove(windowID);
-        windowID2CharacterPreviewOrbit.remove(windowID);
-        windowID2PreviewFocus.remove(windowID);
-        windowID2PreviewZoom.remove(windowID);
-        windowID2PreviewTurnSeconds.remove(windowID);
+        windowID2PlayerPreview.remove(windowID);
         windowID2PreviewFraming.remove(windowID);
         endMenuView(windowID);
 
@@ -773,10 +765,7 @@ public class PlayerManager extends ManagerPackage {
         Vector3 direction = windowID2Camera.get(windowID).getDirection();
 
         windowID2CharacterPreviewYaw.put(windowID, (float) Math.atan2(-direction.x, -direction.z));
-        windowID2CharacterPreviewOrbit.put(windowID, 0f);
-        windowID2PreviewFocus.remove(windowID);
-        windowID2PreviewZoom.put(windowID, 0f);
-        windowID2PreviewTurnSeconds.put(windowID, EntitySetting.CHARACTER_PREVIEW_RELEASE_SECONDS);
+        windowID2PlayerPreview.get(windowID).reset();
         windowID2CharacterPreview.put(windowID, true);
     }
 
@@ -787,7 +776,6 @@ public class PlayerManager extends ManagerPackage {
 
         windowID2CharacterPreview.put(windowID, false);
         windowID2PreviewFraming.remove(windowID);
-        windowID2PreviewFocus.remove(windowID);
         windowID2Camera.get(windowID).setDirection(resolvePreviewFacing(windowID));
     }
 
@@ -807,19 +795,17 @@ public class PlayerManager extends ManagerPackage {
         return windowID2CharacterPreview.get(windowID);
     }
 
-    public void rotateCharacterPreview(int windowID, float degrees) {
+    public void rotateCharacterPreview(int windowID, float yawDegrees, float pitchDegrees) {
+        windowID2PlayerPreview.get(windowID).steer(
+                (float) Math.toRadians(yawDegrees), (float) Math.toRadians(pitchDegrees));
+    }
 
-        windowID2CharacterPreviewOrbit.put(
-                windowID,
-                windowID2CharacterPreviewOrbit.get(windowID) + (float) Math.toRadians(degrees));
-        windowID2PreviewTurnSeconds.put(windowID, 0f);
+    public void faceCharacterPreview(int windowID, float sideDegrees) {
+        windowID2PlayerPreview.get(windowID).face((float) Math.toRadians(sideDegrees));
     }
 
     public void focusCharacterPreview(int windowID, int[] bones) {
-        if (bones == null || bones.length == 0)
-            windowID2PreviewFocus.remove(windowID);
-        else
-            windowID2PreviewFocus.put(windowID, bones);
+        windowID2PlayerPreview.get(windowID).focus(bones);
     }
 
     private Vector3 resolvePreviewFacing(int windowID) {
@@ -831,14 +817,16 @@ public class PlayerManager extends ManagerPackage {
 
     private Vector3 resolvePreviewView(int windowID) {
 
-        float yaw = windowID2CharacterPreviewYaw.get(windowID) + windowID2CharacterPreviewOrbit.get(windowID);
+        float yaw = windowID2CharacterPreviewYaw.get(windowID) + windowID2PlayerPreview.get(windowID).getOrbit();
 
         return viewDirection.set((float) Math.sin(yaw), 0f, (float) Math.cos(yaw));
     }
 
     private void updateCharacterPreview(int windowID, EntityInstance entityInstance, CameraInstance cameraInstance) {
 
-        easePreviewZoom(windowID, internal.getDeltaTime());
+        PlayerPreviewInstance playerPreviewInstance = windowID2PlayerPreview.get(windowID);
+
+        playerPreviewInstance.advance(internal.getDeltaTime());
 
         Vector3 facing = resolvePreviewFacing(windowID);
         Vector3 view = resolvePreviewView(windowID);
@@ -858,7 +846,7 @@ public class PlayerManager extends ManagerPackage {
         Vector3 framing = windowID2PreviewFraming.get(windowID);
 
         if (framing != null) {
-            placePreviewCamera(windowID, entityInstance, cameraInstance, view,
+            placePreviewCamera(playerPreviewInstance, entityInstance, cameraInstance, view,
                     placeFramedPreviewCamera(entityInstance, cameraInstance, view, framing));
             playerBufferSystem.updatePlayerPosition(entityInstance.getWorldPositionStruct());
             return;
@@ -866,8 +854,10 @@ public class PlayerManager extends ManagerPackage {
 
         Vector3 size = entityInstance.getSize();
         float lateral = EntitySetting.CHARACTER_PREVIEW_LATERAL_OFFSET;
-        float distance = EntitySetting.CHARACTER_PREVIEW_DISTANCE;
-        float lift = EntitySetting.CHARACTER_PREVIEW_LIFT;
+        float pitch = playerPreviewInstance.getPitch();
+        float distance = EntitySetting.CHARACTER_PREVIEW_DISTANCE * (float) Math.cos(pitch);
+        float lift = EntitySetting.CHARACTER_PREVIEW_LIFT
+                + EntitySetting.CHARACTER_PREVIEW_DISTANCE * (float) Math.sin(pitch);
 
         cameraPosition.set(entityInstance.getWorldPositionStruct().getPosition());
         cameraPosition.add(
@@ -878,29 +868,45 @@ public class PlayerManager extends ManagerPackage {
 
         cameraOffset.set(-view.x * distance, -lift, -view.z * distance);
 
-        placePreviewCamera(windowID, entityInstance, cameraInstance, view, lateral / distance);
+        placePreviewCamera(playerPreviewInstance, entityInstance, cameraInstance, view,
+                lateral / EntitySetting.CHARACTER_PREVIEW_DISTANCE);
+
+        if (!followCameraBranch.keepClear(entityInstance, cameraInstance, cameraPosition, cameraOffset)
+                && playerPreviewInstance.seekOpen())
+            windowID2CharacterPreviewYaw.addTo(windowID, EntitySetting.CHARACTER_PREVIEW_OPEN_STEP_RADIANS);
+
         playerBufferSystem.updatePlayerPosition(entityInstance.getWorldPositionStruct());
     }
 
     private void placePreviewCamera(
-            int windowID,
+            PlayerPreviewInstance playerPreviewInstance,
             EntityInstance entityInstance,
             CameraInstance cameraInstance,
             Vector3 view,
             float lateralShare) {
 
-        int[] bones = windowID2PreviewFocus.get(windowID);
-        float zoom = windowID2PreviewZoom.get(windowID);
+        int[] bones = playerPreviewInstance.getBones();
+        float zoom = playerPreviewInstance.getZoom();
 
         if (bones != null && zoom > 0f) {
 
-            float distance = resolveFocus(entityInstance,
-                    bones) / (float) Math.sin(Math.toRadians(cameraInstance.getFOV()) * EngineSetting.HALF_DOUBLE);
+            float reach = resolveFocus(entityInstance, bones);
+
+            playerPreviewInstance.follow(focusCenter, reach, internal.getDeltaTime());
+
+            float pitch = playerPreviewInstance.getPitch();
+            float distance = playerPreviewInstance.getReach()
+                    / (float) Math.sin(Math.toRadians(cameraInstance.getFOV()) * EngineSetting.HALF_DOUBLE);
             float lateral = lateralShare * distance;
             float blend = CurveUtility.smoothstep(zoom);
 
-            focusPoint.set(focusCenter).add(-view.z * lateral, 0f, view.x * lateral);
-            focusCamera.set(focusPoint).add(view.x * distance, 0f, view.z * distance);
+            focusPoint.set(entityInstance.getWorldPositionStruct().getPosition());
+            focusPoint.add(playerPreviewInstance.getCenter());
+            focusPoint.add(-view.z * lateral, 0f, view.x * lateral);
+            focusCamera.set(focusPoint).add(
+                    view.x * distance * (float) Math.cos(pitch),
+                    distance * (float) Math.sin(pitch),
+                    view.z * distance * (float) Math.cos(pitch));
 
             cameraOffset.add(cameraPosition);
             cameraOffset.add(
@@ -938,6 +944,8 @@ public class PlayerManager extends ManagerPackage {
             radius = Math.max(radius, focusPoint.subtract(focusCenter).length());
         }
 
+        focusCenter.subtract(entityInstance.getWorldPositionStruct().getPosition());
+
         return Math.max(
                 EntitySetting.CHARACTER_PREVIEW_ZOOM_RADIUS_MIN,
                 radius + EntitySetting.CHARACTER_PREVIEW_ZOOM_MARGIN);
@@ -952,29 +960,6 @@ public class PlayerManager extends ManagerPackage {
         Matrix4 world = animationStateHandle.getWorldMatrix(bone);
 
         entityInstance.getModelPoint(world.getM03(), world.getM13(), world.getM23(), out);
-    }
-
-    private void easePreviewZoom(int windowID, float deltaTime) {
-
-        float seconds = windowID2PreviewTurnSeconds.get(windowID) + deltaTime;
-        boolean turning = seconds < EntitySetting.CHARACTER_PREVIEW_RELEASE_SECONDS;
-        boolean focused = windowID2PreviewFocus.containsKey(windowID);
-        float zoom = windowID2PreviewZoom.get(windowID);
-        float target = focused && !turning ? 1f : 0f;
-
-        windowID2PreviewTurnSeconds.put(windowID, seconds);
-        windowID2PreviewZoom.put(windowID, zoom + (target - zoom)
-                * (1f - (float) Math.exp(-EntitySetting.CHARACTER_PREVIEW_ZOOM_RATE * deltaTime)));
-
-        if (!focused || turning)
-            return;
-
-        float orbit = (float) Math.IEEEremainder(windowID2CharacterPreviewOrbit.get(windowID),
-                EngineSetting.FULL_TURN_RADIANS_DOUBLE);
-
-        windowID2CharacterPreviewOrbit.put(
-                windowID,
-                orbit * (float) Math.exp(-EntitySetting.CHARACTER_PREVIEW_RETURN_RATE * deltaTime));
     }
 
     private float placeFramedPreviewCamera(
@@ -1156,7 +1141,7 @@ public class PlayerManager extends ManagerPackage {
         return windowID2PreFirstPersonZoomTarget.get(windowID);
     }
 
-    private void holdFirstPerson(int windowID) {
+    public void holdFirstPerson(int windowID) {
 
         if (!windowID2FirstPersonToggled.get(windowID))
             toggleFirstPerson(windowID, windowID2ZoomTarget.get(windowID));

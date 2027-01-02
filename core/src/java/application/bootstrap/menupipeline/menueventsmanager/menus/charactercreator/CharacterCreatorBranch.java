@@ -1,5 +1,6 @@
 package application.bootstrap.menupipeline.menueventsmanager.menus.charactercreator;
 
+import application.bootstrap.entitypipeline.appearance.AppearanceViewStruct;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
@@ -25,10 +26,12 @@ public class CharacterCreatorBranch extends BranchPackage {
      * creator's live preview; Back returns to the menu and its own world,
      * Create names the character, spends its staged creation points, takes up
      * its chosen profession and begins play; backing out lets the staging go.
-     * The option list shows one tab at a time: the race's own look tabs,
-     * laid out by its appearance, then the attributes and the profession.
+     * The option list shows one tab at a time: who the character is, its
+     * attributes, then the race's own look tabs, laid out by its appearance.
      * This branch owns the tabs and clears the list, and the section
-     * branches fill it; a race changed lists its own tabs again. Enter
+     * branches fill it; a race changed lists its own tabs again. A tab opened
+     * and a value changed move the preview's camera in on what they shape,
+     * and the person drags the character round and over. Enter
      * creates and Escape backs out.
      */
 
@@ -41,6 +44,7 @@ public class CharacterCreatorBranch extends BranchPackage {
     private CreatorAppearanceBranch creatorAppearanceBranch;
     private CreatorBodyBranch creatorBodyBranch;
     private CreatorProgressionBranch creatorProgressionBranch;
+    private CreatorOriginBranch creatorOriginBranch;
     private MainMenuBranch mainMenuBranch;
 
     // Colors
@@ -82,6 +86,7 @@ public class CharacterCreatorBranch extends BranchPackage {
         this.creatorAppearanceBranch = get(CreatorAppearanceBranch.class);
         this.creatorBodyBranch = get(CreatorBodyBranch.class);
         this.creatorProgressionBranch = get(CreatorProgressionBranch.class);
+        this.creatorOriginBranch = get(CreatorOriginBranch.class);
         this.mainMenuBranch = get(MainMenuBranch.class);
     }
 
@@ -129,9 +134,10 @@ public class CharacterCreatorBranch extends BranchPackage {
 
         windowID2Session.put(windowID, creatorSessionInstance);
 
+        creatorOriginBranch.collectOrigins(creatorSessionInstance);
         creatorProgressionBranch.populateStats(creatorSessionInstance);
         creatorNameBranch.refreshName(creatorSessionInstance);
-        showTab(creatorSessionInstance, CreatorTab.LOOK, 0);
+        showTab(creatorSessionInstance, CreatorTab.BACKGROUND, 0);
     }
 
     public void closeMenu(WindowInstance windowInstance) {
@@ -170,8 +176,10 @@ public class CharacterCreatorBranch extends BranchPackage {
         }
 
         creatorProgressionBranch.apply(creatorSessionInstance);
+        creatorOriginBranch.arrive(creatorSessionInstance);
         windowID2Session.remove(windowInstance.getWindowID());
         playerManager.endCharacterPreview(windowInstance.getWindowID());
+        playerManager.holdFirstPerson(windowInstance.getWindowID());
         menuManager.closeMenu(creatorSessionInstance.getCreatorMenu());
         mainMenuBranch.closeMenu(creatorSessionInstance.getParentMenu());
     }
@@ -196,9 +204,12 @@ public class CharacterCreatorBranch extends BranchPackage {
         if (getSession(windowInstance) == null)
             return;
 
+        Input rawInput = inputManager.getRawInput(windowInstance);
+
         playerManager.rotateCharacterPreview(
                 windowInstance.getWindowID(),
-                inputManager.getRawInput(windowInstance).getDeltaX() * MenuSetting.CREATOR_ROTATE_DEGREES_PER_PIXEL);
+                rawInput.getDeltaX() * MenuSetting.CREATOR_ROTATE_DEGREES_PER_PIXEL,
+                rawInput.getDeltaY() * MenuSetting.CREATOR_TILT_DEGREES_PER_PIXEL);
     }
 
     // Tabs \\
@@ -228,7 +239,9 @@ public class CharacterCreatorBranch extends BranchPackage {
 
         creatorSessionInstance.setActiveTab(tab);
         creatorSessionInstance.setLookTabIndex(lookTabIndex);
-        playerManager.focusCharacterPreview(creatorSessionInstance.getWindow().getWindowID(), null);
+        showView(creatorSessionInstance, tab == CreatorTab.LOOK
+                ? creatorAppearanceBranch.getLookTabView(creatorSessionInstance.getPlayer(), lookTabIndex)
+                : null);
 
         populateTabs(creatorSessionInstance);
         refreshOptions(creatorSessionInstance);
@@ -240,14 +253,14 @@ public class CharacterCreatorBranch extends BranchPackage {
 
         clearEntryPoint(creatorSessionInstance.getCreatorMenu(), MenuSetting.ENTRY_CREATOR_TABS);
 
+        for (CreatorTab tab : CreatorTab.VALUES)
+            if (tab != CreatorTab.LOOK)
+                injectTab(creatorSessionInstance, tab, 0, tab.getTitle());
+
         for (int i = 0; i < creatorAppearanceBranch.getLookTabCount(creatorSessionInstance.getPlayer()); i++)
             injectTab(
                     creatorSessionInstance, CreatorTab.LOOK, i,
                     creatorAppearanceBranch.getLookTabTitle(creatorSessionInstance.getPlayer(), i));
-
-        for (CreatorTab tab : CreatorTab.VALUES)
-            if (tab != CreatorTab.LOOK)
-                injectTab(creatorSessionInstance, tab, 0, tab.getTitle());
     }
 
     private void injectTab(
@@ -276,6 +289,34 @@ public class CharacterCreatorBranch extends BranchPackage {
                 });
     }
 
+    // View \\
+
+    private void showView(CreatorSessionInstance creatorSessionInstance, AppearanceViewStruct appearanceViewStruct) {
+
+        int windowID = creatorSessionInstance.getWindow().getWindowID();
+
+        creatorSessionInstance.changeView(appearanceViewStruct);
+        playerManager.focusCharacterPreview(
+                windowID, appearanceViewStruct != null ? appearanceViewStruct.getBones() : null);
+        playerManager.faceCharacterPreview(
+                windowID, appearanceViewStruct != null ? appearanceViewStruct.getSide() : 0f);
+    }
+
+    public void showChange(
+            CreatorSessionInstance creatorSessionInstance,
+            AppearanceViewStruct appearanceViewStruct) {
+
+        if (appearanceViewStruct == null)
+            return;
+
+        int windowID = creatorSessionInstance.getWindow().getWindowID();
+
+        playerManager.focusCharacterPreview(windowID, appearanceViewStruct.getBones());
+
+        if (appearanceViewStruct.isTurned() && creatorSessionInstance.changeView(appearanceViewStruct))
+            playerManager.faceCharacterPreview(windowID, appearanceViewStruct.getSide());
+    }
+
     // Options \\
 
     public void refreshOptions(CreatorSessionInstance creatorSessionInstance) {
@@ -283,10 +324,19 @@ public class CharacterCreatorBranch extends BranchPackage {
         clearEntryPoint(creatorSessionInstance.getCreatorMenu(), MenuSetting.ENTRY_CREATOR_OPTIONS);
 
         switch (creatorSessionInstance.getActiveTab()) {
-            case LOOK -> creatorAppearanceBranch.populateLook(creatorSessionInstance);
+            case BACKGROUND -> populateBackground(creatorSessionInstance);
             case ATTRIBUTES -> creatorProgressionBranch.populateAttributes(creatorSessionInstance);
-            case PROFESSION -> creatorProgressionBranch.populateProfessions(creatorSessionInstance);
+            case LOOK -> creatorAppearanceBranch.populateLook(creatorSessionInstance);
         }
+    }
+
+    private void populateBackground(CreatorSessionInstance creatorSessionInstance) {
+
+        injectSectionHeader(creatorSessionInstance, MenuSetting.CREATOR_SECTION_BEING);
+        creatorBodyBranch.injectGenderRow(creatorSessionInstance);
+        creatorBodyBranch.injectRaceRow(creatorSessionInstance);
+        creatorOriginBranch.populateOrigin(creatorSessionInstance);
+        creatorProgressionBranch.populateProfessions(creatorSessionInstance);
     }
 
     public void injectSectionHeader(CreatorSessionInstance creatorSessionInstance, String title) {
@@ -294,6 +344,12 @@ public class CharacterCreatorBranch extends BranchPackage {
                 creatorSessionInstance.getCreatorMenu(), MenuSetting.ENTRY_CREATOR_OPTIONS,
                 MenuSetting.MENU_CREATOR_SECTION_HEADER,
                 header -> header.setFontText(title));
+    }
+
+    public void injectDetail(CreatorSessionInstance creatorSessionInstance, String text) {
+        menuManager.inject(
+                creatorSessionInstance.getCreatorMenu(), MenuSetting.ENTRY_CREATOR_OPTIONS,
+                MenuSetting.MENU_CREATOR_DETAIL_LINE, line -> line.setFontText(text));
     }
 
     private void clearEntryPoint(MenuInstance menuInstance, int entryPoint) {

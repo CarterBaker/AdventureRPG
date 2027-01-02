@@ -41,7 +41,6 @@ public class AppearanceData extends DataPackage {
     private final RigHandle rigHandle;
     private final int headBoneIndex;
     private final SkinnedBoneMaskStruct skinnedBoneMaskStruct;
-    private final int[] headFocusBones;
 
     // Bodies
     private final MeshHandle[] bodyMeshes;
@@ -126,7 +125,6 @@ public class AppearanceData extends DataPackage {
         this.skinnedBoneMaskStruct = new SkinnedBoneMaskStruct();
         skinnedBoneMaskStruct.setMode(SkinnedMaskMode.HIDE);
         skinnedBoneMaskStruct.addBranch(rigHandle, headBoneIndex);
-        this.headFocusBones = new int[] { headBoneIndex };
 
         // Bodies
         this.bodyMeshes = bodyMeshes;
@@ -347,10 +345,6 @@ public class AppearanceData extends DataPackage {
 
     public int[] getShapeFocusBones(int shapeIndex) {
         return shapeFocusBones[shapeIndex];
-    }
-
-    public int[] getHeadFocusBones() {
-        return headFocusBones;
     }
 
     public int getHeadBoneIndex() {

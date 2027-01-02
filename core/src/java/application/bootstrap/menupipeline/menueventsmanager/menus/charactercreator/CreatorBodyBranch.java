@@ -3,6 +3,7 @@ package application.bootstrap.menupipeline.menueventsmanager.menus.charactercrea
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
+import application.bootstrap.entitypipeline.appearance.AppearanceOptionKind;
 import application.bootstrap.entitypipeline.entity.EntityData;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
@@ -19,6 +20,7 @@ import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import engine.graphics.color.Color;
 import engine.root.BranchPackage;
+import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -28,8 +30,7 @@ public class CreatorBodyBranch extends BranchPackage {
      * Owns the race and gender rows and every slider the creator shows — the
      * build, the head's shape, each slider group and the detail amounts,
      * injected wherever the race's layout lists them — applying each to the
-     * player. The race steps through the playable races (listed only when
-     * there are several), the gender through the genders the race allows.
+     * player. The race steps through the playable races, the gender through the genders the race allows.
      * Height spans the range the entity template allows scaled to the race,
      * weight the template's range, the head sliders the creator's head
      * proportion range, a shape slider its own range and a detail its
@@ -41,6 +42,7 @@ public class CreatorBodyBranch extends BranchPackage {
     private MenuManager menuManager;
     private InputManager inputManager;
     private CharacterCreatorBranch characterCreatorBranch;
+    private CreatorAppearanceBranch creatorAppearanceBranch;
     private GenderManager genderManager;
     private RaceManager raceManager;
     private PlayerManager playerManager;
@@ -61,6 +63,7 @@ public class CreatorBodyBranch extends BranchPackage {
         this.menuManager = get(MenuManager.class);
         this.inputManager = get(InputManager.class);
         this.characterCreatorBranch = get(CharacterCreatorBranch.class);
+        this.creatorAppearanceBranch = get(CreatorAppearanceBranch.class);
         this.genderManager = get(GenderManager.class);
         this.raceManager = get(RaceManager.class);
         this.playerManager = get(PlayerManager.class);
@@ -70,15 +73,6 @@ public class CreatorBodyBranch extends BranchPackage {
 
     void populateBareBody(CreatorSessionInstance creatorSessionInstance) {
 
-        if (hasRaceChoice()) {
-            characterCreatorBranch.injectSectionHeader(
-                    creatorSessionInstance, EntitySetting.APPEARANCE_CREATOR_SECTION_RACE);
-            injectRaceRow(creatorSessionInstance);
-        }
-
-        characterCreatorBranch.injectSectionHeader(
-                creatorSessionInstance, EntitySetting.APPEARANCE_CREATOR_SECTION_GENDER);
-        injectGenderRow(creatorSessionInstance);
         characterCreatorBranch.injectSectionHeader(
                 creatorSessionInstance, EntitySetting.APPEARANCE_CREATOR_SECTION_BUILD);
         injectBuild(creatorSessionInstance);
@@ -138,13 +132,6 @@ public class CreatorBodyBranch extends BranchPackage {
 
     // Race \\
 
-    boolean hasRaceChoice() {
-
-        raceManager.collectPlayableRaces(playableRaces);
-
-        return playableRaces.size() > 1;
-    }
-
     void injectRaceRow(CreatorSessionInstance creatorSessionInstance) {
 
         String raceTitle = toRaceTitle(creatorSessionInstance.getPlayer().getRaceData().getRaceName());
@@ -152,7 +139,7 @@ public class CreatorBodyBranch extends BranchPackage {
         menuManager.inject(creatorSessionInstance.getCreatorMenu(), MenuSetting.ENTRY_CREATOR_OPTIONS,
                 MenuSetting.MENU_CREATOR_RACE_ROW, row -> {
                     row.findChildById(MenuSetting.ELEMENT_CREATOR_ROW_LABEL)
-                            .setFontText(EntitySetting.APPEARANCE_CREATOR_SECTION_RACE);
+                            .setFontText(MenuSetting.CREATOR_ROW_RACE);
                     row.findChildById(MenuSetting.ELEMENT_CREATOR_ROW_VALUE).setFontText(raceTitle);
                 });
     }
@@ -208,7 +195,7 @@ public class CreatorBodyBranch extends BranchPackage {
         menuManager.inject(creatorSessionInstance.getCreatorMenu(), MenuSetting.ENTRY_CREATOR_OPTIONS,
                 MenuSetting.MENU_CREATOR_GENDER_ROW, row -> {
                     row.findChildById(MenuSetting.ELEMENT_CREATOR_ROW_LABEL)
-                            .setFontText(EntitySetting.APPEARANCE_CREATOR_SECTION_GENDER);
+                            .setFontText(MenuSetting.CREATOR_ROW_GENDER);
                     row.findChildById(MenuSetting.ELEMENT_CREATOR_ROW_VALUE).setFontText(genderName);
                 });
     }
@@ -258,22 +245,26 @@ public class CreatorBodyBranch extends BranchPackage {
 
         applyFraction(slider, index, creatorSessionInstance.getPlayer(), Math.max(0f, Math.min(1f, fraction)));
         refreshSlider(trackElementInstance, slider, index, creatorSessionInstance.getPlayer());
-        playerManager.focusCharacterPreview(
-                windowInstance.getWindowID(), resolveFocus(slider, index, creatorSessionInstance.getPlayer()));
+        showSlider(creatorSessionInstance, slider, index);
     }
 
-    private int[] resolveFocus(CreatorSlider slider, int index, EntityInstance playerEntityInstance) {
+    private void showSlider(CreatorSessionInstance creatorSessionInstance, CreatorSlider slider, int index) {
 
-        if (!playerEntityInstance.hasAppearance())
-            return null;
+        if (!creatorSessionInstance.getPlayer().hasAppearance())
+            return;
 
-        AppearanceData appearanceData = playerEntityInstance.getRaceData().getAppearanceData();
-
-        return switch (slider) {
-            case SHAPE -> appearanceData.getShapeFocusBones(index);
-            case HEAD_WIDTH, HEAD_LENGTH, HEAD_DEPTH -> appearanceData.getHeadFocusBones();
-            default -> null;
-        };
+        switch (slider) {
+            case HEIGHT, WEIGHT -> creatorAppearanceBranch.showOption(
+                    creatorSessionInstance, AppearanceOptionKind.BUILD, EngineSetting.INDEX_NOT_FOUND);
+            case HEAD_WIDTH, HEAD_LENGTH, HEAD_DEPTH -> creatorAppearanceBranch.showOption(
+                    creatorSessionInstance, AppearanceOptionKind.HEAD, EngineSetting.INDEX_NOT_FOUND);
+            case SHAPE -> playerManager.focusCharacterPreview(
+                    creatorSessionInstance.getWindow().getWindowID(),
+                    creatorSessionInstance.getPlayer().getRaceData().getAppearanceData().getShapeFocusBones(index));
+            case DETAIL -> creatorAppearanceBranch.showDetail(creatorSessionInstance, index);
+            case COLOR_HUE, COLOR_SATURATION, COLOR_BRIGHTNESS ->
+                    creatorAppearanceBranch.showOption(creatorSessionInstance, AppearanceOptionKind.COLOR, index);
+        }
     }
 
     private void refreshSlider(

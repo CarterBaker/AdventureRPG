@@ -311,10 +311,14 @@ public class EntityManager extends ManagerPackage {
     }
 
     private boolean isWelcoming(WorldHandle worldHandle, long chunkCoordinate) {
-        return CelestialUtility.resolveSolarElevation(clockManager.computeVisualTimeOfDay(
-                worldHandle, chunkCoordinate)) > EntitySetting.NEW_CHARACTER_SUN_ELEVATION
+        return isDaylit(worldHandle, chunkCoordinate)
                 && biomeManager.getBiome(worldHandle, chunkCoordinate).getHabitability()
                 >= EntitySetting.NEW_CHARACTER_HABITABILITY;
+    }
+
+    public boolean isDaylit(WorldHandle worldHandle, long chunkCoordinate) {
+        return CelestialUtility.resolveSolarElevation(clockManager.computeVisualTimeOfDay(
+                worldHandle, chunkCoordinate)) > EntitySetting.NEW_CHARACTER_SUN_ELEVATION;
     }
 
     public void dressEntity(EntityInstance entityInstance, short[] lootTableIDs, long seed, ArmsStruct armsStruct) {

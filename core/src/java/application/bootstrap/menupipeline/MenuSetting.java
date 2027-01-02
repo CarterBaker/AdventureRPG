@@ -431,6 +431,7 @@ public class MenuSetting {
     public static final String MENU_CREATOR_PROFESSION_ROW = "CharacterCreator/profession_row";
     public static final String MENU_CREATOR_GENDER_ROW = "CharacterCreator/gender_row";
     public static final String MENU_CREATOR_RACE_ROW = "CharacterCreator/race_row";
+    public static final String MENU_CREATOR_ORIGIN_ROW = "CharacterCreator/origin_row";
     public static final String MENU_CREATOR_DETAIL_LINE = "CharacterCreator/detail_line";
     public static final String MENU_CREATOR_STAT_ROW = "CharacterCreator/stat_row";
 
@@ -456,11 +457,17 @@ public class MenuSetting {
     public static final String ELEMENT_CREATOR_STAT_VALUE = "stat_value";
 
     // Character Creator Tabs
+    public static final String CREATOR_TAB_BACKGROUND = "Background";
     public static final String CREATOR_TAB_ATTRIBUTES = "Attributes";
-    public static final String CREATOR_TAB_PROFESSION = "Profession";
 
     // Character Creator Sections
-    public static final String CREATOR_SECTION_PROFESSION = "Start Out As";
+    public static final String CREATOR_SECTION_BEING = "Who You Are";
+    public static final String CREATOR_ROW_GENDER = "Gender";
+    public static final String CREATOR_ROW_RACE = "Race";
+    public static final String CREATOR_SECTION_ORIGIN = "Where You Come From";
+    public static final int CREATOR_ORIGIN_DAYLIGHT_TRIES = 12;
+    public static final String CREATOR_ORIGIN_DETAIL = "Land of your people. You begin in its capital";
+    public static final String CREATOR_SECTION_PROFESSION = "Your Work";
     public static final String CREATOR_FORMAT_POINTS = "Points to spend: %d  -  at most %d in each";
     public static final String CREATOR_FORMAT_STAT_BONUS = "%s  %+.0f%%";
     public static final String CREATOR_FORMAT_TRADE_LEARNING = "Learns %s  x%.2f";
@@ -504,6 +511,7 @@ public class MenuSetting {
 
     // Character Creator Preview
     public static final float CREATOR_ROTATE_DEGREES_PER_PIXEL = 0.6f;
+    public static final float CREATOR_TILT_DEGREES_PER_PIXEL = 0.3f;
 
     // Character Creator Colors
     public static final Color CREATOR_TAB_ACTIVE_COLOR = new Color(1f, 1f, 1f, 1f);

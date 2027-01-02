@@ -22,12 +22,12 @@ import engine.root.EngineSetting;
 public class CreatorProgressionBranch extends BranchPackage {
 
     /*
-     * Fills the creator's Attributes and Profession tabs and the attribute
-     * list beside the preview. The creation points are staged into the
+     * Fills the creator's Attributes tab, the professions of its Background
+     * tab and the attribute list beside the preview. The creation points are staged into the
      * attributes with a minus and a plus, none rising past the creation cap,
      * and the list beside the preview shows every attribute as it will stand.
-     * The Profession tab lists every profession a character may start out in,
-     * by the title the character's gender gives it, and shows what the chosen
+     * The professions are every profession a character may start out in,
+     * by the title the character's gender gives it, with what the chosen
      * one lends. Nothing is spent until the character is created: apply() then
      * spends the staged points for good and takes up the chosen profession;
      * points left unstaged stay to be spent later.
@@ -206,12 +206,12 @@ public class CreatorProgressionBranch extends BranchPackage {
                 creatorSessionInstance, professionHandle.getTitle(creatorSessionInstance.getPlayer().getGenderID()));
 
         if (!professionHandle.getDescription().isEmpty())
-            injectDetail(creatorSessionInstance, professionHandle.getDescription());
+            characterCreatorBranch.injectDetail(creatorSessionInstance, professionHandle.getDescription());
 
         ValueMapStruct statBonusesValueMapStruct = professionHandle.getStatBonuses();
 
         for (int i = 0; i < statBonusesValueMapStruct.size(); i++)
-            injectDetail(creatorSessionInstance, String.format(
+            characterCreatorBranch.injectDetail(creatorSessionInstance, String.format(
                     MenuSetting.CREATOR_FORMAT_STAT_BONUS,
                     statManager.getStatHandleFromStatID(statBonusesValueMapStruct.getID(i)).getDisplayName(),
                     statBonusesValueMapStruct.getValue(i) * EngineSetting.PERCENT_MAX));
@@ -219,7 +219,7 @@ public class CreatorProgressionBranch extends BranchPackage {
         ValueMapStruct tradeLearningValueMapStruct = professionHandle.getTradeLearning();
 
         for (int i = 0; i < tradeLearningValueMapStruct.size(); i++)
-            injectDetail(creatorSessionInstance, String.format(
+            characterCreatorBranch.injectDetail(creatorSessionInstance, String.format(
                     MenuSetting.CREATOR_FORMAT_TRADE_LEARNING,
                     tradeManager.getTradeHandleFromTradeID(tradeLearningValueMapStruct.getID(i)).getDisplayName(),
                     tradeLearningValueMapStruct.getValue(i)));
@@ -227,16 +227,10 @@ public class CreatorProgressionBranch extends BranchPackage {
         ValueMapStruct startingTradesValueMapStruct = professionHandle.getStartingTrades();
 
         for (int i = 0; i < startingTradesValueMapStruct.size(); i++)
-            injectDetail(creatorSessionInstance, String.format(
+            characterCreatorBranch.injectDetail(creatorSessionInstance, String.format(
                     MenuSetting.CREATOR_FORMAT_STARTING_TRADE,
                     tradeManager.getTradeHandleFromTradeID(startingTradesValueMapStruct.getID(i)).getDisplayName(),
                     startingTradesValueMapStruct.getValue(i)));
-    }
-
-    private void injectDetail(CreatorSessionInstance creatorSessionInstance, String text) {
-        menuManager.inject(
-                creatorSessionInstance.getCreatorMenu(), MenuSetting.ENTRY_CREATOR_OPTIONS,
-                MenuSetting.MENU_CREATOR_DETAIL_LINE, line -> line.setFontText(text));
     }
 
     public void selectProfession(String professionName, WindowInstance windowInstance) {

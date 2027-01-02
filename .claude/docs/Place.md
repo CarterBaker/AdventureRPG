@@ -73,6 +73,9 @@ shows on the screen as the player comes into it. The code is in `NamingPipeline.
 - It shows the place, a rule, and beneath it what the place lies in: the place around a town, the land or sea around a
   small place, the province around a wide stretch of land, the ocean around a sea. A province or an ocean crossed inside
   one place is announced alone. Inside a town nothing but the town is announced, and provinces crossed at sea are not.
+- **Only what is new is written** ("only the new things when it pops up and always ordered top to bottom [...] we do not
+  skip a space between"). A name that stood in its place the last time a title showed is left out, and the ones below it
+  move up, so a kingdom is named on entering it and not again while the player stays in it.
 - It waits until the player has been in the place 1.5 seconds, runs 6 seconds, and does not repeat a name until the
   player has been gone 8 minutes. At 1.5 metres a second that came to one title about every 8 minutes, and at 5
   metres a second about every 3, over 40 long walks of TerraArcana.

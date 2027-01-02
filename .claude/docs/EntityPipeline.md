@@ -29,7 +29,7 @@ comes after what it names.
 | `racemanager/`, `race/` | `RaceBuilder`, `AppearanceBuilder` (a race's look and creator), `RaceData`, `RaceGenderStruct` |
 | `appearance/` | `AppearanceData` (a race's sliders, bodies, expressions, creator), `AppearanceHandle` (one character's look, face and followers) |
 | `entitymanager/`, `entity/` | Templates, `EntityInstance`, its input, state and action handles, `EntityRenderSystem` (the one way characters draw) |
-| `playermanager/`, `player/` | `PlayerManager` (per-window player and camera), `FirstPersonBranch`, `FollowCameraBranch` (trails the camera behind the eye, held in by ground and walls), `CameraShakeBranch`, `PhotoCameraBranch`, `MenuViewBranch`, `PlayerStandBranch` (stands the player before somebody to talk to, on the first clear side), `PlayerTravelBranch` (players between planets, each one's map kept in memory), the input and gesture systems, `PlayerBufferSystem`; `PlayerCameraInstance`, `PlayerPhotoInstance`, `MenuViewInstance` (per-window state) |
+| `playermanager/`, `player/` | `PlayerManager` (per-window player and camera), `FirstPersonBranch`, `FollowCameraBranch` (trails the camera behind the eye, held in by ground and walls), `CameraShakeBranch`, `PhotoCameraBranch`, `MenuViewBranch`, `PlayerStandBranch` (stands the player before somebody to talk to, on the first clear side), `PlayerTravelBranch` (players between planets, each one's map kept in memory), the input and gesture systems, `PlayerBufferSystem`; `PlayerCameraInstance`, `PlayerPreviewInstance`, `PlayerPhotoInstance`, `MenuViewInstance` (per-window state) |
 | `placementmanager/`, `placement/` | `PlacementManager` (the one route an action reaches the world), `BlockBranch`, `SnowBranch` (digging lying snow and taking snowballs), `ItemBranch`, `ItemActionBranch`, `CoverageBranch` (sowing, and gathering by hand), `ServingBranch` (eating, drinking, filling), `PlacementPreviewRenderSystem` |
 | `pathfindingmanager/`, `pathfinding/` | `PathfindingManager`, `PathTerrainBranch` (where a body stands, climbs, drops, and the doors it may open), `PathSearchBranch` (A*), `PathStruct` |
 | `livingmanager/`, `possessionmanager/`, `activitymanager/`, `schedulemanager/` (and their data folders) | How a being that left home lives, what a household keeps, what a being keeps to, its hours |
@@ -84,7 +84,12 @@ Builder`.
   to the bones (`applyProportions`); a control's curve is `BoneControlCurveUtility.evaluate` (Fritsch and Carlson
   through the keys, `CurveUtility.hermite` per segment) into a caller's scratch.
 - **Player:** `PlayerManager` owns each window's player, camera, zoom, first person, photo mode and menu view, made
-  in `spawnPlayer` and forgotten in `despawnPlayer`. Only the hovered window's player updates.
+  in `spawnPlayer` and forgotten in `despawnPlayer`. Only the hovered window's player updates. A character just created
+  starts in first person (`holdFirstPerson`), a loaded one behind.
+- **The preview camera** (character creator, bag) is `PlayerManager`'s, its state in `PlayerPreviewInstance`: turned and
+  tilted by hand (`rotateCharacterPreview`), brought back to a side (`faceCharacterPreview`), moved in on bones
+  (`focusCharacterPreview`). `FollowCameraBranch.keepClear` holds it in front of the ground, and a new preview whose view
+  is blocked is turned a step a frame until it is open.
 - **The follow camera:** only `FollowCameraBranch.trail` places it, a spring arm as engines have: `probeSolid`
   (`PhysicsPipeline.md`) goes back from the eye with a box holding the whole near plane, the camera comes in at once and
   eases back out. How far it is held in (`PlayerCameraInstance.getHeldDistance`) is kept apart from the zoom, so

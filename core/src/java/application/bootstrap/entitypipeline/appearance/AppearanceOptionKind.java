@@ -5,8 +5,7 @@ import application.bootstrap.entitypipeline.EntitySetting;
 public enum AppearanceOptionKind {
 
     /*
-     * What one entry of a race's creator layout offers the player: the race,
-     * picked among the playable races, the gender, the build (height and
+     * What one entry of a race's creator layout offers the player: the build (height and
      * weight), the head's shape, one of the race's colors with its tones,
      * one of its amounts, one of its painted layers in the style it is
      * painted in with how far it shows, one feature with its variant, or
@@ -18,8 +17,6 @@ public enum AppearanceOptionKind {
      * their own "player".
      */
 
-    RACE(null, null),
-    GENDER(null, null),
     BUILD(null, null),
     HEAD(null, null),
     COLOR(EntitySetting.APPEARANCE_PLAYER_COLORS, EntitySetting.APPEARANCE_CREATOR_SECTION_COLORS),

@@ -25,6 +25,7 @@ Elsewhere: `SettlementSeatBranch` (the seat settlement of a province), `NpcSeatB
 - **Who holds it:** `KingdomManager.findKingdom(world, provinceID)`, null for free land, any thread. The province comes
   from `PlaceManager.resolveProvince`. Whoever asks has the world's map open first (`WorldManager.openMap` or
   `requestMap`).
+- **Every kingdom of a day:** `KingdomManager.collectKingdoms(world, out)`, each once, by its capital.
 - **Whose arms:** `KingdomManager.findArms(chunkInstance)`: the kingdom's, or the free province's own.
 - **The atlas** is built once for a world (about 130 ms, by whoever asks first, which is a generation worker in play)
   and again when the map or a biome changes. All holders of a day take about 15 ms; each is kept until the day turns.

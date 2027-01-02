@@ -6,15 +6,15 @@ public enum CreatorTab {
 
     /*
      * The kinds of page the character creator lists, in the order their tabs
-     * are listed. The look is the race's own: one tab per tab of its creator
-     * layout, each titled and filled as the race lays it out. Then come the
-     * attribute points creation grants and the profession the character
-     * starts out in, the same for every race.
+     * are listed. First comes who the character is, its gender, race, origin
+     * and profession, then the attribute points creation grants, the same for
+     * every race. The look is the race's own: one tab per tab of its creator
+     * layout, each titled and filled as the race lays it out.
      */
 
-    LOOK(null),
+    BACKGROUND(MenuSetting.CREATOR_TAB_BACKGROUND),
     ATTRIBUTES(MenuSetting.CREATOR_TAB_ATTRIBUTES),
-    PROFESSION(MenuSetting.CREATOR_TAB_PROFESSION);
+    LOOK(null);
 
     // Values
     public static final CreatorTab[] VALUES = values();

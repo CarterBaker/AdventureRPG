@@ -1306,6 +1306,10 @@ One line per session that changed this file: the date, what was added or removed
 - 2027-01-02: Books have a heading of their own. Rewrote `itemcategories/ItemCategories` (the category `book`), every file
   in `items/books/` and `items/misc/Journals` (their category), the shops `Bookseller`, `Draughtsman`, `Fence`,
   `GeneralStore`, `Luthier` and `Peddler` (they buy books as before) and `economies/Economies` (the same price for them).
+- 2027-01-02: The character creator laid out anew, photo mode under Continue. Rewrote `races/Human` (the creator's tabs
+  Head, Hair, Body and Tattoos, and what each section looks at), the schema `Races` (`focus` and `side`),
+  `menus/CharacterCreator` (the row for where a character comes from) and `menus/PauseMenu` (the order of its buttons, the
+  quit warning a row lower).
 
 ## Textures and Sprites (3092 files)
 

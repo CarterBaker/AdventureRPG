@@ -16,6 +16,7 @@ import application.bootstrap.entitypipeline.appearance.AppearanceOptionStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceSectionStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceShapeStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceTabStruct;
+import application.bootstrap.entitypipeline.appearance.AppearanceViewStruct;
 import application.bootstrap.entitypipeline.bonecontrol.BoneControlDriveStruct;
 import application.bootstrap.entitypipeline.bonecontrol.BoneControlHandle;
 import application.bootstrap.entitypipeline.bonecontrol.BoneControlStruct;
@@ -146,7 +147,7 @@ class AppearanceBuilder extends BuilderPackage {
                 ArpgUtility.getFloat(buildArpg, EntitySetting.APPEARANCE_KEY_THIN, EntitySetting.DEFAULT_BUILD_FACTOR),
                 ArpgUtility.getFloat(buildArpg, EntitySetting.APPEARANCE_KEY_HEAVY, EntitySetting.DEFAULT_BUILD_FACTOR),
                 parseGirthInfluence(buildArpg, rigHandle, sourceName),
-                parseCreator(appearanceArpg, shapes, members, offered, layers, detailNames, sourceName),
+                parseCreator(appearanceArpg, rigHandle, shapes, members, offered, layers, detailNames, sourceName),
                 offered);
 
         for (FeatureSlot featureSlot : FeatureSlot.VALUES) {
@@ -1081,6 +1082,7 @@ class AppearanceBuilder extends BuilderPackage {
 
     private AppearanceTabStruct[] parseCreator(
             ArpgObjectStruct appearanceArpg,
+            RigHandle rigHandle,
             AppearanceShapeStruct[] shapes,
             String[][] members,
             boolean[][] offered,
@@ -1092,7 +1094,7 @@ class AppearanceBuilder extends BuilderPackage {
 
         if (ArpgUtility.hasArray(appearanceArpg, EntitySetting.APPEARANCE_KEY_CREATOR))
             for (ArpgElementStruct tabElement : appearanceArpg.getAsArray(EntitySetting.APPEARANCE_KEY_CREATOR))
-                tabs.add(parseTab(tabElement.getAsObject(), shapes, members, sourceName));
+                tabs.add(parseTab(tabElement.getAsObject(), rigHandle, shapes, members, sourceName));
         else
             addDefaultTabs(tabs);
 
@@ -1117,13 +1119,15 @@ class AppearanceBuilder extends BuilderPackage {
         for (int i = 0; i < leftovers.size(); i++)
             sections[appearanceTabStruct.getSectionCount() + i] = leftovers.get(i);
 
-        tabs.set(tabs.size() - 1, new AppearanceTabStruct(appearanceTabStruct.getTabName(), sections));
+        tabs.set(tabs.size() - 1, new AppearanceTabStruct(
+                appearanceTabStruct.getTabName(), appearanceTabStruct.getView(), sections));
 
         return tabs.toArray(new AppearanceTabStruct[0]);
     }
 
     private AppearanceTabStruct parseTab(
             ArpgObjectStruct tabArpg,
+            RigHandle rigHandle,
             AppearanceShapeStruct[] shapes,
             String[][] members,
             String sourceName) {
@@ -1133,13 +1137,44 @@ class AppearanceBuilder extends BuilderPackage {
         AppearanceSectionStruct[] sections = new AppearanceSectionStruct[sectionsArpg.size()];
 
         for (int i = 0; i < sections.length; i++)
-            sections[i] = parseSection(sectionsArpg.get(i).getAsObject(), shapes, members, tabName, sourceName);
+            sections[i] = parseSection(
+                    sectionsArpg.get(i).getAsObject(), rigHandle, shapes, members, tabName, sourceName);
 
-        return new AppearanceTabStruct(tabName, sections);
+        return new AppearanceTabStruct(tabName, parseView(tabArpg, rigHandle, tabName, sourceName), sections);
+    }
+
+    private AppearanceViewStruct parseView(
+            ArpgObjectStruct viewArpg,
+            RigHandle rigHandle,
+            String viewPath,
+            String sourceName) {
+
+        boolean focused = ArpgUtility.hasArray(viewArpg, EntitySetting.APPEARANCE_KEY_FOCUS);
+        boolean turned = ArpgUtility.hasNumber(viewArpg, EntitySetting.APPEARANCE_KEY_SIDE);
+
+        if (!focused && !turned)
+            return null;
+
+        int[] bones = new int[focused ? viewArpg.getAsArray(EntitySetting.APPEARANCE_KEY_FOCUS).size() : 0];
+
+        for (int i = 0; i < bones.length; i++) {
+
+            String boneName = viewArpg.getAsArray(EntitySetting.APPEARANCE_KEY_FOCUS).get(i).getAsString();
+
+            if (!rigHandle.hasBone(boneName))
+                throwException("Creator \"" + viewPath + "\" focuses on bone \"" + boneName
+                        + "\", which the rig does not have. Source: " + sourceName);
+
+            bones[i] = rigHandle.getBoneIndex(boneName);
+        }
+
+        return new AppearanceViewStruct(
+                bones, turned, ArpgUtility.getFloat(viewArpg, EntitySetting.APPEARANCE_KEY_SIDE, 0f));
     }
 
     private AppearanceSectionStruct parseSection(
             ArpgObjectStruct sectionArpg,
+            RigHandle rigHandle,
             AppearanceShapeStruct[] shapes,
             String[][] members,
             String tabName,
@@ -1148,12 +1183,13 @@ class AppearanceBuilder extends BuilderPackage {
         String sectionName = ArpgUtility.validateString(sectionArpg, EntitySetting.APPEARANCE_KEY_NAME);
         ArpgArrayStruct optionsArpg = ArpgUtility.validateArray(sectionArpg, EntitySetting.APPEARANCE_KEY_OPTIONS);
         AppearanceOptionStruct[] options = new AppearanceOptionStruct[optionsArpg.size()];
+        String sectionPath = tabName + " / " + sectionName;
 
         for (int i = 0; i < options.length; i++)
-            options[i] = parseOption(optionsArpg.get(i).getAsObject(), shapes, members,
-                    tabName + " / " + sectionName, sourceName);
+            options[i] = parseOption(optionsArpg.get(i).getAsObject(), shapes, members, sectionPath, sourceName);
 
-        return new AppearanceSectionStruct(sectionName, options);
+        return new AppearanceSectionStruct(
+                sectionName, parseView(sectionArpg, rigHandle, sectionPath, sourceName), options);
     }
 
     private AppearanceOptionStruct parseOption(
@@ -1209,16 +1245,15 @@ class AppearanceBuilder extends BuilderPackage {
 
     private void addDefaultTabs(ObjectArrayList<AppearanceTabStruct> tabs) {
 
-        tabs.add(new AppearanceTabStruct(EntitySetting.APPEARANCE_CREATOR_TAB_BODY, new AppearanceSectionStruct[] {
-                toSingleSection(EntitySetting.APPEARANCE_CREATOR_SECTION_RACE, AppearanceOptionKind.RACE),
-                toSingleSection(EntitySetting.APPEARANCE_CREATOR_SECTION_GENDER, AppearanceOptionKind.GENDER),
+        tabs.add(new AppearanceTabStruct(EntitySetting.APPEARANCE_CREATOR_TAB_BODY, null, new AppearanceSectionStruct[] {
                 toSingleSection(EntitySetting.APPEARANCE_CREATOR_SECTION_BUILD, AppearanceOptionKind.BUILD),
                 toSingleSection(EntitySetting.APPEARANCE_CREATOR_SECTION_HEAD, AppearanceOptionKind.HEAD) }));
-        tabs.add(new AppearanceTabStruct(EntitySetting.APPEARANCE_CREATOR_TAB_LOOK, new AppearanceSectionStruct[0]));
+        tabs.add(new AppearanceTabStruct(
+                EntitySetting.APPEARANCE_CREATOR_TAB_LOOK, null, new AppearanceSectionStruct[0]));
     }
 
     private AppearanceSectionStruct toSingleSection(String sectionName, AppearanceOptionKind kind) {
-        return new AppearanceSectionStruct(sectionName, new AppearanceOptionStruct[] {
+        return new AppearanceSectionStruct(sectionName, null, new AppearanceOptionStruct[] {
                 new AppearanceOptionStruct(kind, EngineSetting.INDEX_NOT_FOUND, null) });
     }
 
@@ -1238,7 +1273,7 @@ class AppearanceBuilder extends BuilderPackage {
         }
 
         for (int i = 0; i < groups.size(); i++)
-            leftovers.add(new AppearanceSectionStruct(groups.get(i), new AppearanceOptionStruct[] {
+            leftovers.add(new AppearanceSectionStruct(groups.get(i), null, new AppearanceOptionStruct[] {
                     new AppearanceOptionStruct(AppearanceOptionKind.SLIDERS, EngineSetting.INDEX_NOT_FOUND,
                             groups.get(i)) }));
     }
@@ -1282,7 +1317,7 @@ class AppearanceBuilder extends BuilderPackage {
 
             if (!options.isEmpty())
                 leftovers.add(new AppearanceSectionStruct(
-                        kind.getLeftoverSection(), options.toArray(new AppearanceOptionStruct[0])));
+                        kind.getLeftoverSection(), null, options.toArray(new AppearanceOptionStruct[0])));
         }
     }
 

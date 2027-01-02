@@ -20,6 +20,7 @@ import application.bootstrap.menupipeline.menueventsmanager.menus.charactercreat
 import application.bootstrap.menupipeline.menueventsmanager.menus.charactercreator.CreatorAppearanceBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.charactercreator.CreatorBodyBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.charactercreator.CreatorNameBranch;
+import application.bootstrap.menupipeline.menueventsmanager.menus.charactercreator.CreatorOriginBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.charactercreator.CreatorProgressionBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.dialogue.DialogueBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.InventoryBranch;
@@ -63,6 +64,7 @@ public class MenuEventsManager extends ManagerPackage {
         create(CreatorAppearanceBranch.class);
         create(CreatorBodyBranch.class);
         create(CreatorProgressionBranch.class);
+        create(CreatorOriginBranch.class);
         create(SettingsMenuBranch.class);
         create(SettingsOptionBranch.class);
         create(SettingsBindingBranch.class);
