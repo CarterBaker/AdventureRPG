@@ -1303,6 +1303,9 @@ One line per session that changed this file: the date, what was added or removed
   item `items/misc/Journals`; rewrote `menus/BookMenu`, the shops `Bookseller`, `GeneralStore` and `Peddler`, the schema
   `Items`, every file in `items/books/` (the color of each cover) and the tables `furnishings/house/Book` and
   `house/books/Devout` (two more books); removed `menus/NotebookMenu`.
+- 2027-01-02: Books have a heading of their own. Rewrote `itemcategories/ItemCategories` (the category `book`), every file
+  in `items/books/` and `items/misc/Journals` (their category), the shops `Bookseller`, `Draughtsman`, `Fence`,
+  `GeneralStore`, `Luthier` and `Peddler` (they buy books as before) and `economies/Economies` (the same price for them).
 
 ## Textures and Sprites (3092 files)
 

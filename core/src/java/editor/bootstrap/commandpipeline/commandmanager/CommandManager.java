@@ -28,8 +28,9 @@ public class CommandManager extends ManagerPackage {
      * it or acts on what every window shares. A command whose target is the character tabs runs there instead, on the
      * character open in them, and the command console's view lists the commands of whichever of the two was worked
      * in last. Commands carried between windows belong to the drag branch. TabManager's open tabs are the only record
-     * of which Dev windows exist, so nothing registers here. A command name being typed completes as
-     * far as every command it could still be agrees, and lists them when that is no further.
+     * of which Dev windows exist, so nothing registers here. A command's last argument is the rest of its line, so the
+     * name of a thing may hold spaces. A command name being typed completes as far as every command it could still be
+     * agrees, and lists them when that is no further.
      */
 
     // Internal
@@ -185,13 +186,15 @@ public class CommandManager extends ManagerPackage {
 
         log(CommandSetting.COMMAND_ECHO_PREFIX + trimmedLine);
 
-        CommandStruct commandStruct = parseCommand(trimmedLine);
-        CommandHandle commandHandle = commandName2CommandHandle.get(commandStruct.getCommandName());
+        String commandName = trimmedLine.split(CommandSetting.COMMAND_TOKEN_SEPARATOR_PATTERN)[0];
+        CommandHandle commandHandle = commandName2CommandHandle.get(commandName);
 
         if (commandHandle == null) {
-            errorLog(CommandSetting.COMMAND_MESSAGE_UNKNOWN + commandStruct.getCommandName());
+            errorLog(CommandSetting.COMMAND_MESSAGE_UNKNOWN + commandName);
             return null;
         }
+
+        CommandStruct commandStruct = parseCommand(trimmedLine, commandHandle);
 
         if (commandStruct.getArgumentCount() != commandHandle.getArgumentCount()) {
             errorLog(CommandSetting.COMMAND_MESSAGE_USAGE + commandHandle.getUsage());
@@ -201,9 +204,11 @@ public class CommandManager extends ManagerPackage {
         return commandStruct;
     }
 
-    private CommandStruct parseCommand(String commandLine) {
+    private CommandStruct parseCommand(String commandLine, CommandHandle commandHandle) {
 
-        String[] tokens = commandLine.split(CommandSetting.COMMAND_TOKEN_SEPARATOR_PATTERN);
+        String[] tokens = commandLine.split(
+                CommandSetting.COMMAND_TOKEN_SEPARATOR_PATTERN,
+                Math.max(commandHandle.getArgumentCount(), 1) + 1);
 
         return new CommandStruct(commandLine, tokens[0], Arrays.copyOfRange(tokens, 1, tokens.length));
     }

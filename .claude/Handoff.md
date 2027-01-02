@@ -14,9 +14,10 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
+- 247 (`BooksInCommands`), BASE 246, gives books a heading of their own in the Command Console and in bags, and lets
+  blocks with a space in their name be given. Nothing saved changes. The next delivery is 248, BASE 247.
 - 246 (`BookPagesAndJournal`), BASE 245, holds books that look real and turn their pages, the journal as an item, the
-  King James Bible and the Koran. `SAVE_FORMAT` is 5, so the next start asks to delete the saves from before it. The
-  next delivery is 247, BASE 246.
+  King James Bible and the Koran. `SAVE_FORMAT` is 5, so the next start asks to delete the saves from before it.
 - 245 (`UniversitiesAndBooks`), BASE 244, holds universities with classes, 1,449 real books to read and furniture the
   world fills. It is about 330 MB, nearly all of it the books. `SAVE_FORMAT` is 4, so the next start asks to delete the
   saves from before it.
@@ -40,6 +41,18 @@ this file before every delivery and send it with the zip.
 - **The model's weights** go in as ordinary files, never through Git LFS.
 - **Saves:** the owner does not care about save data in development, so nothing reads old saves. The start finds them
   and asks to delete them. **Raise `SaveSetting.SAVE_FORMAT` whenever anything written under `Saves/` changes.**
+
+## Recent work (247, books on the commands page)
+
+- **Owner's words:** "are all items in the console commands page? all items need to be", and "was looking for books. the
+  console commands need a framework for items so notevery item needs to be manually entered. just when you add an item
+  it is there".
+- **Found:** the list already filled itself from the item files and held all 2,267 items, but the 1,451 books and the
+  journal were under Miscellaneous. 128 blocks with a space in their name were listed and refused when picked.
+- **Built:** the item category `book`; a command's last argument is the rest of its line.
+- **Could follow:** long titles are cut short on their tiles, and 1,452 tiles are a long scroll: a search box, or the
+  whole name on hover (holding a tile shows it today).
+- **Seen in the editor:** the Books heading, a book clicked and given, Stone Block typed and given.
 
 ## Recent work (246, books that look real, and the journal)
 

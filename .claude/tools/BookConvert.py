@@ -695,7 +695,7 @@ def item_of(book, name, length):
     return {'name': name[0].lower() + name[1:],
             'display_name': book['title'] + (', by ' + author if len(words) < 3 and author != 'Anonymous' else ''),
             'mesh': 'items/household/books/' + size + cover,
-            'category': 'misc', 'weight': weight, 'made_of': {'Paper': 0.8, 'Leather': 0.2}, 'value': value,
+            'category': 'book', 'weight': weight, 'made_of': {'Paper': 0.8, 'Leather': 0.2}, 'value': value,
             'book': pascal(author) + '/' + name, 'cover': COVERS[cover], 'spine': True,
             'description': kind + (' by ' + author if author != 'Anonymous' else ', by someone whose name is lost') + '.'}
 

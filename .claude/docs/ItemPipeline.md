@@ -34,6 +34,9 @@ place real items are made) and
 ## Who owns each operation
 
 - **Making an item:** only `ItemManager.createItem` / `createStack`.
+- **Which heading an item is under:** its `"category"`, one of `assets/itemcategories/` (`misc` when it names none). Bags,
+  the Command Console, what a shop `buys` and an economy's `prices` all go by it, so a new category is added to the shops
+  and economies that deal in it. Books and journals are `book`.
 - **Item IDs:** the index sits in the upper 16 bits (`EngineSetting.REGISTRY_ITEM_ID_SHIFT`), the lower 16 are
   reserved; only `ItemRegistryUtility` builds them. An item's name is `<file resource>/<local name>`, joined with
   `ItemSetting.ITEM_REGISTRY_PATH_SEPARATOR` (tool types too).

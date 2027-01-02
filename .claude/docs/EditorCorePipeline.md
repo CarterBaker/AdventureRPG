@@ -129,7 +129,11 @@ teleport system's), `FreeCameraSystem`) live in `commandmanager/`; their records
 line, parses it once into a `CommandStruct`, checks it against its definition and queues it on every Dev window that
 has not crashed, or on one when dropped there, or on the character tabs for a command targeting them.
 `CommandDragBranch` carries a picked-up command across windows until release. A two-argument command's shape is
-`CommandSetting.COMMAND_PAIR_ARGUMENT_COUNT`.
+`CommandSetting.COMMAND_PAIR_ARGUMENT_COUNT`. The last argument is the rest of the line, so a name may hold spaces.
+
+**The item list fills itself.** Give Item lists every item `ItemDefinitionManager` holds, under the headings of
+`assets/itemcategories/`, block pieces last. A new item needs only its own file and a `category`; a new heading is a new
+entry in `ItemCategories.arpg`. Nothing is ever entered in the console by hand.
 
 ## Libraries
 
